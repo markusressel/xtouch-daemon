@@ -306,7 +306,7 @@ the candidate picked, and only that one. Drag a candidate to move it, or move it
 
 ### Inspector
 
-The inspector starts with the path of the slot's candidates, e.g. `Slot 3 › 1 games › 2 apps`: the slot tried
+The inspector starts with the path of the slot's candidates, e.g. `Slot 3: 1 games › 2 apps`: the slot tried
 candidate 1 and then went on to candidate 2. ● marks the candidate that the slot shows, ○ one the slot came to but that
 had nothing left to show. While the strip is dark, the path ends in `● dark`. A click picks a candidate; a click on
 the one picked picks the slot alone.

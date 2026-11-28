@@ -276,8 +276,9 @@ def crumb_rows(
     stack: Sequence[Row], candidate: int | None, shown: int | None, dark: bool, end: bool, strip_dark: bool, ends: bool
 ) -> list[tuple[str, dict[str, Any]]]:
     """
-    `Slot 3 › 1 games › 2 apps › dark`: the candidates in order, the one picked marked, the one the slot shows with a
-    dot (a ring while it came to it and has nothing left), and the dark end of the rail.
+    `Slot 3: 1 games › 2 apps › dark`: the candidates in order, the one picked marked, the one the slot shows with a
+    dot (a ring while it came to it and has nothing left), and the dark end of the rail. `follows`: a chevron
+    (else) stands before the crumb, on all but the first (the title ends in a colon).
     """
     rows: list[tuple[str, dict[str, Any]]] = []
     for index, row in enumerate(stack):
@@ -289,6 +290,7 @@ def crumb_rows(
             (
                 f"c{index}",
                 {
+                    "follows": index > 0,
                     "text": f"{index + 1}  {row.show}",
                     "mark": ("ring" if dark else "dot") if index == shown else "",
                     "picked": index == candidate,
@@ -302,6 +304,7 @@ def crumb_rows(
             (
                 "end",
                 {
+                    "follows": bool(stack),
                     "text": "dark",
                     "mark": "dot" if strip_dark else "",
                     "picked": end,

@@ -365,7 +365,8 @@ class SlotsPage(PageBackend):
         self.place_origin = None
         info: dict[str, Any] = {
             "mode": "slot",
-            "title": f"Slot {self.picked_slot}",
+            # a colon when the crumbs of the candidates follow it
+            "title": f"Slot {self.picked_slot}" + (":" if self._crumbs.rowCount() else ""),
             "hasCandidate": self.picked_candidate is not None,
             **candidate_heading(self.picked_candidate, stack),
             **self._why_info(),
@@ -404,7 +405,7 @@ class SlotsPage(PageBackend):
         return why_info(live, not steps, self.picked_slot, heading, why_tone(steps).value)
 
     def _show_crumbs(self, stack: list[Row]) -> None:
-        """`Slot 3 › 1 games › 2 apps › dark`: the candidates in order, the one picked marked, the one shown dotted."""
+        """`Slot 3: 1 games › 2 apps › dark`: the candidates in order, the one picked marked, the one shown dotted."""
         view = self._views().get(self.picked_slot)
         shown = view.candidate if view is not None else None
         # the candidate it came to, which has nothing for it: the strip is dark

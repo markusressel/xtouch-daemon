@@ -1,4 +1,4 @@
-// The path at the top of the inspector: `Slot 3 › 1 games › 2 apps › dark`. The title is the slot, each crumb a
+// The path at the top of the inspector: `Slot 3: 1 games › 2 apps › dark`. The title is the slot, each crumb a
 // candidate (a click picks it; the one picked, clicked again, picks the slot alone). Which is picked is the backend's
 // to say (`row.picked`), the crumbs only show it.
 import QtQuick
@@ -28,11 +28,17 @@ Flow {
             required property var row
             required property string key
             spacing: Theme.space.xs
-            Text {
+            Item {
+                visible: crumbItem.row.follows
+                width: chevron.width
                 height: Theme.controlHeight
-                verticalAlignment: Text.AlignVCenter
-                text: "›"
-                color: Theme.colors.text_muted
+                Icon {
+                    id: chevron
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "chevron-right"
+                    size: Theme.iconSize.small
+                    color: Theme.colors.text_muted
+                }
             }
             SlotCrumb {
                 objectName: "crumb_" + crumbItem.key

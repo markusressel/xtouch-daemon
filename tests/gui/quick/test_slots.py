@@ -59,7 +59,7 @@ def test_the_cards_show_the_stacks(ui: Ui):
 
     page(ui).pickSlot(1)
     assert info(ui)["mode"] == "slot"
-    assert info(ui)["title"] == "Slot 1"
+    assert info(ui)["title"] == "Slot 1:"
     assert ui.shows("inspector_card")
     assert not ui.shows("overview")
     assert "Pick a candidate to edit it." in str(info(ui)["hint"])
@@ -72,7 +72,7 @@ def test_a_strip_of_the_drawing_picks_its_card_and_the_inspector_shows_the_candi
     polish(ui)
     assert (slots.slot, slots.candidate) == (2, 0)
     inspector = info(ui)
-    assert inspector["title"] == "Slot 2"
+    assert inspector["title"] == "Slot 2:"
     assert inspector["shows"] == "browser"
     assert inspector["when"] == "call"
     assert plain(inspector["channel"]) == "Channel browser (Applications). Used nowhere else."
@@ -259,6 +259,9 @@ def test_the_rows_that_are_no_candidate_can_be_picked(ui: Ui):
     crumbs = model_rows(slots.crumbs)
     assert [crumb["text"] for crumb in crumbs] == ["1  browser", "2  auto", "dark"]
     assert crumbs[2]["picked"] is True
+    # the title ends in a colon, a chevron (else) stands between the candidates
+    assert info(ui)["title"] == "Slot 2:"
+    assert [crumb["follows"] for crumb in crumbs] == [False, True, True]
     # the end goes with the candidates that make it
     ui.app.editor.document.set(("slots", "2"), ["browser", "-"])
     ui.app.editor.edited()
@@ -268,6 +271,7 @@ def test_the_rows_that_are_no_candidate_can_be_picked(ui: Ui):
     assert (slots.slot, slots.candidate, slots.end) == (3, -1, True)
     assert "has no candidate" in str(info(ui)["hint"])
     assert model_rows(slots.crumbs) == []
+    assert info(ui)["title"] == "Slot 3"
     # a crumb picks its row; the one picked, clicked again, picks the slot alone
     slots.pickRow(2, 0)
     ui.click("crumb_c0")
