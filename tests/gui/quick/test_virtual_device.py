@@ -25,6 +25,7 @@ from tests.support.quick import Ui
 from tests.support.systemd import FakeSystemctl
 from xtouch_daemon.gui.domain.looks import UNKNOWN
 from xtouch_daemon.gui.domain.slots_document import SlotsDocument
+from xtouch_daemon.gui.domain.tokens import Space
 from xtouch_daemon.gui.quick.device.geometry import ENCODER, SLOT, button_rect, fraction_at, part_at, travel_y
 from xtouch_daemon.gui.quick.device.strip import HOVER_TIPS
 from xtouch_daemon.gui.quick.device.virtual_device import HostedDevice
@@ -452,6 +453,10 @@ def test_play_opens_the_virtual_device_the_daemon_waits_for(
     )
     assert ui.shows("handPill")
     assert ui.shows("virtualPill")
+    # the pill follows the hint, as in a sentence
+    hint, pill = ui.item("modeHint"), ui.item("handPill")
+    ui.grab()
+    assert pill.x() - (hint.x() + hint.width()) == pytest.approx(Space.S, abs=1)
     assert device.liveStatus["text"].startswith("Live · virtual device opening")
 
     ui.grab()

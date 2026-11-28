@@ -81,6 +81,8 @@ Item {
             Layout.minimumWidth: implicitWidth
             HoverTip { text: bar.device.handStatus.tip }
         }
+        // takes the room the others leave: without it, the layout spreads the hint and the pill apart
+        Item { Layout.fillWidth: true }
     }
 
     Pill {
