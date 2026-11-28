@@ -7,6 +7,8 @@ How the daemon works inside and why. To set up the project and run the tests, se
 - **[Architecture](architecture/index.md)**: the modules, the data flow and the lifecycle, then [Audio](architecture/audio.md)
   (the meters), [Live view](architecture/live-view.md) (the GUI's socket and the live preview), [GUI](architecture/gui.md)
   and [Testing](architecture/testing.md).
+- **[Writing QML](qt-quick.md)**: rules for the QML of the GUI, learned while building it: what makes a page slow, names
+  that hide others, layout traps, and how to measure (`just probe`).
 - **Design documents**: why a feature works as it does, as it is now.
 - **History**: designs that were replaced, kept for their reasons and research.
 

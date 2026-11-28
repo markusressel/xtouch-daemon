@@ -18,7 +18,9 @@ It edits [channels, states and slots](../configuration/slots.md): what each stri
 ## The window
 
 The GUI has two panels, which it calls windows: **Configuration**, where you edit, and **Device**, which draws the
-control surface (see [The window Device](#the-window-device)). Without hardware it draws the *virtual device*, a control surface made
+control surface (see [The window Device](#the-window-device)). Everything in the window moves: a pill that changes
+turns to its new color, a row that comes or goes grows or shrinks while the rows around it slide along, and a page
+fades into the next. Without hardware it draws the *virtual device*, a control surface made
 of software. The window Configuration has a rail of four pages on its left, icons only. » at its foot shows their
 names, « hides them again.
 
@@ -58,11 +60,13 @@ names, « hides them again.
 
     Delays and overrides (`delay_on`, `delay_off`, `persist`) are folded away until a state has one. Above the form
     the GUI says since when the state is on, from which source, its override, and which slots and controls use it.
+    Under that, a bar for each quarter of an hour of the last day shows how long the state was on (in its color) and
+    off (in gray); the mouse on a bar says it in minutes. The daemon keeps this day in memory, so after a restart the bars start empty.
 
 === "Settings"
 
-    `[behavior]` and `[aliases]`; `[mqtt]` as "[Home Assistant](home-assistant.md)" and `[homeassistant]` as "[Home
-    Assistant API](home-assistant.md#homeassistant)"; `[switching]` as "Modes and chord"; `[device]` as "Extender"; and
+    `[behavior]` and `[aliases]`; `[mqtt]` and `[homeassistant]` together as "[Home Assistant](home-assistant.md)",
+    one below the other; `[switching]` as "Modes and chord"; `[device]` as "Extender"; and
     `[voip]` as "Voice chat", with a box for [Mumble](mumble.md) and [TeamSpeak](teamspeak.md) that tells whether the
     plugin is connected, lists the steps of its setup and installs it.
 
@@ -73,8 +77,8 @@ either side more room; each page keeps its share.
 
 The window **Device** shows the control surface on every page, above the window Configuration at first.
 
-- The title bar of either window moves it to another side, or out as a window of its own (e.g. on another screen). The
-  GUI keeps where they are.
+- View → Device at moves it above or under the window Configuration, to its left or its right, or out as a window of
+  its own (e.g. on another screen). The GUI keeps where it is and how large.
 - View → Device hides and shows the window Device. Configuration always stays open.
 - Clicking a strip (or ++left++, ++right++, ++home++, ++end++) shows its slot on the page Slots.
 
@@ -151,8 +155,8 @@ window Device says what it shows:
 | Live | What the control surface shows right now. |
 | No daemon | Dark strips. Start it, or use "Try without a device". |
 | Live · not connected | Dark strips: the daemon runs, but the control surface is not connected. They light up once it is. |
-| Live · virtual device | The daemon drives the [virtual device](../getting-started/without-a-device.md). |
-| virtual device not running · Open it | The daemon waits for the virtual device: a click opens it in the window (see [below](#the-virtual-device)). |
+| Live · virtual device | The daemon drives the [virtual device](../getting-started/without-a-device.md), which runs elsewhere. While the window hosts it, the pill says "Live" and the pill "Virtual device" beside it says how it is connected. |
+| Virtual device off | The daemon waits for the virtual device: a click on the pill has a button that opens it in the window (see [below](#the-virtual-device)). |
 
 Over the middle of the drawing, a pill shows the [mode](../configuration/slots.md#states-and-modes): "Mode: gaming", "No mode" while no
 mode is on, "· by hand" when it was picked by hand. A click lists the states, with what turned each on, and picks a
@@ -208,7 +212,7 @@ preview "On the device", or the control surface going away); the footer says why
 
 View → Log (++ctrl+l++) opens the window **Log**: the log of the daemon that runs, at the level the daemon runs with
 (`-l debug` for more). It works for the service and for a daemon started in a terminal or an IDE. Like the window
-Device, it can go to any side or be a window of its own.
+Device, it goes to any side (View → Log at) or into a window of its own.
 
 It has a Level filter (that level and above), a Search that marks and counts matches (++enter++ selects the next), and
 Follow, which keeps the latest records in view until you scroll up.
@@ -219,7 +223,8 @@ older version has no log for the window: restart it.
 ## The virtual device
 
 While the window hosts the virtual device, Play is on, and a pill next to "Live" says whether the daemon
-drives it. A click on the pill opens what the mouse can't do on the drawing:
+drives it: "Virtual device" while it does, "Virtual device · waiting for the daemon" or "Virtual device · unplugged"
+while it doesn't. A click on the pill opens what the mouse can't do on the drawing:
 
 - **Connection:** "Unplug" and "Plug in" take it away from the daemon and give it back. "Switch off and on" also makes
   it forget what it showed, like the control surface after a power cut. "Close" closes it; closing the window does
@@ -251,8 +256,10 @@ You can pick a whole slot or one of its candidates:
 - A click below the cards picks nothing.
 
 The card of the slot picked has an outline, and the drawing selects its strip. When the window opens, nothing is
-picked. Then an overview takes the place of the inspector: a line for each slot with what it shows now, how many
-candidates it has and its problems. A click on a line picks its slot.
+picked. Then an overview takes the place of the inspector: a line for each slot with what it shows now and its
+problems. A dark slot says why, with each candidate it passed over, e.g. "Dark: game if present doesn't hold; apps and
+people have none left". While the daemon doesn't run, a line says how many candidates the slot has. The tooltip of a
+line has the number of candidates and each step in full. A click on a line picks its slot.
 
 ### State bar
 
@@ -273,9 +280,11 @@ condition holds wins.
 
 **The rail** on the left joins the candidates, with "else" between two. The node is green on the candidate that the
 control surface shows (or that Simulate would show). Above it, candidates are dimmed with why they did not win (`✗ browser
-doesn't play`, `✗ browser is on slot 3`); below it, they are dimmed more: not reached. When none has anything to show,
-the rail ends in "nothing to show: the strip is dark". A click on that row picks the slot and says why the strip is
-dark; so does a click on a dark strip of the drawing.
+doesn't play`, `✗ browser is on slot 3`); below it, they are dimmed more: not reached. The last row of the rail is
+always "nothing to show": the strip goes dark when no candidate above has anything to show, for example when a pool is
+empty. Then that row has the green node and says "the strip is dark". A click on it picks the slot and says why the
+strip is dark; so does a click on a dark strip of the drawing. A stack that ends in `-` has no such row: `-` shows
+nothing itself.
 
 **The chips:**
 
@@ -295,12 +304,12 @@ tiny dark LCD after it instead.
 **The sound:** a channel with sound has the animation of the page Channels after its chip (see
 [The window](#the-window)).
 
-**Editing:** + adds `auto` at the end; the bin (or ++del++) removes the candidate picked; drag a candidate, or move it
-with ++ctrl+up++ and ++ctrl+down++.
+**Editing:** + on a card adds `auto` at the end. Remove beside the heading of the candidate in the inspector (or ++del++ in the card) removes
+the candidate picked, and only that one. Drag a candidate to move it, or move it with ++ctrl+up++ and ++ctrl+down++.
 
 ### Inspector
 
-The inspector starts with the path of the slot's candidates, e.g. `Slot 3 › 1 games › 2 apps`: the slot tried
+The inspector starts with the path of the slot's candidates, e.g. `Slot 3: 1 games › 2 apps`: the slot tried
 candidate 1 and then went on to candidate 2. ● marks the candidate that the slot shows, ○ one the slot came to but that
 had nothing left to show. While the strip is dark, the path ends in `● dark`. A click picks a candidate; a click on
 the one picked picks the slot alone.
@@ -335,10 +344,20 @@ slot shows.
 
 ### Simulate
 
-**Simulate** shows what the slots would show in another mode, with other states on, with channels absent, with
-`auto plays`, `people fill` or `apps fill`, or with so many people and applications (the strips show their names). It
-includes the unsaved changes and shows where the [preview](#preview) shows. A frame goes around the drawing, and a bar
-of what-ifs replaces the state bar. The drawing, the cards and the box of the inspector show it, and Play can operate
+**Simulate** shows what the slots would show in another mode, with other states on, with channels absent, or with so
+many people and applications (the strips show their names). It includes the unsaved changes and shows where the
+[preview](#preview) shows. A frame goes around the drawing, and a panel of what-ifs opens above the cards, in groups:
+
+- **Mode**: the mode.
+- **States**: a button per state that the slots ask about.
+- **Channels**: a button per channel whose presence the slots ask about (`present`).
+- **Pools**: the number of people in the voice chat, of applications that play and of outputs without a channel, and
+  a button for `auto` and for each pool of your own.
+
+Simulate starts from reality: the mode, the states, the channels, the pools and the numbers are as the daemon has
+them right now. For example, while Mumble doesn't run, a channel of the voice chat starts absent. A dot before each
+name says what it is in the what-if, like the dots of the candidates on the cards: green and filled for on or
+present, a ring for off, absent or empty. A button with a frame in the accent color differs from reality. The drawing, the cards and the box of the inspector show it, and Play can operate
 it. ++esc++, or Simulate again, ends it. It needs a running daemon of your user. For the command line, see
 [`simulate`](../reference/commands.md#simulate) and [`check-config`](../reference/commands.md#check-config), which
 prints what each slot shows in each situation.
@@ -431,8 +450,8 @@ A button's press, hold and LED
     A candidate with options of its own in a slot (a "place", see [Slots](../configuration/slots.md#places)) and a pool
     take only entries you pick from the lists (such as `recording`), not the typed ones.
 
-The pages `[mqtt]` (which can be added and removed there) and "Home Assistant API" (`[homeassistant]`) show how the
-daemon's connection is doing. "Test connection" tries the settings as they are in the editor, saved or not, and says
+The settings page "Home Assistant" has two sections, one below the other: "MQTT broker" (`[mqtt]`, which can be added
+and removed there) and "API" (`[homeassistant]`). Each shows how the daemon's connection is doing. "Test connection" tries the settings as they are in the editor, saved or not, and says
 what is wrong if that fails (for the API: the version of Home Assistant and how many entities it has).
 
 ## Suggestions from Home Assistant
@@ -468,8 +487,9 @@ value matches, e.g. "Matches 2: ..." for `bluez_output.*`, or "Matches nothing k
   play. `[aliases]` gets the names of the applications.
 - `person` of a `person` channel: the people in the voice chat now, as the running daemon tells them.
 
-The pill "Sound server: ..." at the left of the footer says how much the GUI read. A click lists the outputs, inputs
-and applications, with "Read again", e.g. after you started an application. Without a sound server, or without a daemon for the people of the
+The pill "Sound server" at the left of the footer says how much the GUI read: a speaker with the number of outputs, a
+microphone with the number of inputs, and a play icon with the number of applications that play. The pill and its list (a click on it) follow the sound server, so an application you start shows at once. The list has
+the same icons, and "Read again" reads everything anew. Without a sound server, or without a daemon for the people of the
 voice chat, type the names by hand.
 
 ## Undo
@@ -518,7 +538,7 @@ Next to Save and apply, a pill says what the control surface runs. A click tells
 
 | Pill | Means |
 |---|---|
-| Saved, on the device | Nothing is unsaved, and the control surface runs the saved file. |
+| Saved, running | Nothing is unsaved, and the daemon runs the saved file on the control surface. |
 | Unsaved changes | You changed something; the control surface still runs the saved file. |
 | In the GUI, not saved | The changes show on the virtual twin. |
 | On the device, not saved | The control surface runs the changes ("Sending to the device…" for a moment after a change). |

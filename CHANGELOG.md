@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- GUI, page Slots: the handle between the cards and the inspector keeps its place for the next start, as on the pages
+  Channels and States.
+- GUI, page States: a bar for each quarter of an hour of the last day shows how long the state or mode was on (in its
+  color) and off (in gray); the mouse on a bar says it in minutes. The daemon keeps the changes of each state of the
+  last day in memory and tells them in the live view (`history` of a state).
+- The startup and shutdown sequences have options for their pace, each for itself and separately for the startup and
+  the shutdown: the delay between the strips of `sweep` (`startup_sweep_delay`, `shutdown_sweep_delay`) and between
+  the pairs of `curtain`, and the delay, the step of the light and the height of the faders of `show`
+  (`startup_show_delay`, `startup_show_step`, `startup_show_fader`, ...). The GUI shows only those of the chosen
+  sequence, under it. See [General settings](docs/configuration/behavior.md#the-pace-of-a-sequence).
 - GUI, Play: what the mouse can take glows under it (the knob, an LED of the ring, a button, the fader), with a tooltip
   of what a click, a drag and a hold do. While a drag turns the encoder, ticks around the knob show its steps and a
   pointer passes one per step.
@@ -121,6 +131,52 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- GUI: the window opens pages and forms faster. A detail of an option (its help, its problem) and its reset button are
+  made when they first show. The first open of the page Channels takes about a third of the time.
+- GUI: the window stays responsive while a page or a form opens for the first time. A page or a form builds over
+  several frames instead of in one block (the longest stop is about 20 ms, not 140 ms for the page Channels), and a
+  skeleton of bars shows in its place when that takes longer than a tenth of a second. A fast build shows no skeleton.
+- GUI: the window is new, built in Qt Quick, and everything in it moves. A value, a color or a text that changes
+  animates to its new one; a row that comes or goes (a candidate, a problem, a field) grows or shrinks while the rows
+  around it slide along; a page fades into the next; the cards of the slots and the forms keep their place while you
+  edit. What it does stays as it was. What is different: the windows Device and Log move through View → Device at and
+  View → Log at (above, under, left, right or a window of their own) instead of by their title bars, and the
+  dependency on qt-themes is gone. The AUR package `xtouch-daemon-gui-bin` needs `qt6-declarative` (Qt Quick). Select and Play are one switch, whose fill slides to the one that is on; so is Preview in the footer. A scroll
+  bar shows while there is more to scroll to, and a second click on a pill (Sound server, Service, the mode) closes its
+  popover. The lists of the pages Channels and States are on a card, with their buttons, which are never cut off.
+  Resizing the window stays smooth, also after all pages and forms were made. A page switch is quicker: the page left goes at once and the new one fades in. A page or form that is still being built shows its placeholder until all of it is made, instead of a part of itself that grows. A page opens at its full height: the parts shown in it are there at once, and only move when they change after that. This holds for every page, form and section (Settings > Behavior grew in too). A form that is picked keeps the height of the one before until it is made, instead of being cut short. In a narrow slot card the chips cut their text at the end instead of reaching past the card. A chip with room is never cut (its width was a fraction of a pixel short). The overview of the slots says why a dark slot is dark with every candidate it passed over ("Dark: game if present doesn't hold; apps and people have none left"), with all pools in their color; the number of candidates moved to the tooltip, with each step in full. Closing the window no longer logs a warning about the items of the menu of a bound option. The list of a drop-down is as wide as its widest entry, and narrow again when the box gets narrower (a binding loop kept it wide and warned in the log). A chip of a list field sits in the middle of the line of its field, and its cross is round inside it. The counts of the sound server in the footer sit in the middle of their pill. Read again sits beside the heading of the popover of the sound server. "Playing on" and the pill of what the mouse plays on stand together. The path of a slot in its inspector reads `Slot 3: 1 games › 2 apps`, with a chevron icon between the candidates. The pills of the drawing say each thing once: "Live" beside "Virtual device" while the window hosts it, and "Virtual device off" (a click has the button that opens it) instead of "Live · virtual device not running · Open it". Its candidates are outlined as buttons; the one picked in the color of the channel. Hiding the names of the pages makes the rail of the pages narrow again (it kept its width). Only a card that can be clicked (a slot card) shows a line under the mouse. A slot card has only + now: Remove is beside the heading of the candidate picked in the inspector, and removes only a candidate that is picked (the bin on the card removed the last one when none was). The window now logs what Qt warns about to the log of the GUI instead of printing it, and closes without
+  errors.
+- GUI, page Slots: the rail of a slot card always ends in "nothing to show", the dark strip, as its last option
+  (dimmed while a candidate above shows something), so a card keeps its rows when its strip goes dark or lights up.
+  A stack that ends in `-` has none: `-` is nothing itself.
+- The daemon looks for the virtual device every 0.1 seconds instead of every 2 (the X-Touch Extender: still every 2
+  seconds). Play in the GUI, which opens the virtual device, starts right away instead of after up to 2 seconds.
+- GUI: changes move instead of jumping. A pill, button or row that changes its color fades to it, the pages of the
+  window Configuration and the panes of a page fade from one to the next, and the states and the what-ifs of Simulate
+  grow and shrink when Simulate opens and closes, while the cards move along. On a slot card only the rows that
+  change fade, at their place; the others stay still. A what-if of Simulate no longer blanks the cards or its own
+  panel for a moment.
+- GUI: the pages sit closer to the rail of the window Configuration (12 pixels instead of 24).
+- GUI, Simulate: it starts from reality, as the daemon tells it in its live view: the mode, the states that are on,
+  the channels that are absent (e.g. the voice chat while Mumble doesn't run), the pools with members and the number
+  of people, applications and devices. A what-if that differs from reality has a frame in the accent color instead of
+  a blue background.
+- GUI: the pill next to Save and apply says "Saved, running" instead of "Saved, on the device": the daemon runs the
+  file, the control surface keeps nothing.
+- GUI: the pill of the sound server and its popover follow the sound server: an application that starts or ends, or
+  an output that comes or goes, shows at once, also in the open popover. The button beside the pill is gone; the
+  popover still has Read again.
+- GUI, Simulate: the what-ifs are a panel above the cards that wraps, grouped into mode, states, channels and pools,
+  instead of a row that scrolls, its edges in line with the cards and the right pane. A dot before each name says
+  what it is now, like the dots of the candidates (green and filled: on or present; a ring: off, absent or empty),
+  and the tooltip what a click changes. The mode is as wide as its longest name. Starting and ending Simulate lays out
+  the page at once, without a frame at the wrong height. `people`, `apps` and `devices` are their number of members only; the
+  buttons "people fill" and "apps fill" are gone, as a number up to the slots does the same.
+- GUI: the pill of the sound server in the footer shows icons with numbers (a speaker for the outputs, a microphone
+  for the inputs, a play icon for the applications) instead of words; its popover has the same icons before the
+  outputs, inputs and applications.
+- GUI: the settings of the MQTT broker (`[mqtt]`) and of the API of Home Assistant (`[homeassistant]`) share the
+  page "Home Assistant", one below the other.
 - GUI: an unbound `lcd` says what the second line of the LCD shows for the type of its channel, e.g. "the volume, e.g.
   46%, or muted; off while the output is not there", instead of "what the type shows". The configuration pages say so
   too.
@@ -152,8 +208,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   of a channel shows its default, 3, instead of "default: not set"; `delay_off` of a state shows the default for its
   kind (3, 10 for a mode, 0 with `when`). A number whose default depends on something else says "not set", and its
   help says what applies.
-- GUI: the forms of the page Channels are built in the background a second after the window opens, so the first
-  click on a channel of another type shows its form at once instead of after a moment.
 - GUI: the pages reach the right edge of the window: the scroll bar of the right pane sits at the edge, without unused
   room beside it. The drawings of the parts on the page Channels have round corners and a thin edge.
 - GUI: the path of candidates in the inspector ends in `● dark` while the strip is dark, and a click on the candidate
@@ -220,6 +274,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI, page Slots: the cards no longer lose the dot of the candidate the device shows (and the dark strips) while the
+  preview in the GUI starts, for example after you add a candidate. They keep the device's slots until the virtual
+  twin tells its own.
+- GUI, page States: the window gave the page no connection to the daemon, so the dots of the list, the live text, the
+  buttons of the override and the bars of the history stayed empty. They show what the daemon tells now.
+- GUI, Simulate: a click on a what-if no longer scrolls the cards when they are scrolled to the bottom, and the
+  what-if keeps the focus. A fade ends when its widget changes its size, so a card that grows no longer shows its old
+  rows over the new ones. The rows of a slot card that change fade through the card (the old ones out, then the new
+  ones in) while it grows or shrinks, instead of showing both texts at once.
+- A paused media player keeps its application on its slot again: a browser ends the stream of a paused video a few
+  seconds after the pause, and the slot let go of the channel or the application. Now the application counts as
+  playing while its player stays paused, until it is stopped or closed. The daemon reads which players are paused
+  when it lists them, every 2 seconds.
 - The ring of the balance showed its end from 90 % on, so turning towards the end LED in the GUI stopped short of
   100 %. Now four LEDs split the way to the side and the fifth lights only at 100 %, with the two LEDs at the ends of
   the ring.

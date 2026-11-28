@@ -4,8 +4,10 @@ applications across a new mixer, modes by hand and by the chord, held strips, re
 """
 
 import asyncio
+import dataclasses
 import json
 import logging
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -13,9 +15,11 @@ import pytest
 from tests.support.audio import FakeBackend, output, source, stream
 from tests.support.daemon import QUIET, Notifications
 from tests.support.hardware import RecordingSurface
+from tests.support.media import FakePlayers
 from tests.support.tasks import settle
 from tests.support.waiting import until
 from tests.support.watches import ProgramCommands
+from xtouch_daemon.audio.media import Player
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.files import parse_config
 from xtouch_daemon.daemon import lifecycle as daemon_module
@@ -34,6 +38,7 @@ from xtouch_daemon.live.messages import (
     VoipState,
 )
 from xtouch_daemon.slots.inputs import App
+from xtouch_daemon.slots.outcomes import Situation
 from xtouch_daemon.slots.states import Override
 from xtouch_daemon.strips.apps import AutoStrip
 
@@ -542,8 +547,16 @@ async def test_the_live_view_shows_the_slots_and_sets_modes_and_overrides(
     assert view.slots[1].pool == "auto"
     assert view.slots[1].member == "app:Spotify"
     call = next(state for state in view.states if state.name == "call")
-    assert call == StateView("call", False, False, call.since, None, "auto")
+    assert call == StateView("call", False, False, call.since, None, "auto", call.history)
+    # its changes of the day, as Unix times: off since the first step
+    (first,) = call.history
+    assert call.since is not None
+    # to the second, as `since`
+    assert first[1] is False
+    assert abs(first[0] - datetime.fromisoformat(call.since).timestamp()) <= 1
     assert next(state for state in view.states if state.name == "gaming").mode
+    # reality as a situation, where Simulate starts: Spotify plays on auto
+    assert view.now == Situation("default", apps=1)
 
     assert daemon.on_request(gui, SetMode("gaming")) == Reply("mode", True, "gaming")
     view = daemon.snapshot().slots
@@ -595,5 +608,37 @@ async def test_the_snapshot_tells_the_channels_with_sound(
     daemon = make(path, surface, Processes(), (playing,))
     task = asyncio.create_task(daemon.run())
     await until(lambda: daemon.snapshot().sounding == ("out",))
+    daemon.stop()
+    await task
+
+
+async def test_a_paused_player_keeps_its_application_on_its_slot(tmp_path: Path, surface: RecordingSurface) -> None:
+    path = tmp_path / "slots.toml"
+    path.write_text(SLOTS)
+    spotify = Player("org.mpris.MediaPlayer2.spotify", None)
+    players = FakePlayers(spotify)
+    daemon = Daemon(
+        parse_config(path.read_text()),
+        FakeBackend((STATE,)),
+        surface,
+        path,
+        capture_command=QUIET,
+        processes=Processes(),
+        players=players,
+    )
+    task = asyncio.create_task(daemon.run())
+    await until(lambda: labels(surface) == ["Speaker", "Spotify", ""])
+    assert players.on_change == daemon.wake_slots
+
+    # paused, Spotify ends its stream: its player keeps it on its slot
+    players.paused = frozenset({spotify})
+    daemon.on_state(dataclasses.replace(STATE, streams=()))
+    await settle()
+    assert labels(surface)[1] == "Spotify"
+    # stopped: the player tells, and the slot lets it go
+    players.paused = frozenset()
+    daemon.wake_slots()
+    await until(lambda: labels(surface)[1] != "Spotify")
+
     daemon.stop()
     await task

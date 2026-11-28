@@ -278,7 +278,10 @@ class Daemon(Rig):
 
     def _configure_surface(self, config: Config) -> None:
         super()._configure_surface(config)
-        self.surface.startup, self.surface.shutdown = config.device.startup, config.device.shutdown
+        self.surface.startup, self.surface.shutdown = (
+            config.device.pace(startup=True),
+            config.device.pace(startup=False),
+        )
 
     # -- control --------------------------------------------------------------------------------------------------
 
@@ -374,6 +377,9 @@ class Daemon(Rig):
         return stat.st_mtime_ns, stat.st_size
 
     # -- the slots of the device -------------------------------------------------------------------------------------
+
+    def _players(self) -> MediaPlayers | None:
+        return self.players
 
     def _processes(self, now: float) -> frozenset[str]:
         """Scanned every PROCESS_INTERVAL at most (`/proc` is not free)."""
@@ -797,6 +803,8 @@ class Daemon(Rig):
             # GUI shows too
             self._live_task = asyncio.create_task(self.live.run(), name="live view")
         if self.players is not None:
+            # a player paused, stopped or closed: the slots look again (see `Observer`)
+            self.players.on_change = self.wake_slots
             self._in_background(self.players.run(), "media players")
         systemd.notify("READY=1", self._status())
         channels = len(self.config.slots.channels)

@@ -35,7 +35,6 @@ from xtouch_daemon.gui.domain.schema import (
     sections,
     strip_models,
     strip_options,
-    strip_type_help,
 )
 from xtouch_daemon.slots.model import AppsConfig, StateConfig
 
@@ -62,12 +61,21 @@ def test_options_come_from_the_models_with_bounds_defaults_and_help():
     unity = options(BehaviorConfig)[1]
     assert (unity.default, unity.minimum, unity.maximum) == (77, 10, 95)
     assert "0 dB at about 77" in unity.help
-    name, _virtual, touch_required, touchless, startup, shutdown = options(DeviceConfig)
+    device = {option.name: option for option in options(DeviceConfig)}
+    name, touch_required, touchless = device["name"], device["touch_required"], device["touchless_faders"]
+    startup, shutdown = device["startup"], device["shutdown"]
     assert (touch_required.kind, touch_required.default) == (Kind.SWITCH, True)
     assert name.default == "X-Touch-Ext"
     assert (touchless.kind, touchless.default, touchless.minimum, touchless.maximum) == (Kind.NUMBERS, (), 1, 8)
     assert (startup.kind, startup.default) == (Kind.CHOICE, "sweep")
     assert shutdown.choices == ("instant", "sweep", "curtain", "show")
+    # the options of a sequence come with it, named without it
+    show_step = device["startup_show_step"]
+    assert (show_step.shown_with, show_step.title, show_step.minimum) == (("startup", "show"), "Step", 10)
+    assert show_step.shown({"startup": "show"})
+    assert not show_step.shown({"startup": "sweep"})
+    assert startup.shown({})
+    assert startup.title == "Startup"
 
 
 def test_the_options_of_a_strip_start_with_what_it_controls_and_go_down_the_device():
@@ -235,7 +243,7 @@ def test_every_choice_explains_each_of_its_values():
             for choice in each.choices:
                 assert each.meaning(choice), f"{where}.{each.name}: {choice} has no meaning"
     for strip_type in strip_models():
-        assert strip_type_help(strip_type)
+        assert option("type", strip_models()[strip_type].model_fields["type"]).meaning(strip_type)
 
 
 def test_a_choice_says_what_its_value_means():
@@ -252,7 +260,8 @@ def test_a_choice_says_what_its_value_means():
     # the colors name themselves, but off needs a word
     color = next(o for o in strip_options("auto") if o.name == "color")
     assert (color.meaning("off"), color.meaning("red")) == ("No backlight.", "")
-    assert strip_type_help("empty") == "A dark strip that does nothing; its fader stays at the bottom."
+    kind = option("type", strip_models()["empty"].model_fields["type"])
+    assert kind.meaning("empty") == "A dark strip that does nothing; its fader stays at the bottom."
 
 
 def test_the_default_for_people():

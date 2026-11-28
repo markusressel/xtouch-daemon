@@ -207,6 +207,11 @@ class StateView:
     """What turned it on (`mumble runs`, `override`, ...), None while it is off."""
     override: str
     """`auto`, `on` or `off`."""
+    history: tuple[tuple[float, bool], ...] = ()
+    """
+    When it got which value in the last day, oldest first, as Unix times: its changes, and the one before them (its
+    value at the start of the day).
+    """
 
 
 @dataclass(frozen=True)
@@ -221,6 +226,8 @@ class SlotsState:
     states: tuple[StateView, ...]
     waiting: dict[str, tuple[str, ...]]
     """Per pool, the members that got no slot."""
+    now: Situation | None = None
+    """Reality as a situation, where Simulate starts (see `situation_now`); None before the first step."""
 
 
 @dataclass(frozen=True)

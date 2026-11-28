@@ -11,6 +11,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
+from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.model import Config
 from xtouch_daemon.daemon.slot_files import (
@@ -25,7 +26,7 @@ from xtouch_daemon.daemon.slot_files import (
 from xtouch_daemon.live.messages import SlotsState, SlotView, StateView, VoipState
 from xtouch_daemon.slots.inputs import App, Channel, Device, Member, Person, excluded, owner_of
 from xtouch_daemon.slots.model import DEFAULT
-from xtouch_daemon.slots.outcomes import Situation
+from xtouch_daemon.slots.outcomes import Situation, situation_now
 from xtouch_daemon.slots.recording import Observer
 from xtouch_daemon.slots.resolver import Result
 from xtouch_daemon.slots.simulation import Simulation
@@ -163,6 +164,11 @@ class SlotEngine:
         clock, wall_clock = self._clocks
         return datetime.fromtimestamp(wall_clock() - (clock() - moment), UTC).isoformat(timespec="seconds")
 
+    def unix_time(self, moment: float) -> float:
+        """A time of the clock of the steps as a Unix time, to the second."""
+        clock, wall_clock = self._clocks
+        return round(wall_clock() - (clock() - moment))
+
     def view(self) -> SlotsState | None:
         """The slots, states and mode for the live view; None before the first step."""
         active = self.active
@@ -192,11 +198,20 @@ class SlotEngine:
                     self.wall_time(states.since[name]) if name in states.since else None,
                     states.reasons.get(name) if self.value(name) else None,
                     engine.overrides.get(name, Override.AUTO).value,
+                    tuple((self.unix_time(moment), on) for moment, on in engine.history.get(name, ())),
                 )
                 for name in self.scene.states
             ),
             {pool: tuple(_member_text(member) or "" for member in members) for pool, members in result.waiting.items()},
+            self._now(),
         )
+
+    def _now(self) -> Situation | None:
+        """Reality as a situation (see `situation_now`), also while a situation runs; None before the first step."""
+        real = self.simulation
+        if real.result is None or real.states is None:
+            return None
+        return situation_now(self.scene, real.states, real.present, real.result)
 
     def deadline(self) -> float | None:
         """When a delay or a dwell ends, if one is pending: then the slots need another step."""
@@ -295,10 +310,24 @@ class SlotEngine:
         voip: VoipState | None,
         held: frozenset[int],
         now: float,
+        players: MediaPlayers | None = None,
     ) -> Result:
-        """Resolves the slots with what the system shows at `now`; `held` are the slots (from 1) under a finger."""
+        """
+        Resolves the slots with what the system shows at `now`; `held` are the slots (from 1) under a finger,
+        `players` the media players of the session (a paused one keeps its application, see `Observer`).
+        """
         absent = self.absent if self.made_absent is None else self.made_absent
-        observation = self.observer.observe(audio, processes, voip, now, self.homeassistant, absent, self.commands)
+        observation = self.observer.observe(
+            audio,
+            processes,
+            voip,
+            now,
+            self.homeassistant,
+            absent,
+            self.commands,
+            players.players if players is not None else (),
+            players.paused if players is not None else frozenset(),
+        )
         if self.what_if is not None and self.situation is not None:
             # reality waits; nothing of the situation is kept
             what_if = self.what_if

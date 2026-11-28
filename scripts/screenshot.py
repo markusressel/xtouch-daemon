@@ -10,7 +10,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from PyQt6.QtCore import QRectF
@@ -111,11 +111,13 @@ def shoot(home: Path, out: Path) -> None:
     from PyQt6.QtNetwork import QLocalServer
     from PyQt6.QtWidgets import QApplication
 
-    from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Profile, Stream
+    from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Card, Device, Direction, Profile, Stream
     from xtouch_daemon.gui.domain.slots_document import SlotsDocument
-    from xtouch_daemon.gui.qt.theme.style import apply_theme
-    from xtouch_daemon.gui.qt.theme.tokens import ThemeMode
-    from xtouch_daemon.gui.qt.window.main_window import MainWindow
+    from xtouch_daemon.gui.domain.tokens import Motion, ThemeMode
+    from xtouch_daemon.gui.quick.app import App, Dependencies, close_window, load_window
+    from xtouch_daemon.gui.quick.device.geometry import PANEL
+    from xtouch_daemon.gui.quick.engine import building_of, make_engine
+    from xtouch_daemon.gui.quick.theme import Theme
     from xtouch_daemon.live.codec import encode
     from xtouch_daemon.live.messages import (
         FEATURES,
@@ -133,8 +135,9 @@ def shoot(home: Path, out: Path) -> None:
     QCoreApplication.setOrganizationName("xtouch-daemon-screenshot")
     QCoreApplication.setApplicationName("xtouch-daemon-screenshot")
     QSettings.setPath(QSettings.Format.NativeFormat, QSettings.Scope.UserScope, str(home / "settings"))
-    app = QApplication(sys.argv[:1])
-    apply_theme(ThemeMode.DARK)
+    qapp = QApplication(sys.argv[:1])
+    # every change at once: a picture shows the end of it, not a fade
+    Motion.enabled = False
 
     path = home / "config" / "xtouch-daemon" / "config.toml"
     path.parent.mkdir(parents=True)
@@ -225,18 +228,44 @@ def shoot(home: Path, out: Path) -> None:
         return ""
 
     daemon = Instance(os.getpid(), path.resolve(), systemd=True)
-    window = MainWindow(document, Service(systemctl), lambda: audio, lambda: daemon, socket)
+    app = App(Dependencies(document, Service(systemctl), lambda: audio, lambda: daemon, live_socket=socket))
+    engine = make_engine(Theme(ThemeMode.DARK))
+    window = load_window(app, engine)
     window.resize(*SIZE)
     window.show()
-    wait(app, lambda: window.live.snapshot is not None and window.audio_label.text() != "Reading the sound server…")
-    window.device_view.select(SELECTED)
-    settle(app)
+    shell = app.shell
+    wait(qapp, lambda: shell.live.snapshot is not None and shell.sound.audio is not DISCONNECTED)
+    slots: Any = app.slots
+    slots.selectSlot(SELECTED + 1)
+    # the pages build over several frames: wait until all of it is made, then for the content to fade in
+    building = building_of(engine)
+    wait(qapp, lambda: not building.busy, message="the window did not finish building its pages")
+    settle(qapp)
     # the path of the file (in the temporary directory) is in the title of the window, which a grab doesn't show
 
     out.mkdir(parents=True, exist_ok=True)
-    save(window.grab(), out / "gui.png")
-    save(window.device_view.preview.grab(), out / "device.png")
-    window.close()
+    whole = window.grabWindow()
+    save_image(whole, out / "gui.png")
+    from PyQt6.QtCore import QRectF
+
+    stage = find(window, "drawingStage")
+    device: Any = app.device
+    drawing = device.drawing
+    save_image(
+        crop_of(
+            whole,
+            window,
+            stage,
+            QRectF(
+                drawing.origin.x() - 3,
+                drawing.origin.y() - 3,
+                PANEL.width() * drawing.scale + 6,
+                PANEL.height() * drawing.scale + 6,
+            ),
+        ),
+        out / "device.png",
+    )
+    close_window(engine, app)
     server.close()
     shoot_controls(out / "controls")
 
@@ -273,7 +302,7 @@ def shoot_controls(out: Path) -> None:
 
     from PyQt6.QtCore import QRectF
 
-    from xtouch_daemon.gui.qt.preview.geometry import (
+    from xtouch_daemon.gui.quick.device.geometry import (
         BUTTON_TOP,
         BUTTON_X,
         BUTTONS_BOTTOM,
@@ -332,56 +361,68 @@ CONTROL_SCALE = 2.0
 
 def render_part(state: StripState, crop: QRectF, scale: float) -> QImage:
     """The strip showing `state`, cut to `crop` (in logical units of a strip), with rounded corners."""
-    from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt
-    from PyQt6.QtGui import QImage, QKeyEvent, QPainter, QPainterPath, QRegion
-    from PyQt6.QtWidgets import QWidget
+    from PyQt6.QtCore import QPointF, QRectF, Qt
+    from PyQt6.QtGui import QImage, QPainter, QPainterPath
 
     from xtouch_daemon.gui.domain.looks import StripFace, StripLook
-    from xtouch_daemon.gui.qt.preview.geometry import HEIGHT, WIDTH
-    from xtouch_daemon.gui.qt.preview.strip_view import StripView
+    from xtouch_daemon.gui.quick.device.render import render_strip
 
-    class Host(QWidget):
-        """What a strip asks of the drawing it is in: a fixed scale, nothing that moves, no mouse."""
-
-        def __init__(self) -> None:
-            super().__init__()
-            self.scale = scale
-            self.blink = True
-            self.now = 0.0
-            self.resizing = False
-            self.hand = None
-            self.mover = None
-
-        def pick(self, index: int) -> None:
-            pass
-
-        def key(self, index: int, event: QKeyEvent) -> bool:
-            return False
-
-    host = Host()
-    view = StripView(host, 2)
-    view.resize(round(WIDTH * scale), round(HEIGHT * scale))
-    view.move(round(-crop.left() * scale), round(-crop.top() * scale))
-    host.resize(round(crop.width() * scale), round(crop.height() * scale))
-    look = StripLook("preview", state.text[0], "", state.color, printed=" ")
-    view.show_face(StripFace(look, state, live=True, dimmed=False), False)
     ratio = 2
-    image = QImage(host.width() * ratio, host.height() * ratio, QImage.Format.Format_ARGB32_Premultiplied)
-    image.setDevicePixelRatio(ratio)
-    image.fill(Qt.GlobalColor.transparent)
-    host.render(image, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
-    rounded = QImage(image.size(), QImage.Format.Format_ARGB32_Premultiplied)
+    look = StripLook("preview", state.text[0], "", state.color, printed=" ")
+    whole = render_strip(StripFace(look, state, live=True, dimmed=False), scale, ratio)
+    pixels = ratio * scale
+    cut = whole.copy(
+        round(crop.left() * pixels),
+        round(crop.top() * pixels),
+        round(crop.width() * pixels),
+        round(crop.height() * pixels),
+    )
+    cut.setDevicePixelRatio(ratio)
+    width, height = cut.width() / ratio, cut.height() / ratio
+    rounded = QImage(cut.size(), QImage.Format.Format_ARGB32_Premultiplied)
     rounded.setDevicePixelRatio(ratio)
     rounded.fill(Qt.GlobalColor.transparent)
     painter = QPainter(rounded)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     path = QPainterPath()
-    path.addRoundedRect(QRectF(0, 0, host.width(), host.height()), 8, 8)
+    path.addRoundedRect(QRectF(0, 0, width, height), 8, 8)
     painter.setClipPath(path)
-    painter.drawImage(QPointF(), image)
+    painter.drawImage(QPointF(), cut)
     painter.end()
-    host.deleteLater()
     return rounded
+
+
+def find(window: object, name: str) -> object:
+    """The item of the window named `name`."""
+    from PyQt6.QtQuick import QQuickItem, QQuickWindow
+
+    assert isinstance(window, QQuickWindow)
+    stack: list[QQuickItem] = [window.contentItem()]  # pyright: ignore[reportAssignmentType]
+    while stack:
+        item = stack.pop()
+        if item.objectName() == name:
+            return item
+        stack.extend(item.childItems())
+    raise LookupError(name)
+
+
+def crop_of(whole: QImage, window: object, item: object, rect: QRectF) -> QImage:
+    """The part `rect` (in the coordinates of `item`) of a picture of the window, without what is around it."""
+    from PyQt6.QtCore import QPointF
+    from PyQt6.QtQuick import QQuickItem, QQuickWindow
+
+    assert isinstance(item, QQuickItem)
+    assert isinstance(window, QQuickWindow)
+    ratio = window.devicePixelRatio()
+    top_left = item.mapToScene(QPointF(rect.x(), rect.y()))
+    cut = whole.copy(
+        round(top_left.x() * ratio),
+        round(top_left.y() * ratio),
+        round(rect.width() * ratio),
+        round(rect.height() * ratio),
+    )
+    cut.setDevicePixelRatio(ratio)
+    return cut
 
 
 def side_by_side(parts: list[QImage], gap: int = 8) -> QImage:
@@ -403,7 +444,12 @@ def side_by_side(parts: list[QImage], gap: int = 8) -> QImage:
     return joined
 
 
-def wait(app: object, ready: object, timeout: float = 10.0) -> None:
+def wait(
+    app: object,
+    ready: object,
+    timeout: float = 10.0,
+    message: str = "the window did not get the live view and the sound server",
+) -> None:
     import time
 
     from PyQt6.QtWidgets import QApplication
@@ -412,7 +458,7 @@ def wait(app: object, ready: object, timeout: float = 10.0) -> None:
     end = time.monotonic() + timeout
     while not ready():  # type: ignore[operator]
         if time.monotonic() > end:
-            raise TimeoutError("the window did not get the live view and the sound server")
+            raise TimeoutError(message)
         app.processEvents()
         time.sleep(0.01)
 
@@ -431,14 +477,6 @@ def settle(app: object, seconds: float = 0.5) -> None:
         # outside of `exec()` Qt deletes no widgets by itself: the pages replaced by a selection would stay visible
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         time.sleep(0.01)
-
-
-def save(picture: object, path: Path) -> None:
-    from PyQt6.QtGui import QPixmap
-
-    assert isinstance(picture, QPixmap)
-    assert picture.save(str(path), "PNG", 0), path  # 0: the smallest file
-    print(f"{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: {picture.width()}x{picture.height()}")
 
 
 def save_image(image: QImage, path: Path) -> None:

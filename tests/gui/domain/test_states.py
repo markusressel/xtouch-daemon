@@ -1,4 +1,6 @@
-from xtouch_daemon.gui.domain.states import describe_live, live_state, ordered, state_uses
+from datetime import datetime
+
+from xtouch_daemon.gui.domain.states import describe_live, live_state, ordered, spans_on, state_uses
 from xtouch_daemon.live.messages import SlotsState, Snapshot, StateView
 
 
@@ -27,3 +29,26 @@ def test_what_the_daemon_says_about_a_state():
     assert describe_live(call) == "on since 21:04 (mumble runs), override on"
     assert describe_live(StateView("x", False, False, None, None, "auto")) == "off"
     assert describe_live(None) == "No daemon runs these states right now."
+
+
+def test_the_history_of_a_state_by_quarters_of_an_hour():
+    zone = datetime.now().astimezone().tzinfo
+    noon = datetime(2026, 11, 28, 12, 0, tzinfo=zone).timestamp()
+    # watched from 11:10, on from 11:20 to 11:25 and since 11:50; now is 12:05
+    minute = 60
+    history = ((noon - 50 * minute, False), (noon - 40 * minute, True), (noon - 35 * minute, False), (noon - 600, True))
+    spans = spans_on(history, noon + 5 * minute, spans=5)
+    assert [f"{span.start:%H:%M}" for span in spans] == ["11:00", "11:15", "11:30", "11:45", "12:00"]
+    assert [(span.on / minute, span.known / minute) for span in spans] == [(0, 5), (5, 15), (0, 15), (10, 15), (5, 5)]
+    assert all(span.length == 15 * minute for span in spans)
+    assert [span.describe() for span in spans] == [
+        "11:00-11:15: off, watched for 5 min",
+        "11:15-11:30: on for 5 min",
+        "11:30-11:45: off",
+        "11:45-12:00: on for 10 min",
+        "12:00-12:05: on",
+    ]
+    assert spans_on(history, noon - 3 * 3600, spans=1)[0].describe() == "09:00-09:00: no daemon watched it"
+    moment = spans_on(((noon, True), (noon + 20, False)), noon + 600, spans=1)[0]
+    assert moment.describe() == "12:00-12:10: on for a moment"
+    assert len(spans_on(history, noon)) == 96
