@@ -8,9 +8,10 @@ import XTouch.Controls
 
 Item {
     id: bars
-    required property QtObject tools
+    // the page backend, which tells the bars (`StatesPage.historyBars`)
+    required property QtObject backend
     property var history: []
-    readonly property var spans: tools.historyBars(history)
+    readonly property var spans: backend.historyBars(history)
     readonly property real barHeight: 32
 
     implicitHeight: barHeight + 2 + label.implicitHeight

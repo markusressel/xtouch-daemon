@@ -8,10 +8,11 @@ import XTouch.Controls
 
 Row {
     id: usedBy
-    required property QtObject tools
+    // the page backend, which tells what the strips show (`EntryPageBackend.usedBy`)
+    required property QtObject backend
     property var where: []
     property string none: "Not used by a slot, pool or state yet."
-    readonly property var usage: tools.usedBy(where, none)
+    readonly property var usage: backend.usedBy(where, none)
     signal slotPicked(int slot)
 
     spacing: Theme.space.s

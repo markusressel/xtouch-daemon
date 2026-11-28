@@ -26,3 +26,16 @@ ChannelInspector 1.0 ChannelInspector.qml
 EntryList 1.0 EntryList.qml
 StateInspector 1.0 StateInspector.qml
 EntryPane 1.0 EntryPane.qml
+EntryPage 1.0 EntryPage.qml
+InspectorPane 1.0 InspectorPane.qml
+EntryTitle 1.0 EntryTitle.qml
+IdField 1.0 IdField.qml
+LabeledRow 1.0 LabeledRow.qml
+StateHeader 1.0 StateHeader.qml
+StateForm 1.0 StateForm.qml
+SwitchQuestion 1.0 SwitchQuestion.qml
+UsedBy 1.0 UsedBy.qml
+HistoryBars 1.0 HistoryBars.qml
+SettingsScroll 1.0 SettingsScroll.qml
+SectionTitle 1.0 SectionTitle.qml
+StatusHeader 1.0 StatusHeader.qml

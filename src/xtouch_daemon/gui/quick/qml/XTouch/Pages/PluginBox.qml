@@ -12,31 +12,14 @@ Card {
     readonly property var view: box.view
     objectName: "plugin_" + box.name.toLowerCase()
 
-    // links in the colors of the theme: Qt paints the links of rich text blue
-    function linked(html) { return html.replace(/<a /g, '<a style="color: ' + Theme.colors.accent + '" ') }
-
-    Row {
+    StatusHeader {
         width: parent.width
-        spacing: Theme.space.s
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: card.view.name
-            color: Theme.colors.text_muted
-        }
-        Pill {
-            objectName: "plugin_pill_" + card.box.name.toLowerCase()
-            anchors.verticalCenter: parent.verticalCenter
-            text: card.view.pill.text
-            tone: card.view.pill.tone
-            ToolTip.visible: hovered && card.view.pill.tip !== ""
-            ToolTip.text: card.view.pill.tip
-        }
-        Item { width: Math.max(0, parent.width - x - install.width - parent.spacing - 200); height: 1 }
+        name: card.view.name
+        pillName: "plugin_pill_" + card.box.name.toLowerCase()
+        status: card.view.pill
         Button {
-            id: install
             objectName: "install_" + card.box.name.toLowerCase()
             visible: !card.view.compact
-            anchors.verticalCenter: parent.verticalCenter
             icon.source: "image://icon/download"
             text: "Install " + card.view.name + " plugin"
             enabled: card.view.installEnabled
@@ -49,14 +32,14 @@ Card {
     Reveal {
         width: parent.width
         shown: card.view.detail !== ""
-        HelpLabel { width: parent.width; text: card.linked(card.view.detail) }
+        HelpLabel { width: parent.width; text: card.view.detail }
     }
 
     HelpLabel {
         objectName: "plugin_steps_" + card.box.name.toLowerCase()
         width: parent.width
         textFormat: Text.RichText
-        text: card.linked(card.view.steps)
+        text: card.view.steps
     }
 
     Reveal {
@@ -69,7 +52,7 @@ Card {
             selectByMouse: true
             wrapMode: TextEdit.Wrap
             text: card.view.outcome ? card.view.outcome.text : ""
-            color: card.view.outcome && card.view.outcome.tone === "bad" ? Theme.colors.error : Theme.colors.text
+            color: card.view.outcome ? Theme.colors[card.view.outcome.color] : Theme.colors.text
             font: Qt.application.font
         }
     }

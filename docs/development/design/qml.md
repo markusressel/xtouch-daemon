@@ -218,8 +218,7 @@ form.retarget(("channel", "out"))  # the channel it shows now: the rows change i
 - `form.rest` has the problems no row shows, `form.reveal(name)` asks the view to scroll to a row and focus it.
 
 **In QML.** `FormView { form: theForm }` shows a form. Rows come and go with `Reveal`, problems and help fade and
-expand. `UsedBy` (`context.usedBy(where, none)`) and `HistoryBars` (`context.historyBars(history)`) are the small
-pictures of a channel and a state. `PartPreviewPlaceholder` stands where the preview of a group of parts (display,
+expand. The small pictures of a channel and a state (`UsedBy`, `HistoryBars`) are items of `XTouch.Pages`, not forms. `PartPreviewPlaceholder` stands where the preview of a group of parts (display,
 encoder, buttons) belongs: now `FormPartPreview` (the `PartPreview` of `XTouch.Device`, its model from
 `form.previewModel(part)`, replayed with `demos.scene` whenever the form refreshes). `FormView` puts it left of the
 options of its group while it is wide (`form.previewWidth` + room), above them while narrow; the last row of the group
@@ -261,8 +260,16 @@ its one `EntitySource` (`context.entity_source`). The broker test and the plugin
 
 ## The pages Channels and States
 
-Both pages are a list on the left, the entry picked on the right, and a handle between them that keeps its place
-(`PaneSplit`; `PaneShare` keeps the share for the next start, once the handle is let go).
+Both pages are an `EntryPage`: a list on the left, the entry picked (an inspector, the child of the page) on the right,
+and a handle between them that keeps its place (`PaneSplit`; `PaneShare` keeps the share for the next start, once the
+handle is let go). The page takes one backend, `entries`, which is an `EntryPageBackend` (`pages/entries.py`): the
+list, picking and stepping, Add, Duplicate, Remove, the rename of an id (`rename`, `idProblem`) and the Edit menu.
+`ChannelsPage` and `StatesPage` only fill in what differs.
+
+An inspector is an `InspectorPane`: a column that scrolls and dips (`Dip`) when another entry comes. It starts with an
+`EntryTitle` (the title and the `IdField`), and shows `UsedBy` and, for a state, `HistoryBars`; their data comes from
+the backend (`usedBy`, `historyBars`). `StateInspector` is made of `StateHeader`, `StateForm` (rows with a
+`LabeledRow`, one column of names) and `SwitchQuestion`.
 
 **Shared items.** `EntryList` is the list (rows `(key, values)` with `kind`, `title`, `below`, `icon`, `problem`;
 `kind: "header"` is a title of a group; a page adds a `trailing` item after the title: the dot of a state, the sound
@@ -271,15 +278,16 @@ badge of a channel). `EntryButtons` are Add, Duplicate and Remove under it. `Act
 `children` opens them under it, `triggered(action)` says which one was picked. `Segmented` is a row of buttons of which
 one is checked: the page decides, so a switch that asks first stays on the old value until the answer.
 
-**Channels.** `ChannelsPage` has `entries`, `selection` (`("channel", name)` or `("pool", kind)`), `inspector`,
+**Channels.** `ChannelsPage` has `entries` (the list), `selection` (`("channel", name)` or `("pool", kind)`), `inspector`,
 `add(action)`, `remove()`, `duplicate()`, `rename(new)` and the Edit protocol (`editable`, `edit(action)` with
 `cut`, `copy`, `paste`, `duplicate`, `remove` and `rename`, `reveal(path)`). `channels_list.py` makes the rows and the Add menu from the document and the sound
-server; `channels_forms.py` makes the form of a type the first time it shows (a background build makes the others after
+server, `channels_inspector.py` what the right shows (`shownForm` is the form of the entry picked); `channels_forms.py` makes the form of a type the first time it shows (a background build makes the others after
 `PREBUILD_AFTER_MS`, the types of the file first). Add on a device of the sound server (`device:output:<name>`) makes a
 channel for it.
 
 **States.** `StatesPage` has the same shape: `entries`, `current`, `inspector`, `liveInfo` (what the daemon says, the
-override and the history), three forms (`modeForm`, `sourcesForm`, `delaysForm`) and `states_data.py` for its words. A
+override and the history), three forms (`modeForm`, `sourcesForm`, `delaysForm`), `states_data.py` for its words and `states_inspector.py` for
+what the right shows (every key of its dicts is always there, with an empty value, so QML needs no guards). A
 state is on while its sources are on or while a condition holds, never both: `setComposed(true|false)` asks first
 (`switchQuestion`, `confirmSwitch()`, `cancelSwitch()`) when the switch removes something. The condition field is the
 `ConditionField` of the page Slots.
