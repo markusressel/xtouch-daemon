@@ -10,12 +10,14 @@ The tests hold the build back with an incubation controller of their own: a buil
 import pytest
 from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QGuiApplication
-from PyQt6.QtQml import QQmlComponent, QQmlIncubationController
+from PyQt6.QtQml import QQmlComponent
 from PyQt6.QtQuick import QQuickItem, QQuickWindow
 
 from tests.gui.quick.conftest import MakeUi
 from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.tokens import Motion
+from xtouch_daemon.gui.quick.building import Incubator
+from xtouch_daemon.gui.quick.engine import building_of
 
 HOST = b"""
 import QtQuick
@@ -38,7 +40,7 @@ ApplicationWindow {
 """
 
 
-class Held(QQmlIncubationController):
+class Held(Incubator):
     """An incubation controller that builds nothing until `finish` is called: a build is "slow" for as long as the test
     wants."""
 
@@ -54,9 +56,20 @@ class Held(QQmlIncubationController):
 
 
 def hold(ui: Ui) -> Held:
-    held = Held()
+    held = Held(building_of(ui.engine), drive=False)
     ui.engine.setIncubationController(held)
     return held
+
+
+def seen(item: QQuickItem) -> float:
+    """How much of `item` shows: its opacity times that of every item above it (the Loader of a `KeptLoader` keeps
+    what it builds invisible until it is made)."""
+    opacity = 1.0
+    above: QQuickItem | None = item
+    while above is not None:
+        opacity *= above.opacity()
+        above = above.parentItem()
+    return opacity
 
 
 def ready(ui: Ui, name: str) -> bool:
@@ -111,7 +124,7 @@ def test_a_slow_build_shows_a_skeleton_until_the_content_is_there(make_ui: MakeU
     assert ready(hosted, "kept")
     assert hosted.find("content") is not None
     assert not hosted.shows("skeleton")
-    assert hosted.item("content").opacity() == 1
+    assert seen(hosted.item("content")) == 1
 
 
 def test_a_fast_build_never_shows_the_skeleton(make_ui: MakeUi, never_slow: None):
@@ -123,7 +136,7 @@ def test_a_fast_build_never_shows_the_skeleton(make_ui: MakeUi, never_slow: None
     assert not hosted.shows("skeleton")
     assert hosted.find("skeleton") is None
     held.finish()
-    assert hosted.item("content").opacity() == 1
+    assert seen(hosted.item("content")) == 1
     assert hosted.find("skeleton") is None
 
 
@@ -139,8 +152,8 @@ def test_the_content_fades_in_after_a_skeleton(
     hosted.wait_until(lambda: hosted.shows("skeleton"))
     held.finish()
     # the fade has begun, it is not over: both show, the skeleton fading out and the content in
-    assert hosted.item("content").opacity() < 1
-    hosted.wait_until(lambda: hosted.item("content").opacity() == 1)
+    assert seen(hosted.item("content")) < 1
+    hosted.wait_until(lambda: seen(hosted.item("content")) == 1)
     hosted.wait_until(lambda: not hosted.shows("skeleton"))
 
 
@@ -207,3 +220,24 @@ def test_the_condition_of_a_state_takes_the_focus_when_its_page_is_made(ui: Ui):
     while item is not None and item.objectName() != "when_field":
         item = item.parentItem()
     assert item is not None, "the field of the condition has no focus"
+
+
+def test_a_page_shows_only_once_its_parts_are_made_too(slow_after_nothing: None, ui: Ui):
+    # the Loader of a page is Ready once its own item is made; the lists and forms in it are built for many frames
+    # after that, and the page would show half of itself and grow
+    held = hold(ui)
+    ui.app.showPage("channels")
+    holder = ui.item("page_channels")
+    while holder.property("item") is None:
+        held.incubateFor(4)
+        held.pump()
+    assert held.incubatingObjectCount() > 0
+    page = holder.property("item")
+    assert not ready(ui, "page_channels")
+    assert seen(page) == 0
+    veil = next(child for child in holder.childItems() if child.objectName() == "placeholder")
+    assert veil.isVisible()
+
+    held.finish()
+    assert ready(ui, "page_channels")
+    assert seen(page) == 1

@@ -49,6 +49,11 @@ blocks of at most 20 ms.
 - **Wait for the item, never for a time.** Code that reaches into a page or form right after opening it (focus a
   field, scroll to a row) waits for the Loader's `loaded` signal, or keeps the request until the item asks for it
   (`Form.takeReveal()`). Never `Qt.callLater` or a timer that waits "long enough".
+- **What a Loader builds is in the window while it builds.** A Loader puts its item into the window before the
+  build is done and before its `item` is set; the parts in it that are built over several frames come after the
+  Loader is `Ready`. `KeptLoader` keeps its Loader invisible until nothing is built any more (`Building.busy`), so a
+  page never shows half of itself. A part built over several frames is out of the window until the end: a focus
+  given before is lost, so wait for `Window.window` too.
 - **Small things stay synchronous.** Building a small item asynchronously only adds a frame of delay.
 - **Measure.** `just probe` prints, for each page and form, the total time to open it and the longest time the window
   stood still meanwhile. Run it twice and take the second numbers. A change that makes a page faster says so with

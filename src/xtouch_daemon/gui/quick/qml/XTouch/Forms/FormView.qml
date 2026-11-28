@@ -44,7 +44,7 @@ Column {
     }
 
     function tryReveal(row) {
-        if (row.key !== wanted || !row.visible || !row.fieldReady) return
+        if (row.key !== wanted || !row.visible || !row.fieldReady || !row.inWindow) return
         wanted = ""
         form.takeReveal()
         row.focusField()
@@ -101,6 +101,9 @@ Column {
 
             // the field of the row is made (it is, after the row and its content)
             readonly property bool fieldReady: shownRow.contentItem !== null && shownRow.contentItem.fieldReady
+            // a row built over several frames comes into the window only at the end: a focus given before is lost
+            readonly property bool inWindow: Window.window !== null
+            onInWindowChanged: view.tryReveal(line)
             Component.onCompleted: { view.made[key] = line; view.tryReveal(line) }
             Component.onDestruction: if (view.made[key] === line) delete view.made[key]
             // a request for the row waits for it to show with its field made

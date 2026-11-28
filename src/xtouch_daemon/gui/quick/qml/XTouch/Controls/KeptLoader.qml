@@ -7,14 +7,22 @@
 // `visible`) is up to the one that uses it.
 //
 // It is built over several frames (`asynchronous`), so the window keeps drawing and takes input while a big page
-// builds. Whoever needs the item waits for `loaded` (or `ready`), never for a time. While it builds, the `placeholder`
+// builds. Whoever needs the item waits for `ready` (or `loaded`), never for a time. While it builds, the `placeholder`
 // shows (a `Skeleton`): only when the build takes longer than `Theme.placeholderDelay`, so a fast build shows no
 // placeholder; the placeholder then fades out and the content fades in.
+//
+// The Loader is inside, beside the placeholder, and stays invisible until the content is made: a Loader puts what it
+// builds into the window while it builds it (before its `item` is set), so a page would show half of itself.
 import QtQuick
 import XTouch
 
-Loader {
+Item {
     id: kept
+    property alias sourceComponent: loader.sourceComponent
+    property alias asynchronous: loader.asynchronous
+    readonly property alias item: loader.item
+    readonly property alias status: loader.status
+    signal loaded()
     // the item whose size it takes while it shows: its siblings share it, so it is never the parent by default
     required property Item area
     property bool fillHeight: true
@@ -24,10 +32,13 @@ Loader {
     property bool visited: false
     // what shows while the content builds; none: nothing
     property Component placeholder: null
-    // the content is made and in place
-    readonly property bool ready: status === Loader.Ready
+    // the content is made, with all its parts: the Loader is `Ready` when its own item is, but the parts that are
+    // built over several frames too go on after that (`Building.busy`), so shown then it would show half of itself.
+    // Once made it stays made, also while something else is built.
+    property bool ready: false
+    readonly property bool made: status === Loader.Ready && !Building.busy
     // the height of what shows now: the content, or the placeholder while there is none
-    readonly property real contentHeight: item ? item.height : veilContent.item ? veilContent.item.height : 0
+    readonly property real contentHeight: ready && item ? item.height : veilContent.item ? veilContent.item.height : 0
     // the size it had when it was hidden: it keeps it, so showing it again does not make the area re-lay it out
     property real heldWidth: 0
     property real heldHeight: 0
@@ -36,20 +47,32 @@ Loader {
     // how much of the content shows: it fades in after a placeholder, and shows at once without one
     property real built: ready ? 1 : 0
 
-    active: !lazy || visited
-    asynchronous: true
     width: visible ? (area ? area.width : 0) : heldWidth
+    // the height of the area, or without `fillHeight` the content's own
+    height: loader.height
     Binding on height {
         when: kept.fillHeight
         value: kept.visible ? (kept.area ? kept.area.height : 0) : kept.heldHeight
     }
     Behavior on built { enabled: kept.slow; NumberAnimation { duration: Theme.fade; easing.type: Easing.InOutQuad } }
-    Binding {
-        target: kept.item
-        property: "opacity"
-        value: kept.built
-        when: kept.item !== null
-        restoreMode: Binding.RestoreNone
+
+    Loader {
+        id: loader
+        active: !kept.lazy || kept.visited
+        asynchronous: true
+        width: kept.width
+        Binding on height { when: kept.fillHeight; value: kept.height }
+        opacity: kept.built
+        onLoaded: {
+            kept.park()
+            kept.loaded()
+        }
+        onStatusChanged: {
+            if (status === Loader.Loading) {
+                kept.slow = false
+                kept.ready = false
+            }
+        }
     }
 
     function hold() {
@@ -59,17 +82,17 @@ Loader {
     // out of the window while hidden, back in before it shows
     function park() {
         if (item)
-            item.parent = visible ? kept : null
+            item.parent = visible ? loader : null
     }
     onShownChanged: if (shown) visited = true
     onVisibleChanged: {
         if (!visible) hold()
         park()
     }
-    onLoaded: park()
-    onStatusChanged: if (status === Loader.Loading) slow = false
+    onMadeChanged: if (made) ready = true
     Component.onCompleted: {
         if (shown) visited = true
+        if (made) ready = true
         hold()
     }
 
@@ -77,7 +100,7 @@ Loader {
     // placeholder at all (it would only flash), so the placeholder shows only for a build that is still going on.
     Timer {
         interval: Theme.placeholderDelay
-        running: kept.status === Loader.Loading && kept.placeholder !== null
+        running: loader.active && !kept.ready && kept.placeholder !== null
         onTriggered: kept.slow = true
     }
 
@@ -85,7 +108,7 @@ Loader {
     Item {
         id: veil
         objectName: "placeholder"
-        readonly property bool wanted: kept.slow && kept.status === Loader.Loading
+        readonly property bool wanted: kept.slow && !kept.ready
         width: kept.width
         height: veilContent.item ? veilContent.item.height : 0
         z: 1

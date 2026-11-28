@@ -351,7 +351,10 @@ def test_a_page_that_is_hidden_leaves_the_window_and_comes_back_as_it_was(ui: Ui
     ui.window.resize(ui.window.width() - 200, ui.window.height())
     ui.app.showPage("channels")
     ui.settle()
-    assert page.parentItem() is holder
+    # in its Loader, in the holder
+    loader = page.parentItem()
+    assert loader is not None
+    assert loader.parentItem() is holder
     assert page.width() == holder.property("area").width()
 
 

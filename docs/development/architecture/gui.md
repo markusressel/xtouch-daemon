@@ -132,6 +132,11 @@ reach it.
 - **Built over several frames.** A `KeptLoader` loads asynchronously (Qt Quick's incubation): the window draws and
   takes input between the steps, and the content appears when all of it is made. The longest stop is one object (a
   row of a form, about 11 ms) instead of the whole page (140 ms for Channels, 150 ms for the form of `apps`).
+  - *All of it.* The Loader is `Ready` once its own item is made, but the lists and forms in it are built for many
+    frames after that, and a Loader puts what it builds into the window while it builds it. So `KeptLoader` holds its
+    Loader invisible and says `ready` only when the engine builds nothing any more: `Building.busy` (`building.py`),
+    which our incubation controller (`Incubator`, which builds in slices of 5 ms) keeps up to date. Once ready, it
+    stays ready while something else builds.
   - *The placeholder.* A `KeptLoader` has a `placeholder`, a `Skeleton` (bars in the shape of a title and rows of
     fields, in Theme colors, `objectName: "skeleton"`). It shows only for a build that is still going on after
     `Theme.placeholderDelay` (100 ms): it fades in then, and fades out as the content fades in. A faster build shows

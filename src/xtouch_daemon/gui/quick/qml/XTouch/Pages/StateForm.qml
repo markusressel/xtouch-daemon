@@ -166,8 +166,11 @@ Card {
     // The field of the condition gets the focus when asked (`whenRequested`). The page is made over several frames: a
     // request that comes before the field is there or shows waits for it (`wantsWhen`).
     property bool wantsWhen: false
+    // a part built over several frames comes into the window only at the end: a focus given before is lost
+    readonly property bool inWindow: Window.window !== null
+    onInWindowChanged: focusWhen()
     function focusWhen() {
-        if (!wantsWhen || !composed.contentItem || !composed.visible) return
+        if (!wantsWhen || !composed.contentItem || !composed.visible || !inWindow) return
         wantsWhen = false
         card.backend.takeWhenRequest()
         composed.contentItem.whenField.editor.forceActiveFocus()
