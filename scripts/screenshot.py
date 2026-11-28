@@ -116,7 +116,7 @@ def shoot(home: Path, out: Path) -> None:
     from xtouch_daemon.gui.domain.tokens import Motion, ThemeMode
     from xtouch_daemon.gui.quick.app import App, Dependencies, close_window, load_window
     from xtouch_daemon.gui.quick.device.geometry import PANEL
-    from xtouch_daemon.gui.quick.engine import make_engine
+    from xtouch_daemon.gui.quick.engine import building_of, make_engine
     from xtouch_daemon.gui.quick.theme import Theme
     from xtouch_daemon.live.codec import encode
     from xtouch_daemon.live.messages import (
@@ -237,6 +237,9 @@ def shoot(home: Path, out: Path) -> None:
     wait(qapp, lambda: shell.live.snapshot is not None and shell.sound.audio is not DISCONNECTED)
     slots: Any = app.slots
     slots.selectSlot(SELECTED + 1)
+    # the pages build over several frames: wait until all of it is made, then for the content to fade in
+    building = building_of(engine)
+    wait(qapp, lambda: not building.busy, message="the window did not finish building its pages")
     settle(qapp)
     # the path of the file (in the temporary directory) is in the title of the window, which a grab doesn't show
 
@@ -441,7 +444,12 @@ def side_by_side(parts: list[QImage], gap: int = 8) -> QImage:
     return joined
 
 
-def wait(app: object, ready: object, timeout: float = 10.0) -> None:
+def wait(
+    app: object,
+    ready: object,
+    timeout: float = 10.0,
+    message: str = "the window did not get the live view and the sound server",
+) -> None:
     import time
 
     from PyQt6.QtWidgets import QApplication
@@ -450,7 +458,7 @@ def wait(app: object, ready: object, timeout: float = 10.0) -> None:
     end = time.monotonic() + timeout
     while not ready():  # type: ignore[operator]
         if time.monotonic() > end:
-            raise TimeoutError("the window did not get the live view and the sound server")
+            raise TimeoutError(message)
         app.processEvents()
         time.sleep(0.01)
 
