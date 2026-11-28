@@ -47,7 +47,7 @@ reach it.
   `app.settings`. `run_quick` makes the application, the backends and the engine, and `close_window` ends them in the
   right order: the QML first, then the backends it binds to.
 - **The shell holds the window.** `Shell` (`quick/window/shell.py`) owns the live view, the live preview, the daemon
-  found, the virtual device the window hosts, the menus (as data in `menus.py`), the footer, the dialogs, the service
+  found, the virtual device the window hosts (`window/hosting.py`), the sound server (`window/sound.py`), the menus (as data in `menus.py`), the footer, the dialogs, the service
   and the file on disk. The panels and the pages only read it and call it.
 - **Pages by what they edit.** A rail has the pages Slots (a card per slot with its stack, an inspector for the
   candidate picked, why it shows, Simulate), Channels, States and Settings (`[device]`, `[behavior]`, `[aliases]`,
@@ -125,7 +125,8 @@ reach it.
   `KeptLoader` (`XTouch.Controls`): hidden, it keeps its size and leaves the tree of items of the window; it comes
   back when it shows again. Qt goes through every item of a window, hidden ones too, at each change of the window's
   size: with all pages and forms made, a resize took about 290 ms a frame offscreen; it takes about 6 ms now.
-- **Forms from the models.** A `Form` (`quick/forms/form.py`) is a list of rows over one place of the document. Its
+- **Forms from the models.** A `Form` (`quick/forms/form.py`) is a list of rows over one place of the document (`forms/row_spec.py` describes a row,
+  `forms/row_state.py` makes what it shows). Its
   rows are a `FormRowsModel` with `spec` (what an option is, which changes only when the model does) and `info` (what
   it shows now, which changes with the document); a value that changes updates `info` in place and never rebuilds a
   row. `FormView` shows it.

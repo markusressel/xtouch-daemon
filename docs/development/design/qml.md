@@ -178,7 +178,10 @@ widgets it replaced (pixmap caches in `painting.py`).
 
 Files: `gui/quick/pages/slots*.py` (`slots.py` is the backend `SlotsPage`; `slots_data.py` is pure data: rows, chips,
 crumbs, the "why" steps; `slots_inspector.py` builds the complete map of the inspector, `slots_cards.py` has the
-operations on a stack of candidates) and `qml/XTouch/Pages/Slot*.qml` with the parts of the rows (`RailNode`, `RowRule`,
+operations on a stack of candidates). `SlotsPage` shows and picks; three helpers hold the rest and the page passes the
+slots QML calls on to them: `page.editing` (`slots_editing.py`: the candidates and the Edit menu), `page.place`
+(`slots_place.py`: the option rows of the place) and `page.simulation` (`slots_what_if.py`: Simulate and the states).
+The QML is `qml/XTouch/Pages/Slot*.qml` with the parts of the rows (`RailNode`, `RowRule`,
 `ReasonBox`, `CandidateDrag`). The Python types of the page (`ConditionHelper`,
 `SoundBadge`) are registered in `XTouch.Slots`; the page imports it.
 
@@ -251,10 +254,12 @@ its one `EntitySource` (`context.entity_source`). The broker test and the plugin
 `window/shell.py` (`Shell`, `app.shell` in QML) holds everything around the pages. The decisions that are not obvious:
 
 - **The live plumbing is the shell's, once.** It owns the `LiveView`, the `LivePreview`, the watcher of the runtime
-  directory, the daemon found, the daemon of "Try without a device" (`trying`), the virtual device the window hosts
-  (`hosted`, `open_virtual_device`) and where the preview shows (`place`, `bar["places"]`). `refresh_preview` runs
+  directory, the daemon found, the daemon of "Try without a device" and the virtual device the window hosts
+  (`shell.hosting`, `window/hosting.py`), the sound server as the forms see it (`shell.sound`, `window/sound.py`) and where the preview shows (`place`, `bar["places"]`). `refresh_preview` runs
   with every snapshot, edit and change of place: it fills the footer, emits `previewChanged` (the drawing follows) and
-  gives the pages what the daemon tells (`_show_pages`). The drawing and the pages only read these.
+  gives the pages what the daemon tells (`_show_pages`). The drawing and the pages only read these. What the footer
+  and the popovers show is built in `window/footer.py` and `window/popovers.py`; the size of the window is
+  `window/geometry.py`.
 - **Menus are data.** `window/menus.py` describes File, Edit, View and Help (text, keys, description, check state) and
   `AppMenu.qml` builds them. The same data gives the shortcuts (`Shortcut`s of the application, so they work in a text
   field too) and the popover of the keys. The window's undo wins over the undo of a text field through a
