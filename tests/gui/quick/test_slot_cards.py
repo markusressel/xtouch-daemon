@@ -230,3 +230,21 @@ def test_a_narrow_card_cuts_the_text_of_its_chips_and_keeps_them_inside(ui: Ui):
     for item in parts:
         assert item.mapToScene(QPointF(item.width(), 0)).x() <= right
     assert any(item.width() < item.implicitWidth() for item in parts)
+
+
+def test_a_card_with_room_cuts_no_chip(ui: Ui):
+    # a layout rounds the width it gives down to whole pixels: a chip asks for whole pixels, or its text is cut
+    tell(ui, snapshot((0, 0, None)))
+    ui.app.editor.document.set(("slots", "2"), [{"show": "browser", "when": "call"}, "apps", "people"])
+    ui.app.editor.edited()
+    ui.app.showPage("slots")
+    ui.settle()
+    card = ui.item("card_2")
+    chips = [
+        item
+        for item in ui.all_items()
+        if item.objectName() in ("chip", "shows") and item.isVisible() and card.isAncestorOf(item)
+    ]
+    assert "apps" in [chip.property("text") for chip in chips]
+    for chip in chips:
+        assert chip.width() >= chip.implicitWidth()
