@@ -120,7 +120,7 @@ def test_qml_can_leave_out_the_link_and_the_default_of_a_help(ui: Ui):
         source = f"import QtQuick\nItem {{ required property var tools; property string out: tools.help({arguments}) }}"
         component.setData(source.encode(), QUrl())
         created = component.createWithInitialProperties({"tools": forms_of(ui.app)})
-        assert created is not None, component.errorString()
+        assert created is not None, component.errors()
         results.append(created.property("out"))
     assert "<code" in results[0]
     assert "https://example.org" not in results[0]
