@@ -26,7 +26,7 @@ GUI_LABELS = (
 """Texts of the GUI that say "device" for the control surface: the docs quote them as the GUI shows them."""
 
 QUALIFIED = re.compile(
-    r"\b(?:sound|audio|virtual|MIDI|USB|Bluetooth|ALSA|PipeWire|PulseAudio|input|output|block)\s+[Dd]evices?\b"
+    r"\b(?:sound|audio|[Vv]irtual|MIDI|USB|Bluetooth|ALSA|PipeWire|PulseAudio|input|output|block)\s+[Dd]evices?\b"
     r'|window\s+"?Device"?|"Device"|\*\*Device\*\*|→ Device|"the device"|Home Assistant device|Devices & services'
     "|" + "|".join(re.escape(label).replace(r"\ ", r"\s+") for label in GUI_LABELS)
 )
@@ -53,7 +53,9 @@ def test_the_labels_it_quotes_are_in_the_gui():
 
 
 def test_a_sound_device_and_the_names_of_the_gui_are_fine():
-    assert not bare_devices('A sound device, the virtual device and the window "Device". The pool `devices`.')
+    assert not bare_devices(
+        'A sound device, the virtual device, the pill "Virtual device" and the window "Device". The pool `devices`.'
+    )
 
 
 def test_a_bare_device_is_found():
