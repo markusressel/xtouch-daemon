@@ -139,7 +139,7 @@ def test_an_error_nobody_caught_goes_to_the_status_line(ui: Ui):
 
 def test_the_preview_control_chooses_where_the_changes_show(ui: Ui):
     shell = ui.app.shell
-    places = {place["id"]: place for place in shell.bar["places"]}
+    places = {place["value"]: place for place in shell.bar["places"]}
     assert set(places) == {"gui", "device", "off"}
     assert places["off"]["enabled"]
     # without a daemon neither the device nor the twin can show it: the reason leads the tip
@@ -149,6 +149,23 @@ def test_the_preview_control_chooses_where_the_changes_show(ui: Ui):
     shell.setPlace("off")
     assert shell.live_preview.place == Place.OFF
     assert [place["checked"] for place in shell.bar["places"]] == [False, False, True]
+
+
+def test_the_preview_control_is_one_switch_with_a_thumb_under_the_place(ui: Ui):
+    ui.app.editor.document.set(("behavior", "max_volume"), 90)
+    ui.app.editor.edited()
+    ui.settle()
+    assert ui.shows("preview")
+    # one of a row of buttons, as Select and Play: the thumb is under the place picked
+    ui.click("place_off")
+    assert ui.app.shell.live_preview.place == Place.OFF
+    group = ui.item("place")
+    thumb = next(child for child in group.childItems() if child.objectName() == "thumb")
+    assert thumb.x() == ui.item("place_off").x() + group.property("inset")
+    # without a daemon the device can't show it: its button can't be pressed and says why
+    device = ui.item("place_device")
+    assert not device.isEnabled()
+    assert "\n\n" in str(device.property("tip"))
 
 
 # -- the problems -------------------------------------------------------------------------------------------------

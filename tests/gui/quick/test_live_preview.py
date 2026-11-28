@@ -101,7 +101,7 @@ def snapshot(ui: Ui, preview: bool = False, features: tuple[str, ...] = FEATURES
 
 def place_of(ui: Ui, place: Place) -> dict[str, Any]:
     """The position of the control "Preview" of the shell for `place`."""
-    return next(entry for entry in ui.app.shell.bar["places"] if entry["id"] == place.value)
+    return next(entry for entry in ui.app.shell.bar["places"] if entry["value"] == place.value)
 
 
 def live_ui(make_ui: MakeUi, previewing: PreviewingDaemon, **options: object) -> Ui:

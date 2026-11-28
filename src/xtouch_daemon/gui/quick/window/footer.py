@@ -48,7 +48,7 @@ def place_buttons(reasons: dict[Place, Reason | None], current: Place) -> list[d
         reason = reasons.get(place)
         tip = PLACE_TIPS[place] if reason is None else f"{reason.why}\n\n{PLACE_TIPS[place]}"
         places.append(
-            {"id": place.value, "text": text, "enabled": reason is None, "checked": place == current, "tip": tip}
+            {"value": place.value, "text": text, "enabled": reason is None, "checked": place == current, "tip": tip}
         )
     return places
 

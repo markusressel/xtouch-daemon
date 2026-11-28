@@ -10,6 +10,8 @@ AbstractButton {
     id: button
     property string iconName: ""
     property bool shown: true
+    // what the window says about it while the mouse is on it
+    property string tip: ""
     readonly property color ink: !enabled ? Theme.colors.text_muted : checked ? Theme.colors.accent : Theme.colors.text
 
     height: parent ? parent.height : implicitHeight
