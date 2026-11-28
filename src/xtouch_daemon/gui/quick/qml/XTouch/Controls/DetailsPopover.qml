@@ -37,6 +37,7 @@ Popover {
         visible: text !== ""
         text: root.details.intro
         Layout.fillWidth: true
+        textFormat: Text.RichText
     }
 
     Repeater {

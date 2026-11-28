@@ -38,6 +38,7 @@ Card {
     HelpLabel {
         objectName: "plugin_steps_" + card.box.name.toLowerCase()
         width: parent.width
+        textFormat: Text.RichText
         text: card.view.steps
     }
 

@@ -91,7 +91,7 @@ token has a docstring in `theme.py`.
 | `Theme.dot.small`, `medium` | The sizes of a `Dot`: 8 and 10 px. |
 | `Theme.focusWidth`, `Theme.colors.focus` | The width and the color of the outline of the control with the keyboard focus, and the width of a card that is picked or has a problem. A button, a switch, a check box and a slider show it for `visualFocus` (the keyboard); a field for `activeFocus`, since a click focuses it too. On a fill in the accent the ring is `on_accent`, or it would vanish. |
 | `Theme.disabledOpacity` | The opacity of the surface of a control that is switched off (its background, track or indicator); its text is `text_muted`. A pill never looks disabled. |
-| `Theme.rich(markup)` | Styled text with `@channel` (any color of the theme) as the color: worked out in Python (`Theme.resolveMarkup`). Its links take the `linkColor` of the text. |
+| `Theme.rich(markup)` | Rich text with `@channel` (any color of the theme) as the color, and its links in the accent: worked out in Python (`Theme.resolveMarkup`). |
 | `Theme.tipDelay`, `Theme.tipDelayLong` | How long the mouse rests before a tooltip shows: 400 ms (set by the style of `ToolTip`, so a tooltip needs no `delay`) and 600 ms for something with a lot of mouse traffic. |
 | `Theme.fade`, `Theme.resize` | The durations of the motion (see [Motion](motion.md)). |
 
@@ -191,11 +191,8 @@ operations on a stack of candidates) and `qml/XTouch/Pages/Slot*.qml` with the p
 - **Cards** are `SlotCard`s with a `MovableRows` (a `KeyedListModel` that can move a row). A row's key is the
   candidate as the file has it, so a state change updates a row in place and only a real change inserts or removes
   one. A drag moves the rows aside by offset, then `reorder` writes the file; Ctrl+Up/Down use `moveCandidate`.
-- **Styled text** keeps color tokens (`@state`, `@channel`) that `RichFadeText` resolves against `Theme.colors`, so a
-  theme change recolors it live. Texts are `Text.StyledText` (`<b>`, `<font color>`, `<a>`, `<br>`, lists), which
-  builds no document and costs about half of rich text per text; it has no `<code>` and no `style`, so code is in the color of the text, not in a
-  monospace font. Links take the `linkColor` of the text. Rich text stays only where a text needs a monospace font
-  (the suggestions of a field, the question of a switch of a state) or a `TextEdit` (the log).
+- **Rich text** keeps color tokens (`@state`, `@channel`) that `RichFadeText` resolves against `Theme.colors`, so a
+  theme change recolors it live. Links get their color from their own style (rich text ignores `linkColor`).
 - **Wheel**: `SmoothScroll` takes the wheel with a `WheelHandler` (a notch is `wheelScrollLines` x `lineHeight`, 20 px) and glides
   to the goal, so the next notch adds to it. It never flicks: rows are dragged.
 - **Simulate** shows a panel (`SlotWhatIf`) under the bar; Esc ends it (a `Shortcut` of the page).

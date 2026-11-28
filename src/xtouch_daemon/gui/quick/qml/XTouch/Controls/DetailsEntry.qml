@@ -70,6 +70,7 @@ Rectangle {
         HelpText {
             visible: entry.row.text !== ""
             text: entry.row.text
+            textFormat: Text.RichText
             Layout.fillWidth: true
             Layout.maximumWidth: entry.textWidth
         }

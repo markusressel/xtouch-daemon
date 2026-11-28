@@ -132,9 +132,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - GUI: the window opens pages and forms faster. A detail of an option (its help, its problem) and its reset button are
-  made when they first show, and the help is styled text, which is cheaper than rich text. The first open of the page
-  Channels takes about a third of the time. In help, code is now in the color of the text instead of a monospace
-  font, and the default has no background.
+  made when they first show. The first open of the page Channels takes about a third of the time.
 - GUI: the window is new, built in Qt Quick, and everything in it moves. A value, a color or a text that changes
   animates to its new one; a row that comes or goes (a candidate, a problem, a field) grows or shrinks while the rows
   around it slide along; a page fades into the next; the cards of the slots and the forms keep their place while you

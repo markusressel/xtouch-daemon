@@ -1,13 +1,13 @@
 """
-The help of an option as styled text for QML (Qt's `Text.StyledText`, which builds no document and is much cheaper than
-rich text; it has `<b>`, `<font color>`, `<a>` and `<br>`, but no `<code>`, `<span>` or `style`): the docstring with
-`code` in the color of the text (a monospace font is not possible), the words for the things of the configuration
+The help of an option as rich text for QML: the docstring with `code`, the words for the things of the configuration
 (states, channels, slots) in their colors, the controls of the device in bold, and under it what an unset option takes
 and the link to the documentation. The same words the documentation colors (docs/javascripts/entities.js).
 """
 
 import html
 import re
+
+from PyQt6.QtGui import QColor
 
 from xtouch_daemon.gui.domain.tokens import THEMES, ThemeColors, ThemeMode
 
@@ -31,6 +31,9 @@ _ENTITY_OF = {
 LEARN_MORE = "Learn more"
 WHOLE_DEFAULT = 24
 """The longest default kept on one line: a longer one wraps like the text."""
+CHIP_SHARE = 0.14
+"""How much of the text color the background of a value in help has, over the card."""
+GAP = 4
 
 
 def colors_of(mode: str) -> ThemeColors:
@@ -42,39 +45,51 @@ def _hue(word: str, colors: ThemeColors) -> str:
     return getattr(colors, _ENTITY_OF[word if word in _ENTITY_OF else word.removesuffix("s")])
 
 
-def _font(color: str, text: str) -> str:
-    return f'<font color="{color}">{text}</font>'
+def chip_color(colors: ThemeColors) -> str:
+    """A solid color (rich text takes no transparency): the card with a little of the text over it."""
+    card, text = QColor(colors.raised), QColor(colors.text)
+    mixed = QColor(
+        *(round(a + (b - a) * CHIP_SHARE) for a, b in zip(card.getRgb()[:3], text.getRgb()[:3], strict=True))
+    )
+    return mixed.name()
 
 
 def help_text(text: str, colors: ThemeColors) -> str:
-    """A docstring as styled text (see the module)."""
+    """A docstring as rich text (see the module)."""
 
     def colored(match: re.Match[str]) -> str:
-        return _font(_hue(match[1], colors), match[0])
+        return f'<span style="color: {_hue(match[1], colors)}">{match[0]}</span>'
 
     parts: list[str] = []
     for index, part in enumerate(html.escape(part) for part in text.split("`")):
         if not index % 2:
-            part = _CONTROL_WORDS.sub(lambda match: _font(colors.text, f"<b>{match[0]}</b>"), part)
+            part = _CONTROL_WORDS.sub(
+                lambda match: f'<span style="color: {colors.text}; font-weight: 600">{match[0]}</span>', part
+            )
             parts.append(_ENTITY_WORDS.sub(colored, part))
         elif match := _ENTITY_CODE.match(part):
-            parts.append(_font(_hue(match[1], colors), part))
+            parts.append(f'<code style="color: {_hue(match[1], colors)}">{part}</code>')
         else:
-            parts.append(_font(colors.text, part))
+            parts.append(f"<code>{part}</code>")
     return "".join(parts)
 
 
 def help_tail(colors: ThemeColors, default: str | None = None, link: str | None = None) -> str:
-    """The end of a help, on a line of its own: a muted DEFAULT and the value in the color of the text, and the link."""
+    """The end of a help, on a line of its own: a muted DEFAULT and the value as a chip, and the link."""
     parts: list[str] = []
     if default:
         value = html.escape(default)
         if len(default) <= WHOLE_DEFAULT:
             value = value.replace(" ", "&nbsp;")
-        label = f'<font color="{colors.text_muted}" size="2"><b>DEFAULT</b></font>'
-        parts.append(f"{label}&nbsp;{_font(colors.text, f'&nbsp;{value}&nbsp;')}")
+        parts.append(
+            f'<span style="color: {colors.text_muted}; font-size: small; font-weight: 700">DEFAULT</span>&nbsp;'
+            f'<code style="background-color: {chip_color(colors)}; color: {colors.text}">&nbsp;{value}&nbsp;</code>'
+        )
     if link:
-        parts.append(f'<a href="{html.escape(link)}">{LEARN_MORE.replace(" ", "&nbsp;")}&nbsp;↗</a>')
+        parts.append(
+            f'<a href="{html.escape(link)}" style="color: {colors.accent}">'
+            f"{LEARN_MORE.replace(' ', '&nbsp;')}&nbsp;↗</a>"
+        )
     return ("&nbsp;" * 5).join(parts)
 
 
@@ -84,4 +99,4 @@ def help_html(text: str, mode: str, link: str | None = None, default: str | None
     tail = help_tail(colors, default, link)
     if not text:
         return tail
-    return help_text(text, colors) + (f"<br>{tail}" if tail else "")
+    return help_text(text, colors) + (f'<div style="margin-top: {GAP}px">{tail}</div>' if tail else "")
