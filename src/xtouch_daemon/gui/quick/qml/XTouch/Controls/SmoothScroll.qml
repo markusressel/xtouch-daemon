@@ -6,6 +6,7 @@ import XTouch
 
 Flickable {
     id: scroll
+    // the pixels of one line of the wheel: a notch scrolls `wheelScrollLines` lines of this height
     property real lineHeight: 20
     readonly property real notch: Qt.styleHints.wheelScrollLines * lineHeight
     readonly property real maxY: Math.max(0, contentHeight - height)

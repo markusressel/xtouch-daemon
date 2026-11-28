@@ -1,5 +1,6 @@
 // A text that fades through when it changes: the old one fades out, then the new one in, so the two never show on top
-// of each other. Its width moves to the new one.
+// of each other. Its width moves to the new one. A text that wraps (`wrapMode`) is as high as its lines; the links of
+// rich text (`textFormat`) are `linkColor` and say `linkActivated`.
 import QtQuick
 import XTouch
 
@@ -11,10 +12,13 @@ Item {
     property alias font: shown.font
     property int elide: Text.ElideNone
     property int textFormat: Text.PlainText
+    property int wrapMode: Text.NoWrap
+    property color linkColor: Theme.colors.accent
+    signal linkActivated(string link)
 
     implicitWidth: shown.implicitWidth
     implicitHeight: shown.implicitHeight
-    Behavior on implicitWidth { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+    Behavior on implicitWidth { ResizeAnimation {} }
 
     Text {
         id: old
@@ -23,6 +27,7 @@ Item {
         color: fadeText.color
         opacity: 0
         elide: fadeText.elide
+        wrapMode: fadeText.wrapMode
         textFormat: fadeText.textFormat
     }
     Text {
@@ -32,7 +37,11 @@ Item {
         color: fadeText.color
         font.bold: fadeText.bold
         elide: fadeText.elide
+        wrapMode: fadeText.wrapMode
         textFormat: fadeText.textFormat
+        linkColor: fadeText.linkColor
+        onLinkActivated: link => fadeText.linkActivated(link)
+        HoverHandler { cursorShape: shown.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor }
     }
     property string previous: text
     onTextChanged: {

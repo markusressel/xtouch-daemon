@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.ToolButton {
     id: control
@@ -14,8 +15,8 @@ T.ToolButton {
     padding: Theme.space.xs
     horizontalPadding: text !== "" && display !== T.AbstractButton.IconOnly ? Theme.space.s : Theme.space.xs
     spacing: Theme.space.xs
-    icon.width: 18
-    icon.height: 18
+    icon.width: Theme.iconSize.large
+    icon.height: Theme.iconSize.large
     hoverEnabled: true
     flat: true
 
@@ -34,11 +35,11 @@ T.ToolButton {
         implicitWidth: Theme.controlHeight
         implicitHeight: Theme.controlHeight
         radius: Theme.radius.small
-        color: control.down ? Theme.tint(Theme.colors.text, 0.16)
+        color: control.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
             : control.checked ? Theme.colors.accent_tint
-            : control.hovered ? Theme.tint(Theme.colors.text, 0.08) : "transparent"
-        border.width: control.visualFocus ? 2 : 0
+            : control.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
+        border.width: control.visualFocus ? Theme.focusWidth : 0
         border.color: Theme.colors.accent
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+        Behavior on color { ColorFade {} }
     }
 }

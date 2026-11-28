@@ -24,10 +24,10 @@ Rectangle {
     height: implicitHeight
     radius: Theme.radius.medium
     color: Theme.colors.sunken
-    border.width: card.activeFocus || open ? 2 : 1
+    border.width: card.activeFocus || open ? Theme.focusWidth : 1
     border.color: card.activeFocus || open ? Theme.colors.accent : Theme.colors.border
-    Behavior on border.color { ColorAnimation { duration: Theme.fade } }
-    Behavior on implicitHeight { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+    Behavior on border.color { ColorFade {} }
+    Behavior on implicitHeight { ResizeAnimation {} }
     activeFocusOnTab: true
     clip: true
 
@@ -123,7 +123,7 @@ Rectangle {
                 id: actions
                 IconButton {
                     objectName: "edit_" + card.position
-                    name: "pencil"
+                    iconName: "pencil"
                     tip: "Edit it (or a double click)"
                     checkable: true
                     checked: card.open
@@ -131,7 +131,7 @@ Rectangle {
                 }
                 IconButton {
                     objectName: "remove_" + card.position
-                    name: "delete-outline"
+                    iconName: "delete-outline"
                     tip: "Remove it"
                     onClicked: card.field.remove(card.position)
                 }

@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.Popup {
     id: control
@@ -13,13 +14,8 @@ T.Popup {
                              contentHeight + topPadding + bottomPadding)
     padding: Theme.space.m
 
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fade }
-        NumberAnimation { property: "scale"; from: 0.95; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; to: 0; duration: Theme.fade }
-    }
+    enter: GrowTransition { fromScale: 0.95 }
+    exit: FadeOutTransition {}
 
     background: Rectangle {
         color: Theme.colors.raised
@@ -27,6 +23,6 @@ T.Popup {
         radius: Theme.radius.large
     }
 
-    T.Overlay.modal: Rectangle { color: Theme.tint("black", 0.3) }
+    T.Overlay.modal: Rectangle { color: Theme.colors.scrim }
     T.Overlay.modeless: Rectangle { color: "transparent" }
 }

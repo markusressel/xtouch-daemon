@@ -20,8 +20,8 @@ Rectangle {
     objectName: "menuBar"
     implicitHeight: Theme.controlHeight + Theme.space.s
     color: Theme.colors.chrome
-    Behavior on color { ColorAnimation { duration: Theme.fade } }
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.colors.border }
+    Behavior on color { ColorFade {} }
+    Divider { anchors.bottom: parent.bottom }
 
     function toggle(index, byKey, wasOpen) {
         // a click on the title of the menu that is open closes it
@@ -48,7 +48,7 @@ Rectangle {
 
         Image {
             source: bar.shell.logo
-            sourceSize: Qt.size(20, 20)
+            sourceSize: Qt.size(Theme.iconSize.xlarge, Theme.iconSize.xlarge)
             Layout.rightMargin: Theme.space.s
         }
 

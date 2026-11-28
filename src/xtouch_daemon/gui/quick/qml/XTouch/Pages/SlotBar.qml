@@ -24,7 +24,6 @@ Item {
         enabled: bar.slots.simulateEnabled
         onClicked: bar.slots.toggleSimulate(!bar.slots.simulating)
         ToolTip.visible: hovered
-        ToolTip.delay: 400
         ToolTip.text: bar.slots.simulateTip
         // the button follows what is, not what was clicked
         onToggled: checked = Qt.binding(() => bar.slots.simulating)
@@ -40,8 +39,8 @@ Item {
         opacity: bar.slots.simulating ? 0 : 1
         clip: true
         visible: opacity > 0
-        Behavior on width { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: Theme.resize } }
+        Behavior on width { ResizeAnimation {} }
+        Behavior on opacity { ResizeAnimation {} }
 
         Row {
             id: row
@@ -78,7 +77,7 @@ Item {
         width: note.implicitWidth
         opacity: bar.slots.simulating ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.resize } }
+        Behavior on opacity { ResizeAnimation {} }
         FadeText {
             id: note
             objectName: "device_note"

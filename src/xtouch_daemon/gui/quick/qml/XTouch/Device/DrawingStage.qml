@@ -1,9 +1,9 @@
 // The 8 strips on their panel, as large as the space allows (the proportions stay). The strips are items painted with
-// the painting of the widgets; where they sit comes from the `drawing` (a click picks a strip, a drag moves it, the
-// others glide aside), what they show from the daemon. A click beside the strips picks nothing.
+// `QPainter`; where they sit comes from the `drawing` (a click picks a strip, a drag moves it, the others glide aside), what they show from the daemon. A click beside the strips picks nothing.
 import QtQuick
 import QtQuick.Controls
 import XTouch
+import XTouch.Controls
 import XTouch.Device
 
 Item {
@@ -49,15 +49,14 @@ Item {
             // the others make room for a dragged strip; everything else (a new size, the drop) happens at once
             Behavior on x {
                 enabled: stage.drawing.isDragging && stage.drawing.dragSource !== strip.index
-                NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic }
+                ResizeAnimation {}
             }
             Behavior on y {
                 enabled: stage.drawing.isDragging && stage.drawing.dragSource !== strip.index
-                NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic }
+                ResizeAnimation {}
             }
             ToolTip.visible: hovered && tip !== "" && !stage.drawing.isDragging
             ToolTip.text: tip
-            ToolTip.delay: 300
             Accessible.role: Accessible.Button
             Accessible.name: "Strip " + (index + 1)
             Accessible.description: description

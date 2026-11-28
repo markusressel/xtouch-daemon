@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls
 import XTouch
+import XTouch.Controls
 
 Rectangle {
     id: rail
@@ -13,9 +14,9 @@ Rectangle {
     implicitWidth: column.implicitWidth + 2 * Theme.space.xs
     width: implicitWidth
     color: Theme.colors.chrome
-    Behavior on color { ColorAnimation { duration: Theme.fade } }
+    Behavior on color { ColorFade {} }
 
-    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.colors.border }
+    Divider { vertical: true; anchors.right: parent.right }
 
     Rectangle {
         id: mark
@@ -26,7 +27,7 @@ Rectangle {
         height: target ? target.height : 0
         radius: Theme.radius.medium
         color: Theme.colors.accent_tint
-        Behavior on y { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+        Behavior on y { ResizeAnimation {} }
     }
 
     Column {
@@ -42,8 +43,8 @@ Rectangle {
                 objectName: "rail_" + modelData.name
                 width: Math.max(implicitWidth, column.width)
                 icon.source: "image://icon/" + modelData.icon
-                icon.width: 22
-                icon.height: 22
+                icon.width: Theme.iconSize.xlarge
+                icon.height: Theme.iconSize.xlarge
                 text: modelData.title
                 display: rail.labels ? AbstractButton.TextUnderIcon : AbstractButton.IconOnly
                 checked: rail.app.page === modelData.name
@@ -61,8 +62,8 @@ Rectangle {
         objectName: "rail_labels"
         anchors { bottom: parent.bottom; bottomMargin: Theme.space.s; horizontalCenter: parent.horizontalCenter }
         icon.source: "image://icon/" + (rail.labels ? "chevron-double-left" : "chevron-double-right")
-        icon.width: 18
-        icon.height: 18
+        icon.width: Theme.iconSize.large
+        icon.height: Theme.iconSize.large
         property string tip: rail.labels ? "Hide the names of the pages" : "Show the names of the pages"
         ToolTip.visible: hovered
         ToolTip.text: tip

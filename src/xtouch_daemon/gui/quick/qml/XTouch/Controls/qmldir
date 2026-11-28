@@ -9,6 +9,7 @@ IconButton 1.0 IconButton.qml
 HelpText 1.0 HelpText.qml
 SectionHeader 1.0 SectionHeader.qml
 Divider 1.0 Divider.qml
+Icon 1.0 Icon.qml
 Banner 1.0 Banner.qml
 Swatch 1.0 Swatch.qml
 DetailsPopover 1.0 DetailsPopover.qml
@@ -19,3 +20,15 @@ Segmented 1.0 Segmented.qml
 SegmentGroup 1.0 SegmentGroup.qml
 SegmentButton 1.0 SegmentButton.qml
 KeptLoader 1.0 KeptLoader.qml
+SmoothScroll 1.0 SmoothScroll.qml
+Dot 1.0 Dot.qml
+HoverTip 1.0 HoverTip.qml
+AnimatedList 1.0 AnimatedList.qml
+RichFadeText 1.0 RichFadeText.qml
+ActionChoice 1.0 ActionChoice.qml
+ResizeAnimation 1.0 ResizeAnimation.qml
+ColorFade 1.0 ColorFade.qml
+NumberFade 1.0 NumberFade.qml
+GrowTransition 1.0 GrowTransition.qml
+FadeOutTransition 1.0 FadeOutTransition.qml
+SlideTransition 1.0 SlideTransition.qml

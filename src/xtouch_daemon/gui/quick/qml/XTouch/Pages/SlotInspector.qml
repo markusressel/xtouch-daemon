@@ -7,7 +7,7 @@ import QtQuick.Layouts
 import XTouch
 import XTouch.Controls
 
-SlotScroll {
+SmoothScroll {
     id: pane
     required property QtObject slots
     readonly property var info: slots.inspector
@@ -23,7 +23,7 @@ SlotScroll {
         y: Theme.space.s
         width: pane.width - Theme.space.s - pane.inset
         height: pane.inspecting ? inspector.height : overview.height
-        Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+        Behavior on height { ResizeAnimation {} }
 
         SlotOverview {
             id: overview
@@ -31,7 +31,7 @@ SlotScroll {
             width: parent.width
             opacity: pane.inspecting ? 0 : 1
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.resize } }
+            Behavior on opacity { ResizeAnimation {} }
         }
 
         Rectangle {
@@ -44,7 +44,7 @@ SlotScroll {
             border.color: Theme.colors.border
             opacity: pane.inspecting ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.resize } }
+            Behavior on opacity { ResizeAnimation {} }
 
             // another candidate: what the inspector shows dips and comes back with the new candidate
             property int candidate: pane.slots.candidate
@@ -116,15 +116,15 @@ SlotScroll {
                     height: statusColumn.implicitHeight + 2 * Theme.space.s
                     visible: pane.info.whyLive === true || (pane.info.channel || "") !== "" || (pane.info.hint || "") !== ""
                     radius: Theme.radius.small
-                    color: Theme.tint(pane.info.whyTone === "good" ? Theme.colors.tone_good : Theme.colors.tone_neutral, 0.12)
-                    Behavior on color { ColorAnimation { duration: Theme.fade } }
-                    Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+                    color: Theme.tint(Theme.tone(pane.info.whyTone), Theme.wash.rest)
+                    Behavior on color { ColorFade {} }
+                    Behavior on height { ResizeAnimation {} }
                     Rectangle {
                         width: 3
                         height: parent.height
                         radius: 1
-                        color: pane.info.whyTone === "good" ? Theme.colors.tone_good : Theme.colors.tone_neutral
-                        Behavior on color { ColorAnimation { duration: Theme.fade } }
+                        color: Theme.tone(pane.info.whyTone)
+                        Behavior on color { ColorFade {} }
                     }
 
                     Column {
@@ -145,13 +145,13 @@ SlotScroll {
                                     text: pane.info.whyHeading || ""
                                     color: Theme.colors.text_muted
                                 }
-                                SlotFadeText {
+                                RichFadeText {
                                     objectName: "why_empty"
                                     width: parent.width
                                     text: pane.info.whyEmpty || ""
                                     visible: text !== ""
                                 }
-                                SlotList {
+                                AnimatedList {
                                     objectName: "why_steps"
                                     width: parent.width
                                     spacing: Theme.space.xs
@@ -176,7 +176,7 @@ SlotScroll {
                                             font.bold: step.row.final
                                             font.pointSize: Theme.fontSize.body
                                         }
-                                        SlotFadeText {
+                                        RichFadeText {
                                             Layout.fillWidth: true
                                             Layout.alignment: Qt.AlignTop
                                             markup: step.row.reason
@@ -185,13 +185,13 @@ SlotScroll {
                                 }
                             }
                         }
-                        SlotFadeText {
+                        RichFadeText {
                             objectName: "channel_text"
                             width: parent.width
                             markup: pane.info.hasCandidate ? (pane.info.channel || "") : ""
                             visible: markup !== ""
                         }
-                        SlotFadeText {
+                        RichFadeText {
                             objectName: "hint_text"
                             width: parent.width
                             markup: pane.info.hint || ""
@@ -219,7 +219,7 @@ SlotScroll {
                                 model: pane.info.showChoices || []
                                 textRole: "text"
                                 ToolTip.visible: hovered
-                                ToolTip.delay: 600
+                                ToolTip.delay: Theme.tipDelayLong
                                 ToolTip.text: "A channel, a pool (`auto`) or `-` for nothing"
                                 readonly property string current: pane.info.shows || ""
                                 onCurrentChanged: sync()
@@ -248,7 +248,7 @@ SlotScroll {
                                 onActiveFocusChanged: if (!activeFocus) pane.slots.setShows(editText)
                             }
                         }
-                        SlotFadeText {
+                        RichFadeText {
                             width: parent.width
                             markup: pane.info.showHelp || ""
                         }
@@ -265,7 +265,7 @@ SlotScroll {
                                 onCommitted: text => pane.slots.setWhen(text)
                             }
                         }
-                        SlotFadeText {
+                        RichFadeText {
                             width: parent.width
                             markup: pane.info.whenHelp || ""
                         }
@@ -300,7 +300,7 @@ SlotScroll {
                         RowLayout {
                             width: parent.width
                             spacing: Theme.space.s
-                            SlotFadeText {
+                            RichFadeText {
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignTop
                                 markup: pane.info.place && pane.info.place.parts || ""

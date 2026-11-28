@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.Button {
     id: control
@@ -14,8 +15,8 @@ T.Button {
     padding: Theme.space.xs
     horizontalPadding: Theme.space.m
     spacing: Theme.space.xs
-    icon.width: 18
-    icon.height: 18
+    icon.width: Theme.iconSize.large
+    icon.height: Theme.iconSize.large
     hoverEnabled: true
 
     // the one to press, filled in the accent while it can be pressed; disabled it looks like any other
@@ -40,12 +41,12 @@ T.Button {
         radius: Theme.radius.medium
         color: control.filled
             ? (control.down || control.hovered ? Theme.colors.accent_hover : Theme.colors.accent)
-            : control.down ? Theme.tint(Theme.colors.text, 0.16)
-            : control.hovered || control.checked ? Theme.tint(Theme.colors.text, 0.08)
+            : control.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
+            : control.hovered || control.checked ? Theme.tint(Theme.colors.text, Theme.layer.hover)
             : control.flat ? "transparent" : Theme.colors.raised
-        border.width: control.visualFocus ? 2 : control.flat || control.filled ? 0 : 1
+        border.width: control.visualFocus ? Theme.focusWidth : control.flat || control.filled ? 0 : 1
         border.color: control.visualFocus ? Theme.colors.accent : Theme.colors.control_border
-        opacity: control.enabled ? 1 : 0.6
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+        opacity: control.enabled ? 1 : Theme.disabledOpacity
+        Behavior on color { ColorFade {} }
     }
 }

@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.TextField {
     id: control
@@ -45,10 +46,10 @@ T.TextField {
         implicitHeight: Theme.controlHeight
         radius: Theme.radius.medium
         color: Theme.colors.sunken
-        border.width: control.activeFocus || control.problem ? 2 : 1
+        border.width: control.activeFocus || control.problem ? Theme.focusWidth : 1
         border.color: control.problem ? Theme.colors.error
             : control.activeFocus ? Theme.colors.accent
             : control.hovered ? Theme.colors.text_muted : Theme.colors.control_border
-        Behavior on border.color { ColorAnimation { duration: Theme.fade } }
+        Behavior on border.color { ColorFade {} }
     }
 }

@@ -45,13 +45,13 @@ Item {
         IconButton {
             id: eye
             visible: field.kind === "secret"
-            name: checked ? "eye-off" : "eye"
+            iconName: checked ? "eye-off" : "eye"
             tip: "Show it"
             checkable: true
         }
         IconButton {
             visible: field.kind === "path"
-            name: "folder-open"
+            iconName: "folder-open"
             tip: "Choose the file"
             onClicked: {
                 const path = field.row.form.tools.chooseFile("Choose " + field.spec.title.toLowerCase(), edit.text || edit.placeholderText || "~")

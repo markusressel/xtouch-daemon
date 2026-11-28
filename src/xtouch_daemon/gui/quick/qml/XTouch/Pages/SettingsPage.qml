@@ -29,7 +29,7 @@ Item {
             height: target ? target.height : 0
             radius: Theme.radius.medium
             color: Theme.colors.accent_tint
-            Behavior on y { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+            Behavior on y { ResizeAnimation {} }
         }
 
         Column {
@@ -51,7 +51,7 @@ Item {
                         color: page.settings.current === modelData.name ? Theme.colors.text : Theme.colors.text_muted
                         font.bold: page.settings.current === modelData.name
                         verticalAlignment: Text.AlignVCenter
-                        Behavior on color { ColorAnimation { duration: Theme.fade } }
+                        Behavior on color { ColorFade {} }
                     }
                     background: Item {}
                     onClicked: page.settings.showSection(modelData.name)
@@ -59,7 +59,7 @@ Item {
             }
         }
 
-        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.colors.border }
+        Divider { vertical: true; anchors.right: parent.right }
     }
 
     Item {

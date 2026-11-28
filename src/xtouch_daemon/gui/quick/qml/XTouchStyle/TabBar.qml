@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.TabBar {
     id: control
@@ -32,6 +33,6 @@ T.TabBar {
 
     background: Rectangle {
         color: "transparent"
-        Rectangle { width: parent.width; height: 1; y: parent.height - 1; color: Theme.colors.border }
+        Divider { anchors.bottom: parent.bottom }
     }
 }

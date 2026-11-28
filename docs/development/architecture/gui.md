@@ -117,10 +117,11 @@ reach it.
   row. `FormView` shows it.
 - **One visual system.** `Theme` (`quick/theme.py`, `gui/domain/tokens.py`) holds the design tokens: the colors of
   the dark and the light theme (text at 4.5:1 or more and the outlines of controls at 3:1 or more on every surface,
-  WCAG 2.2 AA, checked by the tests), a 4 px spacing scale, radii, the height of controls, a type scale relative to
-  the desktop font, the colors of the device for the drawing (the same in both themes) and the durations of the
-  motion. QML takes them as `Theme.colors.*`, `Theme.space.*` and `Theme.fade`, never as literals. See
-  [Design: motion in the GUI](../design/motion.md).
+  WCAG 2.2 AA, checked by the tests), a 4 px spacing scale, radii, the height of controls, the sizes of icons and
+  dots, the alphas of hover and press, a type scale relative to the desktop font, the colors of the device for the
+  drawing (the same in both themes) and the durations of the motion. QML takes them as `Theme.colors.*`,
+  `Theme.space.*` and `Theme.fade`, never as literals. See [the tokens of `Theme`](../design/qml.md#the-tokens-of-theme)
+  and [Design: motion in the GUI](../design/motion.md).
 
 ## The daemon
 

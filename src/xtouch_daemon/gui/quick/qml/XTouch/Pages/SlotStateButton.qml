@@ -19,16 +19,15 @@ AbstractButton {
     implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
     implicitHeight: Math.max(Theme.controlHeight, contentItem.implicitHeight + topPadding + bottomPadding)
     ToolTip.visible: hovered && ToolTip.text !== ""
-    ToolTip.delay: 400
 
     contentItem: Row {
         spacing: button.spacing
-        SlotDot {
+        Dot {
             anchors.verticalCenter: parent.verticalCenter
             visible: button.on >= 0
             on: button.on === 1
             hue: button.hue
-            size: 10
+            size: Theme.dot.medium
         }
         FadeText {
             anchors.verticalCenter: parent.verticalCenter
@@ -45,9 +44,9 @@ AbstractButton {
 
     background: Rectangle {
         radius: Theme.radius.medium
-        color: Theme.tint(button.hue, button.down ? 0.28 : button.hovered ? 0.2 : 0.12)
-        border.width: button.visualFocus ? 2 : 1
-        border.color: button.visualFocus ? Theme.colors.accent : Theme.tint(button.hue, 0.5)
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+        color: Theme.tint(button.hue, button.down ? Theme.wash.press : button.hovered ? Theme.wash.hover : Theme.wash.rest)
+        border.width: button.visualFocus ? Theme.focusWidth : 1
+        border.color: button.visualFocus ? Theme.colors.accent : Theme.tint(button.hue, Theme.wash.outline)
+        Behavior on color { ColorFade {} }
     }
 }

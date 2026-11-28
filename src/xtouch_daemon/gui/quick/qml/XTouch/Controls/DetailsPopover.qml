@@ -17,11 +17,6 @@ Popover {
     onAboutToShow: { details.refresh(); details.isOpen = true }
     onClosed: details.isOpen = false
 
-    function toneColor(tone) {
-        return tone === "good" ? Theme.colors.tone_good : tone === "warn" ? Theme.colors.tone_warn
-            : tone === "bad" ? Theme.colors.tone_bad : Theme.colors.tone_neutral
-    }
-
     Row {
         visible: root.details.headerActions.length > 0
         spacing: Theme.space.xs
@@ -83,12 +78,12 @@ Popover {
             id: entryRow
             Rectangle {
                 id: entry
-                readonly property color hue: root.toneColor(row.tone)
+                readonly property color hue: Theme.tone(row.tone)
                 readonly property bool problem: row.tone === "warn" || row.tone === "bad"
                 objectName: "details_row_" + at
                 implicitHeight: content.implicitHeight + 2 * Theme.space.s
                 radius: Theme.radius.small
-                color: problem ? Theme.tint(hue, Theme.tintAlpha) : "transparent"
+                color: problem ? Theme.tint(hue, Theme.wash.rest) : "transparent"
                 Rectangle { width: 3; height: parent.height; color: entry.hue; radius: 1 }
 
                 ColumnLayout {
@@ -100,12 +95,7 @@ Popover {
                     RowLayout {
                         spacing: Theme.space.s
                         visible: row.title !== "" || row.status !== "" || row.actions.length > 0
-                        ColorImage {
-                            visible: row.icon !== ""
-                            source: row.icon !== "" ? "image://icon/" + row.icon : ""
-                            sourceSize: Qt.size(16, 16)
-                            color: Theme.colors.text
-                        }
+                        Icon { name: row.icon }
                         Label {
                             visible: row.title !== ""
                             text: row.title

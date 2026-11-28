@@ -41,7 +41,7 @@ Popover {
                     tone: entry.modelData.tone
                 }
             }
-            SlotFadeText {
+            RichFadeText {
                 Layout.fillWidth: true
                 markup: entry.modelData.text.indexOf("<") >= 0 ? entry.modelData.text : ""
                 text: entry.modelData.text

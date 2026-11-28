@@ -117,7 +117,7 @@ Item {
     Row {
         id: stepper
         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-        IconButton { name: "minus"; tip: "Less"; focusPolicy: Qt.NoFocus; onClicked: field.stepBy(-1) }
-        IconButton { name: "plus"; tip: "More"; focusPolicy: Qt.NoFocus; onClicked: field.stepBy(1) }
+        IconButton { iconName: "minus"; tip: "Less"; focusPolicy: Qt.NoFocus; onClicked: field.stepBy(-1) }
+        IconButton { iconName: "plus"; tip: "More"; focusPolicy: Qt.NoFocus; onClicked: field.stepBy(1) }
     }
 }

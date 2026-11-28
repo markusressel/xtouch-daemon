@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls
 import XTouch
+import XTouch.Controls
 
 ToolButton {
     id: crumb
@@ -11,7 +12,6 @@ ToolButton {
 
     checkable: true
     focusPolicy: Qt.NoFocus
-    ToolTip.delay: 400
 
     contentItem: Row {
         spacing: Theme.space.xs
@@ -21,14 +21,14 @@ ToolButton {
             width: crumb.mark !== "" ? 10 : 0
             height: 10
             clip: true
-            Behavior on width { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
-            SlotDot {
+            Behavior on width { ResizeAnimation {} }
+            Dot {
                 anchors.centerIn: parent
-                size: 10
+                size: Theme.dot.medium
                 on: crumb.mark !== "ring"
                 hue: crumb.hue
                 opacity: crumb.mark !== "" ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+                Behavior on opacity { NumberFade {} }
             }
         }
         Text {

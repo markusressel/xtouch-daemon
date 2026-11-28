@@ -14,13 +14,13 @@ Rectangle {
     property real maximumWidth: Infinity
 
     radius: Theme.radius.pill
-    color: filled ? Theme.tint(hue, 2 * Theme.tintAlpha) : "transparent"
+    color: filled ? Theme.tint(hue, Theme.wash.hover) : "transparent"
     border.color: hue
     border.width: 1
     implicitHeight: label.implicitHeight + 4
     implicitWidth: Math.min(maximumWidth, content.implicitWidth + 2 * Theme.space.s)
-    Behavior on color { ColorAnimation { duration: Theme.fade } }
-    Behavior on border.color { ColorAnimation { duration: Theme.fade } }
+    Behavior on color { ColorFade {} }
+    Behavior on border.color { ColorFade {} }
 
     Row {
         id: content

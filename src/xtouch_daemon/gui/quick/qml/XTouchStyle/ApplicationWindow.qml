@@ -2,11 +2,12 @@
 import QtQuick
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.ApplicationWindow {
     id: window
     color: Theme.colors.surface
-    Behavior on color { ColorAnimation { duration: Theme.fade } }
+    Behavior on color { ColorFade {} }
     font.pointSize: Theme.fontSize.body
 
     palette {
@@ -26,7 +27,7 @@ T.ApplicationWindow {
         toolTipText: Theme.colors.text
         mid: Theme.colors.border
         dark: Theme.colors.control_border
-        light: Theme.tint(Theme.colors.text, 0.07)
-        midlight: Theme.tint(Theme.colors.text, 0.12)
+        light: Theme.tint(Theme.colors.text, Theme.layer.hover)
+        midlight: Theme.tint(Theme.colors.text, Theme.layer.press)
     }
 }

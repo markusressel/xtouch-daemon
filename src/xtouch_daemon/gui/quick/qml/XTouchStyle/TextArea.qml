@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.TextArea {
     id: control
@@ -42,9 +43,9 @@ T.TextArea {
         implicitHeight: Theme.controlHeight * 2
         radius: Theme.radius.medium
         color: Theme.colors.sunken
-        border.width: control.activeFocus || control.problem ? 2 : 1
+        border.width: control.activeFocus || control.problem ? Theme.focusWidth : 1
         border.color: control.problem ? Theme.colors.error
             : control.activeFocus ? Theme.colors.accent : Theme.colors.control_border
-        Behavior on border.color { ColorAnimation { duration: Theme.fade } }
+        Behavior on border.color { ColorFade {} }
     }
 }

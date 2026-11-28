@@ -16,10 +16,10 @@ Rectangle {
     implicitHeight: column.implicitHeight + 2 * padding
     radius: Theme.radius.large
     color: Theme.colors.raised
-    border.width: picked || problem ? 2 : 1
+    border.width: picked || problem ? Theme.focusWidth : 1
     border.color: problem ? Theme.colors.error : picked ? Theme.colors.accent : Theme.colors.border
-    Behavior on color { ColorAnimation { duration: Theme.fade } }
-    Behavior on border.color { ColorAnimation { duration: Theme.fade } }
+    Behavior on color { ColorFade {} }
+    Behavior on border.color { ColorFade {} }
 
     // the line of a card under the mouse: at once, as the mouse moves (a pick or a problem fades in)
     Rectangle {

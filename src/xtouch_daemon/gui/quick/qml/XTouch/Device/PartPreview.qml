@@ -40,7 +40,7 @@ ColumnLayout {
         spacing: Theme.space.xs
         IconButton {
             objectName: "partBack"
-            name: "chevron-left"
+            iconName: "chevron-left"
             tip: "The step before"
             enabled: preview.model.stepCount > 1
             onClicked: preview.model.step(-1)
@@ -53,7 +53,7 @@ ColumnLayout {
         }
         IconButton {
             objectName: "partNext"
-            name: "chevron-right"
+            iconName: "chevron-right"
             tip: "The next step"
             enabled: preview.model.stepCount > 1
             onClicked: preview.model.step(1)

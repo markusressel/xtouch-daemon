@@ -35,16 +35,19 @@ Row {
                 id: strip
                 required property var modelData
                 readonly property bool used: modelData.use !== "none"
+                // a strip that shows the slot has a fill of the slot's color; one that does not use it is faded out
+                readonly property real fillAlpha: 0.31
+                readonly property real idleAlpha: 0.43
                 objectName: "used_by_" + modelData.slot
                 width: 16
                 height: 26
                 radius: 3
-                color: modelData.use === "shows" ? Theme.tint(Theme.colors.slot, 0.31) : "transparent"
+                color: modelData.use === "shows" ? Theme.tint(Theme.colors.slot, strip.fillAlpha) : "transparent"
                 border.width: 1
-                border.color: used ? Theme.colors.slot : Theme.tint(Theme.colors.control_border, 0.43)
+                border.color: used ? Theme.colors.slot : Theme.tint(Theme.colors.control_border, strip.idleAlpha)
                 opacity: used ? 1 : 0.8
-                Behavior on color { ColorAnimation { duration: Theme.fade } }
-                Behavior on border.color { ColorAnimation { duration: Theme.fade } }
+                Behavior on color { ColorFade {} }
+                Behavior on border.color { ColorFade {} }
                 Label {
                     anchors { top: parent.top; topMargin: 1; horizontalCenter: parent.horizontalCenter }
                     text: strip.modelData.slot
@@ -56,7 +59,7 @@ Row {
                     anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 15; bottom: parent.bottom; bottomMargin: 4 }
                     width: 2
                     radius: 1
-                    color: strip.used ? Theme.colors.slot : Theme.tint(Theme.colors.control_border, 0.43)
+                    color: strip.used ? Theme.colors.slot : Theme.tint(Theme.colors.control_border, strip.idleAlpha)
                 }
                 HoverHandler { id: hover; cursorShape: strip.used ? Qt.PointingHandCursor : Qt.ArrowCursor }
                 TapHandler { enabled: strip.used; onTapped: usedBy.slotPicked(strip.modelData.slot) }

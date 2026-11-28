@@ -10,7 +10,7 @@ import XTouch.Controls
 import XTouch.Device
 import XTouch.Forms
 
-SlotScroll {
+SmoothScroll {
     id: pane
     required property QtObject channels
     readonly property var info: channels.inspector
@@ -73,7 +73,7 @@ SlotScroll {
                 Item { Layout.fillWidth: true }
             }
 
-            SlotFadeText {
+            RichFadeText {
                 objectName: "channel_about"
                 width: parent.width
                 markup: pane.channels.tools.help(pane.info.about ?? "", Theme.mode, pane.info.link ?? "", "")
@@ -100,7 +100,7 @@ SlotScroll {
                 width: parent.width
                 height: shownHeight
                 property real shownHeight: 0
-                Behavior on shownHeight { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+                Behavior on shownHeight { ResizeAnimation {} }
 
                 Repeater {
                     model: pane.channels.formKeys

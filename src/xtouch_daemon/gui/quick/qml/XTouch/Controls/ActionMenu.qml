@@ -82,13 +82,12 @@ Popover {
                                 }
                                 contentItem: RowLayout {
                                     spacing: Theme.space.s
-                                    IconImage {
-                                        source: item.modelData.icon ? "image://icon/" + item.modelData.icon : ""
-                                        sourceSize: Qt.size(18, 18)
+                                    Icon {
+                                        visible: true  // keeps its place while the item has no icon
+                                        name: item.modelData.icon ?? ""
+                                        size: Theme.iconSize.large
                                         color: Theme.colors.channel
                                         Layout.alignment: Qt.AlignTop
-                                        Layout.preferredWidth: 18
-                                        Layout.preferredHeight: 18
                                     }
                                     ColumnLayout {
                                         spacing: 0
@@ -110,13 +109,13 @@ Popover {
                                             Layout.fillWidth: true
                                         }
                                     }
-                                    IconImage {
+                                    Icon {
                                         visible: item.modelData.children !== undefined
-                                        source: "image://icon/chevron-down"
-                                        sourceSize: Qt.size(18, 18)
+                                        name: "chevron-down"
+                                        size: Theme.iconSize.large
                                         color: Theme.colors.text_muted
                                         rotation: item.open ? 180 : 0
-                                        Behavior on rotation { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+                                        Behavior on rotation { ResizeAnimation {} }
                                         Layout.alignment: Qt.AlignTop
                                     }
                                 }

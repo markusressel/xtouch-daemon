@@ -36,7 +36,7 @@ Item {
                     width: parent.width - 2
                     height: Math.max(bar.modelData.known * bars.barHeight, 2)
                     y: bars.barHeight - height
-                    color: Theme.tint(Theme.colors.text_muted, 0.35)
+                    color: Theme.tint(Theme.colors.text_muted, 0.35)  // what was off: quieter than the states below
                 }
                 Rectangle {
                     visible: bar.modelData.on > 0
@@ -45,7 +45,7 @@ Item {
                     height: Math.max(bar.modelData.on * bars.barHeight, 1)
                     y: bars.barHeight - height
                     color: Theme.colors.state
-                    Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+                    Behavior on height { ResizeAnimation {} }
                 }
                 Rectangle {
                     visible: !bar.modelData.watched

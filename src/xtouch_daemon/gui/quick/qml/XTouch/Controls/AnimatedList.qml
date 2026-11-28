@@ -1,22 +1,20 @@
-// A list that is as high as its rows, whose rows grow in and fade out while the ones under them slide along.
+// A list that is as high as its rows (it does not scroll), whose rows grow in and fade out while the ones under them
+// slide along. While `instant`, rows that are added or moved do so at once (a drag has just placed them).
 import QtQuick
 import XTouch
 
 ListView {
     id: list
+    property bool instant: false
+
     interactive: false
     implicitHeight: contentHeight
     height: contentHeight
-    Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+    Behavior on height { ResizeAnimation {} }
 
-    add: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-        NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-    }
-    remove: Transition {
-        NumberAnimation { property: "opacity"; to: 0; duration: Theme.fade }
-    }
-    displaced: Transition {
-        NumberAnimation { properties: "y"; duration: Theme.resize; easing.type: Easing.OutCubic }
-    }
+    add: GrowTransition { enabled: !list.instant }
+    remove: FadeOutTransition {}
+    displaced: SlideTransition {}
+    move: SlideTransition { enabled: !list.instant }
+    moveDisplaced: SlideTransition { enabled: !list.instant }
 }

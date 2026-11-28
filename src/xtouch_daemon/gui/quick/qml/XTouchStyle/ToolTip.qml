@@ -14,7 +14,7 @@ T.ToolTip {
                              implicitContentHeight + topPadding + bottomPadding)
     margins: Theme.space.s
     padding: Theme.space.s
-    delay: 300
+    delay: Theme.tipDelay
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent | T.Popup.CloseOnReleaseOutsideParent
 
     enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fade } }

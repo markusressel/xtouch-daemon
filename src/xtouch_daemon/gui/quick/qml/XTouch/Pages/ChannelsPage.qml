@@ -25,7 +25,7 @@ Item {
             text: "Channels"
             Layout.leftMargin: Theme.space.m
         }
-        SlotFadeText {
+        RichFadeText {
             objectName: "channels_hint"
             markup: page.channels.tools.help(page.channels.inspector.hint ?? "", Theme.mode, page.channels.inspector.startLink ?? "", "")
             Layout.fillWidth: true
@@ -37,7 +37,7 @@ Item {
             Layout.leftMargin: Theme.space.m
             Layout.rightMargin: Theme.space.l
             shown: (page.channels.inspector.start ?? "") !== ""
-            SlotFadeText {
+            RichFadeText {
                 objectName: "channels_start"
                 width: parent.width
                 markup: page.channels.tools.help(page.channels.inspector.start ?? "", Theme.mode, "", "")

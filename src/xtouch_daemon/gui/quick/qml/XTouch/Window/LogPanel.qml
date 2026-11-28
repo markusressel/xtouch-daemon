@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import XTouch
+import XTouch.Controls
 
 Rectangle {
     id: panel
@@ -14,7 +15,7 @@ Rectangle {
 
     objectName: "logPanel"
     color: Theme.colors.sunken
-    Behavior on color { ColorAnimation { duration: Theme.fade } }
+    Behavior on color { ColorFade {} }
     FontMetrics { id: fontMetrics; font: area.font }
 
     ColumnLayout {

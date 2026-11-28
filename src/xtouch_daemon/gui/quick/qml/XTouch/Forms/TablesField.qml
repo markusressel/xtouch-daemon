@@ -64,21 +64,12 @@ Item {
         width: parent.width
         spacing: Theme.space.xs
 
-        ListView {
+        AnimatedList {
             id: list
             width: parent.width
-            height: contentHeight
-            interactive: false
             spacing: Theme.space.xs
             model: tables.count
             reuseItems: false
-
-            add: Transition {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fade }
-                NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-            }
-            remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.fade } }
-            displaced: Transition { NumberAnimation { property: "y"; duration: Theme.resize; easing.type: Easing.OutCubic } }
 
             delegate: TableEntry {
                 required property int index

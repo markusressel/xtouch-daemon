@@ -8,7 +8,7 @@ import XTouch
 import XTouch.Controls
 import XTouch.Forms
 
-SlotScroll {
+SmoothScroll {
     id: pane
     required property QtObject states
     readonly property var info: states.inspector
@@ -43,7 +43,7 @@ SlotScroll {
         y: Theme.space.s
         width: pane.width - Theme.space.s - Theme.space.l
         height: column.height
-        Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+        Behavior on height { ResizeAnimation {} }
 
         Column {
             id: column
@@ -53,7 +53,7 @@ SlotScroll {
             Reveal {
                 width: parent.width
                 shown: !pane.present
-                SlotFadeText {
+                RichFadeText {
                     objectName: "states_empty"
                     width: parent.width
                     markup: pane.states.tools.help(pane.info.emptyText ?? "", Theme.mode, "", "")
@@ -104,7 +104,7 @@ SlotScroll {
                     RowLayout {
                         width: parent.width
                         spacing: Theme.space.s
-                        SlotFadeText {
+                        RichFadeText {
                             objectName: "state_live"
                             text: pane.live.text ?? ""
                             pointSize: Theme.fontSize.body
@@ -150,7 +150,7 @@ SlotScroll {
                                 onPicked: value => pane.states.setMode(value === "mode")
                             }
                         }
-                        SlotFadeText {
+                        RichFadeText {
                             x: pane.names + Theme.space.s
                             width: parent.width - x
                             text: pane.info.kindHelp ?? ""
@@ -173,7 +173,7 @@ SlotScroll {
                                 onPicked: value => pane.states.setComposed(value === "condition")
                             }
                         }
-                        SlotFadeText {
+                        RichFadeText {
                             x: pane.names + Theme.space.s
                             width: parent.width - x
                             text: pane.info.onWhileHelp ?? ""
@@ -184,7 +184,7 @@ SlotScroll {
                             Column {
                                 width: parent.width
                                 spacing: Theme.space.xs
-                                SlotFadeText {
+                                RichFadeText {
                                     objectName: "sources_hint"
                                     width: parent.width
                                     text: pane.info.sourcesHint ?? ""

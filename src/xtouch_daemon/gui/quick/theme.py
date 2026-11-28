@@ -11,16 +11,22 @@ from PyQt6.QtGui import QColor, QFont, QFontInfo, QGuiApplication
 
 from xtouch_daemon.gui.domain.tokens import (
     CONTROL_HEIGHT,
+    DISABLED_OPACITY,
+    FOCUS_WIDTH,
     HARDWARE,
     LCD_COLORS,
     THEMES,
-    TINT_ALPHA,
+    DotSize,
+    IconSize,
+    Layer,
     Motion,
     Radius,
     Space,
     ThemeColors,
     ThemeMode,
+    Tip,
     TypeScale,
+    Wash,
 )
 
 SETTINGS_KEY = "theme"
@@ -83,10 +89,21 @@ class Theme(QObject):
         """The backlights of the LCDs, by their names in the file."""
         return {name: QColor(value) for name, value in LCD_COLORS.items()}
 
-    @pyqtProperty(float, constant=True)
-    def tintAlpha(self) -> float:  # pyright: ignore[reportRedeclaration]
-        """How strongly a color tints a background (pills, chips), 0..1."""
-        return TINT_ALPHA / 255
+    @pyqtProperty("QVariantMap", constant=True)
+    def layer(self) -> dict[str, float]:  # pyright: ignore[reportRedeclaration]
+        """
+        The alpha of the text color over a surface while the mouse is on it (`hover`) or presses it (`press`):
+        `Theme.tint(Theme.colors.text, Theme.layer.hover)`.
+        """
+        return {"hover": Layer.HOVER, "press": Layer.PRESS}
+
+    @pyqtProperty("QVariantMap", constant=True)
+    def wash(self) -> dict[str, float]:  # pyright: ignore[reportRedeclaration]
+        """
+        The alpha of a hue over a surface, for the fill of a pill, a chip or a tone box: `rest`, `hover` and `press`
+        (for one that can be clicked), and `outline` for its edge: `Theme.tint(hue, Theme.wash.rest)`.
+        """
+        return {"rest": Wash.REST, "hover": Wash.HOVER, "press": Wash.PRESS, "outline": Wash.OUTLINE}
 
     # -- sizes ----------------------------------------------------------------------------------------------------
 
@@ -99,6 +116,29 @@ class Theme(QObject):
     def radius(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
         """`small` (menu items), `medium` (buttons, fields), `large` (cards), `pill` (chips)."""
         return {"small": Radius.SMALL, "medium": Radius.MEDIUM, "large": Radius.LARGE, "pill": Radius.PILL}
+
+    @pyqtProperty("QVariantMap", constant=True)
+    def iconSize(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
+        """
+        The sizes of icons in px: `small` 14 (beside small text), `medium` 16 (in a row), `large` 18 (in a button) and
+        `xlarge` 22 (in the rail and the menu bar).
+        """
+        return {"small": IconSize.SMALL, "medium": IconSize.MEDIUM, "large": IconSize.LARGE, "xlarge": IconSize.XLARGE}
+
+    @pyqtProperty("QVariantMap", constant=True)
+    def dot(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
+        """The sizes of the dots that mark a state or a node, in px: `small` 8, `medium` 10."""
+        return {"small": DotSize.SMALL, "medium": DotSize.MEDIUM}
+
+    @pyqtProperty(int, constant=True)
+    def focusWidth(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """The width in px of the outline of the focused control, and of a card that is picked or has a problem."""
+        return FOCUS_WIDTH
+
+    @pyqtProperty(float, constant=True)
+    def disabledOpacity(self) -> float:  # pyright: ignore[reportRedeclaration]
+        """The opacity of a control that is switched off."""
+        return DISABLED_OPACITY
 
     @pyqtProperty(int, constant=True)
     def controlHeight(self) -> int:  # pyright: ignore[reportRedeclaration]
@@ -138,6 +178,16 @@ class Theme(QObject):
     def resize(self) -> int:  # pyright: ignore[reportRedeclaration]
         """Ms of something that grows, shrinks or moves: a card, a row that comes or goes."""
         return Motion.RESIZE if self._motion else 0
+
+    @pyqtProperty(int, constant=True)
+    def tipDelay(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Ms the mouse rests on something before its tooltip shows. The style of the tooltip sets it."""
+        return Tip.DELAY
+
+    @pyqtProperty(int, constant=True)
+    def tipDelayLong(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Ms before the tooltip of something with a lot of mouse traffic shows, e.g. a row with buttons in it."""
+        return Tip.DELAY_LONG
 
     def values(self) -> dict[str, Any]:
         """Everything as plain values, for tests."""

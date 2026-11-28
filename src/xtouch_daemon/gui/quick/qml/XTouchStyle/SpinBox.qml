@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.SpinBox {
     id: control
@@ -48,11 +49,10 @@ T.SpinBox {
         implicitHeight: Theme.controlHeight - 4
         y: 2
         radius: Theme.radius.small
-        color: pressed ? Theme.tint(Theme.colors.text, 0.16) : hovered ? Theme.tint(Theme.colors.text, 0.08) : "transparent"
-        ColorImage {
+        color: pressed ? Theme.tint(Theme.colors.text, Theme.layer.press) : hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
+        Icon {
             anchors.centerIn: parent
-            width: 16; height: 16
-            source: "image://icon/" + parent.glyph
+            name: parent.glyph
             color: control.enabled ? Theme.colors.text_muted : Theme.colors.border
         }
     }
@@ -75,9 +75,9 @@ T.SpinBox {
         implicitHeight: Theme.controlHeight
         radius: Theme.radius.medium
         color: Theme.colors.sunken
-        border.width: control.activeFocus || control.problem ? 2 : 1
+        border.width: control.activeFocus || control.problem ? Theme.focusWidth : 1
         border.color: control.problem ? Theme.colors.error
             : control.activeFocus ? Theme.colors.accent : Theme.colors.control_border
-        Behavior on border.color { ColorAnimation { duration: Theme.fade } }
+        Behavior on border.color { ColorFade {} }
     }
 }

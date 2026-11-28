@@ -173,6 +173,7 @@ ApplicationWindow {
                             Layout.rightMargin: Theme.space.xl
                             Banner {
                                 width: parent.width
+                                tone: "warn"
                                 text: window.shell.diskMessage
                                 Button {
                                     objectName: "disk_reload"

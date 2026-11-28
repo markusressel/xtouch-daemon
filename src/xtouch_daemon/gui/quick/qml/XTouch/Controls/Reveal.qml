@@ -14,8 +14,8 @@ Item {
     visible: height > 0 || shown
     clip: true
     opacity: shown ? 1 : 0
-    Behavior on implicitHeight { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
-    Behavior on opacity { NumberAnimation { duration: Theme.resize } }
+    Behavior on implicitHeight { ResizeAnimation {} }
+    Behavior on opacity { ResizeAnimation {} }
 
     Item {
         id: holder

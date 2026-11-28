@@ -126,11 +126,9 @@ Popup {
             padding: Theme.space.xs
             contentItem: Row {
                 spacing: Theme.space.s
-                ColorImage {
-                    visible: !!line.modelData.icon
-                    width: visible ? 16 : 0
-                    height: 16
-                    source: line.modelData.icon ? "image://icon/" + line.modelData.icon : ""
+                Icon {
+                    name: line.modelData.icon ?? ""
+                    width: visible ? size : 0
                     color: Theme.colors.text_muted
                 }
                 Text {

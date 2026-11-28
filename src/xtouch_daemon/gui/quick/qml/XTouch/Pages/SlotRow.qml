@@ -19,6 +19,7 @@ Item {
     required property var stack
     required property QtObject slots
     property bool current: false
+    // how many tips of the parts of the row show now (see `HoverTip.group`); the tip of the row waits while it is above 0
     property int tipsOver: 0
     readonly property alias body: body
     readonly property bool dragging: root.stack.dragFrom === index
@@ -51,7 +52,7 @@ Item {
         y: root.dragging ? (root.stack.settling ? root.stack.offsets[root.index] || 0 : root.stack.dragDy) : (root.stack.offsets[root.index] || 0)
         Behavior on y {
             enabled: !root.stack.instant && !(root.dragging && !root.stack.settling)
-            NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic }
+            ResizeAnimation {}
         }
 
         MouseArea {
@@ -82,7 +83,7 @@ Item {
             radius: Theme.radius.pill / 2
             color: Theme.colors.accent_tint
             opacity: root.current ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+            Behavior on opacity { NumberFade {} }
         }
 
         // the rail, through the node
@@ -97,19 +98,19 @@ Item {
             id: node
             objectName: "node"
             readonly property bool on: root.row.state === "shown"
-            readonly property int radiusOf: 5
+            readonly property int radiusOf: Theme.dot.medium / 2
             x: root.rail / 2 - radiusOf
             y: root.nodeY - radiusOf
             width: 2 * radiusOf
             height: width
             radius: radiusOf
             color: on ? Theme.colors.tone_good : Theme.colors.raised
-            border.width: 2
+            border.width: Theme.focusWidth
             border.color: on ? Theme.colors.tone_good
                 : root.row.state === "passed" ? Theme.colors.text_muted : Theme.colors.control_border
             scale: on ? 1.2 : 1.0
-            Behavior on color { ColorAnimation { duration: Theme.resize } }
-            Behavior on border.color { ColorAnimation { duration: Theme.resize } }
+            Behavior on color { ColorFade {} }
+            Behavior on border.color { ColorFade {} }
             Behavior on scale { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutBack } }
         }
 
@@ -130,7 +131,7 @@ Item {
             width: body.width - root.rail - Theme.space.s
             spacing: Theme.space.s
             opacity: root.dim
-            Behavior on opacity { NumberAnimation { duration: Theme.resize } }
+            Behavior on opacity { ResizeAnimation {} }
 
             Text {
                 Layout.preferredWidth: Theme.space.m
@@ -159,7 +160,7 @@ Item {
                         objectName: "chip"
                         text: part.modelData.text
                         entity: part.modelData.kind === "presence" ? "presence" : "state"
-                        SlotTip { text: part.modelData.tip; group: root }
+                        HoverTip { text: part.modelData.tip; group: root }
                     }
                 }
             }
@@ -182,7 +183,7 @@ Item {
                     required property var modelData
                     required property int index
                     color: modelData
-                    SlotTip { text: root.row.swatchTips[lcd.index] || ""; group: root }
+                    HoverTip { text: root.row.swatchTips[lcd.index] || ""; group: root }
                 }
             }
             Chip {
@@ -192,7 +193,7 @@ Item {
                 entity: "channel"
                 filled: true
                 swatches: root.swatches
-                SlotTip { text: root.row.showTip; group: root }
+                HoverTip { text: root.row.showTip; group: root }
             }
             SoundBadge {
                 id: sound
@@ -203,7 +204,7 @@ Item {
                 hue: Theme.colors.channel
                 Layout.preferredWidth: 14
                 Layout.preferredHeight: 12
-                SlotTip { text: sound.active ? root.row.sound + " has sound now" : ""; group: root }
+                HoverTip { text: sound.active ? root.row.sound + " has sound now" : ""; group: root }
             }
             Text {
                 id: options
@@ -214,7 +215,7 @@ Item {
                 elide: Text.ElideRight
                 color: Theme.colors.text_muted
                 font.pointSize: Theme.fontSize.body
-                SlotTip { text: root.row.optionsTip; group: root }
+                HoverTip { text: root.row.optionsTip; group: root }
             }
             Item { Layout.fillWidth: root.row.options === "" }
         }
@@ -229,7 +230,7 @@ Item {
             property string last: ""
             readonly property bool open: root.row.reason !== ""
             height: open ? reason.implicitHeight : 0
-            Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+            Behavior on height { ResizeAnimation {} }
             Text {
                 id: reason
                 width: reasonBox.width
@@ -239,11 +240,11 @@ Item {
                 color: Theme.colors.text_muted
                 font.pointSize: Theme.fontSize.body
                 opacity: reasonBox.open ? root.dim : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.resize } }
+                Behavior on opacity { ResizeAnimation {} }
                 onTextChanged: if (root.row.reason !== "") reasonBox.last = root.row.reason
             }
         }
 
-        SlotTip { text: root.tipsOver === 0 ? root.row.tip : ""; z: -1 }
+        HoverTip { text: root.tipsOver === 0 ? root.row.tip : ""; z: -1 }
     }
 }

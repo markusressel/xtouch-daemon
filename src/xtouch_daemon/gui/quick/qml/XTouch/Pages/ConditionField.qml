@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import XTouch
+import XTouch.Controls
 import XTouch.Slots
 
 FocusScope {
@@ -33,11 +34,11 @@ FocusScope {
         anchors.fill: parent
         radius: Theme.radius.medium
         color: Theme.colors.sunken
-        border.width: edit.activeFocus || helper.problem !== "" ? 2 : 1
+        border.width: edit.activeFocus || helper.problem !== "" ? Theme.focusWidth : 1
         border.color: helper.problem !== "" ? Theme.colors.error
             : edit.activeFocus ? Theme.colors.accent
             : hover.hovered ? Theme.colors.text_muted : Theme.colors.control_border
-        Behavior on border.color { ColorAnimation { duration: Theme.fade } }
+        Behavior on border.color { ColorFade {} }
     }
     HoverHandler { id: hover }
 
@@ -167,6 +168,6 @@ FocusScope {
     }
 
     ToolTip.visible: hover.hovered && !suggestions.opened
-    ToolTip.delay: 500
+    ToolTip.delay: Theme.tipDelayLong
     ToolTip.text: helper.problem !== "" ? helper.problem : "States and modes with `and`, `or`, `not`, parentheses and `present`"
 }

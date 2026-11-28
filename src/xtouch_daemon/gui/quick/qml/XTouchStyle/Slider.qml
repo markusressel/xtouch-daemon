@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.Slider {
     id: control
@@ -20,9 +21,9 @@ T.Slider {
         radius: 8
         color: Theme.colors.accent
         scale: control.pressed ? 1.25 : control.hovered ? 1.1 : 1
-        border.width: control.visualFocus ? 2 : 0
+        border.width: control.visualFocus ? Theme.focusWidth : 0
         border.color: Theme.colors.text
-        Behavior on scale { NumberAnimation { duration: Theme.fade } }
+        Behavior on scale { NumberFade {} }
     }
 
     background: Rectangle {

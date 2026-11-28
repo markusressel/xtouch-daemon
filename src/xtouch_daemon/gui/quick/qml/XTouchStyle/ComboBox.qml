@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.ComboBox {
     id: control
@@ -29,14 +30,13 @@ T.ComboBox {
         hoverEnabled: control.hoverEnabled
     }
 
-    indicator: ColorImage {
+    indicator: Icon {
         x: control.width - width - Theme.space.s
         y: control.topPadding + (control.availableHeight - height) / 2
-        width: 16; height: 16
-        source: "image://icon/chevron-down"
+        name: "chevron-down"
         color: Theme.colors.text_muted
         rotation: control.popup.visible ? 180 : 0
-        Behavior on rotation { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+        Behavior on rotation { ResizeAnimation {} }
     }
 
     contentItem: T.TextField {
@@ -58,13 +58,13 @@ T.ComboBox {
         implicitWidth: 140
         implicitHeight: Theme.controlHeight
         radius: Theme.radius.medium
-        color: control.editable ? Theme.colors.sunken : control.down ? Theme.tint(Theme.colors.text, 0.12)
-            : control.hovered ? Theme.tint(Theme.colors.text, 0.06) : Theme.colors.raised
-        border.width: control.visualFocus || control.activeFocus && control.editable || control.problem ? 2 : 1
+        color: control.editable ? Theme.colors.sunken : control.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
+            : control.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : Theme.colors.raised
+        border.width: control.visualFocus || control.activeFocus && control.editable || control.problem ? Theme.focusWidth : 1
         border.color: control.problem ? Theme.colors.error
             : control.visualFocus || control.activeFocus && control.editable ? Theme.colors.accent
             : Theme.colors.control_border
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+        Behavior on color { ColorFade {} }
     }
 
     popup: T.Popup {
@@ -79,13 +79,8 @@ T.ComboBox {
         font: control.font
         transformOrigin: Item.Top
 
-        enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fade }
-            NumberAnimation { property: "scale"; from: 0.95; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-        }
-        exit: Transition {
-            NumberAnimation { property: "opacity"; to: 0; duration: Theme.fade }
-        }
+        enter: GrowTransition { fromScale: 0.95 }
+        exit: FadeOutTransition {}
 
         contentItem: ListView {
             clip: true

@@ -16,13 +16,13 @@ Column {
         text: view.controls.title
         topPadding: Theme.space.m
     }
-    SlotFadeText {
+    RichFadeText {
         width: parent.width
         markup: view.controls.help
         onWidthChanged: {}
     }
 
-    SlotList {
+    AnimatedList {
         id: entries
         width: parent.width
         spacing: Theme.space.s
@@ -35,12 +35,12 @@ Column {
             width: ListView.view.width
             implicitHeight: inner.implicitHeight + 2 * Theme.space.s
             height: implicitHeight
-            Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+            Behavior on height { ResizeAnimation {} }
             radius: Theme.radius.large
             color: Theme.colors.sunken
-            border.width: row.error !== "" ? 2 : 1
+            border.width: row.error !== "" ? Theme.focusWidth : 1
             border.color: row.error !== "" ? Theme.colors.error : Theme.colors.border
-            Behavior on border.color { ColorAnimation { duration: Theme.fade } }
+            Behavior on border.color { ColorFade {} }
 
             ColumnLayout {
                 id: inner
@@ -52,7 +52,7 @@ Column {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Theme.space.xs
-                    SlotFadeText {
+                    RichFadeText {
                         Layout.fillWidth: true
                         text: box.row.title
                         color: Theme.colors.text_muted
@@ -62,20 +62,20 @@ Column {
                     }
                     IconButton {
                         visible: box.row.many
-                        name: "arrow-up"
+                        iconName: "arrow-up"
                         tip: "Move the entry up: it acts before the ones below"
                         enabled: box.row.canUp
                         onClicked: view.controls.moveEntry(box.row.index, -1)
                     }
                     IconButton {
                         visible: box.row.many
-                        name: "arrow-down"
+                        iconName: "arrow-down"
                         tip: "Move the entry down"
                         enabled: box.row.canDown
                         onClicked: view.controls.moveEntry(box.row.index, 1)
                     }
                     IconButton {
-                        name: "delete-outline"
+                        iconName: "delete-outline"
                         tip: "Remove the entry"
                         onClicked: view.controls.removeEntry(box.row.index)
                     }
@@ -95,7 +95,7 @@ Column {
                         onCommitted: text => view.controls.setWhen(box.row.index, text)
                     }
                 }
-                SlotFadeText {
+                RichFadeText {
                     Layout.fillWidth: true
                     markup: box.row.whenHelp
                 }
@@ -112,7 +112,7 @@ Column {
                     controls: view.controls
                     entryIndex: box.row.index
                 }
-                SlotChoice {
+                ActionChoice {
                     objectName: "add_part_" + box.row.index
                     visible: box.row.missing.length > 0
                     placeholder: "Add a part"
@@ -131,7 +131,7 @@ Column {
         }
     }
 
-    SlotChoice {
+    ActionChoice {
         objectName: "add_controls"
         placeholder: view.controls.addPlaceholder
         tip: view.controls.addTip

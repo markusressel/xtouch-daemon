@@ -15,8 +15,9 @@ animates the values of items, not pictures of them.
 - **The tokens are in `Theme`.** `Theme.fade` (150 ms) and `Theme.resize` (200 ms) are the only durations. QML never
   writes a duration as a literal. One switch, `Motion.enabled` (property `Theme.motion`), sets both to 0, so every
   change happens at once.
-- **A `Behavior` animates a value.** A color, an opacity or a size that changes is `Behavior on x { ... }` with a
-  `ColorAnimation` or `NumberAnimation` of `Theme.fade`. A pill or a button that changes its tone fades its color
+- **A `Behavior` animates a value.** A color, an opacity or a size that changes is `Behavior on x { ... }` with
+  `ColorFade {}`, `NumberFade {}` (`Theme.fade`) or `ResizeAnimation {}` (`Theme.resize`, easing out); these are in
+  `XTouch.Controls`, so no QML writes a duration. A pill or a button that changes its tone fades its color
   without any code of its own.
 - **`Reveal` instead of `visible`** where a row comes and goes (`XTouch.Controls`, `Reveal.qml`). Its content grows
   from no height to its own height and fades in, or shrinks away and fades out. The items under it move along, as
@@ -42,11 +43,14 @@ animates the values of items, not pictures of them.
 
 | Block | Use | Like |
 |---|---|---|
-| `Behavior on <value>` with `Theme.fade` | Any color, opacity or size that changes | `animateColorAsState` |
+| `Behavior on <value> { ColorFade {} }` or `{ NumberFade {} }` | Any color or opacity that changes | `animateColorAsState` |
+| `Behavior on <value> { ResizeAnimation {} }` | A size or a position that changes | `animateDpAsState` |
+| `GrowTransition`, `FadeOutTransition`, `SlideTransition` | The `add`, `remove` and `displaced` of a list; the `enter` and `exit` of a popup | `animateItem` |
+| `AnimatedList` | A list as high as its rows, with the transitions above | `LazyColumn` with `animateItem` |
 | `Reveal` | A row that comes and goes in a column | `AnimatedVisibility` |
-| `FadeText` | A text that changes | `Crossfade` |
+| `FadeText`, `RichFadeText` | A text that changes (the second one wraps and has `@state` colors) | `Crossfade` |
 | `KeyedListModel` | A list that changes row by row | `animateItem` |
-| `Behavior on implicitHeight` with `Theme.resize` | A card that gets a line more or less | `animateContentSize` |
+| `Behavior on implicitHeight { ResizeAnimation {} }` | A card that gets a line more or less | `animateContentSize` |
 
 ## Next
 

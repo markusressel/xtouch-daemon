@@ -54,7 +54,7 @@ Item {
             height: 36
             radius: 2
             color: grab.pressed ? Theme.colors.accent : grab.containsMouse ? Theme.colors.text_muted : Theme.colors.control_border
-            Behavior on color { ColorAnimation { duration: Theme.fade } }
+            Behavior on color { ColorFade {} }
         }
         MouseArea {
             id: grab

@@ -4,6 +4,7 @@ import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import QtQuick.Window
 import XTouch
+import XTouch.Controls
 
 T.Menu {
     id: control
@@ -20,13 +21,8 @@ T.Menu {
 
     delegate: MenuItem { }
 
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fade }
-        NumberAnimation { property: "scale"; from: 0.95; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; to: 0; duration: Theme.fade }
-    }
+    enter: GrowTransition { fromScale: 0.95 }
+    exit: FadeOutTransition {}
 
     contentItem: ListView {
         implicitHeight: contentHeight
@@ -52,6 +48,6 @@ T.Menu {
         radius: Theme.radius.large
     }
 
-    T.Overlay.modal: Rectangle { color: Theme.tint("black", 0.3) }
+    T.Overlay.modal: Rectangle { color: Theme.colors.scrim }
     T.Overlay.modeless: Rectangle { color: "transparent" }
 }

@@ -29,11 +29,8 @@ Item {
         width: parent.width
         spacing: Theme.space.xs
 
-        add: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fade }
-            NumberAnimation { property: "scale"; from: 0.8; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-        }
-        move: Transition { NumberAnimation { properties: "x,y"; duration: Theme.resize; easing.type: Easing.OutCubic } }
+        add: GrowTransition { fromScale: 0.8 }
+        move: SlideTransition { axes: "x,y" }
 
         Repeater {
             model: field.values
@@ -47,10 +44,10 @@ Item {
                 height: Theme.controlHeight - 6
                 width: label.implicitWidth + remove.width + 2 * Theme.space.s
                 radius: Theme.radius.pill
-                color: isPreset ? "transparent" : Theme.tint(Theme.colors.accent, 2 * Theme.tintAlpha)
+                color: isPreset ? "transparent" : Theme.tint(Theme.colors.accent, Theme.wash.hover)
                 border.width: 1
                 border.color: isPreset ? Theme.colors.accent : Theme.colors.control_border
-                Behavior on color { ColorAnimation { duration: Theme.fade } }
+                Behavior on color { ColorFade {} }
                 Label {
                     id: label
                     x: Theme.space.s
@@ -64,10 +61,10 @@ Item {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     width: 22
                     height: 22
-                    name: "close"
+                    iconName: "close"
                     tip: "Remove '" + chip.modelData + "'"
-                    icon.width: 14
-                    icon.height: 14
+                    icon.width: Theme.iconSize.small
+                    icon.height: Theme.iconSize.small
                     onClicked: field.remove(chip.index)
                 }
                 HoverHandler { id: hover }

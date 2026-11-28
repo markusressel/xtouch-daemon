@@ -30,9 +30,9 @@ Rectangle {
         width: group.current ? group.current.width : 0
         height: group.height - 2 * group.inset
         radius: Theme.radius.medium - 1
-        color: Theme.tint(Theme.colors.accent, 0.22)
-        Behavior on x { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
-        Behavior on width { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+        color: Theme.tint(Theme.colors.accent, Theme.wash.hover)
+        Behavior on x { ResizeAnimation {} }
+        Behavior on width { ResizeAnimation {} }
     }
 
     Row {

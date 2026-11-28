@@ -120,12 +120,12 @@ Item {
                 objectName: "reset_" + (option.spec.name ?? "")
                 x: loader.x + loader.width + Theme.space.xs
                 y: option.tall || option.narrow ? loader.y : loader.y + Math.max(0, (loader.height - height) / 2)
-                name: option.info.resetIcon ?? "restore"
+                iconName: option.info.resetIcon ?? "restore"
                 tip: option.info.resetTip ?? "Back to the default"
                 opacity: option.info.resettable ? 1 : 0
                 enabled: option.info.resettable === true
                 visible: opacity > 0 || !option.nested
-                Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+                Behavior on opacity { NumberFade {} }
                 onClicked: option.resetRequested()
             }
         }
@@ -159,7 +159,7 @@ Item {
                         wrapMode: Text.Wrap
                         font.pointSize: Theme.fontSize.caption
                         color: option.info.matches && !option.info.matches.found ? Theme.colors.warning : Theme.colors.text_muted
-                        Behavior on color { ColorAnimation { duration: Theme.fade } }
+                        Behavior on color { ColorFade {} }
                     }
                 }
                 Reveal {

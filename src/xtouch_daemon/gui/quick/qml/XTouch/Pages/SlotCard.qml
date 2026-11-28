@@ -19,13 +19,13 @@ Rectangle {
 
     implicitHeight: header.height + list.height + 2 * padding + Theme.space.xs
     height: implicitHeight
-    Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+    Behavior on height { ResizeAnimation {} }
     radius: Theme.radius.large
     color: Theme.colors.raised
-    border.width: slotCard.picked || slotCard.problem !== "" ? 2 : 1
+    border.width: slotCard.picked || slotCard.problem !== "" ? Theme.focusWidth : 1
     border.color: slotCard.problem !== "" ? Theme.colors.error : slotCard.picked ? Theme.colors.accent : Theme.colors.border
-    Behavior on color { ColorAnimation { duration: Theme.fade } }
-    Behavior on border.color { ColorAnimation { duration: Theme.fade } }
+    Behavior on color { ColorFade {} }
+    Behavior on border.color { ColorFade {} }
 
     HoverHandler { id: hover }
     // the line of a card under the mouse: at once, as the mouse moves (a pick or a problem fades in)
@@ -45,7 +45,7 @@ Rectangle {
         z: -1
         onPressed: card.slots.pickSlot(card.number)
     }
-    SlotTip { text: card.slotCard.problem; z: -2 }
+    HoverTip { text: card.slotCard.problem; z: -2 }
 
     Item {
         id: header
@@ -66,30 +66,27 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             IconButton {
                 objectName: "add_" + card.number
-                name: "plus"
+                iconName: "plus"
                 tip: "Add a candidate (at the end; Ctrl+Up moves it up)"
                 onClicked: card.slots.add(card.number)
             }
             IconButton {
                 objectName: "remove_" + card.number
-                name: "delete-outline"
+                iconName: "delete-outline"
                 tip: "Remove the candidate picked (Del)"
                 onClicked: card.slots.remove(card.number)
             }
         }
     }
 
-    ListView {
+    AnimatedList {
         id: list
         objectName: "list_" + card.number
         x: card.padding
         y: header.y + header.height
         width: card.width - 2 * card.padding
-        height: contentHeight
-        interactive: false
         activeFocusOnTab: true
         model: card.slotCard.rows
-        Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
 
         // what is dragged: the row, how far it was moved, where it would land and how far each row moves aside
         property int dragFrom: -1
@@ -97,8 +94,6 @@ Rectangle {
         property real dragDy: 0
         property var offsets: []
         property bool settling: false
-        // rows move without sliding (when the model has moved what they showed already)
-        property bool instant: false
 
         onActiveFocusChanged: card.slots.cardFocus(card.number, activeFocus)
 
@@ -214,27 +209,8 @@ Rectangle {
             stack: list
             slots: card.slots
             current: card.slotCard.current === index
-            Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+            Behavior on height { ResizeAnimation {} }
         }
 
-        add: Transition {
-            enabled: !list.instant
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-            NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-        }
-        remove: Transition {
-            NumberAnimation { property: "opacity"; to: 0; duration: Theme.fade }
-        }
-        displaced: Transition {
-            NumberAnimation { properties: "y"; duration: Theme.resize; easing.type: Easing.OutCubic }
-        }
-        move: Transition {
-            enabled: !list.instant
-            NumberAnimation { properties: "y"; duration: Theme.resize; easing.type: Easing.OutCubic }
-        }
-        moveDisplaced: Transition {
-            enabled: !list.instant
-            NumberAnimation { properties: "y"; duration: Theme.resize; easing.type: Easing.OutCubic }
-        }
     }
 }

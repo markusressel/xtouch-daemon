@@ -95,7 +95,7 @@ Item {
         clickable: true
         anchors.verticalCenter: parent.verticalCenter
         x: Math.max(Math.min((bar.width - width) / 2, right.x - Theme.space.s - width), segments.width + Theme.space.s)
-        Behavior on x { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+        Behavior on x { ResizeAnimation {} }
         onClicked: modesPopover.toggle()
         HoverHandler { id: modeHover }
         ToolTip.visible: modeHover.hovered && visible

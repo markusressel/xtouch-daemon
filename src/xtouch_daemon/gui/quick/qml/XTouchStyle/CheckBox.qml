@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import QtQuick.Controls.impl
 import XTouch
+import XTouch.Controls
 
 T.CheckBox {
     id: control
@@ -22,18 +23,18 @@ T.CheckBox {
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: Theme.radius.small
         color: control.checkState !== Qt.Unchecked ? Theme.colors.accent : Theme.colors.sunken
-        border.width: control.visualFocus ? 2 : 1
+        border.width: control.visualFocus ? Theme.focusWidth : 1
         border.color: control.checkState !== Qt.Unchecked ? Theme.colors.accent : Theme.colors.control_border
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+        Behavior on color { ColorFade {} }
 
-        ColorImage {
+        Icon {
             anchors.centerIn: parent
-            width: 14; height: 14
-            source: control.checkState === Qt.PartiallyChecked ? "image://icon/minus" : "image://icon/check"
+            size: Theme.iconSize.small
+            name: control.checkState === Qt.PartiallyChecked ? "minus" : "check"
             color: Theme.colors.on_accent
             opacity: control.checkState !== Qt.Unchecked ? 1 : 0
             scale: control.checkState !== Qt.Unchecked ? 1 : 0.6
-            Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+            Behavior on opacity { NumberFade {} }
             Behavior on scale { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutBack } }
         }
     }

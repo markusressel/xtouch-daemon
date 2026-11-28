@@ -41,16 +41,9 @@ ListView {
         border.color: Theme.colors.accent
     }
 
-    add: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-        NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-    }
-    remove: Transition {
-        NumberAnimation { property: "opacity"; to: 0; duration: Theme.fade }
-    }
-    displaced: Transition {
-        NumberAnimation { properties: "y"; duration: Theme.resize; easing.type: Easing.OutCubic }
-    }
+    add: GrowTransition {}
+    remove: FadeOutTransition {}
+    displaced: SlideTransition {}
 
     delegate: Item {
         id: entry
@@ -82,9 +75,9 @@ ListView {
             anchors.fill: parent
             anchors.margins: 1
             radius: Theme.radius.medium
-            color: Theme.tint(Theme.colors.text, 0.07)
+            color: Theme.tint(Theme.colors.text, Theme.layer.hover)
             opacity: hover.hovered && list.current !== entry.key ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+            Behavior on opacity { NumberFade {} }
         }
 
         RowLayout {
@@ -95,13 +88,12 @@ ListView {
             width: parent.width - 2 * Theme.space.s
             spacing: Theme.space.s
 
-            IconImage {
-                source: entry.header || entry.row.icon === "" ? "" : "image://icon/" + entry.row.icon
-                sourceSize: Qt.size(18, 18)
+            Icon {
+                visible: true  // keeps its place in a header, which has no icon
+                name: entry.header ? "" : entry.row.icon
+                size: Theme.iconSize.large
                 color: entry.hue
                 Layout.alignment: Qt.AlignTop
-                Layout.preferredWidth: 18
-                Layout.preferredHeight: 18
             }
             ColumnLayout {
                 spacing: 0
@@ -127,7 +119,7 @@ ListView {
                     }
                     Item { Layout.fillWidth: true }
                 }
-                SlotFadeText {
+                RichFadeText {
                     objectName: "below"
                     markup: entry.row.below
                     Layout.fillWidth: true
@@ -139,24 +131,21 @@ ListView {
                 Layout.alignment: Qt.AlignTop
                 onLoaded: item.row = Qt.binding(() => entry.row)
             }
-            IconImage {
+            Icon {
                 objectName: "problem"
-                source: "image://icon/alert-outline"
-                sourceSize: Qt.size(16, 16)
+                name: "alert-outline"
                 color: Theme.colors.error
                 opacity: entry.row.problem ? 1 : 0
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+                Behavior on opacity { NumberFade {} }
                 Layout.alignment: Qt.AlignTop
-                Layout.preferredWidth: 16
-                Layout.preferredHeight: 16
             }
         }
 
         HoverHandler { id: hover; enabled: !entry.header }
         ToolTip.visible: hover.hovered && !entry.header && entry.row.tip !== ""
         ToolTip.text: entry.row.tip
-        ToolTip.delay: 600
+        ToolTip.delay: Theme.tipDelayLong
         MouseArea {
             anchors.fill: parent
             enabled: !entry.header

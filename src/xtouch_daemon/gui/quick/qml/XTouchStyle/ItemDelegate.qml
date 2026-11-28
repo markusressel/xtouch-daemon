@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.ItemDelegate {
     id: control
@@ -14,8 +15,8 @@ T.ItemDelegate {
     padding: Theme.space.xs
     horizontalPadding: Theme.space.s
     spacing: Theme.space.s
-    icon.width: 18
-    icon.height: 18
+    icon.width: Theme.iconSize.large
+    icon.height: Theme.iconSize.large
     hoverEnabled: true
 
     contentItem: IconLabel {
@@ -34,9 +35,9 @@ T.ItemDelegate {
         implicitWidth: 100
         implicitHeight: Theme.controlHeight - 4
         radius: Theme.radius.small
-        color: control.down ? Theme.tint(Theme.colors.text, 0.16)
+        color: control.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
             : control.highlighted ? Theme.colors.accent_tint
-            : control.hovered ? Theme.tint(Theme.colors.text, 0.07) : "transparent"
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+            : control.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
+        Behavior on color { ColorFade {} }
     }
 }

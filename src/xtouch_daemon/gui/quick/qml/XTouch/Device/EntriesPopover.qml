@@ -21,10 +21,6 @@ Popover {
     function rich(text) {
         return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/`([^`]+)`/g, "<b>$1</b>")
     }
-    function hue(tone) {
-        return tone === "good" ? Theme.colors.tone_good : tone === "warn" ? Theme.colors.tone_warn
-            : tone === "bad" ? Theme.colors.tone_bad : Theme.colors.tone_neutral
-    }
 
     HelpText {
         objectName: "popoverIntro"
@@ -62,7 +58,7 @@ Popover {
                     visible: !entry.modelData.group && entry.modelData.title === "" && entry.modelData.tone !== ""
                     implicitWidth: 3
                     Layout.fillHeight: true
-                    color: popover.hue(entry.modelData.tone)
+                    color: Theme.tone(entry.modelData.tone)
                 }
                 Label {
                     visible: !entry.modelData.group && entry.modelData.title !== ""

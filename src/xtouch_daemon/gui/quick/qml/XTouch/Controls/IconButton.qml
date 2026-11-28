@@ -1,13 +1,13 @@
-// A button with only an icon (`name`, an mdi icon); `tip` says what it does, as a tooltip and to screen readers.
+// A button with only an icon (`iconName`, an mdi icon); `tip` says what it does, as a tooltip and to screen readers.
 import QtQuick
 import QtQuick.Controls
 
 ToolButton {
     id: button
-    property string name
+    property string iconName
     property string tip
     property color tint: "transparent"
-    icon.source: name !== "" ? "image://icon/" + name : ""
+    icon.source: iconName !== "" ? "image://icon/" + iconName : ""
     icon.color: tint.a > 0 ? tint : undefined
     display: AbstractButton.IconOnly
     text: tip

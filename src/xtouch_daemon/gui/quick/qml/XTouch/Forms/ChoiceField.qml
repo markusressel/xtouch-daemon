@@ -49,7 +49,6 @@ Item {
             highlighted: combo.highlightedIndex === index
             ToolTip.visible: hovered && (field.meanings[modelData] ?? "") !== ""
             ToolTip.text: field.meanings[modelData] ?? ""
-            ToolTip.delay: 400
         }
     }
 

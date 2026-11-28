@@ -57,7 +57,7 @@ The parts meet at a few places, which the foundation fixes:
   `Theme.controlHeight`, `Theme.fontSize.*`.
 - **Everything moves, through the theme's durations.** A value that changes animates with a `Behavior` of
   `Theme.fade` (a color, an opacity, a text through `FadeText`) or `Theme.resize` (a size, a position, something
-  that comes and goes, with `Easing.OutCubic`). A row that comes and goes is an item of a `ListView` with `add`,
+  that comes and goes, with `Easing.OutCubic`), written as `ColorFade {}`, `NumberFade {}` or `ResizeAnimation {}`. A row that comes and goes is an item of a `ListView` with `add`,
   `remove` and `displaced` transitions, or a `Reveal`. The durations are 0 while `Motion.enabled` is off, in tests
   and screenshots, so a test sees the end at once.
 - **Lists change row by row.** A list whose rows change is a `KeyedListModel`: `show(rows)` with a key per row
@@ -73,6 +73,36 @@ The parts meet at a few places, which the foundation fixes:
   the window.
 - **The wheel never changes a value** under the mouse: our `SpinBox`, `Slider` and `ComboBox` take the wheel only
   while they have the focus. A list scrolls with the wheel at the speed of the desktop.
+
+## The tokens of `Theme`
+
+`Theme` (`quick/theme.py`, with the numbers in `gui/domain/tokens.py`) is the one place of the values QML uses. Every
+token has a docstring in `theme.py`.
+
+| Token | What it is for |
+|---|---|
+| `Theme.colors.*` | The colors of the theme shown. `Theme.colors.scrim` is what a modal popup dims the window with. |
+| `Theme.tone(name)` | The color of a tone: `good`, `warn`, `bad`, `neutral` or `accent`. Any other name is `neutral`. A pill, a banner, a row or a dot that has a tone asks for it here. |
+| `Theme.layer.hover`, `Theme.layer.press` | The alpha of the text color over a surface while the mouse is on it or presses it: `Theme.tint(Theme.colors.text, Theme.layer.hover)`. |
+| `Theme.wash.rest`, `hover`, `press`, `outline` | The alpha of a hue (a tone, a state, a channel) over a surface: the fill of a pill, a chip or a tone box, and its outline. |
+| `Theme.space.*`, `Theme.radius.*`, `Theme.controlHeight`, `Theme.fontSize.*` | The spacing scale, the radii, the height of controls and the type scale. |
+| `Theme.iconSize.small`, `medium`, `large`, `xlarge` | The sizes of icons: 14, 16, 18 and 22 px. `Icon` takes one as its `size`. |
+| `Theme.dot.small`, `medium` | The sizes of a `Dot`: 8 and 10 px. |
+| `Theme.focusWidth` | The width of the outline of the control with the focus, and of a card that is picked or has a problem. |
+| `Theme.disabledOpacity` | The opacity of a control that is switched off. |
+| `Theme.tipDelay`, `Theme.tipDelayLong` | How long the mouse rests before a tooltip shows: 400 ms (set by the style of `ToolTip`, so a tooltip needs no `delay`) and 600 ms for something with a lot of mouse traffic. |
+| `Theme.fade`, `Theme.resize` | The durations of the motion (see [Motion](motion.md)). |
+
+A value that fits no token and means something on its own (the alpha of a row that has passed) is a `readonly
+property` of the item, with a comment that says what it is.
+
+The controls that follow from the tokens are in `XTouch.Controls`: `Icon` (an icon of the set by `name`, `size`
+and `color`; hidden without a name), `Dot`, `Divider` (a hairline, `vertical` or not), `HoverTip` (a tooltip for the
+item it is in, which counts itself in a `group` while it shows), `SmoothScroll` (a column that scrolls with the wheel
+at the speed of the desktop), `AnimatedList` (a list as high as its rows, with the transitions below),
+`RichFadeText`, `ActionChoice` (a drop-down that picks an action and goes back to its placeholder), and the motion
+parts: `ResizeAnimation`, `ColorFade`, `NumberFade`, `GrowTransition`, `FadeOutTransition` and `SlideTransition`. A
+control that takes an icon names it `iconName` (`Pill`, `SegmentButton`, `IconButton`).
 
 ## Tests
 
@@ -147,9 +177,9 @@ crumbs, the "why" steps) and `qml/XTouch/Pages/Slot*.qml`. The Python types of t
 - **Cards** are `SlotCard`s with a `MovableRows` (a `KeyedListModel` that can move a row). A row's key is the
   candidate as the file has it, so a state change updates a row in place and only a real change inserts or removes
   one. A drag moves the rows aside by offset, then `reorder` writes the file; Ctrl+Up/Down use `moveCandidate`.
-- **Rich text** keeps color tokens (`@state`, `@channel`) that `SlotFadeText` resolves against `Theme.colors`, so a
+- **Rich text** keeps color tokens (`@state`, `@channel`) that `RichFadeText` resolves against `Theme.colors`, so a
   theme change recolors it live. Links get their color from their own style (rich text ignores `linkColor`).
-- **Wheel**: `SlotScroll` takes the wheel with a `WheelHandler` (a notch is `wheelScrollLines` x 20 px) and glides
+- **Wheel**: `SmoothScroll` takes the wheel with a `WheelHandler` (a notch is `wheelScrollLines` x `lineHeight`, 20 px) and glides
   to the goal, so the next notch adds to it. It never flicks: rows are dragged.
 - **Simulate** shows a panel (`SlotWhatIf`) under the bar; Esc ends it (a `Shortcut` of the page).
 - **Edit menu**: `PageBackend.editable` calls the overridable `editable_actions()` (new, `[]` by default); the page

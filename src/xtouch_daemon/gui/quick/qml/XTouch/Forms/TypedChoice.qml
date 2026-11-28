@@ -48,14 +48,13 @@ Item {
             if (event.key === Qt.Key_Down && !list.opened) { list.refresh(text); event.accepted = true }
             else if (list.handleKey(event)) event.accepted = true
         }
-        ColorImage {
+        Icon {
             id: chevron
             anchors { right: parent.right; rightMargin: Theme.space.s; verticalCenter: parent.verticalCenter }
-            width: 16; height: 16
-            source: "image://icon/chevron-down"
+            name: "chevron-down"
             color: Theme.colors.text_muted
             rotation: list.opened ? 180 : 0
-            Behavior on rotation { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+            Behavior on rotation { ResizeAnimation {} }
         }
     }
     Binding { target: edit; property: "text"; value: field.text; restoreMode: Binding.RestoreNone }

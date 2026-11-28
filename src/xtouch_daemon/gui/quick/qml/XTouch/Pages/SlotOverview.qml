@@ -28,7 +28,7 @@ Rectangle {
             color: Theme.colors.text_muted
             wrapMode: Text.Wrap
         }
-        SlotList {
+        AnimatedList {
             width: parent.width
             spacing: Theme.space.xs
             model: overview.slots.overview
@@ -37,20 +37,19 @@ Rectangle {
                 required property var row
                 required property string key
                 objectName: "overview_" + row.slot
-                readonly property color hue: row.tone === "good" ? Theme.colors.tone_good
-                    : row.tone === "bad" ? Theme.colors.tone_bad : Theme.colors.tone_neutral
+                readonly property color hue: Theme.tone(row.tone)
                 width: ListView.view.width
                 height: text.implicitHeight + 2 * Theme.space.xs
                 radius: Theme.radius.small
-                color: Theme.tint(hue, mouse.containsMouse ? 0.2 : 0.1)
-                Behavior on color { ColorAnimation { duration: Theme.fade } }
-                Behavior on height { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+                color: Theme.tint(hue, mouse.containsMouse ? Theme.wash.hover : Theme.wash.rest)
+                Behavior on color { ColorFade {} }
+                Behavior on height { ResizeAnimation {} }
                 Rectangle {
                     width: 3
                     height: parent.height
                     radius: 1
                     color: line.hue
-                    Behavior on color { ColorAnimation { duration: Theme.fade } }
+                    Behavior on color { ColorFade {} }
                 }
                 RowLayout {
                     id: text
@@ -64,7 +63,7 @@ Rectangle {
                         color: Theme.colors.slot
                         font.pointSize: Theme.fontSize.body
                     }
-                    SlotFadeText {
+                    RichFadeText {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                         markup: line.row.text
@@ -77,7 +76,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: overview.slots.pickSlot(line.row.slot)
                 }
-                SlotTip { text: line.row.tip }
+                HoverTip { text: line.row.tip }
             }
         }
     }

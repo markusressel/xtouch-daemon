@@ -3,9 +3,9 @@ import QtQuick
 import XTouch
 
 Rectangle {
-    implicitWidth: 10
-    implicitHeight: 10
+    implicitWidth: Theme.dot.medium
+    implicitHeight: Theme.dot.medium
     radius: 2
     border.color: Theme.colors.control_border
-    Behavior on color { ColorAnimation { duration: Theme.fade } }
+    Behavior on color { ColorFade {} }
 }

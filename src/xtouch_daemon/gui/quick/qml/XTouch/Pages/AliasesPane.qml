@@ -47,21 +47,12 @@ Flickable {
                 Label { width: (parent.width - 40 - 2 * parent.spacing) * 0.4; text: "Label (up to " + pane.aliases.labelWidth + " characters)"; color: Theme.colors.text_muted; font.pointSize: Theme.fontSize.caption; wrapMode: Text.Wrap }
             }
 
-            ListView {
+            AnimatedList {
                 id: list
                 objectName: "alias_list"
                 width: parent.width
-                height: contentHeight
-                interactive: false
                 spacing: Theme.space.xs
                 model: pane.aliases.rows
-
-                add: Transition {
-                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fade }
-                    NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: Theme.resize; easing.type: Easing.OutCubic }
-                }
-                remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.fade } }
-                displaced: Transition { NumberAnimation { property: "y"; duration: Theme.resize; easing.type: Easing.OutCubic } }
 
                 delegate: Item {
                     id: line
@@ -103,7 +94,7 @@ Flickable {
                         IconButton {
                             objectName: "alias_remove_" + line.key
                             anchors.verticalCenter: parent.verticalCenter
-                            name: "delete-outline"
+                            iconName: "delete-outline"
                             tip: "Remove the alias"
                             onClicked: pane.aliases.remove(line.key)
                         }

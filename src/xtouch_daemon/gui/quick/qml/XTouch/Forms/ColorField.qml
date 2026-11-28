@@ -35,8 +35,8 @@ Item {
                 border.color: picked ? Theme.colors.accent : Theme.colors.control_border
                 scale: tap.pressed ? 0.92 : hover.hovered ? 1.08 : 1
                 Behavior on scale { NumberAnimation { duration: Theme.fade; easing.type: Easing.OutCubic } }
-                Behavior on border.color { ColorAnimation { duration: Theme.fade } }
-                Behavior on border.width { NumberAnimation { duration: Theme.fade } }
+                Behavior on border.color { ColorFade {} }
+                Behavior on border.width { NumberFade {} }
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData
                 Accessible.checked: picked

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.TabButton {
     id: control
@@ -11,8 +12,8 @@ T.TabButton {
                              implicitContentHeight + topPadding + bottomPadding)
     padding: Theme.space.s
     spacing: Theme.space.xs
-    icon.width: 18
-    icon.height: 18
+    icon.width: Theme.iconSize.large
+    icon.height: Theme.iconSize.large
     hoverEnabled: true
 
     contentItem: IconLabel {
@@ -24,12 +25,12 @@ T.TabButton {
         font: control.font
         color: control.checked ? Theme.colors.accent : control.hovered ? Theme.colors.text : Theme.colors.text_muted
         defaultIconColor: control.checked ? Theme.colors.accent : control.hovered ? Theme.colors.text : Theme.colors.text_muted
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+        Behavior on color { ColorFade {} }
     }
 
     background: Rectangle {
         implicitHeight: Theme.controlHeight
-        color: control.hovered && !control.checked ? Theme.tint(Theme.colors.text, 0.05) : "transparent"
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+        color: control.hovered && !control.checked ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
+        Behavior on color { ColorFade {} }
     }
 }

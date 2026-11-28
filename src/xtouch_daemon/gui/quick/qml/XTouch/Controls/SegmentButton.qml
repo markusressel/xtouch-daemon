@@ -24,14 +24,11 @@ AbstractButton {
             id: content
             anchors.centerIn: parent
             spacing: Theme.space.xs
-            ColorImage {
-                visible: button.iconName !== ""
+            Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16; height: 16
-                sourceSize: Qt.size(16, 16)
-                source: button.iconName !== "" ? "image://icon/" + button.iconName : ""
+                name: button.iconName
                 color: button.ink
-                Behavior on color { ColorAnimation { duration: Theme.fade } }
+                Behavior on color { ColorFade {} }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -39,7 +36,7 @@ AbstractButton {
                 color: button.ink
                 font.pointSize: Theme.fontSize.body
                 font.bold: button.checked
-                Behavior on color { ColorAnimation { duration: Theme.fade } }
+                Behavior on color { ColorFade {} }
             }
         }
     }
@@ -48,6 +45,6 @@ AbstractButton {
     background: Rectangle {
         radius: Theme.radius.medium - 1
         color: !button.checked && button.enabled && (button.down || button.hovered)
-            ? Theme.tint(Theme.colors.text, button.down ? 0.12 : 0.06) : "transparent"
+            ? Theme.tint(Theme.colors.text, button.down ? Theme.layer.press : Theme.layer.hover) : "transparent"
     }
 }

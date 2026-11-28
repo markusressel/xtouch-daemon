@@ -10,8 +10,7 @@ AbstractButton {
     property string tone: "neutral"
     property bool clickable: false
     property string iconName: ""
-    readonly property color hue: tone === "good" ? Theme.colors.tone_good : tone === "warn" ? Theme.colors.tone_warn
-        : tone === "bad" ? Theme.colors.tone_bad : tone === "accent" ? Theme.colors.accent : Theme.colors.tone_neutral
+    readonly property color hue: Theme.tone(tone)
 
     enabled: true
     focusPolicy: clickable ? Qt.StrongFocus : Qt.NoFocus
@@ -27,11 +26,10 @@ AbstractButton {
 
     contentItem: Row {
         spacing: pill.spacing
-        ColorImage {
-            visible: pill.iconName !== ""
+        Icon {
             anchors.verticalCenter: parent.verticalCenter
-            width: 14; height: 14
-            source: pill.iconName !== "" ? "image://icon/" + pill.iconName : ""
+            name: pill.iconName
+            size: Theme.iconSize.small
             color: pill.hue
         }
         FadeText {
@@ -44,9 +42,9 @@ AbstractButton {
 
     background: Rectangle {
         radius: Theme.radius.pill
-        color: Theme.tint(pill.hue, pill.down ? 0.32 : pill.hovered ? 0.24 : 0.14)
-        border.width: pill.visualFocus ? 2 : 0
+        color: Theme.tint(pill.hue, pill.down ? Theme.wash.press : pill.hovered ? Theme.wash.hover : Theme.wash.rest)
+        border.width: pill.visualFocus ? Theme.focusWidth : 0
         border.color: Theme.colors.accent
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+        Behavior on color { ColorFade {} }
     }
 }

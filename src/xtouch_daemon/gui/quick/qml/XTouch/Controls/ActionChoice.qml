@@ -17,7 +17,6 @@ ComboBox {
     displayText: placeholder
     implicitWidth: 200
     ToolTip.visible: hovered && !popup.visible && tip !== ""
-    ToolTip.delay: 400
     ToolTip.text: tip.replace(/`/g, "")
 
     delegate: ItemDelegate {
@@ -28,7 +27,6 @@ ComboBox {
         text: modelData.text
         highlighted: choice.highlightedIndex === index
         ToolTip.visible: hovered && modelData.tip !== undefined && modelData.tip !== ""
-        ToolTip.delay: 400
         ToolTip.text: modelData.tip || ""
     }
 

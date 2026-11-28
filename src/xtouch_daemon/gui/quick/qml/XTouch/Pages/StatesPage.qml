@@ -23,7 +23,7 @@ Item {
             text: "States"
             Layout.leftMargin: Theme.space.m
         }
-        SlotFadeText {
+        RichFadeText {
             objectName: "states_hint"
             markup: page.states.tools.help(page.states.hint, Theme.mode, page.states.hintLink, "")
             Layout.fillWidth: true
@@ -53,7 +53,7 @@ Item {
                     entity: "state"
                     // the dot after the name: filled while on, a ring while off, none without a daemon
                     trailing: Component {
-                        SlotDot {
+                        Dot {
                             property var row: ({})
                             objectName: "dot"
                             visible: row.dot !== null && row.dot !== undefined

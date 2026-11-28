@@ -24,8 +24,8 @@ Row {
             visible: width > 0
             clip: true
             opacity: shown ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fade } }
-            Behavior on width { NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberFade {} }
+            Behavior on width { ResizeAnimation {} }
             Button {
                 id: button
                 objectName: (segmented.objectName !== "" ? segmented.objectName + "_" : "segment_") + segment.modelData.value

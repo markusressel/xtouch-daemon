@@ -3,8 +3,9 @@
 import QtQuick
 import QtQuick.Controls
 import XTouch
+import XTouch.Controls
 
-SlotScroll {
+SmoothScroll {
     id: cards
     required property QtObject slots
     objectName: "cards"

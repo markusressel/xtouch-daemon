@@ -66,6 +66,40 @@ class Motion:
 CONTROL_HEIGHT = 32
 """The height of buttons, fields and choices (incl. the border), so a row of them lines up."""
 
+FOCUS_WIDTH = 2
+"""The width of the outline of the control that has the keyboard focus, in px."""
+
+DISABLED_OPACITY = 0.6
+"""The opacity of a control that is switched off."""
+
+
+class IconSize:
+    """The sizes of icons, in px: the same icon is the same size everywhere."""
+
+    SMALL = 14
+    """Beside small text: a pill, a chip, the problems of the footer."""
+    MEDIUM = 16
+    """In a row of a list or a segmented button."""
+    LARGE = 18
+    """In a button, a menu item and a tab."""
+    XLARGE = 22
+    """In the rail and the menu bar of the window."""
+
+
+class DotSize:
+    """The sizes of the dots that mark a state or a node on a rail, in px."""
+
+    SMALL = 8
+    MEDIUM = 10
+
+
+class Tip:
+    """How long the mouse rests on something before its tooltip shows, in ms."""
+
+    DELAY = 400
+    DELAY_LONG = 600
+    """For a tooltip that sits on something that has a lot of mouse traffic (a row with buttons in it)."""
+
 
 class TypeScale:
     """Font sizes relative to the font of the desktop, so the user's choice of size is kept."""
@@ -111,6 +145,8 @@ class ThemeColors:
     tone_bad: str
     tone_neutral: str
     """The texts of the pills, 4.5:1 on their tinted backgrounds."""
+    scrim: str
+    """What the window shows over its content while a dialog is open: black at 30 % (`#4d000000`)."""
     state: str
     channel: str
     slot: str
@@ -149,6 +185,7 @@ THEMES = {
         tone_warn="#e5c07b",
         tone_bad="#ef8891",
         tone_neutral="#b1b8c4",
+        scrim="#4d000000",
         state="#d48fe7",
         channel="#56b6c2",
         slot="#d19a66",
@@ -179,6 +216,7 @@ THEMES = {
         tone_warn="#7d4e00",
         tone_bad="#a40e26",
         tone_neutral="#59636e",
+        scrim="#4d000000",
         state="#8250df",
         channel="#0f7b84",
         slot="#bc4c00",
@@ -188,6 +226,27 @@ THEMES = {
 
 TINT_ALPHA = 30
 """How strongly a color tints a background (pills, chips, the problems button), of 255."""
+
+
+class Layer:
+    """
+    The alpha of the text color over a surface when the mouse is on it (hover) or presses it. The surface keeps its
+    own color, so it works on every background.
+    """
+
+    HOVER = 0.08
+    PRESS = 0.16
+
+
+class Wash:
+    """The alpha of a hue (a tone, a state, a channel) over a surface: the fill of a pill, a chip or a tone box."""
+
+    REST = TINT_ALPHA / 255
+    HOVER = 0.24
+    PRESS = 0.32
+    OUTLINE = 0.5
+    """An outline or a handle in the hue, softer than the hue itself."""
+
 
 LCD_COLORS = {
     "off": "#1a1c1f",

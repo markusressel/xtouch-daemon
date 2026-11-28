@@ -19,8 +19,8 @@ Rectangle {
     objectName: "footer"
     implicitHeight: Theme.controlHeight + 2 * Theme.space.m
     color: Theme.colors.chrome
-    Behavior on color { ColorAnimation { duration: Theme.fade } }
-    Rectangle { width: parent.width; height: 1; color: Theme.colors.border }
+    Behavior on color { ColorFade {} }
+    Divider {}
 
     RowLayout {
         anchors { fill: parent; leftMargin: Theme.space.xl; rightMargin: Theme.space.xl }
@@ -33,14 +33,14 @@ Rectangle {
             readonly property int count: footer.shell.problems.length
             visible: opacity > 0
             opacity: count > 0 ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+            Behavior on opacity { NumberFade {} }
             text: footer.shell.problemsText
             icon.source: "image://icon/alert-circle"
             icon.color: Theme.colors.error
             display: AbstractButton.TextBesideIcon
             contentItem: Row {
                 spacing: Theme.space.xs
-                ColorImage { source: problems.icon.source; color: Theme.colors.error; sourceSize: Qt.size(18, 18); anchors.verticalCenter: parent.verticalCenter }
+                Icon { name: "alert-circle"; size: Theme.iconSize.large; color: Theme.colors.error; anchors.verticalCenter: parent.verticalCenter }
                 Label { text: problems.text; color: Theme.colors.error; anchors.verticalCenter: parent.verticalCenter }
             }
             property string tip: "The problems of the configuration: a click lists them."
@@ -96,7 +96,7 @@ Rectangle {
                         Row {
                             required property var modelData
                             spacing: 2
-                            ColorImage { source: "image://icon/" + modelData.icon; sourceSize: Qt.size(14, 14); color: audio.hue; anchors.verticalCenter: parent.verticalCenter }
+                            Icon { name: modelData.icon; size: Theme.iconSize.small; color: audio.hue; anchors.verticalCenter: parent.verticalCenter }
                             Label { text: modelData.count; color: audio.hue; font.pointSize: Theme.fontSize.caption; anchors.verticalCenter: parent.verticalCenter }
                         }
                     }
@@ -123,7 +123,7 @@ Rectangle {
             objectName: "restart_button"
             visible: opacity > 0
             opacity: footer.bar.restart ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+            Behavior on opacity { NumberFade {} }
             text: "Restart the service"
             icon.source: "image://icon/restart"
             property string tip: "Restart the service: the daemon takes the sections a reload does not take."
@@ -147,7 +147,7 @@ Rectangle {
             objectName: "preview"
             visible: opacity > 0
             opacity: footer.bar.previewShown ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+            Behavior on opacity { NumberFade {} }
             spacing: 0
             Layout.rightMargin: Theme.space.s
             Label {
@@ -177,7 +177,7 @@ Rectangle {
 
         IconButton {
             objectName: "undo_button"
-            name: "undo"
+            iconName: "undo"
             tip: "Undo (Ctrl+Z)"
             enabled: footer.enabledOf("undo")
             focusPolicy: Qt.NoFocus
@@ -185,7 +185,7 @@ Rectangle {
         }
         IconButton {
             objectName: "redo_button"
-            name: "redo"
+            iconName: "redo"
             tip: "Redo (Ctrl+Shift+Z)"
             enabled: footer.enabledOf("redo")
             focusPolicy: Qt.NoFocus

@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.ScrollBar {
     id: control
@@ -25,8 +26,8 @@ T.ScrollBar {
         opacity: control.policy === T.ScrollBar.AlwaysOff ? 0
             : control.policy !== T.ScrollBar.AlwaysOn && control.size >= 1.0 ? 0
             : control.hovered || control.pressed || control.active ? 0.9 : 0.55
-        Behavior on implicitWidth { NumberAnimation { duration: Theme.fade } }
-        Behavior on implicitHeight { NumberAnimation { duration: Theme.fade } }
-        Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+        Behavior on implicitWidth { NumberFade {} }
+        Behavior on implicitHeight { NumberFade {} }
+        Behavior on opacity { NumberFade {} }
     }
 }

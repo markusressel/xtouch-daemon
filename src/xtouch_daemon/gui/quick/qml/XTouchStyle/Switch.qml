@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Templates as T
 import QtQuick.Controls.impl
 import XTouch
+import XTouch.Controls
 
 T.Switch {
     id: control
@@ -23,11 +24,11 @@ T.Switch {
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: height / 2
         color: control.checked ? Theme.colors.accent : Theme.colors.sunken
-        border.width: control.visualFocus ? 2 : 1
+        border.width: control.visualFocus ? Theme.focusWidth : 1
         border.color: control.visualFocus ? Theme.colors.accent_hover
             : control.checked ? Theme.colors.accent : Theme.colors.control_border
-        opacity: control.enabled ? 1 : 0.5
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+        opacity: control.enabled ? 1 : Theme.disabledOpacity
+        Behavior on color { ColorFade {} }
 
         Rectangle {
             readonly property real travel: parent.width - width - 6
@@ -37,9 +38,9 @@ T.Switch {
             height: 16
             radius: 8
             color: control.checked ? Theme.colors.on_accent : Theme.colors.control_border
-            Behavior on x { enabled: !control.down; NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: Theme.fade } }
-            Behavior on color { ColorAnimation { duration: Theme.fade } }
+            Behavior on x { enabled: !control.down; ResizeAnimation {} }
+            Behavior on width { NumberFade {} }
+            Behavior on color { ColorFade {} }
         }
     }
 

@@ -93,21 +93,19 @@ Rectangle {
             implicitWidth: content.implicitWidth + leftPadding + rightPadding
             implicitHeight: Theme.controlHeight
             ToolTip.visible: hovered
-            ToolTip.delay: 400
             ToolTip.text: row.tip
             onClicked: panel.slots.whatIfToggle(row.name, row.flip)
             contentItem: Row {
                 id: content
                 spacing: Theme.space.xs
-                Rectangle {
+                Dot {
                     objectName: "node"
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 10; height: 10; radius: 5
-                    color: button.row.lit ? Theme.colors.tone_good : "transparent"
-                    border.width: 2
-                    border.color: button.row.lit ? Theme.colors.tone_good : Theme.colors.text_muted
-                    Behavior on color { ColorAnimation { duration: Theme.resize } }
-                    Behavior on border.color { ColorAnimation { duration: Theme.resize } }
+                    size: Theme.dot.medium
+                    ringWidth: Theme.focusWidth
+                    on: button.row.lit
+                    hue: Theme.colors.tone_good
+                    offHue: Theme.colors.text_muted
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -118,12 +116,12 @@ Rectangle {
             }
             background: Rectangle {
                 radius: Theme.radius.medium
-                color: button.down ? Theme.tint(Theme.colors.text, 0.16)
-                    : button.hovered ? Theme.tint(Theme.colors.text, 0.08) : Theme.colors.raised
-                border.width: button.row.checked || button.visualFocus ? 2 : 1
+                color: button.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
+                    : button.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : Theme.colors.raised
+                border.width: button.row.checked || button.visualFocus ? Theme.focusWidth : 1
                 border.color: button.row.checked || button.visualFocus ? Theme.colors.accent : Theme.colors.control_border
-                Behavior on color { ColorAnimation { duration: Theme.fade } }
-                Behavior on border.color { ColorAnimation { duration: Theme.fade } }
+                Behavior on color { ColorFade {} }
+                Behavior on border.color { ColorFade {} }
             }
         }
     }
@@ -134,13 +132,13 @@ Rectangle {
             id: count
             readonly property var row: parent.rowData
             spacing: Theme.space.xs
-            Rectangle {
+            Dot {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 10; height: 10; radius: 5
-                color: count.row.lit ? Theme.colors.tone_good : "transparent"
-                border.width: 2
-                border.color: count.row.lit ? Theme.colors.tone_good : Theme.colors.text_muted
-                Behavior on color { ColorAnimation { duration: Theme.resize } }
+                size: Theme.dot.medium
+                ringWidth: Theme.focusWidth
+                on: count.row.lit
+                hue: Theme.colors.tone_good
+                offHue: Theme.colors.text_muted
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -156,7 +154,6 @@ Rectangle {
                 editable: true
                 implicitWidth: 96
                 ToolTip.visible: hovered
-                ToolTip.delay: 400
                 ToolTip.text: count.row.tip
                 onValueModified: panel.slots.whatIfCount(count.row.name, value)
             }

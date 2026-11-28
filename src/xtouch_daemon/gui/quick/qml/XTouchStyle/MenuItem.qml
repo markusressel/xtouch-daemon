@@ -4,6 +4,7 @@ import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import QtQuick.Layouts
 import XTouch
+import XTouch.Controls
 
 T.MenuItem {
     id: control
@@ -18,19 +19,21 @@ T.MenuItem {
     padding: Theme.space.xs
     horizontalPadding: Theme.space.s
     spacing: Theme.space.s
-    icon.width: 18
-    icon.height: 18
+    icon.width: Theme.iconSize.large
+    icon.height: Theme.iconSize.large
     hoverEnabled: true
 
     contentItem: RowLayout {
         spacing: control.spacing
         Item {
-            implicitWidth: 18
-            implicitHeight: 18
+            implicitWidth: Theme.iconSize.large
+            implicitHeight: Theme.iconSize.large
+            // a checkable item shows a check; another one shows the icon its action brings (`icon.source`)
             ColorImage {
                 anchors.fill: parent
                 visible: control.checkable ? control.checked : control.icon.source.toString() !== ""
                 source: control.checkable ? "image://icon/check" : control.icon.source
+                sourceSize: Qt.size(Theme.iconSize.large, Theme.iconSize.large)
                 color: control.enabled ? Theme.colors.text : Theme.colors.text_muted
             }
         }
@@ -60,10 +63,9 @@ T.MenuItem {
             color: Theme.colors.text_muted
             Layout.leftMargin: Theme.space.l
         }
-        ColorImage {
+        Icon {
             visible: control.subMenu !== null
-            source: "image://icon/chevron-right"
-            width: 16; height: 16
+            name: "chevron-right"
             color: Theme.colors.text_muted
         }
     }
@@ -72,8 +74,8 @@ T.MenuItem {
         implicitWidth: 200
         implicitHeight: Theme.controlHeight
         radius: Theme.radius.small
-        color: control.down ? Theme.tint(Theme.colors.text, 0.16)
+        color: control.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
             : control.highlighted ? Theme.colors.accent_tint : "transparent"
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
+        Behavior on color { ColorFade {} }
     }
 }

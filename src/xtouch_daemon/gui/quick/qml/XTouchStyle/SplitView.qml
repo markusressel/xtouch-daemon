@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.SplitView {
     id: control
@@ -12,13 +13,11 @@ T.SplitView {
         implicitWidth: control.orientation === Qt.Horizontal ? 6 : control.width
         implicitHeight: control.orientation === Qt.Horizontal ? control.height : 6
         color: T.SplitHandle.pressed ? Theme.colors.accent
-            : T.SplitHandle.hovered ? Theme.tint(Theme.colors.accent, 0.5) : "transparent"
-        Behavior on color { ColorAnimation { duration: Theme.fade } }
-        Rectangle {
+            : T.SplitHandle.hovered ? Theme.tint(Theme.colors.accent, Theme.wash.outline) : "transparent"
+        Behavior on color { ColorFade {} }
+        Divider {
             anchors.centerIn: parent
-            width: control.orientation === Qt.Horizontal ? 1 : parent.width
-            height: control.orientation === Qt.Horizontal ? parent.height : 1
-            color: Theme.colors.border
+            vertical: control.orientation === Qt.Horizontal
         }
     }
 }

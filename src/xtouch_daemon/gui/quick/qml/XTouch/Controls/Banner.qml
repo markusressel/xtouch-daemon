@@ -6,16 +6,15 @@ import XTouch
 
 Rectangle {
     id: banner
-    property string tone: "warn"
+    property string tone: "neutral"
     property alias text: label.text
     default property alias actions: row.data
-    readonly property color hue: tone === "good" ? Theme.colors.tone_good : tone === "bad" ? Theme.colors.tone_bad
-        : tone === "neutral" ? Theme.colors.tone_neutral : Theme.colors.tone_warn
+    readonly property color hue: Theme.tone(tone)
 
     implicitHeight: layout.implicitHeight + 2 * Theme.space.s
     implicitWidth: layout.implicitWidth + 2 * Theme.space.m
     radius: Theme.radius.small
-    color: Theme.tint(hue, Theme.tintAlpha)
+    color: Theme.tint(hue, Theme.wash.rest)
     Rectangle { width: 3; height: parent.height; color: banner.hue; radius: 1 }
 
     RowLayout {
