@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import XTouch
 import XTouch.Controls
 
-Rectangle {
+Chrome {
     id: bar
     required property QtObject app
     readonly property QtObject shell: app.shell
@@ -19,9 +19,7 @@ Rectangle {
 
     objectName: "menuBar"
     implicitHeight: Theme.controlHeight + Theme.space.s
-    color: Theme.colors.chrome
-    Behavior on color { ColorFade {} }
-    Divider { anchors.bottom: parent.bottom }
+    edge: "bottom"
 
     function toggle(index, byKey, wasOpen) {
         // a click on the title of the menu that is open closes it
@@ -59,7 +57,7 @@ Rectangle {
                 required property var modelData
                 required property int index
                 objectName: "menubar_" + modelData.id
-                text: modelData.text.replace("&", "")
+                text: modelData.label
                 focusPolicy: Qt.NoFocus
                 checked: bar.open === index
                 // the menu closes when the mouse is let go outside of it, also on its own title: it must not open again
@@ -120,7 +118,7 @@ Rectangle {
             required property var modelData
             required property int index
             Shortcut {
-                sequence: "Alt+" + modelData.text.charAt(modelData.text.indexOf("&") + 1)
+                sequence: "Alt+" + modelData.mnemonic
                 context: Qt.ApplicationShortcut
                 onActivated: bar.toggle(index, true)
             }

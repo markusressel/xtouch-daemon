@@ -107,9 +107,9 @@ class DevicePanel(QObject):
         self._test_reason: Reason | None = None
         self._try = False
         self._use_virtual = False
-        self._live_details = Details(self._live_content, self.shell.rich, self)
-        self._modes_details = Details(self._modes_content, self.shell.rich, self)
-        self._virtual_details = Details(self._virtual_content, self.shell.rich, self)
+        self.live_details = Details(self._live_content, self.shell.rich, self)
+        self.modes_details = Details(self._modes_content, self.shell.rich, self)
+        self.virtual_details = Details(self._virtual_content, self.shell.rich, self)
 
         self.drawing.clicked.connect(self.select)
         self.drawing.cleared.connect(self.deselect)
@@ -347,7 +347,7 @@ class DevicePanel(QObject):
 
     @pyqtProperty("QVariantMap", notify=barChanged)
     def deviceOffer(self) -> dict[str, str | bool]:  # pyright: ignore[reportRedeclaration]
-        """The device is plugged in while the daemon drives the virtual one: `shown`, `text` and `action` ("" for none)."""
+        """The device is plugged in while the daemon drives the virtual one: `shown`, `text`, `action` ("" for none)."""
         offer = self.offer
         if offer is None:
             return {"shown": False, "text": "", "action": ""}
@@ -427,17 +427,17 @@ class DevicePanel(QObject):
     @pyqtProperty(QObject, constant=True)
     def liveDetails(self) -> QObject:  # pyright: ignore[reportRedeclaration]
         """The popover of the pill that says whether the drawing is live."""
-        return self._live_details
+        return self.live_details
 
     @pyqtProperty(QObject, constant=True)
     def modesDetails(self) -> QObject:  # pyright: ignore[reportRedeclaration]
         """The popover of the pill of the mode."""
-        return self._modes_details
+        return self.modes_details
 
     @pyqtProperty(QObject, constant=True)
     def virtualDetails(self) -> QObject:  # pyright: ignore[reportRedeclaration]
         """The popover of the pill of the hosted virtual device."""
-        return self._virtual_details
+        return self.virtual_details
 
     def _mode_entries(self) -> list[Entry | Group] | None:
         """The mode, the modes to pick (or back to the rules) and the states, with what turned them on."""

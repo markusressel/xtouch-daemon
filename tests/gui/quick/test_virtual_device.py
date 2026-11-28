@@ -130,7 +130,7 @@ def said(ui: Ui) -> list[str]:
 
 def entries(ui: Ui, kind: str = "virtual") -> list[dict[str, Any]]:
     """The rows of the popover of the hosted device (what the pill opens), as QML gets them."""
-    details = device_of(ui).virtualDetails if kind == "virtual" else device_of(ui).liveDetails
+    details = device_of(ui).virtual_details if kind == "virtual" else device_of(ui).live_details
     details.refresh()
     return details.entries
 
@@ -139,7 +139,7 @@ def do(ui: Ui, title: str, text: str) -> None:
     """Presses the button `text` of the row `title` in the popover of the pill."""
     rows = entries(ui)
     index = next(index for index, row in enumerate(rows) if row["title"] == title)
-    device_of(ui).virtualDetails.run(index, rows[index]["actions"].index(text))
+    device_of(ui).virtual_details.run(index, rows[index]["actions"].index(text))
 
 
 def test_unplugged_and_switched_off_the_daemon_loses_it(qtbot: QtBot, hosting: Ui) -> None:

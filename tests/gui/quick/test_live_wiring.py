@@ -56,10 +56,10 @@ def test_the_note_of_simulate_follows_the_place_of_the_preview(make_ui: MakeUi) 
     ui = make_ui(find_daemon=lambda: None)
     shell = ui.app.shell
 
-    assert page(ui).deviceNote == shell.placeText
-    assert shell.placeText.startswith("Nowhere: ")
+    assert page(ui).deviceNote == shell.place_text()
+    assert shell.place_text().startswith("Nowhere: ")
     shell.setPlace("off")
-    assert page(ui).deviceNote == shell.placeText
+    assert page(ui).deviceNote == shell.place_text()
 
 
 def test_the_situation_of_simulate_reaches_the_preview(

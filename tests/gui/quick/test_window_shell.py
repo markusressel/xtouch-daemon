@@ -9,6 +9,7 @@ from PyQt6.QtTest import QTest
 from tests.gui.quick.conftest import MakeUi
 from tests.support.dialogs import FakeDialogs
 from tests.support.quick import Ui
+from xtouch_daemon.gui.domain.live_preview import Place
 from xtouch_daemon.gui.domain.tokens import ThemeMode
 from xtouch_daemon.gui.quick import errors
 from xtouch_daemon.gui.quick.details import Entry
@@ -146,7 +147,7 @@ def test_the_preview_control_chooses_where_the_changes_show(ui: Ui):
     assert "\n\n" in places["device"]["tip"]
 
     shell.setPlace("off")
-    assert shell.place == "off"
+    assert shell.live_preview.place == Place.OFF
     assert [place["checked"] for place in shell.bar["places"]] == [False, False, True]
 
 
@@ -352,3 +353,11 @@ def test_a_page_that_is_hidden_leaves_the_window_and_comes_back_as_it_was(ui: Ui
     ui.settle()
     assert page.parentItem() is holder
     assert page.width() == holder.property("area").width()
+
+
+def test_a_panel_keeps_the_least_height_it_says(ui: Ui):
+    panel = ui.app.shell.panels.log  # pyright: ignore[reportAttributeAccessIssue]
+    # the log asks for its bar and a line: less than the default of a panel
+    assert 0 < panel.minimumSize <= 120
+    panel.minimumSize = 77.0
+    assert panel.minimumSize == 77.0

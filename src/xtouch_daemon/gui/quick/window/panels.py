@@ -22,17 +22,21 @@ LOG_SIZE = 220
 SIZES = {"device": DEVICE_SIZE, "log": LOG_SIZE}
 MINIMUM = 40
 """The smallest extent a panel is kept at: its bar and a line."""
+MINIMUM_HEIGHT = 120
+"""The least height of a panel above or under the configuration until it says otherwise (`minimumSize`)."""
 
 
 class Panel(QObject):
     """One panel: whether it shows, at which side (or in a window of its own), and how large."""
 
     changed = pyqtSignal(arguments=[])
+    minimumSizeChanged = pyqtSignal(arguments=[])
 
     def __init__(self, name: str, title: str, place: str, shown: bool, parent: QObject | None = None) -> None:
         super().__init__(parent)  # pyright: ignore[reportArgumentType]  (PyQt6 types the parent as Self)
         self.name = name
         self._title = title
+        self._minimum = float(MINIMUM_HEIGHT)
         settings = QSettings()
         stored = settings.value(self._key("place"), place)
         self._place = stored if stored in PLACES else place
@@ -63,6 +67,17 @@ class Panel(QObject):
     def size(self) -> int:  # pyright: ignore[reportRedeclaration]
         """Its height at the top or bottom, its width at a side (in a window: its height); kept at the end of a drag."""
         return self._size
+
+    @pyqtProperty(float, notify=minimumSizeChanged)
+    def minimumSize(self) -> float:  # pyright: ignore[reportRedeclaration]
+        """The least height of the panel above or under the configuration: the panel sets it from its content."""
+        return self._minimum
+
+    @minimumSize.setter
+    def minimumSize(self, value: float) -> None:
+        if value != self._minimum:
+            self._minimum = value
+            self.minimumSizeChanged.emit()
 
     @pyqtSlot(str)
     def setPlace(self, place: str) -> None:

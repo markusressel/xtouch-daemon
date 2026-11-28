@@ -131,7 +131,7 @@ def test_the_device_is_no_place_until_a_daemon_can_preview(make_ui: MakeUi, prev
     assert place_of(alone, Place.DEVICE)["tip"].startswith("No daemon runs")
     # in the GUI by default
     assert place_of(alone, Place.GUI)["checked"]
-    assert alone.app.shell.place == "gui"
+    assert alone.app.shell.live_preview.place == Place.GUI
     assert [entry["text"] for entry in alone.app.shell.bar["places"]] == ["In the GUI", "On the device", "Off"]
 
     # a daemon from before the preview
@@ -161,10 +161,10 @@ def test_the_control_shows_while_there_is_something_to_preview(make_ui: MakeUi, 
 
     assert shell.bar["previewShown"]
     # where Simulate shows, for its bar
-    assert shell.placeText == "In the GUI"
+    assert shell.place_text() == "In the GUI"
     assert ui.app.slots.property("deviceNote") == "In the GUI"
     switch_on(ui)
-    assert shell.placeText == "On the device"
+    assert shell.place_text() == "On the device"
     shell.setPlace("off")
     assert place_of(ui, Place.OFF)["checked"]
 
@@ -366,4 +366,4 @@ def test_a_new_window_goes_on_with_the_preview_where_it_was(
     assert place_of(ui, Place.DEVICE)["checked"]
     assert shell.resume_place is None
     # a new start shows it in the GUI
-    assert make_ui().app.shell.place == "gui"
+    assert make_ui().app.shell.live_preview.place == Place.GUI

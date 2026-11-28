@@ -1,6 +1,6 @@
 """
-The popovers of the bar over the drawing in Qt Quick (`DevicePanel.liveDetails`, `modesDetails`): what the pills say, the modes and
-states the daemon reports, and the buttons in them.
+The popovers of the bar over the drawing in Qt Quick (`DevicePanel.live_details`, `modesDetails`): what the pills say,
+the modes and states the daemon reports, and the buttons in them.
 """
 
 from pytestqt.qtbot import QtBot
@@ -35,7 +35,7 @@ def test_a_popover_with_nothing_to_show_is_empty(make_ui: MakeUi) -> None:
     ui = make_ui()
     device = device_of(ui)
     # no slots told yet, no virtual device hosted: a heading and no rows, never a missing value
-    for details in (device.modesDetails, device.virtualDetails):
+    for details in (device.modes_details, device.virtual_details):
         opened(details)
         assert details.entries == []
         assert details.heading
@@ -43,7 +43,7 @@ def test_a_popover_with_nothing_to_show_is_empty(make_ui: MakeUi) -> None:
 
 def test_the_live_popover_explains_the_drawing(qtbot: QtBot, make_ui: MakeUi, live_daemon: FakeLiveDaemon) -> None:
     ui = live_ui(make_ui, live_daemon, qtbot)
-    details = opened(device_of(ui).liveDetails)
+    details = opened(device_of(ui).live_details)
     assert details.heading == "Drawing"
     (entry,) = details.entries
     assert entry["tone"] == device_of(ui).liveStatus["tone"]
@@ -54,7 +54,7 @@ def test_the_live_popover_offers_the_virtual_device(qtbot: QtBot, make_ui: MakeU
     ui = live_ui(make_ui, live_daemon, qtbot, device=False, virtual=True)
     device = device_of(ui)
     shell = ui.app.shell
-    details = opened(device.liveDetails)
+    details = opened(device.live_details)
     (entry,) = details.entries
     assert entry["actions"] == ["Open the virtual device"]
     details.run(0, 0)
@@ -68,7 +68,7 @@ def test_the_modes_popover_lists_the_modes_and_the_states(
     device = device_of(ui)
     ui.wait_until(lambda: device.modeStatus["shown"])
 
-    details = opened(device.modesDetails)
+    details = opened(device.modes_details)
 
     assert details.heading == "Mode and states"
     assert details.intro
@@ -92,7 +92,7 @@ def test_a_mode_picked_by_hand_goes_back_to_the_rules(
     device = device_of(ui)
     ui.wait_until(lambda: device.modeStatus["shown"])
 
-    details = opened(device.modesDetails)
+    details = opened(device.modes_details)
     (mode, *_rest) = details.entries
 
     assert mode["text"] == "Picked by hand, until the rules want another one."

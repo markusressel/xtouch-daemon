@@ -58,6 +58,8 @@ def entry(id: str, text: str, *keys: Std | str, description: str = "", checkable
     return {
         "id": id,
         "text": text,
+        "label": plain(text),
+        "mnemonic": mnemonic(text),
         "keys": found,
         "shortcut": shortcut,
         "description": description,
@@ -66,7 +68,12 @@ def entry(id: str, text: str, *keys: Std | str, description: str = "", checkable
 
 
 def submenu(text: str, entries: list[Entry]) -> Entry:
-    return {"id": "+", "text": text, "keys": [], "entries": entries}
+    return {"id": "+", "text": text, "label": plain(text), "mnemonic": mnemonic(text), "keys": [], "entries": entries}
+
+
+def menu(id: str, text: str, entries: list[Entry]) -> Entry:
+    """A menu of the bar, whose title has the mnemonic of Alt+<letter>."""
+    return {"id": id, "text": text, "label": plain(text), "mnemonic": mnemonic(text), "entries": entries}
 
 
 def plain(text: str) -> str:
@@ -91,20 +98,20 @@ def menus(rail: list[tuple[str, str]]) -> list[Entry]:
     """
     pages = [entry(f"page.{name}", f"&{title}", f"Ctrl+{number}") for number, (name, title) in enumerate(rail, start=1)]
     return [
-        {
-            "id": "file",
-            "text": "&File",
-            "entries": [
+        menu(
+            "file",
+            "&File",
+            [
                 entry("save", "&Save and apply", Std.Save),
                 entry("revert", "&Revert"),
                 SEPARATOR,
                 entry("quit", "&Quit", Std.Quit),
             ],
-        },
-        {
-            "id": "edit",
-            "text": "&Edit",
-            "entries": [
+        ),
+        menu(
+            "edit",
+            "&Edit",
+            [
                 entry("undo", "&Undo", Std.Undo),
                 entry("redo", "&Redo", Std.Redo),
                 SEPARATOR,
@@ -117,11 +124,11 @@ def menus(rail: list[tuple[str, str]]) -> list[Entry]:
                 entry("remove", "Re&move", Std.Delete, "Backspace"),
                 entry("rename", "Re&name", "F2"),
             ],
-        },
-        {
-            "id": "view",
-            "text": "&View",
-            "entries": [
+        ),
+        menu(
+            "view",
+            "&View",
+            [
                 *pages,
                 SEPARATOR,
                 entry(
@@ -157,15 +164,15 @@ def menus(rail: list[tuple[str, str]]) -> list[Entry]:
                     ],
                 ),
             ],
-        },
-        {
-            "id": "help",
-            "text": "&Help",
-            "entries": [
+        ),
+        menu(
+            "help",
+            "&Help",
+            [
                 entry("docs", "&Documentation", Std.HelpContents),
                 entry("keys", "&Keyboard shortcuts"),
             ],
-        },
+        ),
     ]
 
 

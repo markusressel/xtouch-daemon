@@ -140,11 +140,10 @@ widgets it replaced (pixmap caches in `painting.py`).
 - **`Drawing`** is the model of the whole drawing: where the strips sit (`positions`, `places()`), the size and scale,
   selection, Play and Select, drag to move a slot, the blink, the faces and the hand. `DrawingStage.qml` binds eight
   `StripItem`s to it. The strips glide aside while one is dragged with a `Behavior` of `Theme.resize`; the right-hand
-  click menu is an in-window `Menu`.
+  click menu is an in-window `Menu` made from `menuFor()`.
 - **`DevicePanel`** (`app.device`) is the backend of the page: the bar (Select and Play, the pills of the live view,
   the mode and the virtual device, the test), the strips, the hands of the mouse and the test of the device. The pills
-  open `EntriesPopover.qml`, which shows what `popover(kind)` returns (`live`, `modes` or `virtual`); `activate` and
-  `toggle` run its buttons.
+  open a `DetailsPopover` each, on the `Details` objects `liveDetails`, `modesDetails` and `virtualDetails`.
 - **One owner of the live plumbing: the shell.** The panel owns no daemon, live view, preview, virtual device or
   trial. It reads `app.shell` (`live`, `live_preview`, `daemon`, `hosted`, `trying`, `drawing_status()`,
   `device_offer()`, `previewing()`), redraws on `shell.previewChanged` (which comes with every snapshot, edit and
