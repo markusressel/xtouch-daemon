@@ -1,5 +1,5 @@
 // A state in the bar: a dot (on or off, none until the daemon tells it), its label and what overrides it. A click
-// opens its popover.
+// opens its popover. `tip` is the tooltip.
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -7,7 +7,11 @@ import XTouch.Controls
 
 AbstractButton {
     id: button
-    property int on: -1
+    // whether the daemon tells the state; the dot shows only then
+    property bool known: false
+    // whether the state holds
+    property bool lit: false
+    property string tip: ""
     readonly property color hue: Theme.colors.state
 
     leftPadding: Theme.space.s
@@ -18,14 +22,15 @@ AbstractButton {
     hoverEnabled: true
     implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
     implicitHeight: Math.max(Theme.controlHeight, contentItem.implicitHeight + topPadding + bottomPadding)
-    ToolTip.visible: hovered && ToolTip.text !== ""
+    ToolTip.visible: hovered && tip !== ""
+    ToolTip.text: tip
 
     contentItem: Row {
         spacing: button.spacing
         Dot {
             anchors.verticalCenter: parent.verticalCenter
-            visible: button.on >= 0
-            on: button.on === 1
+            visible: button.known
+            on: button.lit
             hue: button.hue
             size: Theme.dot.medium
         }

@@ -7,7 +7,9 @@ from PyQt6.QtGui import QGuiApplication, QWheelEvent
 
 from tests.gui.quick.slots_helpers import click_row, model_rows, page, polish, press, snapshot, tell, texts
 from tests.support.quick import MOUSE, Ui
-from xtouch_daemon.gui.quick.pages.slots_cards import MovableRows
+from xtouch_daemon.gui.domain.slot_stacks import Row
+from xtouch_daemon.gui.quick.pages.slots_cards import MovableRows, added, inserted, moved, removed
+from xtouch_daemon.slots.model import AUTO
 
 
 def keys(model: MovableRows) -> list[str]:
@@ -151,3 +153,44 @@ def test_the_scroll_bar_shows_while_there_is_more_to_scroll_to(ui: Ui):
     ui.window.resize(1000, 4000)
     polish(ui)
     assert shown[0].opacity() == 0
+
+
+def test_the_operations_on_a_stack_give_the_new_stack_and_what_to_pick():
+    stack = [Row("a"), Row("b"), Row("c")]
+    assert added(stack) == ([*stack, Row(AUTO)], 3)
+    assert removed(stack, 1) == ([Row("a"), Row("c")], 1)
+    # the last one goes when none is picked, and the pick stays in the stack
+    assert removed(stack, None) == ([Row("a"), Row("b")], 1)
+    assert removed([Row("a")], 0) == ([], None)
+    assert moved(stack, 0, 2) == [Row("b"), Row("c"), Row("a")]
+    assert moved(stack, 1, 1) is None
+    assert moved(stack, 0, 3) is None
+    assert moved(stack, -1, 0) is None
+    assert inserted(stack, [Row("x"), Row("y")], 0) == ([Row("a"), Row("x"), Row("y"), Row("b"), Row("c")], 1)
+    assert inserted(stack, [Row("x")], None) == ([*stack, Row("x")], 3)
+
+
+def test_up_and_down_pick_the_row_above_and_under_within_the_card(ui: Ui):
+    slots = page(ui)
+    slots.pickRow(2, 0)
+    slots.pickStep(2, -1)
+    assert slots.candidate == 0
+    slots.pickStep(2, 1)
+    assert slots.candidate == 1
+    # the end of the rail is the last row, and the keys stop there
+    slots.pickStep(2, 1)
+    assert (slots.candidate, slots.end) == (-1, True)
+    slots.pickStep(2, 1)
+    assert (slots.candidate, slots.end) == (-1, True)
+    # no row picked in the card: nothing moves
+    slots.pickSlot(2)
+    slots.pickStep(2, 1)
+    assert slots.candidate == -1
+    slots.pickStep(9, 1)
+    assert slots.slot == 2
+
+
+def test_a_row_is_dimmed_by_its_state_as_the_backend_says(ui: Ui):
+    tell(ui, snapshot((0, 1, None)))
+    rows = model_rows(page(ui).cards[1].rows)
+    assert [(row["state"], row["dim"]) for row in rows] == [("passed", 0.55), ("shown", 1.0), ("unreached", 0.4)]

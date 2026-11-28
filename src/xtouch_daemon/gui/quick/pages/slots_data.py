@@ -76,6 +76,8 @@ def rich_lines(text: str) -> str:
 
 
 LCD_OFF = LCD_COLORS["off"]
+DIM = {"passed": 0.55, "unreached": 0.4}
+"""How much of its color a row shows by its state: the ones the slot passed or did not reach are dimmed."""
 
 
 def candidate_data(
@@ -151,6 +153,7 @@ def candidate_data(
         "optionsTip": f"Options of the strip in this slot only: {options}" if options else "",
         "reason": reason,
         "state": state,
+        "dim": DIM.get(state, 1.0),
         "tip": tip,
         "first": index == 0,
         "last": index == count - 1,
@@ -176,6 +179,7 @@ def end_data(index: int, count: int, dark: bool, state: str) -> dict[str, Any]:
         "optionsTip": "",
         "reason": "",
         "state": state,
+        "dim": DIM.get(state, 1.0),
         "tip": (
             "No candidate has anything to show now, so the strip is dark"
             if dark
@@ -272,7 +276,7 @@ def crumb_rows(
     stack: Sequence[Row], candidate: int | None, shown: int | None, dark: bool, end: bool, strip_dark: bool, ends: bool
 ) -> list[tuple[str, dict[str, Any]]]:
     """
-    `Slot 3 › 1 games › 2 apps › dark`: the candidates in order, the one picked checked, the one the slot shows with a
+    `Slot 3 › 1 games › 2 apps › dark`: the candidates in order, the one picked marked, the one the slot shows with a
     dot (a ring while it came to it and has nothing left), and the dark end of the rail.
     """
     rows: list[tuple[str, dict[str, Any]]] = []
@@ -287,7 +291,7 @@ def crumb_rows(
                 {
                     "text": f"{index + 1}  {row.show}",
                     "mark": ("ring" if dark else "dot") if index == shown else "",
-                    "checked": index == candidate,
+                    "picked": index == candidate,
                     "tip": f"Candidate {index + 1} of {len(stack)}: {when} → {row.show}{more}",
                     "row": index,
                 },
@@ -300,7 +304,7 @@ def crumb_rows(
                 {
                     "text": "dark",
                     "mark": "dot" if strip_dark else "",
-                    "checked": end,
+                    "picked": end,
                     "tip": (
                         "None of the candidates has anything to show now, so the strip is dark"
                         if strip_dark

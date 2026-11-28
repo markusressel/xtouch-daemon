@@ -1,5 +1,5 @@
 // The page Slots: the state bar with Simulate on top, the cards of the 8 slots on the left and the inspector (or the
-// overview) on the right. Esc ends Simulate.
+// overview) on the right, with a handle between them that keeps its place. Esc ends Simulate.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,6 +10,8 @@ Item {
     id: page
     required property QtObject app
     readonly property QtObject slots: app.slots
+    // the least width of the cards and of the inspector
+    readonly property real paneMinimum: 320
     objectName: "slots_page"
 
     Shortcut {
@@ -41,20 +43,20 @@ Item {
             }
         }
 
-        SplitView {
+        PaneSplit {
             objectName: "slot_panes"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            orientation: Qt.Horizontal
+            share: page.slots.pane.share
+            minimumFirst: page.paneMinimum
+            minimumSecond: page.paneMinimum
+            onMoved: share => page.slots.pane.share = share
+            onReleased: page.slots.pane.keep()
 
             SlotCards {
-                SplitView.fillWidth: true
-                SplitView.minimumWidth: 320
                 slots: page.slots
             }
             SlotInspector {
-                SplitView.preferredWidth: page.width * 0.45
-                SplitView.minimumWidth: 320
                 slots: page.slots
             }
         }

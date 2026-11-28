@@ -1,10 +1,15 @@
-"""The cards of the page Slots for QML: a `SlotCard` per slot, with its rows in a model that moves rows too."""
+"""
+The cards of the page Slots for QML: a `SlotCard` per slot, with its rows in a model that moves rows too, and the
+operations on the stack of candidates of a slot (pure: the page puts the result into the document).
+"""
 
 from typing import Any
 
 from PyQt6.QtCore import QModelIndex, QObject, pyqtProperty, pyqtSignal  # pyright: ignore[reportUnknownVariableType]
 
+from xtouch_daemon.gui.domain.slot_stacks import Row
 from xtouch_daemon.gui.quick.models import KeyedListModel
+from xtouch_daemon.slots.model import AUTO
 
 
 class MovableRows(KeyedListModel):
@@ -68,3 +73,33 @@ class SlotCard(QObject):
         if state != (self._current, self._picked, self._problem, self._candidates):
             self._current, self._picked, self._problem, self._candidates = state
             self.changed.emit()
+
+
+# -- the operations on a stack of candidates: each gives the new stack and the candidate to pick afterwards ------------
+
+
+def added(stack: list[Row]) -> tuple[list[Row], int]:
+    """A new candidate at the end of the stack: `auto` (Ctrl+Up moves it up)."""
+    return [*stack, Row(AUTO)], len(stack)
+
+
+def removed(stack: list[Row], picked: int | None) -> tuple[list[Row], int | None]:
+    """The candidate `picked` gone (the last one for None); the next one takes its place."""
+    index = picked if picked is not None else len(stack) - 1
+    rest = [row for at, row in enumerate(stack) if at != index]
+    return rest, min(index, len(rest) - 1) if rest else None
+
+
+def moved(stack: list[Row], source: int, target: int) -> list[Row] | None:
+    """The candidate `source` at `target`; None for a move that changes nothing or leaves the stack."""
+    if source == target or not (0 <= source < len(stack) and 0 <= target < len(stack)):
+        return None
+    rest = list(stack)
+    rest.insert(target, rest.pop(source))
+    return rest
+
+
+def inserted(stack: list[Row], candidates: list[Row], picked: int | None) -> tuple[list[Row], int]:
+    """`candidates` after the one `picked` (at the end for None); the index of the first one."""
+    index = picked + 1 if picked is not None else len(stack)
+    return [*stack[:index], *candidates, *stack[index:]], index

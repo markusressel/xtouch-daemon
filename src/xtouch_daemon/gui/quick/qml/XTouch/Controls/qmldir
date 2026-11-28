@@ -36,3 +36,4 @@ PopupEnter 1.0 PopupEnter.qml
 FadeInTransition 1.0 FadeInTransition.qml
 TitleDetail 1.0 TitleDetail.qml
 SurfaceFill 1.0 SurfaceFill.qml
+StableValue 1.0 StableValue.qml

@@ -16,17 +16,14 @@ Item {
     Button {
         id: simulate
         objectName: "simulate"
-        x: 0
         text: "Simulate"
         icon.source: "image://icon/flask-outline"
-        checkable: true
+        // not checkable, so a click never toggles it: it shows what is (`simulating`) and a click asks the backend
         checked: bar.slots.simulating
         enabled: bar.slots.simulateEnabled
         onClicked: bar.slots.toggleSimulate(!bar.slots.simulating)
         ToolTip.visible: hovered
         ToolTip.text: bar.slots.simulateTip
-        // the button follows what is, not what was clicked
-        onToggled: checked = Qt.binding(() => bar.slots.simulating)
     }
 
     // the states: gone while what-ifs show
@@ -35,7 +32,7 @@ Item {
         objectName: "state_buttons"
         x: simulate.width + Theme.space.s
         height: parent.height
-        width: bar.slots.simulating ? 0 : row.implicitWidth
+        width: bar.slots.simulating ? 0 : buttons.implicitWidth
         opacity: bar.slots.simulating ? 0 : 1
         clip: true
         visible: opacity > 0
@@ -43,7 +40,7 @@ Item {
         Behavior on opacity { ResizeAnimation {} }
 
         Row {
-            id: row
+            id: buttons
             spacing: Theme.space.s
             Repeater {
                 model: bar.slots.stateButtons
@@ -54,17 +51,10 @@ Item {
                     objectName: "state_" + key
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.text
-                    on: row.on
-                    ToolTip.text: row.tip
-                    onClicked: {
-                        if (popover.visible && popover.anchor === stateButton) {
-                            popover.close()
-                            return
-                        }
-                        popover.info = bar.slots.stateInfo(key)
-                        popover.anchor = stateButton
-                        popover.open()
-                    }
+                    known: row.known
+                    lit: row.on
+                    tip: row.tip
+                    onClicked: popover.toggleAt(stateButton, key)
                 }
             }
         }

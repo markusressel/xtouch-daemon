@@ -6,7 +6,6 @@ What the page needs from outside (the live view of the daemon, the twin, the sou
 sets `SlotsPage.live` and calls `show_live(snapshot)` for each snapshot of the daemon.
 """
 
-import dataclasses
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -16,29 +15,21 @@ from PyQt6.QtGui import QGuiApplication
 
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.gui.domain.changes import Change, Scope
-from xtouch_daemon.gui.domain.channels import CHANNEL_TYPES, uses
 from xtouch_daemon.gui.domain.clipboard import candidates_text, parse_candidates
-from xtouch_daemon.gui.domain.places import Origin, Source, origin
+from xtouch_daemon.gui.domain.places import Origin, Source
 from xtouch_daemon.gui.domain.simulate import Inputs, WhatIf
 from xtouch_daemon.gui.domain.slot_controls import modes_and_states
 from xtouch_daemon.gui.domain.slot_stacks import (
-    EMPTY,
     Row,
-    choice_groups,
     ends_dark,
     member_summary,
     place_options,
-    pool_kind,
-    pool_strip,
-    pool_text,
     reasons,
     rows,
     stack_value,
-    targets,
     why_steps,
 )
 from xtouch_daemon.gui.domain.slots_document import Validation
-from xtouch_daemon.gui.domain.states import OVERRIDES
 from xtouch_daemon.gui.domain.status import Reason
 from xtouch_daemon.gui.quick.forms.context import forms_of
 from xtouch_daemon.gui.quick.forms.form import Form
@@ -46,45 +37,38 @@ from xtouch_daemon.gui.quick.forms.places import place_specs
 from xtouch_daemon.gui.quick.models import KeyedListModel
 from xtouch_daemon.gui.quick.pages import slots_condition, slots_sound
 from xtouch_daemon.gui.quick.pages.base import PageBackend
-from xtouch_daemon.gui.quick.pages.slots_cards import SlotCard
-from xtouch_daemon.gui.quick.pages.slots_controls import SlotControls, link
-from xtouch_daemon.gui.quick.pages.slots_data import (
-    card_rows,
-    crumb_rows,
-    hint_text,
-    overview_row,
-    rich,
-    rich_lines,
-    why_rows,
-    why_tone,
+from xtouch_daemon.gui.quick.pages.channels_support import PaneShare
+from xtouch_daemon.gui.quick.pages.slots_cards import SlotCard, added, inserted, moved, removed
+from xtouch_daemon.gui.quick.pages.slots_controls import SlotControls
+from xtouch_daemon.gui.quick.pages.slots_data import card_rows, crumb_rows, overview_row, why_rows, why_tone
+from xtouch_daemon.gui.quick.pages.slots_inspector import (
+    NO_PLACE,
+    candidate_info,
+    finished,
+    hint_info,
+    problem_text,
+    why_info,
 )
 from xtouch_daemon.gui.quick.pages.slots_simulate import (
     SIMULATE_TIP,
     WhatIfGroup,
     counted,
+    state_popover,
     state_rows,
+    unknown_state,
     what_if_rows,
     with_mode,
 )
 from xtouch_daemon.gui.quick.pages.sound import sounding
+from xtouch_daemon.gui.quick.settings import load_split
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.messages import Request, SetMode, SetOverride, SlotsState, SlotView, Snapshot
-from xtouch_daemon.slots.model import AUTO, BUILT_IN, DEFAULT
-from xtouch_daemon.slots.why import where
 
 if TYPE_CHECKING:
     from xtouch_daemon.gui.quick.app import App
 
-SHOWS_HELP = (
-    "What the slot shows while this candidate wins: a channel, a pool (`apps`, `people`, `auto`, ...) or `-` for a "
-    "dark strip. A pool with none left for the slot leaves it to the candidate below (a pool or `-`)."
-)
-"""The help under Shows (see Writing help in `AGENTS.md`)."""
-WHEN_HELP = (
-    "The slot shows this candidate while the condition holds and no candidate above it does. Empty means always. "
-    "It takes states, modes, `present`, `and`, `or`, `not` and parentheses, e.g. `call and not gaming`."
-)
-"""The help under When."""
+CARDS_SHARE = 0.55
+"""The share of the width the cards have until the handle is dragged: the inspector has the rest."""
 GROUPS = ("Mode", "States", "Channels", "Pools")
 """The groups of what-ifs, in the order they show."""
 
@@ -112,10 +96,6 @@ class Live:
     """Opens a channel on the page Channels (by default: shows that page)."""
     show_pool: Callable[[str], None] | None = None
     extra: dict[str, Any] = field(default_factory=dict[str, Any])
-
-
-def _help(text: str) -> str:
-    return rich_lines(text)
 
 
 class SlotsPage(PageBackend):
@@ -160,7 +140,10 @@ class SlotsPage(PageBackend):
         self._overview = KeyedListModel(self)
         self._place: Form | None = None
         self._controls = SlotControls(self.editor, lambda: forms_of(app), self)
-        self._inspector: dict[str, Any] = {}
+        self._inspector = finished({})
+        self._pane = PaneShare("slots", self)
+        if load_split("slots") is None:
+            self._pane.share = CARDS_SHARE
         self._simulate_state: tuple[bool, str] = (False, "")
         self._actions: dict[str, Callable[[], None]] = {}
         self.place_origin: Origin | None = None
@@ -211,6 +194,11 @@ class SlotsPage(PageBackend):
     @pyqtProperty(QObject, constant=True)
     def controls(self) -> SlotControls:  # pyright: ignore[reportRedeclaration]
         return self._controls
+
+    @pyqtProperty(QObject, constant=True)
+    def pane(self) -> PaneShare:  # pyright: ignore[reportRedeclaration]
+        """The share of the width of the cards, kept for the next start."""
+        return self._pane
 
     @pyqtProperty("QVariantMap", notify=inspectorChanged)
     def inspector(self) -> dict[str, Any]:  # pyright: ignore[reportRedeclaration]
@@ -377,7 +365,7 @@ class SlotsPage(PageBackend):
         if self._slot == 0:
             self._show_overview()
             self._clear_place_form()
-            self._set_inspector({"mode": "overview"})
+            self._set_inspector({})
             return
         stack = rows(self.values, self._slot)
         if self._candidate is not None and self._candidate >= len(stack):
@@ -389,77 +377,23 @@ class SlotsPage(PageBackend):
             "mode": "slot",
             "title": f"Slot {self._slot}",
             "hasCandidate": self._candidate is not None,
-            "place": {},
             **self._why_info(),
             **self._hint_info(stack),
         }
         if self._candidate is not None:
-            info.update(self._candidate_info(stack[self._candidate]))
-        self._show_place_form(info["place"])
-        info["problem"] = self._problem_text(info["place"])
+            channel = self.editor.document.get(("channel", stack[self._candidate].show))
+            shown, self.place_origin = candidate_info(
+                self.values, channel, self._slot, stack[self._candidate], self.shown_slots()
+            )
+            info.update(shown)
+        place = info.get("place", NO_PLACE)
+        self._show_place_form(place)
+        info["problem"] = problem_text(self.editor.validation, self._slot, self._candidate, place)
         self._set_inspector(info)
 
-    def _candidate_info(self, candidate: Row) -> dict[str, Any]:
-        values = self.values
-        groups: list[dict[str, Any]] = []
-        for title, names in choice_groups(values):
-            if title and names:
-                groups.append({"text": title, "header": True})
-            groups.extend({"text": name, "header": False} for name in names)
-        channel = self.editor.document.get(("channel", candidate.show))
-        if isinstance(channel, dict):
-            kind = CHANNEL_TYPES.get(str(channel.get("type")))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
-            elsewhere = [use for use in uses(values, candidate.show) if use != f"slot {self._slot}"]
-            text = (
-                f"Channel {candidate.show} ({kind.title if kind else '?'}). "
-                + (f"Also used in: {', '.join(elsewhere)}." if elsewhere else "Used nowhere else.")
-                + self._channel_why(candidate.show)
-            )
-            strip = kind.strip if kind else None
-        else:
-            text = (
-                "Nothing: the strip is dark."
-                if candidate.show == EMPTY
-                else pool_text(values, candidate.show) + self._channel_why(candidate.show)
-            )
-            strip = pool_strip(candidate.show, values)
-        place = origin(values, candidate.show)
-        self.place_origin = place
-        info: dict[str, Any] = {
-            "shows": candidate.show,
-            "when": candidate.when,
-            "showChoices": groups,
-            "showHelp": _link(SHOWS_HELP, "slots"),
-            "whenHelp": _link(WHEN_HELP, "conditions"),
-            "channel": _help(text),
-            "conditionStates": [*values.get("state", {}), DEFAULT],
-            "conditionTargets": targets(values),
-        }
-        if place is not None:
-            own = pool_kind(values, candidate.show) == "apps" and candidate.show not in BUILT_IN
-            # the channels of a pool of channels bring their own look: its place has none
-            form = strip is not None and place.source is not Source.CHANNELS
-            info["place"] = {
-                "title": f"Look in slot {self._slot}",
-                "parts": _link(place.parts, "slots"),
-                "button": "Edit the channel" if place.source is Source.CHANNEL else "Edit the pool",
-                "form": form,
-                "strip": strip or "",
-                "allowed": sorted(place_options(candidate.show, values)),
-                "pick": not own,
-                "key": f"{strip}:{int(not own)}:{','.join(sorted(place_options(candidate.show, values)))}",
-            }
-        return info
-
-    def _channel_why(self, name: str) -> str:
-        slots = self.shown_slots()
-        if slots is None:
-            return ""
-        # the sentence before it names the channel or pool already, the box says whether it is now or what if
-        now = where(slots, name)
-        return f"\n{now[:1].upper()}{now[1:]}."
-
     def _set_inspector(self, info: dict[str, Any]) -> None:
+        """Shows `info` as the whole inspector: what it leaves out is as `BLANK` has it."""
+        info = finished(info)
         if info != self._inspector:
             self._inspector = info
             self.inspectorChanged.emit()
@@ -475,15 +409,10 @@ class SlotsPage(PageBackend):
         steps = why_steps(view.why) if view is not None else ()
         heading = "What if" if self.what_if is not None else "Preview" if self.live.shows_twin() else "Now"
         self._why.show(why_rows(steps))
-        return {
-            "whyLive": live is not None,
-            "whyHeading": heading,
-            "whyEmpty": f"The daemon tells nothing about slot {self._slot}." if not steps else "",
-            "whyTone": why_tone(steps).value,
-        }
+        return why_info(live, not steps, self._slot, heading, why_tone(steps).value)
 
     def _show_crumbs(self, stack: list[Row]) -> None:
-        """`Slot 3 › 1 games › 2 apps › dark`: the candidates in order, the one picked checked, the one shown dotted."""
+        """`Slot 3 › 1 games › 2 apps › dark`: the candidates in order, the one picked marked, the one shown dotted."""
         view = self._views().get(self._slot)
         shown = view.candidate if view is not None else None
         # the candidate it came to, which has nothing for it: the strip is dark
@@ -496,8 +425,7 @@ class SlotsPage(PageBackend):
         self._set_inspector({**self._inspector, **self._hint_info(stack)})
 
     def _hint_info(self, stack: list[Row]) -> dict[str, Any]:
-        text = hint_text(self._slot, stack, self._candidate, self._end, self._dark(self._slot))
-        return {"hint": _help(text)}
+        return hint_info(self._slot, stack, self._candidate, self._end, self._dark(self._slot))
 
     def _show_overview(self) -> None:
         """A line for each slot: what it shows now (while the daemon tells it), its candidates and its problems."""
@@ -513,17 +441,6 @@ class SlotsPage(PageBackend):
             lines.append(overview_row(slot, len(rows(self.values, slot)), problems, steps))
         self._overview.show(lines)
 
-    def _problem_text(self, place: dict[str, Any]) -> str:
-        """The problems that belong to no option row of the place (those show on their rows)."""
-        validation = self.editor.validation
-        if self._slot == 0:
-            return ""
-        if self._candidate is None:
-            return "\n".join(str(problem) for problem in validation.at("slots", str(self._slot)))
-        here = validation.at("slots", str(self._slot), self._candidate)
-        names = set(place.get("allowed", [])) if place.get("form") else set()
-        return "\n".join(problem.message for problem in here if problem.path[3:4] not in [(name,) for name in names])
-
     def _show_problems(self) -> None:
         self.show_problems(self.editor.validation)
 
@@ -537,8 +454,8 @@ class SlotsPage(PageBackend):
         if self._slot == 0:
             self._show_overview()
             return
-        problem = self._problem_text(self._inspector.get("place") or {})
-        if problem != self._inspector.get("problem", ""):
+        problem = problem_text(self.editor.validation, self._slot, self._candidate, self._inspector["place"])
+        if problem != self._inspector["problem"]:
             self._set_inspector({**self._inspector, "problem": problem})
 
     # -- picking --------------------------------------------------------------------------------------------------
@@ -585,6 +502,13 @@ class SlotsPage(PageBackend):
             return
         self._pick(slot, None if end else row, end)
 
+    @pyqtSlot(int, int)
+    def pickStep(self, slot: int, step: int) -> None:
+        """Up/Down on a card: the row `step` above (-1) or under (1) the one picked, which stays where the card ends."""
+        card = self._cards[slot - 1] if 1 <= slot <= protocol.STRIPS else None
+        if card is not None and card.current >= 0 and 0 <= card.current + step < len(card.model.rows):
+            self.pickRow(slot, card.current + step)
+
     @pyqtSlot(int)
     def pickSlot(self, slot: int) -> None:
         """The card of a slot was clicked beside its candidates: the slot alone, with no candidate."""
@@ -601,7 +525,7 @@ class SlotsPage(PageBackend):
         """A crumb picks its row of the card; the one picked, clicked again, picks the slot alone."""
         if self._slot == 0:
             return
-        if self._crumbs.rows and 0 <= row < len(self._crumbs.rows) and self._crumbs.rows[row][1]["checked"]:
+        if self._crumbs.rows and 0 <= row < len(self._crumbs.rows) and self._crumbs.rows[row][1]["picked"]:
             self.pickSlot(self._slot)
         else:
             self.pickRow(self._slot, row)
@@ -622,49 +546,44 @@ class SlotsPage(PageBackend):
         self.editor.edited(Change(Scope.SLOTS, ("slots", str(slot))))
         self._announce(was)
 
+    def _picked_in(self, slot: int) -> int | None:
+        """The candidate picked in `slot`, None for none (or when another slot is picked)."""
+        return self._candidate if slot == self._slot else None
+
     @pyqtSlot(int)
     def add(self, slot: int) -> None:
         """A new candidate at the end of the stack: `auto` (Ctrl+Up moves it up)."""
-        stack = rows(self.values, slot)
-        stack.append(Row(AUTO))
-        self._write(slot, stack, len(stack) - 1)
+        stack, candidate = added(rows(self.values, slot))
+        self._write(slot, stack, candidate)
 
     @pyqtSlot(int)
     def remove(self, slot: int) -> None:
         """Removes the candidate picked in the slot (the last one when none is)."""
         stack = rows(self.values, slot)
-        if not stack:
-            return
-        index = self._candidate if slot == self._slot and self._candidate is not None else len(stack) - 1
-        del stack[index]
-        self._write(slot, stack, min(index, len(stack) - 1) if stack else None)
+        if stack:
+            self._write(slot, *removed(stack, self._picked_in(slot)))
 
     @pyqtSlot(int, int, int)
     def reorder(self, slot: int, source: int, target: int) -> None:
         """Moves the candidate `source` of a slot to `target` (dragged, or with Ctrl+Up/Down); it stays picked."""
-        stack = rows(self.values, slot)
-        if source == target or not (0 <= source < len(stack) and 0 <= target < len(stack)):
-            return
-        stack.insert(target, stack.pop(source))
-        # the rows of the card move (they slide), then the rest of the document is shown
-        self._cards[slot - 1].model.move(source, target)
-        self._write(slot, stack, target)
+        stack = moved(rows(self.values, slot), source, target)
+        if stack is not None:
+            # the rows of the card move (they slide), then the rest of the document is shown
+            self._cards[slot - 1].model.move(source, target)
+            self._write(slot, stack, target)
 
     @pyqtSlot(int, int)
     def moveCandidate(self, slot: int, step: int) -> None:
-        """Ctrl+Up/Down: the candidate picked one place up (-1) or down (1); the end of the rail stays."""
-        if slot == self._slot and self._candidate is not None and not self._end:
-            self.reorder(slot, self._candidate, self._candidate + step)
+        """Ctrl+Up/Down: the candidate picked one place up (-1) or down (1); the end of the rail and the ends stay."""
+        picked = self._picked_in(slot)
+        if picked is not None and not self._end:
+            self.reorder(slot, picked, picked + step)
 
-    def _insert(self, slot: int, candidates: list[Row]) -> int:
-        """Puts candidates after the one picked in the slot (at the end when none is), picks the first; how many."""
-        if not candidates:
-            return 0
-        stack = rows(self.values, slot)
-        index = self._candidate + 1 if slot == self._slot and self._candidate is not None else len(stack)
-        stack[index:index] = candidates
-        self._write(slot, stack, index)
-        return len(candidates)
+    def _insert(self, slot: int, candidates: list[Row]) -> None:
+        """Puts candidates after the one picked in the slot (at the end when none is), picks the first."""
+        if candidates:
+            stack, first = inserted(rows(self.values, slot), candidates, self._picked_in(slot))
+            self._write(slot, stack, first)
 
     @pyqtSlot(str)
     def setShows(self, text: str) -> None:
@@ -879,77 +798,11 @@ class SlotsPage(PageBackend):
         Assistant follow it) and what the slots would show with it the other way (Simulate: nothing changes).
         """
         snapshot = self.live.snapshot()
-        slots = snapshot.slots if snapshot is not None else None
-        state = next((state for state in slots.states if state.name == name), None) if slots is not None else None
-        self._actions = {}
-        if slots is None or state is None:
-            return {"name": name, "unknown": True, "entries": []}
-        why = state.source or "none of its sources is on"
-        entries: list[dict[str, Any]] = [
-            {
-                "title": "",
-                "status": "on" if state.value else "off",
-                "tone": "good" if state.value else "neutral",
-                "text": rich(f"{why[:1].upper()}{why[1:]}."),
-                "actions": [],
-            }
-        ]
-        if state.mode:
-            picked = slots.mode_pick == name
-            actions: list[dict[str, str]] = []
-            if picked:
-                actions.append({"id": "back", "text": "Back to the rules"})
-                self._actions["back"] = lambda: self.override(name, "auto")
-            if slots.mode != name:
-                actions.append({"id": "pick", "text": f"Pick {name}"})
-                self._actions["pick"] = lambda: self.override(name, "on")
-            entries.append(
-                {
-                    "title": "Override",
-                    "status": "picked by hand" if picked else "by the rules",
-                    "tone": "warn" if picked else "neutral",
-                    "text": rich(
-                        "Real: the device and Home Assistant follow a mode picked by hand "
-                        "until the rules want another one."
-                    ),
-                    "actions": actions,
-                }
-            )
-        else:
-            actions = []
-            for choice in OVERRIDES:
-                if choice != state.override:
-                    key = f"override:{choice}"
-                    actions.append({"id": key, "text": f"Override: {choice}" if choice != "auto" else "Back to auto"})
-                    self._actions[key] = lambda choice=choice: self.override(name, choice)
-            entries.append(
-                {
-                    "title": "Override",
-                    "status": state.override,
-                    "tone": "neutral" if state.override == "auto" else "warn",
-                    "text": rich("Real: the device and Home Assistant follow an override until it is back on `auto`."),
-                    "actions": actions,
-                }
-            )
-        what_if = WhatIf.of_live(slots)
-        if state.mode:
-            mode = DEFAULT if slots.mode == name else name
-            what_if = dataclasses.replace(what_if, mode=mode)
-            simulate = "Simulate no mode" if mode == DEFAULT else f"Simulate {name} as the mode"
-        else:
-            what_if = what_if.toggled(name, flip=False)
-            simulate = f"Simulate it {'off' if state.value else 'on'}"
-        self._actions["simulate"] = lambda: self.simulate(what_if)
-        entries.append(
-            {
-                "title": "Simulate",
-                "status": "",
-                "tone": "neutral",
-                "text": "What the slots would show with it the other way, without changing anything.",
-                "actions": [{"id": "simulate", "text": simulate}],
-            }
-        )
-        return {"name": name, "unknown": False, "entries": entries}
+        if snapshot is None or snapshot.slots is None:
+            self._actions = {}
+            return unknown_state(name)
+        info, self._actions = state_popover(snapshot.slots, name, self.override, self.simulate)
+        return info
 
     @pyqtSlot(str)
     def stateAction(self, action: str) -> None:
@@ -964,6 +817,3 @@ class SlotsPage(PageBackend):
             self.live.request(SetMode(name if value == "on" else "auto"))
         else:
             self.live.request(SetOverride(name, value))
-
-
-_link = link
