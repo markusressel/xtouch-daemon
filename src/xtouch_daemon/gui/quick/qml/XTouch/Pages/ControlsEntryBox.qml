@@ -71,7 +71,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: box.row.when
                 present: false
-                states: box.controls.whenStates
+                stateNames: box.controls.whenStates
                 targets: box.controls.whenTargets
                 onCommitted: text => box.controls.setWhen(box.row.index, text)
             }

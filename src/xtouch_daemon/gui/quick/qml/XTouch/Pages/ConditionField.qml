@@ -13,7 +13,7 @@ FocusScope {
     property string text
     property string placeholder: "always"
     property bool present: true
-    property var states: []
+    property var stateNames: []
     property var targets: []
     // the width of the list of words
     readonly property real listWidth: 200
@@ -109,7 +109,7 @@ FocusScope {
         id: helper
         document: edit.textDocument
         present: field.present
-        states: field.states
+        states: field.stateNames
         targets: field.targets
         colors: Theme.colors
     }

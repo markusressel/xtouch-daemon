@@ -105,7 +105,7 @@ Card {
                     present: false
                     placeholder: "e.g. call and not gaming"
                     text: card.info.when
-                    states: card.info.whenStates
+                    stateNames: card.info.whenStates
                     onCommitted: text => card.backend.setWhen(text)
                 }
             }
