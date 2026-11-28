@@ -56,6 +56,7 @@ BLANK: dict[str, Any] = {
     "mode": "overview",
     "title": "",
     "hasCandidate": False,
+    "candidateTitle": "",
     "removeTip": "",
     "whyLive": False,
     "whyHeading": "",
@@ -80,11 +81,14 @@ BLANK: dict[str, Any] = {
 """Every key of the inspector with the value it has while nothing says otherwise."""
 
 
-def remove_tip(picked: int | None, stack: list[Row]) -> str:
-    """The tooltip of Remove in the inspector: which candidate goes, as its crumb names it."""
+def candidate_heading(picked: int | None, stack: list[Row]) -> dict[str, str]:
+    """The heading of the candidate picked in the inspector, and the tooltip of its Remove (which one goes)."""
     if picked is None or picked >= len(stack):
-        return ""
-    return f"Remove candidate {picked + 1} ({stack[picked].show or '-'}) from the slot (Del)"
+        return {"candidateTitle": "", "removeTip": ""}
+    return {
+        "candidateTitle": f"Candidate {picked + 1}",
+        "removeTip": f"Remove candidate {picked + 1} ({stack[picked].show}) from the slot (Del)",
+    }
 
 
 def finished(info: dict[str, Any]) -> dict[str, Any]:

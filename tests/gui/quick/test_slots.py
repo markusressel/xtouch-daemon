@@ -517,6 +517,7 @@ def test_the_inspector_removes_the_candidate_picked_and_the_card_only_adds(ui: U
     assert document.get(("slots", "3")) == ["auto", "out"]
     assert not ui.find("remove_3")
     assert info(ui)["removeTip"] == "Remove candidate 2 (out) from the slot (Del)"
+    assert ui.text("candidate_title") == "Candidate 2"
 
     ui.click("remove_candidate")
     assert document.get(("slots", "3")) == "auto"

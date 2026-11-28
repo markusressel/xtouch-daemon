@@ -42,11 +42,11 @@ from xtouch_daemon.gui.quick.pages.slots_data import card_rows, crumb_rows, over
 from xtouch_daemon.gui.quick.pages.slots_editing import CandidateEdits
 from xtouch_daemon.gui.quick.pages.slots_inspector import (
     NO_PLACE,
+    candidate_heading,
     candidate_info,
     finished,
     hint_info,
     problem_text,
-    remove_tip,
     why_info,
 )
 from xtouch_daemon.gui.quick.pages.slots_place import PlaceRows
@@ -367,7 +367,7 @@ class SlotsPage(PageBackend):
             "mode": "slot",
             "title": f"Slot {self.picked_slot}",
             "hasCandidate": self.picked_candidate is not None,
-            "removeTip": remove_tip(self.picked_candidate, stack),
+            **candidate_heading(self.picked_candidate, stack),
             **self._why_info(),
             **self._hint_info(stack),
         }

@@ -54,24 +54,10 @@ SmoothScroll {
                 width: parent.width
                 spacing: Theme.space.s
 
-                // the path, and Remove for the candidate picked: the inspector of a candidate is where it goes (the cards
-                // only add; the Delete key removes the one picked too)
-                RowLayout {
+                SlotCrumbs {
                     width: parent.width
-                    spacing: Theme.space.s
-                    SlotCrumbs {
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignTop
-                        slots: pane.slots
-                        title: pane.info.title
-                    }
-                    RemoveButton {
-                        objectName: "remove_candidate"
-                        Layout.alignment: Qt.AlignTop
-                        visible: pane.info.hasCandidate
-                        tip: pane.info.removeTip
-                        onClicked: pane.slots.remove(pane.slots.slot)
-                    }
+                    slots: pane.slots
+                    title: pane.info.title
                 }
 
                 SlotStatusBox {
@@ -80,7 +66,8 @@ SmoothScroll {
                     info: pane.info
                 }
 
-                // what the candidate shows, and when
+                // the candidate: its heading with Remove (the cards only add; the Delete key removes the one picked too),
+                // what it shows, and when
                 Reveal {
                     id: candidate
                     width: parent.width
@@ -88,7 +75,24 @@ SmoothScroll {
                     Column {
                         width: parent.width
                         spacing: Theme.space.xs
+                        topPadding: Theme.space.s
                         readonly property Item showsField: shows
+                        RowLayout {
+                            width: parent.width
+                            spacing: Theme.space.s
+                            // its room above is the column's: the heading stays in line with the button
+                            SectionHeader {
+                                objectName: "candidate_title"
+                                Layout.fillWidth: true
+                                topPadding: 0
+                                text: pane.info.candidateTitle
+                            }
+                            RemoveButton {
+                                objectName: "remove_candidate"
+                                tip: pane.info.removeTip
+                                onClicked: pane.slots.remove(pane.slots.slot)
+                            }
+                        }
                         RowLayout {
                             width: parent.width
                             spacing: Theme.space.s
