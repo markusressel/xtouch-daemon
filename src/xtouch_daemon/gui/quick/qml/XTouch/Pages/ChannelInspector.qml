@@ -104,7 +104,7 @@ SlotScroll {
 
                 Repeater {
                     model: pane.channels.formKeys
-                    Loader {
+                    KeptLoader {
                         id: holder
                         required property string modelData
                         readonly property bool current: modelData === pane.info.formKey
@@ -112,7 +112,8 @@ SlotScroll {
                         onCurrentChanged: if (current) { visited = true; stack.shownHeight = formHeight }
                         Component.onCompleted: if (current) visited = true
                         objectName: "form_" + modelData
-                        width: stack.width
+                        area: stack
+                        fillHeight: false
                         active: visited || pane.channels.prebuilt.indexOf(modelData) >= 0
                         opacity: current ? 1 : 0
                         visible: opacity > 0

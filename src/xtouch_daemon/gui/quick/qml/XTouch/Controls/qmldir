@@ -18,3 +18,4 @@ ActionMenu 1.0 ActionMenu.qml
 Segmented 1.0 Segmented.qml
 SegmentGroup 1.0 SegmentGroup.qml
 SegmentButton 1.0 SegmentButton.qml
+KeptLoader 1.0 KeptLoader.qml

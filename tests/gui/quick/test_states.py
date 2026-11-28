@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QPointF, Qt
 
 from tests.gui.quick.conftest import MakeUi
 from tests.support.quick import Ui
@@ -146,3 +146,19 @@ def test_the_empty_file_has_no_state_to_pick(make_ui: MakeUi, path: Any):
     assert states.selection is None
     assert ui.shows("states_empty")
     assert ui.app.editor.document.get(("state",)) in (None, {})
+
+
+def test_the_list_and_its_buttons_fit_in_their_card_at_the_narrowest(ui: Ui):
+    states = page(ui)
+    states.pane.share = 0.01  # pyright: ignore[reportAttributeAccessIssue]
+    ui.settle()
+    split = ui.item("state_panes")
+    first = split.property("firstWidth")
+    assert first < 365
+    card = next(item for item in ui.all_items() if item.objectName() == "entry_card" and item.isVisible())
+    right = card.mapToItem(split, QPointF(card.width(), 0)).x()
+    # the card ends before the handle, and everything in it ends inside it
+    assert right <= first
+    for name in ("entry_call", "entry_add", "entry_duplicate", "entry_remove"):
+        item = ui.item(name)
+        assert item.mapToItem(split, QPointF(item.width(), 0)).x() < right

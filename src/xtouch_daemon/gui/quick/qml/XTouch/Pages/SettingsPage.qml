@@ -68,7 +68,7 @@ Item {
 
         Repeater {
             model: page.settings.entries
-            Loader {
+            KeptLoader {
                 id: holder
                 required property var modelData
                 readonly property bool current: page.settings.current === modelData.name
@@ -77,7 +77,7 @@ Item {
                 onCurrentChanged: if (current) visited = true
                 Component.onCompleted: if (current) visited = true
                 objectName: "settings_page_" + modelData.name
-                anchors.fill: parent
+                area: content
                 active: visited
                 opacity: current ? 1 : 0
                 visible: opacity > 0

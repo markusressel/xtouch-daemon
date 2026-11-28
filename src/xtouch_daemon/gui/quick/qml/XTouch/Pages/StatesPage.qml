@@ -37,46 +37,44 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             share: page.states.pane.share
+            // the buttons under the list are never cut off
+            minimumFirst: Math.max(160, entries.minimumWidth)
             onMoved: share => page.states.pane.share = share
             onReleased: page.states.pane.keep()
 
-            Item {
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: Theme.space.s
-                    spacing: Theme.space.s
-                    EntryList {
-                        id: list
-                        objectName: "state_list"
-                        model: page.states.entries
-                        current: page.states.current
-                        currentRow: page.states.currentIndex
-                        entity: "state"
-                        // the dot after the name: filled while on, a ring while off, none without a daemon
-                        trailing: Component {
-                            SlotDot {
-                                property var row: ({})
-                                objectName: "dot"
-                                visible: row.dot !== null && row.dot !== undefined
-                                on: row.dot === true
-                                hue: Theme.colors.state
-                            }
+            EntryPane {
+                id: entries
+                EntryList {
+                    id: list
+                    objectName: "state_list"
+                    model: page.states.entries
+                    current: page.states.current
+                    currentRow: page.states.currentIndex
+                    entity: "state"
+                    // the dot after the name: filled while on, a ring while off, none without a daemon
+                    trailing: Component {
+                        SlotDot {
+                            property var row: ({})
+                            objectName: "dot"
+                            visible: row.dot !== null && row.dot !== undefined
+                            on: row.dot === true
+                            hue: Theme.colors.state
                         }
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        onPicked: key => page.states.pick(key)
-                        onStepped: direction => page.states.step(direction)
-                        onActiveFocusChanged: page.states.listFocus(activeFocus)
                     }
-                    EntryButtons {
-                        id: buttons
-                        canDuplicate: !(page.states.inspector.empty ?? true)
-                        canRemove: !(page.states.inspector.empty ?? true)
-                        removeTip: "Remove the state or mode (Del)"
-                        onAddClicked: addMenu.toggle()
-                        onDuplicateClicked: page.states.duplicate()
-                        onRemoveClicked: page.states.remove()
-                    }
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    onPicked: key => page.states.pick(key)
+                    onStepped: direction => page.states.step(direction)
+                    onActiveFocusChanged: page.states.listFocus(activeFocus)
+                }
+                EntryButtons {
+                    id: buttons
+                    canDuplicate: !(page.states.inspector.empty ?? true)
+                    canRemove: !(page.states.inspector.empty ?? true)
+                    removeTip: "Remove the state or mode (Del)"
+                    onAddClicked: addMenu.toggle()
+                    onDuplicateClicked: page.states.duplicate()
+                    onRemoveClicked: page.states.remove()
                 }
             }
 

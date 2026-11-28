@@ -107,6 +107,10 @@ reach it.
 - **Built when first shown.** The page Channels builds the form of a channel type (or a pool) the first time it
   shows, and keeps it; a background build makes the others afterwards. Most types never show in a session, and
   building all of them took most of the start of the window.
+- **What is kept and hidden leaves the window.** A page or a form that is kept while another one shows is a
+  `KeptLoader` (`XTouch.Controls`): hidden, it keeps its size and leaves the tree of items of the window; it comes
+  back when it shows again. Qt goes through every item of a window, hidden ones too, at each change of the window's
+  size: with all pages and forms made, a resize took about 290 ms a frame offscreen; it takes about 6 ms now.
 - **Forms from the models.** A `Form` (`quick/forms/form.py`) is a list of rows over one place of the document. Its
   rows are a `FormRowsModel` with `spec` (what an option is, which changes only when the model does) and `info` (what
   it shows now, which changes with the document); a value that changes updates `info` in place and never rebuilds a

@@ -331,3 +331,24 @@ def test_the_virtual_device_of_another_file_is_not_touched(ui: Ui, path: Path):
 
     assert "virtual" not in path.read_text()
     assert ui.app.shell.statusText.startswith("The daemon reads another file")
+
+
+def test_a_page_that_is_hidden_leaves_the_window_and_comes_back_as_it_was(ui: Ui):
+    ui.app.showPage("channels")
+    ui.settle()
+    holder = next(item for item in ui.all_items() if item.objectName() == "page_channels")
+    page = holder.property("item")
+    assert any(item.objectName() == "channels_page" for item in ui.all_items())
+
+    ui.app.showPage("slots")
+    ui.settle()
+    # kept, but out of the tree of items: a window that changes its size doesn't go through it
+    assert holder.property("item") is page
+    assert page.parentItem() is None
+    assert not any(item.objectName() == "channels_page" for item in ui.all_items())
+
+    ui.window.resize(ui.window.width() - 200, ui.window.height())
+    ui.app.showPage("channels")
+    ui.settle()
+    assert page.parentItem() is holder
+    assert page.width() == holder.property("area").width()

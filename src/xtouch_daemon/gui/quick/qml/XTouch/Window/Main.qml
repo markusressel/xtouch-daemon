@@ -195,11 +195,11 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
 
-                            component PageHolder: Loader {
+                            component PageHolder: KeptLoader {
                                 required property string name
                                 readonly property bool current: window.app !== null && window.app.page === name
                                 objectName: "page_" + name
-                                anchors.fill: parent
+                                area: pages
                                 // built when first shown, kept after
                                 active: current || item !== null
                                 asynchronous: false

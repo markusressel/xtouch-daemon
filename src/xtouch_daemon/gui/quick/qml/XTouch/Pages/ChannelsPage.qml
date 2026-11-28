@@ -50,46 +50,44 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             share: page.channels.pane.share
+            // the buttons under the list are never cut off
+            minimumFirst: Math.max(160, entries.minimumWidth)
             onMoved: share => page.channels.pane.share = share
             onReleased: page.channels.pane.keep()
 
-            Item {
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: Theme.space.s
-                    spacing: Theme.space.s
-                    EntryList {
-                        id: list
-                        objectName: "channel_list"
-                        model: page.channels.entries
-                        current: page.channels.current
-                        currentRow: page.channels.currentIndex
-                        entity: "channel"
-                        trailing: Component {
-                            SoundBadge {
-                                property var row: ({})
-                                objectName: "sound"
-                                visible: row.sound !== ""
-                                channel: row.sound
-                                kind: row.soundKind
-                                hue: Theme.colors.channel
-                            }
+            EntryPane {
+                id: entries
+                EntryList {
+                    id: list
+                    objectName: "channel_list"
+                    model: page.channels.entries
+                    current: page.channels.current
+                    currentRow: page.channels.currentIndex
+                    entity: "channel"
+                    trailing: Component {
+                        SoundBadge {
+                            property var row: ({})
+                            objectName: "sound"
+                            visible: row.sound !== ""
+                            channel: row.sound
+                            kind: row.soundKind
+                            hue: Theme.colors.channel
                         }
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        onPicked: key => page.channels.pick(key)
-                        onStepped: direction => page.channels.step(direction)
-                        onActiveFocusChanged: page.channels.listFocus(activeFocus)
                     }
-                    EntryButtons {
-                        id: buttons
-                        canDuplicate: page.channels.inspector.mine ?? false
-                        canRemove: page.channels.inspector.mine ?? false
-                        removeTip: "Remove the channel or pool (Del)"
-                        onAddClicked: addMenu.toggle()
-                        onDuplicateClicked: page.channels.duplicate()
-                        onRemoveClicked: page.channels.remove()
-                    }
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    onPicked: key => page.channels.pick(key)
+                    onStepped: direction => page.channels.step(direction)
+                    onActiveFocusChanged: page.channels.listFocus(activeFocus)
+                }
+                EntryButtons {
+                    id: buttons
+                    canDuplicate: page.channels.inspector.mine ?? false
+                    canRemove: page.channels.inspector.mine ?? false
+                    removeTip: "Remove the channel or pool (Del)"
+                    onAddClicked: addMenu.toggle()
+                    onDuplicateClicked: page.channels.duplicate()
+                    onRemoveClicked: page.channels.remove()
                 }
             }
 
