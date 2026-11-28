@@ -21,6 +21,7 @@ QtObject {
     readonly property var dot: backend.dot
     readonly property int focusWidth: backend.focusWidth
     readonly property real disabledOpacity: backend.disabledOpacity
+    readonly property int placeholderDelay: backend.placeholderDelay
     readonly property int tipDelay: backend.tipDelay
     readonly property int tipDelayLong: backend.tipDelayLong
     readonly property var fontSize: backend.fontSize

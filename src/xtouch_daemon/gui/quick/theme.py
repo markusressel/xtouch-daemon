@@ -220,6 +220,11 @@ class Theme(QObject):
         return Motion.RESIZE if self._motion else 0
 
     @pyqtProperty(int, constant=True)
+    def placeholderDelay(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Ms a page or form may take to build before its placeholder shows (a faster build shows none)."""
+        return Motion.PLACEHOLDER_DELAY
+
+    @pyqtProperty(int, constant=True)
     def tipDelay(self) -> int:  # pyright: ignore[reportRedeclaration]
         """Ms the mouse rests on something before its tooltip shows. The style of the tooltip sets it."""
         return Tip.DELAY

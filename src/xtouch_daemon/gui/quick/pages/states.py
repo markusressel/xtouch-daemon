@@ -82,6 +82,7 @@ class StatesPage(EntryPageBackend):
         self._shown_values: tuple[bool, ...] | None = None
         self._question = dict(NO_QUESTION)
         self._pending: tuple[bool, list[str]] | None = None
+        self._when_wanted = False
         self.mode_form, self.sources_form, self.delays_form = state_forms(
             self.context, self._shows, lambda: ("state", self.selection or "")
         )
@@ -245,7 +246,7 @@ class StatesPage(EntryPageBackend):
         if option == "when":
             self.composed[self.selection or ""] = True
             self._arrange()
-            QTimer.singleShot(0, self.whenRequested.emit)
+            self._ask_for_when()
             return
         if option in DELAYS:
             self.delays_open = True
@@ -363,7 +364,18 @@ class StatesPage(EntryPageBackend):
         else:
             self._arrange()
         if composed:
-            self.whenRequested.emit()
+            self._ask_for_when()
+
+    def _ask_for_when(self) -> None:
+        """The field of the condition should get the focus; a page that is not made yet does it when it is."""
+        self._when_wanted = True
+        self.whenRequested.emit()
+
+    @pyqtSlot(result=bool)  # pyright: ignore[reportArgumentType]
+    def takeWhenRequest(self) -> bool:
+        """Whether the field of the condition was asked for and has not taken the focus yet; the request is done."""
+        wanted, self._when_wanted = self._when_wanted, False
+        return wanted
 
     @pyqtSlot(result="QVariantList")
     def sourceEntries(self) -> list[dict[str, Any]]:

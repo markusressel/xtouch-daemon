@@ -99,9 +99,8 @@ reach it.
   in steps of three rows, as a fast flick does, took up to 29 to 54 ms for a step with a `cacheBuffer` of 600 px,
   and 18 ms (95th percentile 13 ms) with 1,500 px: more than the 8 ms (half of a frame at 60 fps) that the build
   of rows may take. The forms of the inspectors also scroll as a whole with the pane, which a `ListView` inside it would
-  have to give up. What makes the first open fast is to build less (see "Built when first shown" below), not to
-  build later. The forms of other types still take 40 to 150 ms to open the first time, so `ChannelsPage.prebuild`
-  stays.
+  have to give up. What makes the first open fast is to build less (see "Built when first shown" below), and the rest
+  builds over several frames (see "Built over several frames") instead of in one block.
 - **In the order of the device.** A channel's form lists its options from top to bottom like its strip: what it
   controls, the encoder and its ring, the LCD, the meter, the buttons, the fader and the range of the volume, the
   `id`. This is `STRIP_OPTION_ORDER` in `gui/domain/schema.py`, apart from the order of the fields in `config/`; a
@@ -127,9 +126,26 @@ reach it.
 - **Lists change row by row.** A list whose rows change is a `KeyedListModel` (`quick/models.py`): `show(rows)` with
   a key per row that stays the same while the row is the same thing. A delegate then stays and animates to its new
   values, and only a real change inserts or removes a row.
-- **Built when first shown.** The page Channels builds the form of a channel type (or a pool) the first time it
-  shows, and keeps it; a background build makes the others afterwards. Most types never show in a session, and
-  building all of them took most of the start of the window.
+- **Built when first shown.** A page, and on the page Channels the form of a channel type (or a pool), is built the
+  first time it shows, and kept. Most types never show in a session, and building all of them took most of the start
+  of the window. There is no build in the background: the forms that were made ahead of time are made as they show.
+- **Built over several frames.** A `KeptLoader` loads asynchronously (Qt Quick's incubation): the window draws and
+  takes input between the steps, and the content appears when all of it is made. The longest stop is one object (a
+  row of a form, about 11 ms) instead of the whole page (140 ms for Channels, 150 ms for the form of `apps`).
+  - *The placeholder.* A `KeptLoader` has a `placeholder`, a `Skeleton` (bars in the shape of a title and rows of
+    fields, in Theme colors, `objectName: "skeleton"`). It shows only for a build that is still going on after
+    `Theme.placeholderDelay` (100 ms): it fades in then, and fades out as the content fades in. A faster build shows
+    the content directly, without a flash. That delay is a display rule, not a wait for work; it is the only timer
+    here. The height of what shows (`contentHeight`) is the skeleton's while there is no content, so the height of a
+    form's stack animates once the form is ready.
+  - *Waiting for what is made later.* Never reach into a page with a timer. A loader says `ready` and `loaded`; the
+    request of a form to show an option (`Form.reveal`) stays with the form until a view takes it
+    (`takeReveal`), and a row takes it when it shows with its field made (`FormView.tryReveal`); the request of the
+    condition of a state is kept the same way (`takeWhenRequest`). Tests call `Ui.settle()`, which waits until the
+    engine has no object left to incubate (`QQmlIncubationController.incubatingObjectCount`); a test of the
+    placeholder replaces the engine's controller with one that builds only when it says so.
+  - *Where it is not used.* A `Reveal` and the field of a row are small: a frame of delay would cost more than the
+    build. An `id` in what a Loader builds must not be called `item`, `status`, `source`, `active` or `progress`.
 - **Built when first shown, in the rows too.** What a row of a form shows only now and then is made the first time it
   shows: a `Reveal` makes its content when `shown` first is true and keeps it after (so it can shrink and fade away),
   and the reset button of an option comes with the first value that can be reset. The form of `output` makes

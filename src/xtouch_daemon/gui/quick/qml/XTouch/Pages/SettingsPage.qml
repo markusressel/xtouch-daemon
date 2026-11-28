@@ -78,8 +78,9 @@ Item {
                 required property var modelData
                 objectName: "settings_page_" + modelData.name
                 area: content
-                // a page is made when it is picked first, then kept
+                // a page is made (over several frames) when it is picked first, then kept
                 lazy: true
+                placeholder: Skeleton { rows: 6; padding: Theme.space.l }
                 shown: page.settings.current === modelData.name
                 opacity: shown ? 1 : 0
                 visible: opacity > 0

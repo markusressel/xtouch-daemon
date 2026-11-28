@@ -58,6 +58,8 @@ def test_the_tokens_have_the_values_of_the_design(qapp: Any):
     assert theme.dot == {"small": 8, "medium": 10}
     assert theme.tipDelay == 400
     assert theme.tipDelayLong > theme.tipDelay
+    # a page or form that builds faster than this shows no placeholder; it holds with the motion off, too
+    assert theme.placeholderDelay == 100
     assert theme.colors["scrim"].alphaF() == pytest.approx(0.3, abs=0.01)  # pyright: ignore[reportIndexIssue]
 
 

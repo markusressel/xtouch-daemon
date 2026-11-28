@@ -29,25 +29,36 @@ Column {
     // the form re-reads the document only while it is on screen
     Binding { target: view.form; property: "active"; value: view.visible }
 
-    function rowOf(name) {
-        for (let i = 0; i < rows.count; i++) {
-            const found = rows.itemAt(i)
-            if (found && found.key === name) return found
-        }
-        return null
+    // the rows made so far by the name of their option (the `Repeater` lists a row only some time after it is complete)
+    readonly property var made: ({})
+    // The option that a request asked to show. The rows are made over several frames, and a field takes the focus only
+    // once its row shows with the field made: the row says so (`tryReveal`) at each step on the way.
+    property string wanted: ""
+
+    // Shows the row of an option and gives its field the focus; at once if the row is ready, else when it is.
+    function reveal(name) {
+        const row = made[name]
+        // an option that is not shown (it depends on another one) has nothing to wait for
+        wanted = row && row.info.visible === false ? "" : name
+        if (row) tryReveal(row)
     }
 
-    // Shows the row of an option and gives its field the focus.
-    function reveal(name) {
-        const found = rowOf(name)
-        if (!found) return
-        found.focusField()
-        revealed(found)
+    function tryReveal(row) {
+        if (row.key !== wanted || !row.visible || !row.fieldReady) return
+        wanted = ""
+        form.takeReveal()
+        row.focusField()
+        revealed(row)
     }
 
     Connections {
         target: view.form
         function onRevealRequested(name) { view.reveal(name) }
+    }
+    // a request that came before the view was made
+    Component.onCompleted: {
+        const name = form.takeReveal()
+        if (name !== "") reveal(name)
     }
 
     // How much taller than its options the preview of the group of row `index` is: the last row of the group makes
@@ -69,6 +80,7 @@ Column {
     Repeater {
         id: rows
         model: view.form.rows
+        onItemAdded: (index, item) => { if (item.key === view.wanted) view.reveal(view.wanted) }
 
         Item {
             id: line
@@ -86,6 +98,14 @@ Column {
             objectName: "row_" + key
             width: view.width
             height: stack.height
+
+            // the field of the row is made (it is, after the row and its content)
+            readonly property bool fieldReady: shownRow.contentItem !== null && shownRow.contentItem.fieldReady
+            Component.onCompleted: { view.made[key] = line; view.tryReveal(line) }
+            Component.onDestruction: if (view.made[key] === line) delete view.made[key]
+            // a request for the row waits for it to show with its field made
+            onVisibleChanged: view.tryReveal(line)
+            onFieldReadyChanged: view.tryReveal(line)
 
             function focusField() { if (shownRow.contentItem) shownRow.contentItem.focusField() }
 
@@ -114,6 +134,7 @@ Column {
                         id: body
                         width: parent.width
                         readonly property real headingHeight: heading.height
+                        readonly property bool fieldReady: option.fieldReady
                         function focusField() { option.focusField() }
                         Item {
                             id: heading

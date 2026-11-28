@@ -90,6 +90,8 @@ Item {
     }
     Component.onCompleted: { narrow = width < narrowBelow; ready = true; loadField() }
 
+    // the field of the kind is made
+    readonly property bool fieldReady: loader.item !== null
     // the field takes the keyboard focus (a problem leads here)
     function focusField() {
         if (loader.item) loader.item.focusField()
