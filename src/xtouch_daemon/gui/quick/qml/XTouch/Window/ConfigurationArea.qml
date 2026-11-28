@@ -40,18 +40,21 @@ Item {
             text: config.shell.diskMessage
             Layout.fillWidth: true
             Layout.rightMargin: config.bannerMargin
-            Button {
-                objectName: "disk_reload"
-                text: "Reload"
-                icon.source: "image://icon/file-refresh-outline"
-                property string tip: "Read the file again and drop the changes here (Undo brings them back)"
-                onClicked: config.shell.reload()
-            }
-            Button {
-                objectName: "disk_keep"
-                text: "Keep mine"
-                property string tip: "Go on with the changes here: Save and apply overwrites the file on disk"
-                onClicked: config.shell.keepMine()
+            Row {
+                spacing: Theme.space.xs
+                Button {
+                    objectName: "disk_reload"
+                    text: "Reload"
+                    icon.source: "image://icon/file-refresh-outline"
+                    property string tip: "Read the file again and drop the changes here (Undo brings them back)"
+                    onClicked: config.shell.reload()
+                }
+                Button {
+                    objectName: "disk_keep"
+                    text: "Keep mine"
+                    property string tip: "Go on with the changes here: Save and apply overwrites the file on disk"
+                    onClicked: config.shell.keepMine()
+                }
             }
         }
 

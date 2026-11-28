@@ -332,7 +332,7 @@ class PluginBackend(QObject):
     def _render(self) -> None:
         client, setup = self.client, self.setup
         hint = install_hint(client, setup)
-        link = f'&emsp;<a href="{html.escape(docs.guide_link(client.guide))}">Learn&nbsp;more&nbsp;↗</a>'
+        link = f'&nbsp;&nbsp;&nbsp;<a href="{html.escape(docs.guide_link(client.guide))}">Learn&nbsp;more&nbsp;↗</a>'
         # a client that is not installed (and whose plugin is not connected) gets a line only
         compact = not setup.client and not connected_here(self.snapshot, client)
         live = Status("not installed", Tone.NEUTRAL, hint) if compact else client_status(self.snapshot, client)

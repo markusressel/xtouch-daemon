@@ -105,11 +105,11 @@ def test_the_sizes_and_the_focus_color_are_tokens(qapp: Any):
         assert Theme(mode).colors["focus"] == QColor(THEMES[mode].focus)  # pyright: ignore[reportIndexIssue]
 
 
-def test_markup_names_theme_colors_and_styles_its_links(qapp: Any):
+def test_markup_names_theme_colors(qapp: Any):
     theme = Theme(ThemeMode.DARK)
     colors = THEMES[ThemeMode.DARK]
     assert theme.resolveMarkup("<b>@channel</b> and @nothing") == f"<b>{colors.channel}</b> and @nothing"
-    assert theme.resolveMarkup('<a href="x">') == f'<a style="color: {colors.accent}" href="x">'
+    assert theme.resolveMarkup('<a href="x">@accent</a>') == f'<a href="x">{colors.accent}</a>'
     assert theme.resolveMarkup("@scrim") == colors.scrim
 
 
@@ -126,7 +126,6 @@ Window {
     property color ringOff: unchecked.indicator.border.color
     property bool fadeBold: fade.font.bold
     property int helpFormat: help.textFormat
-    property int helpRichFormat: helpRich.textFormat
     property color plainIcon: plain.icon.color
     property color coloredIcon: colored.icon.color
     Column {
@@ -139,7 +138,6 @@ Window {
         Card { objectName: "card"; width: 100; Item { implicitHeight: 40 } }
         FadeText { id: fade; text: "x"; bold: true }
         HelpText { id: help; text: "x" }
-        HelpText { id: helpRich; text: "x"; rich: true }
         IconButton { id: plain; iconName: "plus"; tip: "Add" }
         IconButton { id: colored; iconName: "plus"; tip: "Add"; iconColor: "#ff0000" }
     }
@@ -203,11 +201,10 @@ def test_a_card_knows_when_it_is_hovered(ui: Ui):
     window.close()
 
 
-def test_fade_text_bold_is_its_font_bold_and_help_text_can_be_rich(ui: Ui):
+def test_fade_text_bold_is_its_font_bold_and_help_text_is_styled(ui: Ui):
     window = controls(ui)
     assert window.property("fadeBold") is True
     assert window.property("helpFormat") == 4  # Text.StyledText
-    assert window.property("helpRichFormat") == 1  # Text.RichText
     window.close()
 
 

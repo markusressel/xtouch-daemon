@@ -76,11 +76,13 @@ SmoothScroll {
 
                 // what the candidate shows, and when
                 Reveal {
+                    id: candidate
                     width: parent.width
                     shown: pane.info.hasCandidate
                     Column {
                         width: parent.width
                         spacing: Theme.space.xs
+                        readonly property Item showsField: shows
                         RowLayout {
                             width: parent.width
                             spacing: Theme.space.s
@@ -141,6 +143,6 @@ SmoothScroll {
     Connections {
         target: pane.slots
         function onScrollRequested() { pane.scrollTo(0) }
-        function onFocusShows() { shows.focusAndSelect() }
+        function onFocusShows() { if (candidate.contentItem) candidate.contentItem.showsField.focusAndSelect() }
     }
 }

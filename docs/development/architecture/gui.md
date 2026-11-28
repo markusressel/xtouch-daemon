@@ -93,6 +93,15 @@ reach it.
   `suggestionsChanged` of the context); the columns of a table or a binding are `NestedOptionRow`s. What a list of
   tables does with its entries (new, still empty ones, the open one) is in `forms/tables.py`; the texts of the
   fields come from `FormContext.words`.
+- **A form builds all of its rows.** `FormView` is a `Column` with a `Repeater`, not a `ListView`. A `ListView` would
+  build only the rows in view and a buffer, but it was measured and rejected. The form of `output` has 18 rows in a
+  column 2,300 px high; a row costs about 11 ms to build (the worst one 23 ms). Scrolling the form from top to bottom
+  in steps of three rows, as a fast flick does, took up to 29 to 54 ms for a step with a `cacheBuffer` of 600 px,
+  and 18 ms (95th percentile 13 ms) with 1,500 px: more than the 8 ms (half of a frame at 60 fps) that the build
+  of rows may take. The forms of the inspectors also scroll as a whole with the pane, which a `ListView` inside it would
+  have to give up. What makes the first open fast is to build less (see "Built when first shown" below), not to
+  build later. The forms of other types still take 40 to 150 ms to open the first time, so `ChannelsPage.prebuild`
+  stays.
 - **In the order of the device.** A channel's form lists its options from top to bottom like its strip: what it
   controls, the encoder and its ring, the LCD, the meter, the buttons, the fader and the range of the volume, the
   `id`. This is `STRIP_OPTION_ORDER` in `gui/domain/schema.py`, apart from the order of the fields in `config/`; a
@@ -121,6 +130,12 @@ reach it.
 - **Built when first shown.** The page Channels builds the form of a channel type (or a pool) the first time it
   shows, and keeps it; a background build makes the others afterwards. Most types never show in a session, and
   building all of them took most of the start of the window.
+- **Built when first shown, in the rows too.** What a row of a form shows only now and then is made the first time it
+  shows: a `Reveal` makes its content when `shown` first is true and keeps it after (so it can shrink and fade away),
+  and the reset button of an option comes with the first value that can be reset. The form of `output` makes
+  about 1,000 items instead of 4,700, since most details (meaning, matches, hint, help, problem) never show. An `id`
+  in the content of a `Reveal` is not visible outside of it; the content's root gives it as a property
+  (`Reveal.contentItem`).
 - **What is kept and hidden leaves the window.** A page or a form that is kept while another one shows is a
   `KeptLoader` (`XTouch.Controls`): hidden, it keeps its size and leaves the tree of items of the window; it comes
   back when it shows again. Qt goes through every item of a window, hidden ones too, at each change of the window's

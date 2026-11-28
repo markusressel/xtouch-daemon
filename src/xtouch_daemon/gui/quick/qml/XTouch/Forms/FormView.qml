@@ -78,8 +78,8 @@ Column {
             required property int index
             // the preview stands beside the options (not above them) in this row
             readonly property bool beside: line.spec.preview !== "" && view.wide
-            readonly property real bodyHeight: body.height
-            readonly property real headingHeight: heading.height
+            readonly property real bodyHeight: shownRow.contentItem ? shownRow.contentItem.height : 0
+            readonly property real headingHeight: shownRow.contentItem ? shownRow.contentItem.headingHeight : 0
             property real previewHeight: 0
             // the preview of a group stands out of its first row: that row is over the ones below
             z: line.spec.groupStart && line.beside ? 1 : 0
@@ -87,7 +87,7 @@ Column {
             width: view.width
             height: stack.height
 
-            function focusField() { option.focusField() }
+            function focusField() { if (shownRow.contentItem) shownRow.contentItem.focusField() }
 
             // the preview of the group beside its options, under the heading: it stands over the rows of the group
             // (they are indented, and the last one makes room for what it is taller by)
@@ -107,11 +107,14 @@ Column {
                 spacing: 0
 
                 Reveal {
+                    id: shownRow
                     width: parent.width
                     shown: line.info.visible !== false
                     Column {
                         id: body
                         width: parent.width
+                        readonly property real headingHeight: heading.height
+                        function focusField() { option.focusField() }
                         Item {
                             id: heading
                             width: parent.width

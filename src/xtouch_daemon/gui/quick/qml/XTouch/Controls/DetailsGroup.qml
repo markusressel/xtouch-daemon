@@ -17,7 +17,6 @@ ColumnLayout {
     HelpText {
         visible: row.text !== ""
         text: row.text
-        textFormat: Text.RichText
         Layout.fillWidth: true
     }
 }

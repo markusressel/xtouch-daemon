@@ -101,8 +101,10 @@ def test_the_model_counts_its_rows(out: Form):
     assert model.rowCount(model.index(0)) == 0
 
 
-def test_help_is_rich_text_with_the_default(ui: Ui):
+def test_help_is_styled_text_with_the_default(ui: Ui):
     text = forms_of(ui.app).help("Seconds the `fader` waits.", "dark", "https://example.org", "3")
     assert "DEFAULT" in text
     assert "https://example.org" in text
-    assert "<code" in text
+    assert '<font color="' in text
+    assert "<code" not in text  # styled text knows neither
+    assert "<span" not in text
