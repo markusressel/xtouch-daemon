@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- GUI, page Slots: the handle between the cards and the inspector keeps its place for the next start, as on the pages
+  Channels and States.
 - GUI, page States: a bar for each quarter of an hour of the last day shows how long the state or mode was on (in its
   color) and off (in gray); the mouse on a bar says it in minutes. The daemon keeps the changes of each state of the
   last day in memory and tells them in the live view (`history` of a state).

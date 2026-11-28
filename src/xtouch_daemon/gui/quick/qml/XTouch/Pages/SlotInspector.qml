@@ -1,11 +1,13 @@
 // The inspector: the slot picked and its candidate picked, or the overview of all slots while nothing is picked. The
 // two cross-fade, and so does what the inspector shows when another candidate is picked; parts that come and go grow
-// in and out.
+// in and out. The parts of the slot are `SlotCrumbs`, `SlotStatusBox`, the fields Shows and When, `SlotPlace` and
+// `SlotControlsView`.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import XTouch
 import XTouch.Controls
+import XTouch.Forms
 
 SmoothScroll {
     id: pane
@@ -13,6 +15,8 @@ SmoothScroll {
     readonly property var info: slots.inspector
     readonly property bool inspecting: info.mode === "slot"
     readonly property real inset: Theme.space.l
+    // the room of the labels Shows and When, so the fields start at the same x
+    readonly property real labelWidth: 48
     objectName: "inspector"
     contentHeight: Math.max(height, content.height + Theme.space.s)
 
@@ -22,7 +26,7 @@ SmoothScroll {
         x: Theme.space.s
         y: Theme.space.s
         width: pane.width - Theme.space.s - pane.inset
-        height: pane.inspecting ? inspector.height : overview.height
+        height: pane.inspecting ? card.height : overview.height
         Behavior on height { ResizeAnimation {} }
 
         SlotOverview {
@@ -34,19 +38,15 @@ SmoothScroll {
             Behavior on opacity { ResizeAnimation {} }
         }
 
-        Rectangle {
-            id: inspector
+        Card {
+            id: card
             objectName: "inspector_card"
             width: parent.width
-            height: column.implicitHeight + 2 * Theme.space.m
-            radius: Theme.radius.large
-            color: Theme.colors.raised
-            border.color: Theme.colors.border
             opacity: pane.inspecting ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { ResizeAnimation {} }
 
-            // another candidate: what the inspector shows dips and comes back with the new candidate
+            // another candidate (or slot): what the inspector shows dips and comes back with the new one
             property int candidate: pane.slots.candidate
             property int slot: pane.slots.slot
             onCandidateChanged: dip.restart()
@@ -59,266 +59,75 @@ SmoothScroll {
 
             Column {
                 id: column
-                x: Theme.space.m
-                y: Theme.space.m
-                width: parent.width - 2 * Theme.space.m
+                width: parent.width
                 spacing: Theme.space.s
 
-                // Slot N › 1 games › 2 apps › dark
-                Flow {
+                SlotCrumbs {
                     width: parent.width
-                    spacing: Theme.space.xs
-                    Text {
-                        id: title
-                        objectName: "inspector_title"
-                        anchors.verticalCenter: undefined
-                        height: Theme.controlHeight
-                        verticalAlignment: Text.AlignVCenter
-                        text: pane.info.title || ""
-                        color: Theme.colors.slot
-                        font.bold: true
-                        font.pointSize: Theme.fontSize.section
-                    }
-                    Repeater {
-                        model: pane.slots.crumbs
-                        Row {
-                            id: crumbItem
-                            required property var row
-                            required property string key
-                            spacing: Theme.space.xs
-                            Text {
-                                height: Theme.controlHeight
-                                verticalAlignment: Text.AlignVCenter
-                                text: "›"
-                                color: Theme.colors.text_muted
-                            }
-                            SlotCrumb {
-                                objectName: "crumb_" + crumbItem.key
-                                text: crumbItem.row.text
-                                mark: crumbItem.row.mark
-                                checked: crumbItem.row.checked
-                                ToolTip.visible: hovered
-                                ToolTip.text: crumbItem.row.tip
-                                onClicked: {
-                                    pane.slots.pickCrumb(crumbItem.row.row)
-                                    checked = Qt.binding(() => crumbItem.row.checked)
-                                }
-                            }
-                        }
-                    }
+                    slots: pane.slots
+                    title: pane.info.title
                 }
 
-                // why the slot shows what it shows, and where its candidate is now
-                Rectangle {
-                    id: status
-                    objectName: "status_box"
+                SlotStatusBox {
                     width: parent.width
-                    height: statusColumn.implicitHeight + 2 * Theme.space.s
-                    visible: pane.info.whyLive === true || (pane.info.channel || "") !== "" || (pane.info.hint || "") !== ""
-                    radius: Theme.radius.small
-                    color: Theme.tint(Theme.tone(pane.info.whyTone), Theme.wash.rest)
-                    Behavior on color { ColorFade {} }
-                    Behavior on height { ResizeAnimation {} }
-                    Rectangle {
-                        width: 3
-                        height: parent.height
-                        radius: 1
-                        color: Theme.tone(pane.info.whyTone)
-                        Behavior on color { ColorFade {} }
-                    }
-
-                    Column {
-                        id: statusColumn
-                        x: Theme.space.m
-                        y: Theme.space.s
-                        width: parent.width - Theme.space.m - Theme.space.s
-                        spacing: Theme.space.xs
-
-                        Reveal {
-                            width: parent.width
-                            shown: pane.info.whyLive === true
-                            Column {
-                                width: parent.width
-                                spacing: Theme.space.xs
-                                FadeText {
-                                    objectName: "why_heading"
-                                    text: pane.info.whyHeading || ""
-                                    color: Theme.colors.text_muted
-                                }
-                                RichFadeText {
-                                    objectName: "why_empty"
-                                    width: parent.width
-                                    text: pane.info.whyEmpty || ""
-                                    visible: text !== ""
-                                }
-                                AnimatedList {
-                                    objectName: "why_steps"
-                                    width: parent.width
-                                    spacing: Theme.space.xs
-                                    model: pane.slots.whySteps
-                                    delegate: RowLayout {
-                                        id: step
-                                        required property var row
-                                        required property string key
-                                        width: ListView.view.width
-                                        spacing: Theme.space.s
-                                        Text {
-                                            Layout.alignment: Qt.AlignTop
-                                            text: step.row.mark
-                                            color: Theme.colors[step.row.color]
-                                            font.bold: true
-                                            font.pointSize: Theme.fontSize.body
-                                        }
-                                        Text {
-                                            Layout.alignment: Qt.AlignTop
-                                            text: step.row.subject
-                                            color: step.row.final ? Theme.colors.text : Theme.colors.text_muted
-                                            font.bold: step.row.final
-                                            font.pointSize: Theme.fontSize.body
-                                        }
-                                        RichFadeText {
-                                            Layout.fillWidth: true
-                                            Layout.alignment: Qt.AlignTop
-                                            markup: step.row.reason
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        RichFadeText {
-                            objectName: "channel_text"
-                            width: parent.width
-                            markup: pane.info.hasCandidate ? (pane.info.channel || "") : ""
-                            visible: markup !== ""
-                        }
-                        RichFadeText {
-                            objectName: "hint_text"
-                            width: parent.width
-                            markup: pane.info.hint || ""
-                            visible: markup !== ""
-                        }
-                    }
+                    slots: pane.slots
+                    info: pane.info
                 }
 
                 // what the candidate shows, and when
                 Reveal {
                     width: parent.width
-                    shown: pane.info.hasCandidate === true
+                    shown: pane.info.hasCandidate
                     Column {
                         width: parent.width
                         spacing: Theme.space.xs
                         RowLayout {
                             width: parent.width
                             spacing: Theme.space.s
-                            Label { text: "Shows"; Layout.preferredWidth: 48 }
-                            ComboBox {
+                            Label { text: "Shows"; Layout.preferredWidth: pane.labelWidth }
+                            SlotShowsField {
                                 id: shows
                                 objectName: "shows_field"
                                 Layout.fillWidth: true
-                                editable: true
-                                model: pane.info.showChoices || []
-                                textRole: "text"
-                                ToolTip.visible: hovered
-                                ToolTip.delay: Theme.tipDelayLong
-                                ToolTip.text: "A channel, a pool (`auto`) or `-` for nothing"
-                                readonly property string current: pane.info.shows || ""
-                                onCurrentChanged: sync()
-                                onModelChanged: sync()
-                                function sync() {
-                                    editText = current
-                                    currentIndex = find(current)
-                                }
-                                Component.onCompleted: sync()
-                                delegate: ItemDelegate {
-                                    id: choice
-                                    required property var modelData
-                                    required property int index
-                                    width: ListView.view.width
-                                    text: modelData.text
-                                    enabled: !modelData.header
-                                    font.bold: modelData.header
-                                    highlighted: shows.highlightedIndex === index
-                                }
-                                onActivated: index => pane.slots.setShows(model[index].text)
-                                onAccepted: pane.slots.setShows(editText)
-                                Connections {
-                                    target: pane.slots
-                                    function onFocusShows() { shows.forceActiveFocus(); shows.contentItem.selectAll() }
-                                }
-                                onActiveFocusChanged: if (!activeFocus) pane.slots.setShows(editText)
+                                info: pane.info
+                                onCommitted: text => pane.slots.setShows(text)
                             }
                         }
                         RichFadeText {
                             width: parent.width
-                            markup: pane.info.showHelp || ""
+                            markup: pane.info.showHelp
                         }
                         RowLayout {
                             width: parent.width
                             spacing: Theme.space.s
-                            Label { text: "When"; Layout.preferredWidth: 48 }
+                            Label { text: "When"; Layout.preferredWidth: pane.labelWidth }
                             ConditionField {
                                 objectName: "when_field"
                                 Layout.fillWidth: true
-                                text: pane.info.when || ""
-                                states: pane.info.conditionStates || []
-                                targets: pane.info.conditionTargets || []
+                                text: pane.info.when
+                                states: pane.info.conditionStates
+                                targets: pane.info.conditionTargets
                                 onCommitted: text => pane.slots.setWhen(text)
                             }
                         }
                         RichFadeText {
                             width: parent.width
-                            markup: pane.info.whenHelp || ""
+                            markup: pane.info.whenHelp
                         }
                     }
                 }
 
                 // problems that belong to no row of the form below
-                Reveal {
+                ProblemText {
+                    objectName: "problem_text"
                     width: parent.width
-                    shown: (pane.info.problem || "") !== ""
-                    Label {
-                        objectName: "problem_text"
-                        width: parent.width
-                        text: pane.info.problem || ""
-                        color: Theme.colors.error
-                        wrapMode: Text.Wrap
-                    }
+                    text: pane.info.problem
                 }
 
-                // the place of the candidate: where its look comes from, and the options of it
-                Reveal {
+                SlotPlace {
                     width: parent.width
-                    shown: !!pane.info.place && pane.info.place.title !== undefined
-                    Column {
-                        width: parent.width
-                        spacing: Theme.space.xs
-                        SectionHeader {
-                            objectName: "place_title"
-                            text: pane.info.place && pane.info.place.title || ""
-                            topPadding: Theme.space.m
-                        }
-                        RowLayout {
-                            width: parent.width
-                            spacing: Theme.space.s
-                            RichFadeText {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignTop
-                                markup: pane.info.place && pane.info.place.parts || ""
-                            }
-                            Button {
-                                objectName: "edit_origin"
-                                Layout.alignment: Qt.AlignTop
-                                text: pane.info.place && pane.info.place.button || ""
-                                icon.source: "image://icon/pencil-outline"
-                                onClicked: pane.slots.editOrigin()
-                            }
-                        }
-                        SlotPlaceForm {
-                            width: parent.width
-                            slots: pane.slots
-                            visible: !!pane.info.place && pane.info.place.form === true
-                        }
-                    }
+                    slots: pane.slots
+                    info: pane.info
                 }
 
                 SlotControlsView {
@@ -332,5 +141,6 @@ SmoothScroll {
     Connections {
         target: pane.slots
         function onScrollRequested() { pane.scrollTo(0) }
+        function onFocusShows() { shows.focusAndSelect() }
     }
 }

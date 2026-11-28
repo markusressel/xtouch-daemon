@@ -147,7 +147,7 @@ def test_the_device_shows_which_candidate_and_the_states(ui: Ui):
         "nothing to show: the strip goes dark",
     ]
     states = {row["name"]: row for row in model_rows(page(ui).stateButtons)}
-    assert (states["call"]["text"], states["call"]["on"]) == ("call", 1)
+    assert (states["call"]["text"], states["call"]["known"], states["call"]["on"]) == ("call", True, True)
     assert states["call"]["tip"].startswith("call: mumble runs")
     page(ui).selectSlot(2)
     assert page(ui).candidate == 1
@@ -174,11 +174,11 @@ def test_the_device_shows_which_candidate_and_the_states(ui: Ui):
     assert sent[1:] == [SetMode("gaming")]
     tell(ui, snapshot((0, 1, None), pick="gaming", call=False), request=lambda request: sent.append(request) is None)
     states = {row["name"]: row for row in model_rows(page(ui).stateButtons)}
-    assert (states["gaming"]["text"], states["gaming"]["on"]) == ("gaming (picked)", 1)
-    assert (states["call"]["text"], states["call"]["on"]) == ("call", 0)
+    assert (states["gaming"]["text"], states["gaming"]["on"]) == ("gaming (picked)", True)
+    assert (states["call"]["text"], states["call"]["known"], states["call"]["on"]) == ("call", True, False)
     tell(ui, None)
     states = {row["name"]: row for row in model_rows(page(ui).stateButtons)}
-    assert (states["call"]["text"], states["call"]["on"]) == ("call", -1)
+    assert (states["call"]["text"], states["call"]["known"], states["call"]["on"]) == ("call", False, False)
     assert info(ui)["whyLive"] is False
 
 
@@ -260,7 +260,7 @@ def test_the_rows_that_are_no_candidate_can_be_picked(ui: Ui):
     assert "the strip goes dark" in str(info(ui)["hint"])
     crumbs = model_rows(slots.crumbs)
     assert [crumb["text"] for crumb in crumbs] == ["1  browser", "2  auto", "dark"]
-    assert crumbs[2]["checked"] is True
+    assert crumbs[2]["picked"] is True
     # the end goes with the candidates that make it
     ui.app.editor.document.set(("slots", "2"), ["browser", "-"])
     ui.app.editor.edited()
@@ -484,7 +484,7 @@ def test_a_place_shows_what_it_takes_from_its_channel_or_pool(ui: Ui):
 
     # nothing: no look
     slots.pickRow(3, 2)
-    assert not place_info(ui)
+    assert not info(ui)["hasPlace"]
     assert place_rows(ui) == {}
 
 

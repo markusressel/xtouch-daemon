@@ -13,11 +13,12 @@ from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal  # pyright: ignore[re
 
 from xtouch_daemon.gui.domain.simulate import Inputs, WhatIf, is_present, presence_tip, state_tip
 from xtouch_daemon.gui.domain.slots_document import SlotsDocument
-from xtouch_daemon.gui.domain.states import ordered
+from xtouch_daemon.gui.domain.states import OVERRIDES, ordered
 from xtouch_daemon.gui.quick.models import KeyedListModel
+from xtouch_daemon.gui.quick.pages.slots_data import rich
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.messages import SlotsState
-from xtouch_daemon.slots.model import APPS, DEVICES, PEOPLE
+from xtouch_daemon.slots.model import APPS, DEFAULT, DEVICES, PEOPLE
 
 SIMULATE_TIP = (
     "What the slots would show in other modes and states, with the changes, where the preview shows: in the GUI or on "
@@ -30,7 +31,7 @@ MAX_COUNT = 2 * protocol.STRIPS
 def state_rows(document: SlotsDocument, slots: SlotsState | None) -> list[tuple[str, dict[str, Any]]]:
     """
     A button per state, modes first: its label, or its name until the daemon tells the state; then what overrides it.
-    `on` is -1 until the daemon tells it, then 0 or 1.
+    `known` is False until the daemon tells the state, `on` says whether it holds then.
     """
     picked = slots.mode_pick if slots is not None else None
     states = {state.name: state for state in slots.states} if slots is not None else {}
@@ -48,7 +49,8 @@ def state_rows(document: SlotsDocument, slots: SlotsState | None) -> list[tuple[
                 {
                     "name": name,
                     "text": f"{label}{override}",
-                    "on": -1 if state is None else int(state.value),
+                    "known": state is not None,
+                    "on": state is not None and state.value,
                     "tip": f"{tip}\n\nClick for its override, or to simulate it the other way.",
                 },
             )
@@ -149,3 +151,88 @@ def counted(what_if: WhatIf, name: str, value: int) -> WhatIf:
 
 def with_mode(what_if: WhatIf, mode: str) -> WhatIf:
     return dataclasses.replace(what_if, mode=mode)
+
+
+def _entry(title: str, status: str, tone: str, text: str, actions: list[dict[str, str]]) -> dict[str, Any]:
+    """A part of the popover of a state: a title with a status pill, a text as rich text, and buttons."""
+    return {"title": title, "status": status, "tone": tone, "markup": rich(text), "actions": actions}
+
+
+def unknown_state(name: str) -> dict[str, Any]:
+    """The popover of a state the daemon does not tell."""
+    return {"name": name, "unknown": True, "entries": []}
+
+
+def state_popover(
+    slots: SlotsState,
+    name: str,
+    override: Callable[[str, str], None],
+    simulate: Callable[[WhatIf], None],
+) -> tuple[dict[str, Any], dict[str, Callable[[], None]]]:
+    """
+    What the popover of a state says: the state as the daemon tells it, its override (real: the device and Home
+    Assistant follow it) and what the slots would show with it the other way (Simulate: nothing changes). With it the
+    actions its buttons run, by their ids; `override` and `simulate` are what they do.
+    """
+    state = next((state for state in slots.states if state.name == name), None)
+    if state is None:
+        return unknown_state(name), {}
+    actions: dict[str, Callable[[], None]] = {}
+    why = state.source or "none of its sources is on"
+    entries = [
+        _entry(
+            "", "on" if state.value else "off", "good" if state.value else "neutral", f"{why[:1].upper()}{why[1:]}.", []
+        )
+    ]
+    buttons: list[dict[str, str]] = []
+    if state.mode:
+        picked = slots.mode_pick == name
+        if picked:
+            buttons.append({"id": "back", "text": "Back to the rules"})
+            actions["back"] = lambda: override(name, "auto")
+        if slots.mode != name:
+            buttons.append({"id": "pick", "text": f"Pick {name}"})
+            actions["pick"] = lambda: override(name, "on")
+        entries.append(
+            _entry(
+                "Override",
+                "picked by hand" if picked else "by the rules",
+                "warn" if picked else "neutral",
+                "Real: the device and Home Assistant follow a mode picked by hand until the rules want another one.",
+                buttons,
+            )
+        )
+    else:
+        for choice in OVERRIDES:
+            if choice != state.override:
+                key = f"override:{choice}"
+                buttons.append({"id": key, "text": f"Override: {choice}" if choice != "auto" else "Back to auto"})
+                actions[key] = lambda choice=choice: override(name, choice)
+        entries.append(
+            _entry(
+                "Override",
+                state.override,
+                "neutral" if state.override == "auto" else "warn",
+                "Real: the device and Home Assistant follow an override until it is back on `auto`.",
+                buttons,
+            )
+        )
+    what_if = WhatIf.of_live(slots)
+    if state.mode:
+        mode = DEFAULT if slots.mode == name else name
+        what_if = dataclasses.replace(what_if, mode=mode)
+        label = "Simulate no mode" if mode == DEFAULT else f"Simulate {name} as the mode"
+    else:
+        what_if = what_if.toggled(name, flip=False)
+        label = f"Simulate it {'off' if state.value else 'on'}"
+    actions["simulate"] = lambda: simulate(what_if)
+    entries.append(
+        _entry(
+            "Simulate",
+            "",
+            "neutral",
+            "What the slots would show with it the other way, without changing anything.",
+            [{"id": "simulate", "text": label}],
+        )
+    )
+    return {"name": name, "unknown": False, "entries": entries}, actions

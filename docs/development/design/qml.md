@@ -165,7 +165,9 @@ widgets it replaced (pixmap caches in `painting.py`).
 ## The page Slots
 
 Files: `gui/quick/pages/slots*.py` (`slots.py` is the backend `SlotsPage`; `slots_data.py` is pure data: rows, chips,
-crumbs, the "why" steps) and `qml/XTouch/Pages/Slot*.qml`. The Python types of the page (`ConditionHelper`,
+crumbs, the "why" steps; `slots_inspector.py` builds the complete map of the inspector, `slots_cards.py` has the
+operations on a stack of candidates) and `qml/XTouch/Pages/Slot*.qml` with the parts of the rows (`RailNode`, `RowRule`,
+`ReasonBox`, `CandidateDrag`). The Python types of the page (`ConditionHelper`,
 `SoundBadge`) are registered in `XTouch.Slots`; the page imports it.
 
 - **What the page reaches** (the daemon's snapshot, requests, the twin, the sound server) is a `Live` dataclass in

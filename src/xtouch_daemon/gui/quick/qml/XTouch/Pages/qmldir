@@ -26,3 +26,16 @@ ChannelInspector 1.0 ChannelInspector.qml
 EntryList 1.0 EntryList.qml
 StateInspector 1.0 StateInspector.qml
 EntryPane 1.0 EntryPane.qml
+SlotCrumbs 1.0 SlotCrumbs.qml
+SlotWhySteps 1.0 SlotWhySteps.qml
+SlotStatusBox 1.0 SlotStatusBox.qml
+SlotShowsField 1.0 SlotShowsField.qml
+SlotPlace 1.0 SlotPlace.qml
+SlotWhatIfMode 1.0 SlotWhatIfMode.qml
+SlotWhatIfToggle 1.0 SlotWhatIfToggle.qml
+SlotWhatIfCounter 1.0 SlotWhatIfCounter.qml
+CandidateDrag 1.0 CandidateDrag.qml
+RailNode 1.0 RailNode.qml
+RowRule 1.0 RowRule.qml
+ReasonBox 1.0 ReasonBox.qml
+ControlsEntryBox 1.0 ControlsEntryBox.qml

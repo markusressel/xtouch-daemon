@@ -10,6 +10,12 @@ import XTouch.Controls
 Rectangle {
     id: panel
     required property QtObject slots
+    // the control of each kind of what-if (`row.kind`)
+    readonly property var controlOf: ({
+        "mode": "SlotWhatIfMode.qml",
+        "toggle": "SlotWhatIfToggle.qml",
+        "count": "SlotWhatIfCounter.qml"
+    })
     objectName: "what_if_panel"
 
     implicitHeight: groups.implicitHeight + 2 * Theme.space.s
@@ -55,107 +61,15 @@ Rectangle {
                             id: loader
                             required property var row
                             required property string key
-                            sourceComponent: row.kind === "mode" ? modeBox : row.kind === "count" ? counter : toggle
-                            property var rowData: row
+                            // a control of the kind of its row: the file is picked by the kind, and the row follows
+                            // the model through a binding (the row changes in place while a what-if changes)
+                            Component.onCompleted: setSource(panel.controlOf[row.kind], {
+                                row: Qt.binding(() => loader.row),
+                                slots: panel.slots
+                            })
                         }
                     }
                 }
-            }
-        }
-    }
-
-    Component {
-        id: modeBox
-        // as wide as its longest mode
-        ComboBox {
-            objectName: "what_if_mode"
-            model: parent.rowData.modes
-            currentIndex: Math.max(0, find(parent.rowData.current))
-            implicitWidth: 160
-            ToolTip.visible: hovered
-            ToolTip.text: parent.rowData.tip
-            onActivated: index => panel.slots.whatIfMode(model[index])
-        }
-    }
-
-    Component {
-        id: toggle
-        // a state, or the presence of a channel or pool: a node says which it is in the what-if, a frame in the accent
-        // that it differs from reality
-        AbstractButton {
-            id: button
-            readonly property var row: parent.rowData
-            objectName: "what_if_" + row.name
-            text: row.name
-            hoverEnabled: true
-            leftPadding: Theme.space.s
-            rightPadding: Theme.space.s
-            implicitWidth: content.implicitWidth + leftPadding + rightPadding
-            implicitHeight: Theme.controlHeight
-            ToolTip.visible: hovered
-            ToolTip.text: row.tip
-            onClicked: panel.slots.whatIfToggle(row.name, row.flip)
-            contentItem: Row {
-                id: content
-                spacing: Theme.space.xs
-                Dot {
-                    objectName: "node"
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: Theme.dot.medium
-                    ringWidth: Theme.focusWidth
-                    on: button.row.lit
-                    hue: Theme.colors.tone_good
-                    offHue: Theme.colors.text_muted
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: button.text
-                    color: Theme.colors.text
-                    font.pointSize: Theme.fontSize.body
-                }
-            }
-            background: Rectangle {
-                radius: Theme.radius.medium
-                color: button.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
-                    : button.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : Theme.colors.raised
-                border.width: button.row.checked || button.visualFocus ? Theme.focusWidth : 1
-                border.color: button.row.checked || button.visualFocus ? Theme.colors.accent : Theme.colors.control_border
-                Behavior on color { ColorFade {} }
-                Behavior on border.color { ColorFade {} }
-            }
-        }
-    }
-
-    Component {
-        id: counter
-        Row {
-            id: count
-            readonly property var row: parent.rowData
-            spacing: Theme.space.xs
-            Dot {
-                anchors.verticalCenter: parent.verticalCenter
-                size: Theme.dot.medium
-                ringWidth: Theme.focusWidth
-                on: count.row.lit
-                hue: Theme.colors.tone_good
-                offHue: Theme.colors.text_muted
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: count.row.name
-                color: Theme.colors.text
-                font.pointSize: Theme.fontSize.body
-            }
-            SpinBox {
-                objectName: "what_if_count_" + count.row.name
-                from: 0
-                to: count.row.max
-                value: count.row.value
-                editable: true
-                implicitWidth: 96
-                ToolTip.visible: hovered
-                ToolTip.text: count.row.tip
-                onValueModified: panel.slots.whatIfCount(count.row.name, value)
             }
         }
     }
