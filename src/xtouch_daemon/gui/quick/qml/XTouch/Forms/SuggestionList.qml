@@ -1,8 +1,9 @@
 // The list of suggestions under a text field, inside the window: the field keeps the focus; Up and Down (and PageUp and
 // PageDown) move in the list, Enter and Tab pick the line (with none, they go on to the field), Esc closes it, and a
-// click on a line picks it. `provider(text)` gives `{ rows: [{ value, html, tip, forget, ... }], empty }`: the lines for
-// what is typed (a line without `html` shows its value as plain text), and what to say without any. The field passes its key presses to `handleKey` and tells the list what
-// it does (`typing`, `opening`, `refresh`); `SuggestingTextField` does all of that for a text field.
+// click on a line picks it. `provider(text)` gives `{ rows: [{ value, html, tip, forget, icon }], empty }`, every key
+// set: the lines for what is typed (a line with `html` "" shows its value as plain text), and what to say without any.
+// The field passes its key presses to `handleKey` and tells the list what it does (`typing`, `opening`, `refresh`);
+// `SuggestingTextField` does all of that for a text field.
 import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Controls
@@ -138,7 +139,7 @@ Popup {
         objectName: "suggestions"
         clip: true
         implicitHeight: contentHeight
-        model: list.result.rows.length > 0 ? list.result.rows : [{ value: "", html: "", empty: true }]
+        model: list.result.rows.length > 0 ? list.result.rows : [{ value: "", html: "", tip: "", icon: "", empty: true }]
         highlightMoveDuration: 0
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar {}
@@ -157,24 +158,24 @@ Popup {
             contentItem: Row {
                 spacing: Theme.space.s
                 Icon {
-                    name: line.modelData.icon ?? ""
+                    name: line.modelData.icon
                     width: visible ? size : 0
                     color: Theme.colors.text_muted
                 }
                 Text {
                     width: line.width - 2 * line.padding - (line.modelData.icon ? 16 + Theme.space.s : 0)
-                    // a line with `html` is rich text, one without it is its value
-                    textFormat: line.modelData.html === undefined ? Text.PlainText : Text.RichText
+                    // a line with `html` is rich text, one with "" is its value
+                    textFormat: line.modelData.html === "" ? Text.PlainText : Text.RichText
                     wrapMode: Text.Wrap
-                    text: line.modelData.empty ? list.result.empty : (line.modelData.html ?? line.modelData.value)
+                    text: line.modelData.empty ? list.result.empty : (line.modelData.html !== "" ? line.modelData.html : line.modelData.value)
                     color: line.modelData.empty ? Theme.colors.text_muted : Theme.colors.text
                     font: line.font
                 }
             }
             onHoveredChanged: if (hovered && enabled) ListView.view.currentIndex = index
             onClicked: list.pick(index)
-            ToolTip.visible: hovered && !modelData.empty && (modelData.tip ?? "") !== ""
-            ToolTip.text: modelData.tip ?? ""
+            ToolTip.visible: hovered && !modelData.empty && modelData.tip !== ""
+            ToolTip.text: modelData.tip
         }
     }
 }

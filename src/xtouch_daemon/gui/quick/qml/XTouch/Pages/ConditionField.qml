@@ -120,7 +120,7 @@ FocusScope {
         // the words come from the helper for the text before the cursor; Ctrl+Space (`always`) offers all of them
         property bool always: false
         provider: text => ({
-            rows: helper.offer(edit.text, edit.cursorPosition, always).map(word => ({ value: word, tip: "", forget: false })),
+            rows: helper.offer(edit.text, edit.cursorPosition, always).map(word => ({ value: word, html: "", tip: "", forget: false, icon: "" })),
             empty: ""
         })
         listWidth: field.listWidth

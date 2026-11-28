@@ -15,7 +15,7 @@ FieldBase {
     readonly property real chipHeight: Theme.controlHeight - 6
     readonly property real removeSize: 22
     readonly property bool suggests: row.suggestKey !== ""
-    readonly property string preset: row.spec.presets ?? ""
+    readonly property string preset: row.spec.presets
 
     implicitHeight: flow.implicitHeight
 

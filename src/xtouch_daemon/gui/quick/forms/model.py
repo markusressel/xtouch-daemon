@@ -32,6 +32,8 @@ KEY = Qt.ItemDataRole.UserRole + 1
 SPEC = Qt.ItemDataRole.UserRole + 2
 STATE = Qt.ItemDataRole.UserRole + 3
 NO_PARENT = QModelIndex()
+NO_LENGTH_LIMIT = 32767
+"""The `maxLength` of an option without a limit: the default of a Qt text field."""
 
 type Row = tuple[str, Mapping[str, Any], Mapping[str, Any]]
 
@@ -86,7 +88,7 @@ def spec_of(option: Option) -> dict[str, Any]:
         "meanings": dict(option.meanings),
         "minimum": option.minimum,
         "maximum": option.maximum,
-        "maxLength": option.max_length,
+        "maxLength": option.max_length or NO_LENGTH_LIMIT,
         "columns": [
             {
                 **spec_of(column),

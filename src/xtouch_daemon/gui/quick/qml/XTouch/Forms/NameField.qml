@@ -21,7 +21,7 @@ FieldBase {
         objectName: "field_" + field.spec.name
         anchors { left: parent.left; right: buttons.left; rightMargin: buttons.width > 0 ? Theme.space.xs : 0; verticalCenter: parent.verticalCenter }
         placeholderText: field.placeholder
-        maximumLength: field.spec.maxLength ?? 32767
+        maximumLength: field.spec.maxLength
         echoMode: field.kind === "secret" && !eye.checked ? TextInput.Password : TextInput.Normal
         problem: field.problem
         suggesting: field.suggests
