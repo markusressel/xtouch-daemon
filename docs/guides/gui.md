@@ -155,8 +155,8 @@ window Device says what it shows:
 | Live | What the control surface shows right now. |
 | No daemon | Dark strips. Start it, or use "Try without a device". |
 | Live · not connected | Dark strips: the daemon runs, but the control surface is not connected. They light up once it is. |
-| Live · virtual device | The daemon drives the [virtual device](../getting-started/without-a-device.md). |
-| virtual device not running · Open it | The daemon waits for the virtual device: a click opens it in the window (see [below](#the-virtual-device)). |
+| Live · virtual device | The daemon drives the [virtual device](../getting-started/without-a-device.md), which runs elsewhere. While the window hosts it, the pill says "Live" and the pill "Virtual device" beside it says how it is connected. |
+| Virtual device off | The daemon waits for the virtual device: a click on the pill has a button that opens it in the window (see [below](#the-virtual-device)). |
 
 Over the middle of the drawing, a pill shows the [mode](../configuration/slots.md#states-and-modes): "Mode: gaming", "No mode" while no
 mode is on, "· by hand" when it was picked by hand. A click lists the states, with what turned each on, and picks a
@@ -223,7 +223,8 @@ older version has no log for the window: restart it.
 ## The virtual device
 
 While the window hosts the virtual device, Play is on, and a pill next to "Live" says whether the daemon
-drives it. A click on the pill opens what the mouse can't do on the drawing:
+drives it: "Virtual device" while it does, "Virtual device · waiting for the daemon" or "Virtual device · unplugged"
+while it doesn't. A click on the pill opens what the mouse can't do on the drawing:
 
 - **Connection:** "Unplug" and "Plug in" take it away from the daemon and give it back. "Switch off and on" also makes
   it forget what it showed, like the control surface after a power cut. "Close" closes it; closing the window does

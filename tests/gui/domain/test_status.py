@@ -51,10 +51,10 @@ def test_the_preview_says_whether_it_is_live():
 @pytest.mark.parametrize(
     ("device", "hosting", "text", "tone", "offered"),
     [
-        (True, True, "Live · virtual device", Tone.GOOD, False),
+        (True, True, "Live", Tone.GOOD, False),
         (True, False, "Live · virtual device", Tone.GOOD, False),
-        (False, True, "Live · virtual device opening", Tone.NEUTRAL, False),
-        (False, False, "Live · virtual device not running · Open it", Tone.WARN, True),
+        (False, True, "Live", Tone.NEUTRAL, False),
+        (False, False, "Virtual device off", Tone.WARN, True),
     ],
 )
 def test_the_virtual_device_is_offered_while_the_daemon_waits_for_it(

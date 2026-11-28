@@ -155,7 +155,7 @@ def test_unplugged_and_switched_off_the_daemon_loses_it(qtbot: QtBot, hosting: U
         "tip": "Plugged in: the daemon finds it within seconds.",
     }
     daemon = connect(qtbot, hosted)
-    assert device.virtualStatus["text"] == "Virtual device · connected"
+    assert device.virtualStatus["text"] == "Virtual device"
     assert device.virtualStatus["tone"] == "good"
     assert [row["title"] for row in entries(hosting)] == ["Connection", "Daemon", "Broken touch"]
     assert entries(hosting)[0]["actions"] == ["Unplug", "Switch off and on", "Close"]
@@ -434,7 +434,7 @@ def test_play_opens_the_virtual_device_the_daemon_waits_for(
     ui.wait_until(lambda: bool(live_daemon.clients))
     waiting = dataclasses.replace(snapshot(ui, device=False), virtual=True)
     live_daemon.send(waiting)
-    ui.wait_until(lambda: device.liveStatus["text"].startswith("Live · virtual device not running · Open it"))
+    ui.wait_until(lambda: device.liveStatus["text"] == "Virtual device off")
     assert device.offered
     assert "Play: opens the virtual device" in device.modeHint
     assert device.playEnabled
@@ -457,7 +457,7 @@ def test_play_opens_the_virtual_device_the_daemon_waits_for(
     hint, pill = ui.item("modeHint"), ui.item("handPill")
     ui.grab()
     assert pill.x() - (hint.x() + hint.width()) == pytest.approx(Space.S, abs=1)
-    assert device.liveStatus["text"].startswith("Live · virtual device opening")
+    assert (device.liveStatus["text"], device.liveStatus["tone"]) == ("Live", "neutral")
 
     ui.grab()
     ui.click("virtualPill")

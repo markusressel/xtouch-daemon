@@ -306,7 +306,9 @@ class DevicePanel(QObject):
         if hosted is None:
             return status_map(None)
         status = virtual_status(hosted)
-        return status_map(Status(f"Virtual device · {status.text}", status.tone, status.tip))
+        # connected is what it is meant to be: the name says enough
+        text = "Virtual device" if status.tone is Tone.GOOD else f"Virtual device · {status.text}"
+        return status_map(Status(text, status.tone, status.tip))
 
     @pyqtProperty(bool, notify=barChanged)
     def testVisible(self) -> bool:  # pyright: ignore[reportRedeclaration]

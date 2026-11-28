@@ -42,13 +42,20 @@ def preview_status(
     Whether the preview shows the device live or only the file, and why. `hosting`: the GUI hosts the virtual device.
     """
     if snapshot is not None and snapshot.virtual:
+        # while the window hosts the virtual device, its own pill says how it is: this one says only "Live"
         if snapshot.device:
-            tip = "The mouse on the strips is a hand on it." if hosting else "It runs elsewhere (`virtual-device`)."
-            return Status("Live · virtual device", Tone.GOOD, f"The strips show what the virtual device shows. {tip}")
+            if hosting:
+                tip = "The strips show what the virtual device shows. The mouse on them is a hand on it."
+                return Status("Live", Tone.GOOD, tip)
+            return Status(
+                "Live · virtual device",
+                Tone.GOOD,
+                "The strips show what the virtual device shows. It runs elsewhere (`virtual-device`).",
+            )
         if hosting:
-            return Status("Live · virtual device opening", Tone.NEUTRAL, "The daemon finds it within seconds.")
+            return Status("Live", Tone.NEUTRAL, "The virtual device opens: the daemon finds it within seconds.")
         return Status(
-            "Live · virtual device not running · Open it",
+            "Virtual device off",
             Tone.WARN,
             "The daemon drives the virtual device, which does not run: click to open it here, with the mouse on its "
             "strips (or run `xtouch-daemon virtual-device`).",
