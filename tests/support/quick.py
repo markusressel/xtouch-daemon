@@ -3,6 +3,7 @@ Driving the window in Qt Quick from a test: find an item by its `objectName`, cl
 QML items have no widgets to look at; a test names what it needs in the QML (`objectName: "rail_slots"`).
 """
 
+import contextlib
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -11,6 +12,7 @@ from PyQt6.QtGui import QGuiApplication, QImage, QKeyEvent
 from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtQuick import QQuickItem, QQuickWindow
 from PyQt6.QtTest import QTest
+from pytestqt.exceptions import TimeoutError as WaitTimeout
 from pytestqt.qtbot import QtBot
 
 from xtouch_daemon.gui.quick.app import App
@@ -46,8 +48,15 @@ class Ui:
         return next((item for item in self.all_items() if item.objectName() == name), None)
 
     def item(self, name: str) -> QQuickItem:
-        """The item named `name`; fails the test without one."""
+        """
+        The item named `name`; fails the test without one. A list makes the row of an item that is out of its view only
+        when the list has its final height, which a zero-length animation gives at the next tick of the animation
+        driver (not before): the lookup waits for it, drawing the window, instead of failing at once.
+        """
         found = self.find(name)
+        if found is None:
+            self.qtbot.waitUntil(lambda: self.grab() is not None and self.find(name) is not None, timeout=2000)
+            found = self.find(name)
         assert found is not None, f"no item named {name!r}"
         return found
 
@@ -82,10 +91,44 @@ class Ui:
         self.grab()
         item = self.item(target) if isinstance(target, str) else target
         assert item.isVisible(), f"{item.objectName()!r} does not show"
-        self.bring_into_view(item)
+        self.wait_reachable(item)
         point = self.center(item) if at is None else item.mapToScene(at).toPoint()
         MOUSE.mouseClick(self.window, button, Qt.KeyboardModifier.NoModifier, point)
         self.settle()
+
+    @staticmethod
+    def reachable(item: QQuickItem) -> bool:
+        """Whether the middle of `item` is inside every clipping item above it: a click there reaches it."""
+        middle = QPointF(item.width() / 2, item.height() / 2)
+        above = item.parentItem()
+        while above is not None:
+            if above.clip():
+                at = item.mapToItem(above, middle)
+                if not (0 <= at.x() <= above.width() and 0 <= at.y() <= above.height()):
+                    return False
+            above = above.parentItem()
+        return True
+
+    def wait_reachable(self, item: QQuickItem) -> None:
+        """
+        Scrolls `item` into view until a click reaches it. A page lays out in steps (a zero-length animation ends at
+        the next tick of the animation driver, not at once), so a list may still grow, and an item scrolled into view
+        before that is out of it again. Waits for the layout (the item stays where it is) instead of clicking beside
+        the item; an item that stays out of reach (a test that clicks beside it on purpose) is clicked after the wait.
+        """
+
+        last: list[QPointF] = []
+
+        def check() -> bool:
+            self.bring_into_view(item)
+            here = item.mapToScene(QPointF(0, 0))
+            # reachable, and not moving: two checks in a row put it in the same place
+            still = bool(last) and last[-1] == here
+            last.append(here)
+            return still and self.reachable(item)
+
+        with contextlib.suppress(WaitTimeout):
+            self.qtbot.waitUntil(check, timeout=2000)
 
     def bring_into_view(self, item: QQuickItem) -> None:
         """Scrolls every list or page that holds `item` (a Flickable) so it shows, as a user would before a click."""
