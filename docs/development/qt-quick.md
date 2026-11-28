@@ -54,9 +54,14 @@ blocks of at most 20 ms.
   Loader is `Ready`. `KeptLoader` keeps its Loader invisible until nothing is built any more (`Building.busy`), so a
   page never shows half of itself. A part built over several frames is out of the window until the end: a focus
   given before is lost, so wait for `Window.window` too.
-- **What comes with a new page doesn't move.** A `Reveal` that is shown when it is made is there at its full height:
-  its animations start only after the window has drawn it once. Before that, each part of a new page grew from 0
-  while the page faded in, and the page looked cut off.
+- **Nothing moves while a page builds.** A page or form takes its sizes while it is built and while it appears. If
+  they animated, each part would grow from 0 while the page faded in, and the page would look cut off. So every
+  `KeptLoader` keeps the window quiet (`Building.quiet`) while it builds and for two frames after its content is
+  made, and `ResizeAnimation` takes no time meanwhile. Every animation of a size uses `ResizeAnimation`, so this
+  covers every page, form and part, and no page needs code of its own. What changes after that moves as always.
+- **A container keeps its height until the new content has one.** A container that takes the height of the
+  `KeptLoader` shown (the forms of the page Channels) keeps the height it has until `sized`: the content is made or
+  the placeholder shows. Otherwise it is cut to nothing while a fast build runs.
 - **Small things stay synchronous.** Building a small item asynchronously only adds a frame of delay.
 - **Measure.** `just probe` prints, for each page and form, the total time to open it and the longest time the window
   stood still meanwhile. Run it twice and take the second numbers. A change that makes a page faster says so with

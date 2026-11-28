@@ -60,9 +60,12 @@ InspectorPane {
         id: stack
         objectName: "channel_forms"
         width: parent.width
-        // the form shown (set by its holder), the height of the stack follows it (a skeleton's while it builds)
+        // the form shown (set by its holder), the height of the stack follows it (a skeleton's while it builds). While
+        // a form builds before its skeleton shows, the stack keeps the height it had, so the page doesn't jump.
         property Item shownHolder: null
-        height: shownHolder ? shownHolder.contentHeight : 0
+        property real keptHeight: 0
+        height: shownHolder && shownHolder.sized ? shownHolder.contentHeight : keptHeight
+        onHeightChanged: keptHeight = height
         Behavior on height { ResizeAnimation {} }
 
         Repeater {

@@ -2,11 +2,13 @@
 
 import pytest
 from PyQt6.QtCore import Qt
+from PyQt6.QtQuick import QQuickItem
 
 from tests.gui.quick.conftest import MakeUi
 from tests.gui.quick.forms_host import alias_rows, aliases, settings
 from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.tokens import Motion
+from xtouch_daemon.gui.quick.engine import building_of
 from xtouch_daemon.gui.quick.pages.settings import SETTINGS_NAV
 
 
@@ -140,24 +142,37 @@ def test_an_entry_of_the_navigation_says_its_kind_and_sections(ui: Ui):
     assert entries["behavior"]["kind"] == "section"
 
 
-def test_a_page_that_opens_is_there_at_its_height_and_does_not_grow(make_ui: MakeUi, monkeypatch: pytest.MonkeyPatch):
-    # a part that is shown when it is made has its height at once: only what changes after the window drew it moves
+@pytest.mark.parametrize("section", ["behavior", "device"])
+def test_a_page_that_opens_is_there_at_its_height_and_does_not_grow(
+    make_ui: MakeUi, monkeypatch: pytest.MonkeyPatch, section: str
+):
+    # while a page builds and in the frames it first shows, its parts take their sizes at once (`Building.quiet`):
+    # only what changes after that moves. `behavior` opens with the page, `device` after it.
     monkeypatch.setattr(Motion, "enabled", True)
     ui = make_ui()
-    show(ui, "device")
+    ui.app.showPage("settings")
+    if section != "behavior":
+        ui.settle()
+        show(ui, section)
     ui.grab()
     ui.grab()
-    page = ui.item("settings_page_device")
-    inside = [
-        item
-        for item in ui.all_items()
-        if (meta := item.metaObject()) is not None
-        and (meta.className() or "").startswith("Reveal_")
-        and item.property("shown")
-        and item.isVisible()
-        and page.isAncestorOf(item)
-    ]
-    assert inside
+    page = ui.item("settings_page_" + section)
+
+    def parts() -> list[QQuickItem]:
+        return [
+            item
+            for item in ui.all_items()
+            if (meta := item.metaObject()) is not None
+            and (meta.className() or "").startswith("Reveal_")
+            and item.property("shown")
+            and item.isVisible()
+            and page.isAncestorOf(item)
+        ]
+
+    # the first moment its parts show
+    ui.wait_until(lambda: bool(parts()))
+    inside = parts()
     for part in inside:
         content = part.property("contentItem")
         assert part.height() == content.height()
+    assert not building_of(ui.engine).busy

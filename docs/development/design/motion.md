@@ -22,8 +22,8 @@ animates the values of items, not pictures of them.
 - **`Reveal` instead of `visible`** where a row comes and goes (`XTouch.Controls`, `Reveal.qml`). Its content grows
   from no height to its own height and fades in, or shrinks away and fades out. The items under it move along, as
   with `AnimatedVisibility`. The content is made the first time `shown` is true and kept after, so a row that never
-  shows costs no items. A `Reveal` that is already shown when its page opens doesn't grow: it moves only after the
-  window has drawn it once.
+  shows costs no items. A part of a page that is being built doesn't grow: `ResizeAnimation` takes no time until the
+  page has appeared (`Building.quiet`, see [Writing QML](../qt-quick.md)).
 - **`FadeText` fades a text through.** The old text fades out, then the new one fades in, so two texts are never on
   top of each other. Its width moves to the new text. Use it where a text changes while the user looks at it.
 - **A list fades only the rows that change.** A list whose rows change is a `KeyedListModel` (`quick/models.py`). A

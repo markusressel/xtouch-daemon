@@ -37,6 +37,9 @@ Item {
     // Once made it stays made, also while something else is built.
     property bool ready: false
     readonly property bool made: status === Loader.Ready && !Building.busy
+    // whether `contentHeight` is known: the content is made, or the placeholder shows. Before, a container that takes
+    // the height keeps the one it has (it would be cut to nothing while a fast build runs)
+    readonly property bool sized: ready || slow
     // the height of what shows now: the content, or the placeholder while there is none
     readonly property real contentHeight: ready && item ? item.height : veilContent.item ? veilContent.item.height : 0
     // the size it had when it was hidden: it keeps it, so showing it again does not make the area re-lay it out
@@ -71,6 +74,7 @@ Item {
             if (status === Loader.Loading) {
                 kept.slow = false
                 kept.ready = false
+                kept.settle(true)
             }
         }
     }
@@ -90,10 +94,35 @@ Item {
         park()
     }
     onMadeChanged: if (made) ready = true
+    onReadyChanged: if (ready) settleFrames = 2
     Component.onCompleted: {
         if (shown) visited = true
         if (made) ready = true
         hold()
+    }
+    Component.onDestruction: settle(false)
+
+    // While the content builds, and for two frames after it is made (the frames that lay it out and draw it), the
+    // window is quiet (`Building.quiet`): the parts take their sizes at once instead of growing in. Counted in frames
+    // the window draws, not in time.
+    property bool settling: false
+    property int settleFrames: 0
+    function settle(on) {
+        if (on === settling) return
+        settling = on
+        Building.settling += on ? 1 : -1
+    }
+    onSettleFramesChanged: {
+        // out of a window no frame comes: it is quiet no longer
+        if (settleFrames === 0 || !Window.window)
+            settle(false)
+        else
+            Window.window.update()
+    }
+    Connections {
+        target: kept.Window.window
+        enabled: kept.settleFrames > 0
+        function onFrameSwapped() { kept.settleFrames-- }
     }
 
     // The one timer here is a display rule, not a wait for work: a build that is done within the delay shows no

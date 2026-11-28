@@ -241,3 +241,22 @@ def test_a_page_shows_only_once_its_parts_are_made_too(slow_after_nothing: None,
     held.finish()
     assert ready(ui, "page_channels")
     assert seen(page) == 1
+
+
+# -- quiet while a page builds and appears ------------------------------------------------------------------------
+
+
+def test_sizes_take_no_time_while_a_page_builds_and_in_the_frames_it_first_shows(make_ui: MakeUi):
+    ui = make_ui()
+    held = hold(ui)
+    hosted = host(ui)
+    held.pump()
+    kept = hosted.item("kept")
+    # building: quiet
+    assert kept.property("settling") is True
+    held.finish()
+    assert ready(hosted, "kept")
+    # made: quiet until the window has drawn it, then quiet no longer
+    assert kept.property("settling") is True
+    hosted.wait_until(lambda: kept.property("settling") is False)
+    assert kept.property("settleFrames") == 0

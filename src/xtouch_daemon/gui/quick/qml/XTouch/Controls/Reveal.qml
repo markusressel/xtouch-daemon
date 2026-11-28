@@ -21,17 +21,9 @@ Item {
     visible: height > 0 || shown
     clip: true
     opacity: shown ? 1 : 0
-    Behavior on implicitHeight { enabled: reveal.drawn; ResizeAnimation {} }
-    Behavior on opacity { enabled: reveal.drawn; ResizeAnimation {} }
-
-    // A part that comes with a new page is there at once: it moves only once the window has drawn it (until then it
-    // has its height at once), so a page that opens never grows from a cut-off start.
-    property bool drawn: false
-    Connections {
-        target: reveal.Window.window
-        enabled: !reveal.drawn
-        function onFrameSwapped() { reveal.drawn = true }
-    }
+    // a part that comes with a new page doesn't grow: `ResizeAnimation` takes no time while the page is built
+    Behavior on implicitHeight { ResizeAnimation {} }
+    Behavior on opacity { ResizeAnimation {} }
 
     Loader {
         id: holder
