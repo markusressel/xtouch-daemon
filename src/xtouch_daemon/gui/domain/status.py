@@ -221,29 +221,41 @@ def drawing_status(live: Status, in_gui: bool, on_device: bool) -> Status:
     return live
 
 
-def changes_status(
-    daemon: Instance | None,
-    snapshot: Snapshot | None,
-    path: Path,
-    saved: Config | None,
-    modified: bool,
-    applying: bool,
-    previewed: bool = False,
-    trying: bool = False,
-    problems: bool = False,
-    simulated: bool = False,
-    place: str = "device",
-    what_if: bool = False,
-) -> Status:
+@dataclass(frozen=True, kw_only=True)
+class ChangesFacts:
+    """What `changes_status` needs to know about the window and the daemon."""
+
+    daemon: Instance | None
+    snapshot: Snapshot | None
+    path: Path
+    saved: Config | None
+    """The saved file as a configuration, None while it is missing or has problems."""
+    modified: bool
+    """The document has unsaved changes."""
+    applying: bool = False
+    """A reload was sent a moment ago, and the daemon takes the file."""
+    previewed: bool = False
+    """The device runs the document as it is."""
+    trying: bool = False
+    """The live preview is on (Preview: On the device)."""
+    problems: bool = False
+    """The document has problems, so it does not go to the device."""
+    simulated: bool = False
+    """The device shows the situation of Simulate."""
+    place: str = "device"
+    """Where the preview shows (a `live_preview.Place`)."""
+    what_if: bool = False
+    """Simulate is open."""
+
+
+def changes_status(facts: ChangesFacts) -> Status:
     """
     The pill next to Save and apply: whether the device runs the saved file, the unsaved changes (the live preview,
-    "Preview: On the device"), or neither, in a few words, the rest in its tip. `applying` is true for a moment after a
-    reload, which takes the daemon a moment; `previewed`: the device runs the document as it is; `trying`: the live
-    preview is on; `problems`: the document has some, so it does not go to the device; `simulated`: the device shows
-    the situation of Simulate. `place`: where the preview shows (a `live_preview.Place`); `what_if`: Simulate is open.
+    "Preview: On the device"), or neither, in a few words, the rest in its tip. See `ChangesFacts` for what it takes.
     """
+    place, modified, what_if = facts.place, facts.modified, facts.what_if
     if place == "gui" and (modified or what_if):
-        if modified and problems:
+        if modified and facts.problems:
             return Status(
                 "Paused: problems",
                 Tone.WARN,
@@ -261,44 +273,35 @@ def changes_status(
             Tone.NEUTRAL,
             "The changes show nowhere until you save them, or pick In the GUI or On the device for the preview.",
         )
-    status = _changes_status(daemon, snapshot, path, saved, modified, applying, previewed, trying, problems)
-    if not simulated:
+    status = _changes_status(facts)
+    if not facts.simulated:
         return status
     if status.text == "Sending to the device…":
         return status
     tip = "The device shows what Simulate shows, not what really happens: ending it (Esc) shows that again."
-    if previewed:
+    if facts.previewed:
         return Status(f"{status.text} · simulated", status.tone, f"{status.tip} {tip}")
     return Status("On the device · simulated", Tone.WARN, f"{tip} {status.tip}".strip())
 
 
-def _changes_status(
-    daemon: Instance | None,
-    snapshot: Snapshot | None,
-    path: Path,
-    saved: Config | None,
-    modified: bool,
-    applying: bool,
-    previewed: bool,
-    trying: bool,
-    problems: bool,
-) -> Status:
-    if previewed:
+def _changes_status(facts: ChangesFacts) -> Status:
+    modified = facts.modified
+    if facts.previewed:
         return Status(
             "On the device, not saved",
             Tone.WARN,
             "The device runs the changes in the editor. Save and apply keeps them; another place for the preview, or "
             "closing the window, brings back the saved file.",
         )
-    if trying and modified and problems:
+    if facts.trying and modified and facts.problems:
         return Status(
             "Paused: problems",
             Tone.WARN,
             "The changes have problems, so the device keeps the last version without them. Fix them to go on.",
         )
-    if trying and modified:
+    if facts.trying and modified:
         return Status("Sending to the device…", Tone.NEUTRAL, "The changes reach the device in a moment.")
-    base = _saved_status(daemon, snapshot, path, saved, applying)
+    base = _saved_status(facts.daemon, facts.snapshot, facts.path, facts.saved, facts.applying)
     if not modified:
         return base
     if base.tone == Tone.GOOD:

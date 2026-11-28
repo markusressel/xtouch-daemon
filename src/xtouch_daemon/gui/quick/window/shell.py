@@ -50,6 +50,7 @@ from xtouch_daemon.gui.domain.problems import place_of
 from xtouch_daemon.gui.domain.slots import slots_status
 from xtouch_daemon.gui.domain.slots_document import SlotsDocument, Validation
 from xtouch_daemon.gui.domain.status import (
+    ChangesFacts,
     DeviceOffer,
     Reason,
     Status,
@@ -679,18 +680,20 @@ class Shell(QObject):
         saved = self.document.saved_config
         shows_document = previewed(snapshot, self.validation.config, preview.running)
         return changes_status(
-            self.daemon,
-            snapshot,
-            self.document.path,
-            saved if self.document.exists else None,
-            modified=self.document.modified,
-            applying=self.applying.isActive(),
-            previewed=shows_document and self.document.modified,
-            trying=preview.on,
-            problems=self.validation.config is None,
-            simulated=self._device_simulates(snapshot),
-            place=preview.place.value,
-            what_if=getattr(self.app.slots, "what_if", None) is not None,
+            ChangesFacts(
+                daemon=self.daemon,
+                snapshot=snapshot,
+                path=self.document.path,
+                saved=saved if self.document.exists else None,
+                modified=self.document.modified,
+                applying=self.applying.isActive(),
+                previewed=shows_document and self.document.modified,
+                trying=preview.on,
+                problems=self.validation.config is None,
+                simulated=self._device_simulates(snapshot),
+                place=preview.place.value,
+                what_if=getattr(self.app.slots, "what_if", None) is not None,
+            )
         )
 
     def _show_footer(self, changes: Status, places: list[dict[str, Any]]) -> None:
