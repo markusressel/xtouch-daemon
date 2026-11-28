@@ -1,0 +1,163 @@
+// The form of a state in the order of the questions: a state or a mode, on while its sources are on or while a
+// condition holds (never both: switching asks first, see `SwitchQuestion`), and the delays. What comes and goes grows in
+// and out. The names of all rows stand in one column, `labelWidth` wide, also those of the rows that are no option.
+import QtQuick
+import QtQuick.Controls
+import XTouch
+import XTouch.Controls
+import XTouch.Forms
+
+Card {
+    id: card
+    required property QtObject backend
+    readonly property var info: backend.inspector
+    readonly property real labelWidth: Math.max(backend.modeForm.titleWidth, backend.sourcesForm.titleWidth,
+                                                backend.delaysForm.titleWidth, measure.width)
+
+    objectName: "state_form"
+    spacing: Theme.space.xs
+
+    TextMetrics { id: measure; text: "Condition  " }
+
+    // State or mode
+    LabeledRow {
+        label: "Kind"
+        width: parent.width
+        labelWidth: card.labelWidth
+        Segmented {
+            objectName: "kind"
+            items: card.info.kind
+            onPicked: value => card.backend.setMode(value === "mode")
+        }
+    }
+    LabeledRow {
+        width: parent.width
+        labelWidth: card.labelWidth
+        RichFadeText { width: parent.width; text: card.info.kindHelp }
+    }
+    FormView {
+        width: parent.width
+        form: card.backend.modeForm
+        titleWidth: card.labelWidth
+    }
+    Divider { width: parent.width }
+
+    // sources or a condition
+    LabeledRow {
+        label: "On while"
+        width: parent.width
+        labelWidth: card.labelWidth
+        Segmented {
+            id: onWhile
+            objectName: "on_while"
+            items: card.info.onWhile
+            onPicked: value => card.backend.setComposed(value === "condition")
+        }
+    }
+    LabeledRow {
+        width: parent.width
+        labelWidth: card.labelWidth
+        RichFadeText { width: parent.width; text: card.info.onWhileHelp }
+    }
+    Reveal {
+        width: parent.width
+        shown: !card.info.composed
+        Column {
+            width: parent.width
+            spacing: Theme.space.xs
+            RichFadeText {
+                objectName: "sources_hint"
+                width: parent.width
+                text: card.info.sourcesHint
+            }
+            FormView {
+                width: parent.width
+                form: card.backend.sourcesForm
+                titleWidth: card.labelWidth
+            }
+            Reveal {
+                width: parent.width
+                shown: card.info.canAddSource
+                Button {
+                    id: addSource
+                    objectName: "add_source"
+                    text: "Add source"
+                    icon.source: "image://icon/plus"
+                    onClicked: sourceMenu.toggle()
+                }
+            }
+        }
+    }
+    Reveal {
+        width: parent.width
+        shown: card.info.composed
+        Column {
+            width: parent.width
+            spacing: Theme.space.xs
+            LabeledRow {
+                label: "Condition"
+                width: parent.width
+                labelWidth: card.labelWidth
+                ConditionField {
+                    id: whenField
+                    objectName: "when_field"
+                    width: parent.width
+                    present: false
+                    placeholder: "e.g. call and not gaming"
+                    text: card.info.when
+                    states: card.info.whenStates
+                    onCommitted: text => card.backend.setWhen(text)
+                }
+            }
+            LabeledRow {
+                width: parent.width
+                labelWidth: card.labelWidth
+                ProblemText {
+                    objectName: "when_error"
+                    width: parent.width
+                    text: card.info.whenError
+                }
+            }
+            LabeledRow {
+                width: parent.width
+                labelWidth: card.labelWidth
+                HelpLabel {
+                    width: parent.width
+                    text: card.backend.tools.help(card.info.whenHelp, Theme.mode, card.backend.conditionLink, "")
+                }
+            }
+        }
+    }
+    Divider { width: parent.width }
+
+    // delays and the override
+    ToolButton {
+        objectName: "delays_toggle"
+        text: "Delays and overrides"
+        icon.source: "image://icon/" + (card.info.delaysOpen ? "chevron-down" : "chevron-right")
+        display: AbstractButton.TextBesideIcon
+        onClicked: card.backend.setDelaysOpen(!card.info.delaysOpen)
+    }
+    FormView {
+        width: parent.width
+        form: card.backend.delaysForm
+        titleWidth: card.labelWidth
+    }
+
+    ActionMenu {
+        id: sourceMenu
+        objectName: "source_menu"
+        anchor: addSource
+        onAboutToShow: sections = card.backend.sourceEntries()
+        onTriggered: action => card.backend.addSource(action)
+    }
+    SwitchQuestion {
+        backend: card.backend
+        anchor: onWhile
+    }
+
+    Connections {
+        target: card.backend
+        function onWhenRequested() { whenField.editor.forceActiveFocus() }
+    }
+}

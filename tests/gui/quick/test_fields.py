@@ -8,7 +8,7 @@ import pytest
 from tests.gui.quick.test_forms import out, rows  # noqa: F401  (the fixture)
 from xtouch_daemon.gui.quick.forms import tables
 from xtouch_daemon.gui.quick.forms.form import Form
-from xtouch_daemon.gui.quick.forms.usage import history_bars, used_by
+from xtouch_daemon.gui.quick.pages.usage import history_bars, used_by
 
 # -- lists of tables ------------------------------------------------------------------------------------------------
 

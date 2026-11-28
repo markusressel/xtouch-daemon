@@ -571,3 +571,17 @@ def test_the_show_functions_open_a_channel_or_a_pool(ui: Ui):
     assert channels.selection == ("pool", "people")
     channels.show_pool("nope")
     assert channels.selection == ("pool", "people")
+
+
+def test_the_page_tells_where_things_are_used(ui: Ui):
+    assert page(ui).usedBy(["slot 1"], "none")["strips"][0]["use"] == "shows"
+
+
+def test_the_form_shown_is_the_one_of_the_entry_picked(ui: Ui):
+    channels = page(ui)
+    ui.click("entry_channel:out")
+    assert channels.shownForm is channels.formOf(channels.inspector["formKey"])
+    assert channels.canEdit is True
+    ui.click("entry_pool:people")
+    assert channels.shownForm is channels.formOf(channels.inspector["formKey"])
+    assert channels.canEdit is False

@@ -17,27 +17,14 @@ Column {
     objectName: "section_" + section.name
     spacing: Theme.space.m
 
-    function reveal(name) { view.reveal(name) }
-
     Item {
         width: parent.width
         height: Math.max(heading.height, remove.visible ? remove.height : 0)
-        Row {
+        SectionTitle {
             id: heading
-            spacing: Theme.space.m
-            Label {
-                objectName: "section_title_" + block.section.name
-                text: block.section.title
-                font.pointSize: Theme.fontSize.title
-                font.bold: true
-                color: Theme.colors.text
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            Label {
-                text: "[" + block.section.name + "]"
-                color: Theme.colors.text_muted
-                anchors.verticalCenter: parent.verticalCenter
-            }
+            title: block.section.title
+            name: block.section.name
+            anchors.verticalCenter: parent.verticalCenter
         }
         Button {
             id: remove
@@ -101,9 +88,10 @@ Column {
             width: parent.width
             spacing: Theme.space.m
             Loader {
+                id: connection
                 width: parent.width
                 active: block.section.live !== null
-                sourceComponent: ConnectionBox { width: block.width; section: block.section }
+                sourceComponent: ConnectionBox { width: connection.width; section: block.section }
             }
             Card {
                 width: parent.width

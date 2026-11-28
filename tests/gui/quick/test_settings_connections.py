@@ -173,3 +173,16 @@ def test_an_install_ends_with_its_message_and_uses_the_clients_own_setup_by_defa
     installer._run()  # pyright: ignore[reportPrivateUsage]
     assert results == [Status("done", Tone.GOOD)]
     assert PluginInstaller(MUMBLE).setup == MUMBLE.setup
+
+
+def test_the_backend_tells_what_the_test_button_does_and_the_color_of_a_result(ui: Ui):
+    sections = settings(ui).sections
+    mqtt = sections["mqtt"]
+    home = sections["homeassistant"]
+    assert "read the entities" not in mqtt.connection.view["testTip"]  # pyright: ignore[reportAttributeAccessIssue]
+    assert "read the entities" in home.connection.view["testTip"]  # pyright: ignore[reportAttributeAccessIssue]
+    colors: list[str] = []
+    for status in (Status("no", Tone.BAD), Status("fine", Tone.GOOD), Status("hm", Tone.NEUTRAL)):
+        mqtt.connection.finish(status)  # pyright: ignore[reportAttributeAccessIssue]
+        colors.append(mqtt.connection.view["test"]["color"])  # pyright: ignore[reportAttributeAccessIssue]
+    assert colors == ["error", "text", "text_muted"]

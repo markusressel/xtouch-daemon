@@ -13,34 +13,18 @@ Card {
     readonly property var tools: section.form.tools
     objectName: "connection_" + section.name
 
-    Row {
+    StatusHeader {
         width: parent.width
-        spacing: Theme.space.s
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "The daemon"
-            color: Theme.colors.text_muted
-        }
-        Pill {
-            objectName: "live_" + box.section.name
-            anchors.verticalCenter: parent.verticalCenter
-            text: box.view.live.text
-            tone: box.view.live.tone
-            ToolTip.visible: hovered && box.view.live.tip !== ""
-            ToolTip.text: box.view.live.tip
-        }
-        Item { width: Math.max(0, parent.width - x - testButton.width - parent.spacing - 200); height: 1 }
+        name: "The daemon"
+        pillName: "live_" + box.section.name
+        status: box.view.live
         Button {
-            id: testButton
             objectName: "test_" + box.section.name
-            anchors.verticalCenter: parent.verticalCenter
             icon.source: "image://icon/lan-connect"
             text: "Test connection"
             enabled: !box.view.testing
             ToolTip.visible: hovered
-            ToolTip.text: box.section.name === "homeassistant"
-                ? "Connect once with the settings below, also unsaved ones, read the entities, and disconnect again"
-                : "Connect once with the settings below, also unsaved ones, and disconnect again"
+            ToolTip.text: box.view.testTip
             onClicked: box.section.test()
         }
     }
@@ -62,13 +46,12 @@ Card {
                 width: parent.width
                 text: box.view.test ? box.view.test.text : ""
                 wrapMode: Text.Wrap
-                color: !box.view.test ? Theme.colors.text : box.view.test.tone === "bad" ? Theme.colors.error
-                    : box.view.test.tone === "good" ? Theme.colors.text : Theme.colors.text_muted
+                color: box.view.test ? Theme.colors[box.view.test.color] : Theme.colors.text
             }
             HelpLabel {
-                visible: !!box.view.test && (box.view.test.tip ?? "") !== ""
+                visible: !!box.view.test && box.view.test.tip !== ""
                 width: parent.width
-                text: box.view.test && box.view.test.tip ? box.tools.help(box.view.test.tip, Theme.mode, "", "") : ""
+                text: box.view.test ? box.tools.help(box.view.test.tip, Theme.mode, "", "") : ""
             }
         }
     }

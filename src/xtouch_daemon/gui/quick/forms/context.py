@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import QFileDialog
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.gui.domain.entities import data_text, parse_data
 from xtouch_daemon.gui.domain.places import program_text
-from xtouch_daemon.gui.quick.forms import entity_table, tables, usage
+from xtouch_daemon.gui.quick.forms import entity_table, tables
 from xtouch_daemon.gui.quick.forms.entity_source import EntitySource
 from xtouch_daemon.gui.quick.forms.help import colors_of, help_html
 from xtouch_daemon.gui.quick.forms.suggestions import choice_lines
@@ -182,16 +182,6 @@ class FormContext(QObject):
     def entityPut(self, table: dict[str, Any], name: str, value: Any, marker: str) -> dict[str, Any]:
         """The table of an entity or a service with an option set (None: removed); the marker stays, even empty."""
         return entity_table.put(table, name, value, marker)
-
-    @pyqtSlot("QStringList", str, result="QVariantMap")
-    def usedBy(self, where: list[str], none: str) -> dict[str, Any]:
-        """Where a channel or state is used, for `UsedBy` (see `usage.used_by`)."""
-        return usage.used_by(where, none)
-
-    @pyqtSlot("QVariantList", result="QVariantList")
-    def historyBars(self, history: list[Any]) -> list[Any]:
-        """The bars of the last day of a state, for `HistoryBars` (see `usage.history_bars`)."""
-        return usage.history_bars([(float(at), bool(on)) for at, on in history], time.time())
 
     # -- the entities of Home Assistant ---------------------------------------------------------------------------
 

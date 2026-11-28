@@ -1,6 +1,5 @@
 """What QML calls on a form and its context: lists of devices, buttons, suggestions, presets, used-by and history."""
 
-import time
 from typing import Any
 
 import pytest
@@ -142,16 +141,6 @@ def test_the_context_chooses_a_file_through_its_dialog(ui: Ui):
     context = forms_of(ui.app)
     context.choose_file = lambda title, current: current + "!"
     assert context.chooseFile("Pick", "/tmp/x") == "/tmp/x!"
-
-
-def test_the_context_tells_where_things_are_used(ui: Ui):
-    context = forms_of(ui.app)
-    assert context.usedBy(["slot 1"], "none")["strips"][0]["use"] == "shows"
-
-
-def test_a_history_is_drawn_in_bars(ui: Ui):
-    bars = forms_of(ui.app).historyBars([[time.time() - 3600, True]])
-    assert len(bars) == 96
 
 
 def test_a_new_sound_server_state_reaches_the_forms(ui: Ui, out: Form):  # noqa: F811

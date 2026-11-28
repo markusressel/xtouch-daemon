@@ -1,5 +1,6 @@
 // The page Settings: a navigation of the sections of the configuration with options of their own, and the page of the
-// one picked, which fades through to the next. The Home Assistant entry shows two sections, the MQTT broker and the API.
+// one picked, which fades through to the next. Each entry of the navigation has a `kind` that says what its page is
+// (the table `pages`); an entry can show more than one section (Home Assistant: the MQTT broker and the API).
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -10,19 +11,20 @@ Item {
     required property QtObject app
     readonly property QtObject settings: app.settings
     readonly property alias nav: nav
-
+    // the width of the navigation
+    readonly property real navWidth: 200
     objectName: "page_settings"
 
-    Rectangle {
+    Item {
         id: nav
         objectName: "settings_nav"
-        width: 200
+        width: page.navWidth
         height: parent.height
-        color: "transparent"
 
         Rectangle {
             id: mark
-            readonly property Item target: column.children[page.settings.entries.findIndex(entry => entry.name === page.settings.current)] ?? null
+            // the button of the page shown (each button says so)
+            property Item target: null
             x: Theme.space.s
             y: column.y + (target ? target.y : 0)
             width: target ? target.width : 0
@@ -41,20 +43,23 @@ Item {
             Repeater {
                 model: page.settings.entries
                 ToolButton {
+                    id: button
                     required property var modelData
+                    readonly property bool current: page.settings.current === modelData.name
                     objectName: "settings_nav_" + modelData.name
                     width: column.width
                     text: modelData.title
                     horizontalPadding: Theme.space.m
                     contentItem: Label {
                         text: parent.text
-                        color: page.settings.current === modelData.name ? Theme.colors.text : Theme.colors.text_muted
-                        font.bold: page.settings.current === modelData.name
+                        color: button.current ? Theme.colors.text : Theme.colors.text_muted
+                        font.bold: button.current
                         verticalAlignment: Text.AlignVCenter
                         Behavior on color { ColorFade {} }
                     }
                     background: Item {}
                     onClicked: page.settings.showSection(modelData.name)
+                    Binding { target: mark; property: "target"; value: button; when: button.current; restoreMode: Binding.RestoreNone }
                 }
             }
         }
@@ -71,36 +76,20 @@ Item {
             KeptLoader {
                 id: holder
                 required property var modelData
-                readonly property bool current: page.settings.current === modelData.name
-                // a page is made when it is picked first, then kept
-                property bool visited: false
-                onCurrentChanged: if (current) visited = true
-                Component.onCompleted: if (current) visited = true
                 objectName: "settings_page_" + modelData.name
                 area: content
-                active: visited
-                opacity: current ? 1 : 0
+                // a page is made when it is picked first, then kept
+                lazy: true
+                shown: page.settings.current === modelData.name
+                opacity: shown ? 1 : 0
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: Theme.fade; easing.type: Easing.InOutQuad } }
-                sourceComponent: modelData.name === "aliases" ? aliases : modelData.name === "mqtt" ? home : modelData.name === "voip" ? voip : plain
+                // the page of each `kind` of an entry
+                readonly property var pages: ({ aliases: aliasesPage, section: sectionPage, plugins: sectionPage })
+                sourceComponent: pages[modelData.kind]
 
-                Component {
-                    id: plain
-                    SettingsSection { app: page.app; section: page.settings.sections[holder.modelData.name] }
-                }
-                Component {
-                    id: home
-                    SettingsSection {
-                        app: page.app
-                        section: page.settings.sections.mqtt
-                        second: page.settings.sections.homeassistant
-                    }
-                }
-                Component {
-                    id: voip
-                    SettingsSection { app: page.app; section: page.settings.sections.voip; plugins: true }
-                }
-                Component { id: aliases; AliasesPane { app: page.app } }
+                Component { id: aliasesPage; AliasesPane { app: page.app } }
+                Component { id: sectionPage; SettingsSection { app: page.app; entry: holder.modelData } }
             }
         }
     }
