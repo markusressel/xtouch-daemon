@@ -271,6 +271,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI, page Slots: the cards no longer lose the dot of the candidate the device shows (and the dark strips) while the
+  preview in the GUI starts, for example after you add a candidate. They keep the device's slots until the virtual
+  twin tells its own.
 - GUI, page States: the window gave the page no connection to the daemon, so the dots of the list, the live text, the
   buttons of the override and the bars of the history stayed empty. They show what the daemon tells now.
 - GUI, Simulate: a click on a what-if no longer scrolls the cards when they are scrolled to the bottom, and the

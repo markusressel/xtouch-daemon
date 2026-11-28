@@ -246,10 +246,14 @@ class SlotsPage(PageBackend):
         return self.editor.document.values
 
     def shown_slots(self, snapshot: Snapshot | None = None) -> SlotsState | None:
-        """What the cards show: the slots of what the drawing shows, the twin's or the device's."""
+        """
+        What the cards show: the slots of what the drawing shows, the twin's or the device's. The device's stay until
+        the twin tells its first slots (as the drawing does), so the cards do not go dark while the preview starts.
+        """
         snapshot = snapshot if snapshot is not None else self.live.snapshot()
-        if self.live.shows_twin():
-            return self.live.twin_slots()
+        twin = self.live.twin_slots() if self.live.shows_twin() else None
+        if twin is not None:
+            return twin
         return snapshot.slots if snapshot is not None else None
 
     def _views(self) -> dict[int, SlotView]:
@@ -392,7 +396,8 @@ class SlotsPage(PageBackend):
         live = self.shown_slots()
         view = self._views().get(self.picked_slot) if live is not None else None
         steps = why_steps(view.why) if view is not None else ()
-        heading = "What if" if self.what_if is not None else "Preview" if self.live.shows_twin() else "Now"
+        twin_shown = self.live.shows_twin() and self.live.twin_slots() is not None
+        heading = "What if" if self.what_if is not None else "Preview" if twin_shown else "Now"
         self._why.show(why_rows(steps))
         return why_info(live, not steps, self.picked_slot, heading, why_tone(steps).value)
 
