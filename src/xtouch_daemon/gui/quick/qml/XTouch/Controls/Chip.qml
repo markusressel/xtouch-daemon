@@ -11,15 +11,18 @@ Rectangle {
     property color hue: Theme.colors[entity] !== undefined ? Theme.colors[entity] : Theme.colors.channel
     property bool filled: false
     property var swatches: []
+    // a chip given less room than its text cuts the text at the end
     property alias elide: label.elide
     property real maximumWidth: Infinity
+    // the room of the swatches before the text
+    readonly property real swatchRoom: swatches.length * (Theme.dot.medium + Theme.space.xs)
 
     radius: Theme.radius.pill
     color: filled ? Theme.tint(hue, Theme.wash.hover) : "transparent"
     border.color: hue
     border.width: 1
     implicitHeight: label.implicitHeight + 2 * Theme.space.xxs
-    implicitWidth: Math.min(maximumWidth, content.implicitWidth + 2 * Theme.space.s)
+    implicitWidth: Math.min(maximumWidth, swatchRoom + label.implicitWidth + 2 * Theme.space.s)
     Behavior on color { ColorFade {} }
     Behavior on border.color { ColorFade {} }
 
@@ -27,7 +30,6 @@ Rectangle {
         id: content
         anchors.verticalCenter: parent.verticalCenter
         x: Theme.space.s
-        width: Math.min(implicitWidth, chip.width - 2 * Theme.space.s)
         spacing: Theme.space.xs
         Repeater {
             model: chip.swatches
@@ -40,6 +42,8 @@ Rectangle {
         FadeText {
             id: label
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, Math.min(implicitWidth, chip.width - 2 * Theme.space.s - chip.swatchRoom))
+            elide: Text.ElideRight
             text: chip.text
             color: chip.filled ? Theme.colors.text : chip.hue
         }

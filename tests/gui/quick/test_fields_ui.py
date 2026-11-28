@@ -3,8 +3,9 @@
 from typing import Any
 
 import pytest
-from PyQt6.QtCore import Qt, QUrl
+from PyQt6.QtCore import QPointF, Qt, QUrl
 from PyQt6.QtQml import QQmlComponent
+from PyQt6.QtQuick import QQuickItem
 
 from tests.gui.quick.forms_host import HostUi, host
 from tests.gui.quick.test_forms import rows
@@ -222,3 +223,22 @@ def test_the_suggestions_of_a_list_follow_the_sound_server_while_open(ui: Ui):
     hosted.wait_until(
         lambda: hosted.find("suggestion_mumble") is not None or hosted.find("suggestion_Mumble") is not None
     )
+
+
+def test_a_chip_sits_in_the_middle_of_the_line_and_its_cross_inside_it(ui: Ui):
+    form = pool_form(forms_of(ui.app), "apps")
+    form.retarget(("pool", "apps"))
+    hosted = host(ui, form)
+    name = next(name for name, row in rows(form).items() if row["spec"]["kind"] == "list")
+    hosted.focus(f"add_{name}")
+    hosted.type("firefox")
+    hosted.key(Qt.Key.Key_Return)
+    chip, cross, edit = hosted.item("chip_firefox"), hosted.item("chip_remove_firefox"), hosted.item(f"add_{name}")
+
+    def middle(item: QQuickItem) -> float:
+        return item.mapToScene(QPointF(0, item.height() / 2)).y()
+
+    assert middle(chip) == middle(edit)
+    assert middle(cross) == middle(edit)
+    assert cross.mapToScene(QPointF(cross.width(), 0)).x() < chip.mapToScene(QPointF(chip.width(), 0)).x()
+    assert cross.property("background").property("radius") == cross.height() / 2

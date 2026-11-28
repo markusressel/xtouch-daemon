@@ -13,7 +13,9 @@ FieldBase {
     readonly property real addMinWidth: 140
     readonly property real addMaxWidth: 220
     readonly property real chipHeight: Theme.controlHeight - 6
-    readonly property real removeSize: 22
+    // the cross of a chip sits inside its pill, this far from its edge
+    readonly property real removeInset: 2
+    readonly property real removeSize: chipHeight - 2 * removeInset
     readonly property bool suggests: row.suggestKey !== ""
     readonly property string preset: row.spec.presets
 
@@ -39,42 +41,51 @@ FieldBase {
 
         Repeater {
             model: field.values
-            Rectangle {
+            // as high as the field to add one, so the pill sits in the middle of its line
+            Item {
                 id: chip
                 required property string modelData
                 required property int index
                 objectName: "chip_" + modelData
                 readonly property string tip: field.preset !== "" ? field.form.presetTip(field.row.spec.name, modelData) : ""
                 readonly property bool isPreset: tip !== ""
-                height: field.chipHeight
-                width: label.implicitWidth + remove.width + 2 * Theme.space.s
-                radius: Theme.radius.pill
-                color: isPreset ? "transparent" : Theme.tint(Theme.colors.accent, Theme.wash.hover)
-                border.width: 1
-                border.color: isPreset ? Theme.colors.accent : Theme.colors.control_border
-                Behavior on color { ColorFade {} }
-                Label {
-                    id: label
-                    x: Theme.space.s
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: chip.modelData
-                    color: Theme.colors.text
-                }
-                IconButton {
-                    id: remove
-                    objectName: "chip_remove_" + chip.modelData
-                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    width: field.removeSize
-                    height: field.removeSize
-                    iconName: "close"
-                    tip: "Remove '" + chip.modelData + "'"
-                    icon.width: Theme.iconSize.small
-                    icon.height: Theme.iconSize.small
-                    onClicked: field.remove(chip.index)
-                }
+                height: edit.height
+                width: pill.width
                 HoverHandler { id: hover }
                 ToolTip.visible: hover.hovered && chip.tip !== ""
                 ToolTip.text: chip.tip
+
+                Rectangle {
+                    id: pill
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: field.chipHeight
+                    width: label.implicitWidth + Theme.space.s + Theme.space.xs + remove.width + field.removeInset
+                    radius: Theme.radius.pill
+                    color: chip.isPreset ? "transparent" : Theme.tint(Theme.colors.accent, Theme.wash.hover)
+                    border.width: 1
+                    border.color: chip.isPreset ? Theme.colors.accent : Theme.colors.control_border
+                    Behavior on color { ColorFade {} }
+                    Label {
+                        id: label
+                        x: Theme.space.s
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: chip.modelData
+                        color: Theme.colors.text
+                    }
+                    IconButton {
+                        id: remove
+                        objectName: "chip_remove_" + chip.modelData
+                        anchors { right: parent.right; rightMargin: field.removeInset; verticalCenter: parent.verticalCenter }
+                        round: true
+                        width: field.removeSize
+                        height: field.removeSize
+                        iconName: "close"
+                        tip: "Remove '" + chip.modelData + "'"
+                        icon.width: Theme.iconSize.small
+                        icon.height: Theme.iconSize.small
+                        onClicked: field.remove(chip.index)
+                    }
+                }
             }
         }
 

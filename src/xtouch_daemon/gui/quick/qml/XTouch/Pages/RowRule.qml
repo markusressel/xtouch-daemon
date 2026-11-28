@@ -16,6 +16,8 @@ RowLayout {
     required property var swatches
     // the item with `tipsOver`: the row
     required property Item tipGroup
+    // a chip in a narrow card gets less room and cuts its text at the end, but keeps this much
+    readonly property real leastChip: 3 * Theme.space.l
 
     spacing: Theme.space.s
 
@@ -35,6 +37,8 @@ RowLayout {
         RowLayout {
             id: part
             required property var modelData
+            Layout.fillWidth: true
+            Layout.maximumWidth: implicitWidth
             spacing: Theme.space.s
             Text {
                 visible: part.modelData.or === true
@@ -44,6 +48,9 @@ RowLayout {
             }
             Chip {
                 objectName: "chip"
+                Layout.fillWidth: true
+                Layout.maximumWidth: implicitWidth
+                Layout.minimumWidth: Math.min(implicitWidth, rule.leastChip)
                 text: part.modelData.text
                 entity: part.modelData.kind === "presence" ? "presence" : "state"
                 HoverTip { text: part.modelData.tip; group: rule.tipGroup }
@@ -59,6 +66,9 @@ RowLayout {
     FadeText {
         objectName: "nothing"
         visible: rule.row.nothing
+        Layout.fillWidth: true
+        Layout.maximumWidth: implicitWidth
+        elide: Text.ElideRight
         text: rule.row.show
         color: Theme.colors.text_muted
     }
@@ -75,6 +85,9 @@ RowLayout {
     Chip {
         objectName: "shows"
         visible: !rule.row.nothing
+        Layout.fillWidth: true
+        Layout.maximumWidth: implicitWidth
+        Layout.minimumWidth: Math.min(implicitWidth, rule.leastChip)
         text: rule.row.show
         entity: "channel"
         filled: true

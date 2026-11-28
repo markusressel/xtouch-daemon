@@ -8,6 +8,8 @@ ToolButton {
     property string tip
     // the color of the icon; null keeps the one of the style (the text color, the accent while checked)
     property var iconColor: null
+    // a circle under the mouse instead of a rounded square: for a button inside a pill, whose shape it keeps
+    property bool round: false
     icon.source: iconName !== "" ? "image://icon/" + iconName : ""
     icon.color: iconColor !== null ? iconColor : undefined
     display: AbstractButton.IconOnly
@@ -15,4 +17,10 @@ ToolButton {
     Accessible.name: tip
     ToolTip.visible: hovered && tip !== ""
     ToolTip.text: tip
+    Binding {
+        when: button.round
+        target: button.background
+        property: "radius"
+        value: Math.min(button.width, button.height) / 2
+    }
 }

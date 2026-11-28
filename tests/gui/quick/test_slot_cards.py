@@ -212,3 +212,21 @@ def test_a_card_grows_with_its_list_and_not_after_it(make_ui: MakeUi, monkeypatc
     # the moment the list is as high as its rows, the card is as high as the list
     ui.wait_until(lambda: rows.height() == rows.property("contentHeight"))
     assert card.height() == card.implicitHeight()
+
+
+def test_a_narrow_card_cuts_the_text_of_its_chips_and_keeps_them_inside(ui: Ui):
+    tell(ui, snapshot((0, 1, None)))
+    ui.app.showPage("slots")
+    ui.window.setWidth(640)
+    ui.settle()
+    card = ui.item("card_2")
+    right = card.mapToScene(QPointF(card.width(), 0)).x()
+    parts = [
+        item
+        for item in ui.all_items()
+        if item.objectName() in ("chip", "shows", "nothing") and item.isVisible() and card.isAncestorOf(item)
+    ]
+    assert parts
+    for item in parts:
+        assert item.mapToScene(QPointF(item.width(), 0)).x() <= right
+    assert any(item.width() < item.implicitWidth() for item in parts)

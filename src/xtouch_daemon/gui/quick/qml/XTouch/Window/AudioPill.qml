@@ -35,6 +35,7 @@ Pill {
         }
         Row {
             id: parts
+            anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space.s
             Repeater {
                 model: pill.audio.parts

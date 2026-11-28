@@ -381,3 +381,11 @@ def test_a_panel_keeps_the_least_height_it_says(ui: Ui):
     assert 0 < panel.minimumSize <= 120
     panel.minimumSize = 77.0
     assert panel.minimumSize == 77.0
+
+
+def test_the_counts_of_the_sound_server_sit_in_the_middle_of_its_pill(ui: Ui):
+    pill = ui.item("audio_pill")
+    content = pill.property("contentItem")
+    middle = content.height() / 2
+    for row in content.childItems():
+        assert abs(row.y() + row.height() / 2 - middle) <= 0.5  # anchors round to whole pixels
