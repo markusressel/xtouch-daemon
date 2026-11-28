@@ -130,14 +130,16 @@ def said(ui: Ui) -> list[str]:
 
 def entries(ui: Ui, kind: str = "virtual") -> list[dict[str, Any]]:
     """The rows of the popover of the hosted device (what the pill opens), as QML gets them."""
-    return device_of(ui).popover(kind)["entries"]
+    details = device_of(ui).virtualDetails if kind == "virtual" else device_of(ui).liveDetails
+    details.refresh()
+    return details.entries
 
 
 def do(ui: Ui, title: str, text: str) -> None:
     """Presses the button `text` of the row `title` in the popover of the pill."""
     rows = entries(ui)
     index = next(index for index, row in enumerate(rows) if row["title"] == title)
-    device_of(ui).activate(index, rows[index]["actions"].index(text))
+    device_of(ui).virtualDetails.run(index, rows[index]["actions"].index(text))
 
 
 def test_unplugged_and_switched_off_the_daemon_loses_it(qtbot: QtBot, hosting: Ui) -> None:
@@ -146,6 +148,7 @@ def test_unplugged_and_switched_off_the_daemon_loses_it(qtbot: QtBot, hosting: U
     hosted = shell.hosted
     assert hosted is not None
     assert device.virtualStatus == {
+        "shown": True,
         "text": "Virtual device · waiting for the daemon",
         "tone": "neutral",
         "tip": "Plugged in: the daemon finds it within seconds.",
@@ -175,14 +178,14 @@ def test_the_pill_of_the_hosted_device_opens_its_popover(hosting: Ui) -> None:
     hosting.click("virtualPill")
     hosting.grab()
 
-    assert hosting.shows("popoverEntry_Connection")
-    assert hosting.shows("popoverAction_Close")
-    assert hosting.shows("popoverEntry_Daemon")
+    assert hosting.shows("details_row_0")
+    assert hosting.shows("details_action_0_2")
+    assert hosting.shows("details_row_1")
     # a button closes the popover first: the device is gone from the window
-    hosting.click("popoverAction_Close")
+    hosting.click("details_action_0_2")
     assert hosting.app.shell.hosted is None
     assert not hosting.shows("virtualPill")
-    assert not hosting.shows("popoverEntry_Connection")
+    assert not hosting.shows("details_row_0")
 
 
 def test_a_daemon_that_can_not_be_restarted_here_says_why(make_ui: MakeUi, socket_dir: Path, daemon: Any) -> None:
@@ -206,16 +209,16 @@ def test_touch_sensors_break_and_work_again(qtbot: QtBot, hosting: Ui) -> None:
     hosted = shell.hosted
     assert hosted is not None
     hosting.click("virtualPill")
-    toggles = [f"popoverToggle_{strip}" for strip in range(1, protocol.STRIPS + 1)]
+    toggles = [f"details_toggle_2_{strip}" for strip in range(protocol.STRIPS)]
     assert all(hosting.shows(name) for name in toggles)
 
-    hosting.click("popoverToggle_2")
+    hosting.click("details_toggle_2_1")
     assert hosted.device.broken_touch == {1}
     # it stays open: several can break at once
-    assert hosting.shows("popoverToggle_2")
-    hosting.click("popoverToggle_4")
+    assert hosting.shows("details_toggle_2_1")
+    hosting.click("details_toggle_2_3")
     assert hosted.device.broken_touch == {1, 3}
-    hosting.click("popoverToggle_2")
+    hosting.click("details_toggle_2_1")
     assert hosted.device.broken_touch == {3}
     # the next popover shows them as they are
     broken = next(row for row in entries(hosting) if row["title"] == "Broken touch")
@@ -428,7 +431,7 @@ def test_play_opens_the_virtual_device_the_daemon_waits_for(
     ui.wait_until(lambda: bool(live_daemon.clients))
     waiting = dataclasses.replace(snapshot(ui, device=False), virtual=True)
     live_daemon.send(waiting)
-    ui.wait_until(lambda: device.liveStatus.get("text", "").startswith("Live · virtual device not running · Open it"))
+    ui.wait_until(lambda: device.liveStatus["text"].startswith("Live · virtual device not running · Open it"))
     assert device.offered
     assert "Play: opens the virtual device" in device.modeHint
     assert device.playEnabled
@@ -451,7 +454,7 @@ def test_play_opens_the_virtual_device_the_daemon_waits_for(
 
     ui.grab()
     ui.click("virtualPill")
-    ui.click("popoverAction_Close")
+    ui.click("details_action_0_2")
     # gone from the screen at once
     assert not ui.shows("virtualPill")
     assert shell.hosted is None

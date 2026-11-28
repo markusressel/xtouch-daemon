@@ -124,14 +124,14 @@ def test_play_says_in_a_pill_what_the_mouse_plays_on(
 ) -> None:
     ui = live_ui(make_ui, live_daemon, qtbot, virtual=virtual)
     device = device_of(ui)
-    assert device.handStatus == {}
+    assert not device.handStatus["shown"]
 
     device.setPlaying(True)
 
     assert device.modeHint == "Playing on"
     assert (device.handStatus["text"], device.handStatus["tone"]) == (text, tone)
     device.setPlaying(False)
-    assert device.handStatus == {}
+    assert not device.handStatus["shown"]
 
 
 def test_the_thumb_of_select_and_play_sits_under_the_one_that_is_on(

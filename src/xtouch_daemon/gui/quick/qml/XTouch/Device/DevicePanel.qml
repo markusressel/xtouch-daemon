@@ -55,21 +55,17 @@ Rectangle {
             }
         }
 
-        Reveal {
-            shown: panel.device.deviceOffer.text !== undefined
+        BannerReveal {
+            shown: panel.device.deviceOffer.shown
+            bannerName: "deviceBanner"
+            text: panel.device.deviceOffer.text
             Layout.fillWidth: true
-            Banner {
-                objectName: "deviceBanner"
-                width: parent.width
-                tone: "neutral"
-                text: panel.device.deviceOffer.text !== undefined ? panel.device.deviceOffer.text : ""
-                Button {
-                    objectName: "deviceOfferButton"
-                    visible: panel.device.deviceOffer.action !== undefined && panel.device.deviceOffer.action !== ""
-                    text: visible ? panel.device.deviceOffer.action : ""
-                    icon.source: "image://icon/swap-horizontal"
-                    onClicked: panel.device.switchToDevice()
-                }
+            Button {
+                objectName: "deviceOfferButton"
+                visible: panel.device.deviceOffer.action !== ""
+                text: panel.device.deviceOffer.action
+                icon.source: "image://icon/swap-horizontal"
+                onClicked: panel.device.switchToDevice()
             }
         }
 

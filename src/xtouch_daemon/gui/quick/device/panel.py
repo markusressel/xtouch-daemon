@@ -8,7 +8,7 @@ and the daemon "Try without a device" starts are the shell's (`app.shell`, see `
 the dialogs too. The panel reads them, draws them and calls the shell for what its buttons do.
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 
@@ -24,7 +24,7 @@ from xtouch_daemon.gui.domain.status import (
     test_unavailable,
 )
 from xtouch_daemon.gui.domain.tokens import Entity
-from xtouch_daemon.gui.quick.details import Entry, Group
+from xtouch_daemon.gui.quick.details import Content, Details, Entry, Group
 from xtouch_daemon.gui.quick.device.device_test import DeviceTest
 from xtouch_daemon.gui.quick.device.drawing import Drawing
 from xtouch_daemon.gui.quick.device.remote_hand import RemoteHand
@@ -62,11 +62,11 @@ VIRTUAL_TIP = (
 )
 
 
-def status_map(status: Status | None) -> dict[str, str]:
-    """A status for QML: `text`, `tone` and `tip`; empty for none."""
+def status_map(status: Status | None) -> dict[str, str | bool]:
+    """A status for QML, always complete: `shown` (False for none), `text`, `tone` and `tip`."""
     if status is None:
-        return {}
-    return {"text": status.text, "tone": status.tone.value, "tip": status.tip}
+        return {"shown": False, "text": "", "tone": Tone.NEUTRAL.value, "tip": ""}
+    return {"shown": True, "text": status.text, "tone": status.tone.value, "tip": status.tip}
 
 
 class DevicePanel(QObject):
@@ -107,8 +107,9 @@ class DevicePanel(QObject):
         self._test_reason: Reason | None = None
         self._try = False
         self._use_virtual = False
-        self._entries: list[Entry | Group] = []
-        """What the popover open now shows: its actions and toggles are called through `activate` and `toggle`."""
+        self._live_details = Details(self._live_content, self.shell.rich, self)
+        self._modes_details = Details(self._modes_content, self.shell.rich, self)
+        self._virtual_details = Details(self._virtual_content, self.shell.rich, self)
 
         self.drawing.clicked.connect(self.select)
         self.drawing.cleared.connect(self.deselect)
@@ -284,26 +285,26 @@ class DevicePanel(QObject):
         return reason.why if reason is not None and not self.drawing.playing else ""
 
     @pyqtProperty("QVariantMap", notify=barChanged)
-    def handStatus(self) -> dict[str, str]:  # pyright: ignore[reportRedeclaration]
+    def handStatus(self) -> dict[str, str | bool]:  # pyright: ignore[reportRedeclaration]
         """In Play: what the mouse plays on (empty in Select)."""
         return status_map(self._hand_status)
 
     @pyqtProperty("QVariantMap", notify=barChanged)
-    def liveStatus(self) -> dict[str, str]:  # pyright: ignore[reportRedeclaration]
+    def liveStatus(self) -> dict[str, str | bool]:  # pyright: ignore[reportRedeclaration]
         """Whether the drawing is live or shows the file."""
         return status_map(self.live_status)
 
     @pyqtProperty("QVariantMap", notify=barChanged)
-    def modeStatus(self) -> dict[str, str]:  # pyright: ignore[reportRedeclaration]
+    def modeStatus(self) -> dict[str, str | bool]:  # pyright: ignore[reportRedeclaration]
         """The mode the device shows; empty without slots."""
         return status_map(self.slots_status)
 
     @pyqtProperty("QVariantMap", notify=hostedChanged)
-    def virtualStatus(self) -> dict[str, str]:  # pyright: ignore[reportRedeclaration]
+    def virtualStatus(self) -> dict[str, str | bool]:  # pyright: ignore[reportRedeclaration]
         """How the hosted virtual device is connected; empty while the GUI hosts none."""
         hosted = self.shell.hosted
         if hosted is None:
-            return {}
+            return status_map(None)
         status = virtual_status(hosted)
         return status_map(Status(f"Virtual device · {status.text}", status.tone, status.tip))
 
@@ -345,10 +346,12 @@ class DevicePanel(QObject):
         return VIRTUAL_TIP
 
     @pyqtProperty("QVariantMap", notify=barChanged)
-    def deviceOffer(self) -> dict[str, str]:  # pyright: ignore[reportRedeclaration]
-        """The device is plugged in while the daemon drives the virtual one: `text` and `action` (empty for none)."""
+    def deviceOffer(self) -> dict[str, str | bool]:  # pyright: ignore[reportRedeclaration]
+        """The device is plugged in while the daemon drives the virtual one: `shown`, `text` and `action` ("" for none)."""
         offer = self.offer
-        return {} if offer is None else {"text": offer.text, "action": offer.action or ""}
+        if offer is None:
+            return {"shown": False, "text": "", "action": ""}
+        return {"shown": True, "text": offer.text, "action": offer.action or ""}
 
     # -- picking and moving strips ---------------------------------------------------------------------------------
 
@@ -403,56 +406,38 @@ class DevicePanel(QObject):
 
     # -- the virtual device ----------------------------------------------------------------------------------------
 
-    @pyqtSlot()
-    def openVirtualDevice(self) -> None:
-        """The pill of what the drawing shows was clicked: opens the virtual device while the daemon waits for it."""
-        if self.offered:
-            self.shell.open_virtual_device()
+    def _live_content(self) -> Content:
+        """What the pill of the drawing explains: only what it means, in the color of its tone."""
+        status = self.live_status
+        if status is None:
+            return Content("Drawing")
+        actions = (("Open the virtual device", self.shell.open_virtual_device),) if self.offered else ()
+        # the pill clicked says the status already
+        return Content("Drawing", [Entry("", Status("", status.tone), status.tip, actions)])
 
-    @pyqtSlot(str, result="QVariantMap")
-    def popover(self, kind: str) -> dict[str, Any]:
-        """
-        What a popover of the bar shows (`kind`: `live`, `modes` or `virtual`): its `heading`, `intro` and `entries`,
-        each with `title`, `tone`, `statusText`, `text`, `actions`, `toggles` and `entity`. Empty for none.
-        """
-        entries: list[Entry | Group]
-        intro = ""
-        match kind:
-            case "live":
-                if self.live_status is None:
-                    return {}
-                status = self.live_status
-                actions = (("Open the virtual device", self.shell.open_virtual_device),) if self.offered else ()
-                # the pill clicked says the status already: only what it means, in the color of its tone
-                entries = [Entry("", Status("", status.tone), status.tip, actions)]
-                heading = "Drawing"
-            case "modes":
-                shown = self._mode_entries()
-                if shown is None:
-                    return {}
-                entries, heading, intro = shown, "Mode and states", MODES
-            case "virtual":
-                if self.shell.hosted is None:
-                    return {}
-                entries, heading = self.virtual_entries(), "Virtual device"
-            case _:
-                return {}
-        self._entries = entries
-        return {"heading": heading, "intro": intro, "entries": [entry_map(entry) for entry in entries]}
+    def _modes_content(self) -> Content:
+        entries = self._mode_entries()
+        return Content("Mode and states", entries or (), MODES)
 
-    @pyqtSlot(int, int)
-    def activate(self, entry: int, action: int) -> None:
-        """A button of the popover open now was pressed (the popover closed first)."""
-        shown = self._entries[entry]
-        assert isinstance(shown, Entry)
-        shown.actions[action][1]()
+    def _virtual_content(self) -> Content:
+        if self.shell.hosted is None:
+            return Content("Virtual device")
+        return Content("Virtual device", self.virtual_entries())
 
-    @pyqtSlot(int, int, bool)
-    def toggle(self, entry: int, toggle: int, on: bool) -> None:
-        """A switch of the popover open now was flipped: it stays open."""
-        shown = self._entries[entry]
-        assert isinstance(shown, Entry)
-        shown.toggles[toggle][2](on)
+    @pyqtProperty(QObject, constant=True)
+    def liveDetails(self) -> QObject:  # pyright: ignore[reportRedeclaration]
+        """The popover of the pill that says whether the drawing is live."""
+        return self._live_details
+
+    @pyqtProperty(QObject, constant=True)
+    def modesDetails(self) -> QObject:  # pyright: ignore[reportRedeclaration]
+        """The popover of the pill of the mode."""
+        return self._modes_details
+
+    @pyqtProperty(QObject, constant=True)
+    def virtualDetails(self) -> QObject:  # pyright: ignore[reportRedeclaration]
+        """The popover of the pill of the hosted virtual device."""
+        return self._virtual_details
 
     def _mode_entries(self) -> list[Entry | Group] | None:
         """The mode, the modes to pick (or back to the rules) and the states, with what turned them on."""
@@ -553,22 +538,3 @@ def virtual_status(hosted: HostedDevice) -> Status:
         Tone.GOOD,
         "The daemon drives it, and the mouse is a hand on it in Play (Alt-drag moves a fader without a touch).",
     )
-
-
-def entry_map(entry: Entry | Group) -> dict[str, Any]:
-    """A row of a popover for QML."""
-    if isinstance(entry, Group):
-        return {"group": True, "title": entry.title, "text": entry.text}
-    status = entry.status
-    return {
-        "group": False,
-        "title": entry.title,
-        "tone": status.tone.value if status is not None else "",
-        "statusText": status.text if status is not None else "",
-        "text": entry.text or (status.tip if status is not None else ""),
-        "actions": [text for text, _ in entry.actions],
-        "toggles": [{"text": text, "on": on} for text, on, _ in entry.toggles],
-        "entity": entry.entity.value if entry.entity is not None else "",
-        "path": entry.path or "",
-        "items": [{"item": item, "note": note} for item, note in entry.items],
-    }

@@ -32,3 +32,6 @@ NumberFade 1.0 NumberFade.qml
 GrowTransition 1.0 GrowTransition.qml
 FadeOutTransition 1.0 FadeOutTransition.qml
 SlideTransition 1.0 SlideTransition.qml
+DetailsGroup 1.0 DetailsGroup.qml
+DetailsEntry 1.0 DetailsEntry.qml
+BannerReveal 1.0 BannerReveal.qml
