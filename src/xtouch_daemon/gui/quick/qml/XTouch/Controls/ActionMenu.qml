@@ -15,15 +15,12 @@ Popover {
     property var sections: []
     signal triggered(string action)
 
-    preferredWidth: 380
-
-    function resolve(markup) {
-        return markup.replace(/@([a-z_]+)/g, (all, name) => Theme.colors[name] !== undefined ? String(Theme.colors[name]) : all)
-    }
+    preferredWidth: Theme.size.actionMenuWidth
 
     Flickable {
         id: scroll
-        // an item that opens (the devices) stays in view
+        // An item that opens (the devices) stays in view. It waits for the end of the event: the item has its new height
+        // only after the layout ran, and the bottom of an item that is still growing would be too high.
         function keep(item) {
             Qt.callLater(() => {
                 const bottom = item.mapToItem(column, 0, item.height).y
@@ -31,7 +28,7 @@ Popover {
             })
         }
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(column.height, 460)
+        Layout.preferredHeight: Math.min(column.height, Theme.size.actionMenuHeight)
         contentHeight: column.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -63,8 +60,10 @@ Popover {
                             id: item
                             required property var modelData
                             property bool open: false
+                            // the backend leaves `enabled` out of an entry that can be used
                             readonly property bool enabledItem: modelData.enabled !== false
                             width: group.width
+                            // the tests find an entry by its action, or by its text while it has none
                             objectName: "menu_" + (modelData.action !== "" ? modelData.action : modelData.text)
 
                             ItemDelegate {
@@ -89,25 +88,12 @@ Popover {
                                         color: Theme.colors.channel
                                         Layout.alignment: Qt.AlignTop
                                     }
-                                    ColumnLayout {
-                                        spacing: 0
+                                    TitleDetail {
                                         Layout.fillWidth: true
-                                        Label {
-                                            text: item.modelData.text
-                                            font.bold: true
-                                            color: item.enabledItem ? Theme.colors.text : Theme.colors.text_muted
-                                            elide: Text.ElideRight
-                                            Layout.fillWidth: true
-                                        }
-                                        Text {
-                                            visible: item.modelData.detail !== undefined && item.modelData.detail !== ""
-                                            text: menu.resolve(item.modelData.detail ?? "")
-                                            textFormat: Text.RichText
-                                            wrapMode: Text.Wrap
-                                            color: Theme.colors.text_muted
-                                            font.pointSize: Theme.fontSize.caption
-                                            Layout.fillWidth: true
-                                        }
+                                        title: item.modelData.text
+                                        elide: Text.ElideRight
+                                        titleColor: item.enabledItem ? Theme.colors.text : Theme.colors.text_muted
+                                        detail: item.modelData.detail ?? ""
                                     }
                                     Icon {
                                         visible: item.modelData.children !== undefined
@@ -139,22 +125,10 @@ Popover {
                                                 menu.close()
                                                 menu.triggered(modelData.action)
                                             }
-                                            contentItem: ColumnLayout {
-                                                spacing: 0
-                                                Label {
-                                                    text: modelData.text
-                                                    font.bold: true
-                                                    elide: Text.ElideRight
-                                                    Layout.fillWidth: true
-                                                }
-                                                Text {
-                                                    text: menu.resolve(modelData.detail ?? "")
-                                                    textFormat: Text.RichText
-                                                    wrapMode: Text.Wrap
-                                                    color: Theme.colors.text_muted
-                                                    font.pointSize: Theme.fontSize.caption
-                                                    Layout.fillWidth: true
-                                                }
+                                            contentItem: TitleDetail {
+                                                title: modelData.text
+                                                elide: Text.ElideRight
+                                                detail: modelData.detail ?? ""
                                             }
                                         }
                                     }

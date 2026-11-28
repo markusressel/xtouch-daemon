@@ -31,13 +31,12 @@ T.ItemDelegate {
         defaultIconColor: control.enabled ? Theme.colors.text : Theme.colors.text_muted
     }
 
-    background: Rectangle {
+    background: SurfaceFill {
         implicitWidth: 100
-        implicitHeight: Theme.controlHeight - 4
+        implicitHeight: Theme.controlHeight - 2 * Theme.space.xxs
         radius: Theme.radius.small
-        color: control.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
-            : control.highlighted ? Theme.colors.accent_tint
-            : control.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
-        Behavior on color { ColorFade {} }
+        down: control.down
+        selected: control.highlighted
+        hovered: control.hovered
     }
 }

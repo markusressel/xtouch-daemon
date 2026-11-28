@@ -2,12 +2,13 @@
 import QtQuick
 import QtQuick.Templates as T
 import XTouch
+import XTouch.Controls
 
 T.ToolTip {
     id: control
     popupType: T.Popup.Item
     x: parent ? (parent.width - implicitWidth) / 2 : 0
-    y: parent ? parent.height + 4 : 0
+    y: parent ? parent.height + Theme.space.xs : 0
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
@@ -17,8 +18,8 @@ T.ToolTip {
     delay: Theme.tipDelay
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent | T.Popup.CloseOnReleaseOutsideParent
 
-    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fade } }
-    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.fade } }
+    enter: FadeInTransition {}
+    exit: FadeOutTransition {}
 
     contentItem: Text {
         text: control.text
@@ -29,9 +30,7 @@ T.ToolTip {
         linkColor: Theme.colors.accent
     }
 
-    background: Rectangle {
-        color: Theme.colors.raised
-        border.color: Theme.colors.border
+    background: PopupBackground {
         radius: Theme.radius.medium
     }
 }

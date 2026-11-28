@@ -5,7 +5,7 @@ import XTouch
 Rectangle {
     implicitWidth: Theme.dot.medium
     implicitHeight: Theme.dot.medium
-    radius: 2
+    radius: Theme.radius.small / 2
     border.color: Theme.colors.control_border
     Behavior on color { ColorFade {} }
 }

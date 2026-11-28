@@ -35,18 +35,19 @@ T.Button {
         defaultIconColor: control.ink
     }
 
-    background: Rectangle {
+    // the ring of the focus is `on_accent` on a filled button, where the accent itself would vanish
+    background: SurfaceFill {
         implicitWidth: 64
         implicitHeight: Theme.controlHeight
         radius: Theme.radius.medium
-        color: control.filled
-            ? (control.down || control.hovered ? Theme.colors.accent_hover : Theme.colors.accent)
-            : control.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
-            : control.hovered || control.checked ? Theme.tint(Theme.colors.text, Theme.layer.hover)
+        base: control.filled ? (control.down || control.hovered ? Theme.colors.accent_hover : Theme.colors.accent)
             : control.flat ? "transparent" : Theme.colors.raised
+        tinted: !control.filled
+        down: control.down
+        hovered: control.hovered || control.checked
         border.width: control.visualFocus ? Theme.focusWidth : control.flat || control.filled ? 0 : 1
-        border.color: control.visualFocus ? Theme.colors.accent : Theme.colors.control_border
+        border.color: control.visualFocus ? (control.filled ? Theme.colors.on_accent : Theme.colors.focus)
+            : Theme.colors.control_border
         opacity: control.enabled ? 1 : Theme.disabledOpacity
-        Behavior on color { ColorFade {} }
     }
 }

@@ -4,8 +4,11 @@ import QtQuick.Controls
 import XTouch
 
 Label {
+    // `rich`: the text is rich text (links and colors in HTML), else the few tags of styled text
+    property bool rich: false
+
     wrapMode: Text.Wrap
-    textFormat: Text.StyledText
+    textFormat: rich ? Text.RichText : Text.StyledText
     color: Theme.colors.text_muted
     linkColor: Theme.colors.accent
     font.pointSize: Theme.fontSize.caption

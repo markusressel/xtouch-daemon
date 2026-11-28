@@ -31,15 +31,15 @@ T.ToolButton {
         defaultIconColor: !control.enabled ? Theme.colors.text_muted : control.checked ? Theme.colors.accent : Theme.colors.text
     }
 
-    background: Rectangle {
+    background: SurfaceFill {
         implicitWidth: Theme.controlHeight
         implicitHeight: Theme.controlHeight
         radius: Theme.radius.small
-        color: control.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
-            : control.checked ? Theme.colors.accent_tint
-            : control.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
+        down: control.down
+        selected: control.checked
+        hovered: control.hovered
         border.width: control.visualFocus ? Theme.focusWidth : 0
-        border.color: Theme.colors.accent
-        Behavior on color { ColorFade {} }
+        border.color: Theme.colors.focus
+        opacity: control.enabled ? 1 : Theme.disabledOpacity
     }
 }

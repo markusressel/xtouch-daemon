@@ -13,18 +13,11 @@ Item {
     property int textFormat: markup !== "" ? Text.RichText : Text.PlainText
     property int wrapMode: Text.Wrap
     property real pointSize: Theme.fontSize.caption
-    readonly property string resolved: markup !== "" ? resolve(markup) : text
+    readonly property string resolved: markup !== "" ? Theme.rich(markup) : text
 
     implicitHeight: fade.implicitHeight
     implicitWidth: fade.implicitWidth
     Behavior on implicitHeight { ResizeAnimation {} }
-
-    function resolve(m) {
-        // a link in rich text takes its color from its own style, not from linkColor
-        const link = "<a style=\"color: " + Theme.colors.accent + "\" href="
-        return m.replace(/<a href=/g, link)
-            .replace(/@([a-z_]+)/g, (all, name) => Theme.colors[name] !== undefined ? String(Theme.colors[name]) : all)
-    }
 
     FadeText {
         id: fade

@@ -6,9 +6,10 @@ ToolButton {
     id: button
     property string iconName
     property string tip
-    property color tint: "transparent"
+    // the color of the icon; null keeps the one of the style (the text color, the accent while checked)
+    property var iconColor: null
     icon.source: iconName !== "" ? "image://icon/" + iconName : ""
-    icon.color: tint.a > 0 ? tint : undefined
+    icon.color: iconColor !== null ? iconColor : undefined
     display: AbstractButton.IconOnly
     text: tip
     Accessible.name: tip

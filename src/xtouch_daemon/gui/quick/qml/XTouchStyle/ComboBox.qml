@@ -54,22 +54,21 @@ T.ComboBox {
         font: control.font
     }
 
-    background: Rectangle {
+    // a drop-down you can type in is a field; one you can't is pressed like a button
+    background: FieldFrame {
         implicitWidth: 140
         implicitHeight: Theme.controlHeight
-        radius: Theme.radius.medium
-        color: control.editable ? Theme.colors.sunken : control.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
-            : control.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : Theme.colors.raised
-        border.width: control.visualFocus || control.activeFocus && control.editable || control.problem ? Theme.focusWidth : 1
-        border.color: control.problem ? Theme.colors.error
-            : control.visualFocus || control.activeFocus && control.editable ? Theme.colors.accent
-            : Theme.colors.control_border
-        Behavior on color { ColorFade {} }
+        fill: control.editable ? Theme.colors.sunken : Theme.colors.raised
+        typing: control.editable
+        down: control.down
+        hovered: control.hovered
+        problem: control.problem
+        focused: control.editable ? control.activeFocus : control.visualFocus
     }
 
     popup: T.Popup {
         popupType: T.Popup.Item
-        y: control.height + 2
+        y: control.height + Theme.space.xxs
         width: Math.max(control.width, contentItem.implicitWidth)
         height: Math.min(contentItem.implicitHeight + topPadding + bottomPadding,
                          control.Window.height - topMargin - bottomMargin)
@@ -79,7 +78,7 @@ T.ComboBox {
         font: control.font
         transformOrigin: Item.Top
 
-        enter: GrowTransition { fromScale: 0.95 }
+        enter: PopupEnter {}
         exit: FadeOutTransition {}
 
         contentItem: ListView {
@@ -93,10 +92,6 @@ T.ComboBox {
             T.ScrollIndicator.vertical: ScrollIndicator { }
         }
 
-        background: Rectangle {
-            color: Theme.colors.raised
-            border.color: Theme.colors.border
-            radius: Theme.radius.large
-        }
+        background: PopupBackground {}
     }
 }

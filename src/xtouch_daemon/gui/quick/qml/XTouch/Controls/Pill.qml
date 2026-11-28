@@ -12,16 +12,16 @@ AbstractButton {
     property string iconName: ""
     readonly property color hue: Theme.tone(tone)
 
-    enabled: true
+    // a pill never looks disabled: its tone says what it is, clickable or not
     focusPolicy: clickable ? Qt.StrongFocus : Qt.NoFocus
     hoverEnabled: clickable
     leftPadding: Theme.space.s
     rightPadding: Theme.space.s
-    topPadding: 2
-    bottomPadding: 2
+    topPadding: Theme.space.xxs
+    bottomPadding: Theme.space.xxs
     spacing: Theme.space.xs
     implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
-    implicitHeight: Math.max(24, contentItem.implicitHeight + topPadding + bottomPadding)
+    implicitHeight: Math.max(Theme.size.pillHeight, contentItem.implicitHeight + topPadding + bottomPadding)
     Accessible.role: clickable ? Accessible.Button : Accessible.StaticText
 
     contentItem: Row {
@@ -44,7 +44,7 @@ AbstractButton {
         radius: Theme.radius.pill
         color: Theme.tint(pill.hue, pill.down ? Theme.wash.press : pill.hovered ? Theme.wash.hover : Theme.wash.rest)
         border.width: pill.visualFocus ? Theme.focusWidth : 0
-        border.color: Theme.colors.accent
+        border.color: Theme.colors.focus
         Behavior on color { ColorFade {} }
     }
 }

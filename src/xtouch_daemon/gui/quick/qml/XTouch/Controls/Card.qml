@@ -7,7 +7,7 @@ Rectangle {
     id: card
     property bool picked: false
     property bool problem: false
-    property bool hovered: false
+    readonly property alias hovered: hover.hovered
     default property alias content: column.data
     property alias spacing: column.spacing
     property int padding: Theme.space.m
@@ -21,7 +21,9 @@ Rectangle {
     Behavior on color { ColorFade {} }
     Behavior on border.color { ColorFade {} }
 
-    // the line of a card under the mouse: at once, as the mouse moves (a pick or a problem fades in)
+    HoverHandler { id: hover }
+    // the line of a card under the mouse: at once, as the mouse moves (a pick or a problem fades in); it is above
+    // the content (`z: 1`), so a child that fills the card doesn't cover it
     Rectangle {
         anchors.fill: parent
         z: 1

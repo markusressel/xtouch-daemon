@@ -14,15 +14,11 @@ T.Popup {
                              contentHeight + topPadding + bottomPadding)
     padding: Theme.space.m
 
-    enter: GrowTransition { fromScale: 0.95 }
+    enter: PopupEnter {}
     exit: FadeOutTransition {}
 
-    background: Rectangle {
-        color: Theme.colors.raised
-        border.color: Theme.colors.border
-        radius: Theme.radius.large
-    }
+    background: PopupBackground {}
 
-    T.Overlay.modal: Rectangle { color: Theme.colors.scrim }
-    T.Overlay.modeless: Rectangle { color: "transparent" }
+    T.Overlay.modal: PopupScrim {}
+    T.Overlay.modeless: Item {}
 }

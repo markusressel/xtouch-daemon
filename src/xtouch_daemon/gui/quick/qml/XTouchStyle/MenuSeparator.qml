@@ -1,3 +1,4 @@
+// The line between the entries of a menu.
 import QtQuick
 import QtQuick.Templates as T
 import XTouch

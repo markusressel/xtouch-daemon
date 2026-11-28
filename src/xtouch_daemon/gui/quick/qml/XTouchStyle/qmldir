@@ -21,3 +21,6 @@ TabBar 6.0 TabBar.qml
 TabButton 6.0 TabButton.qml
 Slider 6.0 Slider.qml
 SplitView 6.0 SplitView.qml
+FieldFrame 6.0 FieldFrame.qml
+PopupBackground 6.0 PopupBackground.qml
+PopupScrim 6.0 PopupScrim.qml

@@ -6,7 +6,7 @@ import XTouch
 Rectangle {
     id: group
     default property alias buttons: row.data
-    readonly property int inset: 3
+    readonly property int inset: Theme.size.segmentInset
     // the button that is on, under the thumb
     readonly property Item current: {
         for (const child of row.children)
@@ -29,7 +29,7 @@ Rectangle {
         y: group.inset
         width: group.current ? group.current.width : 0
         height: group.height - 2 * group.inset
-        radius: Theme.radius.medium - 1
+        radius: Theme.size.segmentRadius
         color: Theme.tint(Theme.colors.accent, Theme.wash.hover)
         Behavior on x { ResizeAnimation {} }
         Behavior on width { ResizeAnimation {} }
@@ -40,6 +40,6 @@ Rectangle {
         x: group.inset
         y: group.inset
         height: group.height - 2 * group.inset
-        spacing: 2
+        spacing: Theme.space.xxs
     }
 }

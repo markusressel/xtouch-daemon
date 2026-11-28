@@ -16,16 +16,17 @@ T.Menu {
                              contentHeight + topPadding + bottomPadding)
     margins: 0
     padding: Theme.space.xs
-    overlap: 1
+    overlap: 1  // a submenu shares its edge line with the menu it opens from
     transformOrigin: Item.TopLeft
 
     delegate: MenuItem { }
 
-    enter: GrowTransition { fromScale: 0.95 }
+    enter: PopupEnter {}
     exit: FadeOutTransition {}
 
     contentItem: ListView {
         implicitHeight: contentHeight
+        // as wide as the widest entry: the pattern of Qt's own Basic style (a list view has no width of its content)
         implicitWidth: {
             let widest = 0
             for (let i = 0; i < count; ++i) {
@@ -35,19 +36,17 @@ T.Menu {
             return widest
         }
         model: control.contentModel
+        // a menu that fits doesn't scroll; one without a window yet has no height to compare with
         interactive: Window.window ? contentHeight + control.topPadding + control.bottomPadding > control.height : false
         clip: true
         currentIndex: control.currentIndex
         ScrollIndicator.vertical: ScrollIndicator {}
     }
 
-    background: Rectangle {
+    background: PopupBackground {
         implicitWidth: 200
-        color: Theme.colors.raised
-        border.color: Theme.colors.border
-        radius: Theme.radius.large
     }
 
-    T.Overlay.modal: Rectangle { color: Theme.colors.scrim }
-    T.Overlay.modeless: Rectangle { color: "transparent" }
+    T.Overlay.modal: PopupScrim {}
+    T.Overlay.modeless: Item {}
 }

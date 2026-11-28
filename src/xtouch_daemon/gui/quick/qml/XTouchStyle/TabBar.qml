@@ -1,3 +1,4 @@
+// A row of tabs with a line under them, and the accent line that glides to the tab that is on.
 import QtQuick
 import QtQuick.Templates as T
 import XTouch

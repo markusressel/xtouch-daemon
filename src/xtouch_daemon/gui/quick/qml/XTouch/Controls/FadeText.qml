@@ -8,8 +8,8 @@ Item {
     id: fadeText
     property string text
     property color color: Theme.colors.text
-    property bool bold: false
     property alias font: shown.font
+    property alias bold: shown.font.bold  // the same as `font.bold`, shorter
     property int elide: Text.ElideNone
     property int textFormat: Text.PlainText
     property int wrapMode: Text.NoWrap
@@ -35,7 +35,6 @@ Item {
         width: fadeText.width
         text: fadeText.text
         color: fadeText.color
-        font.bold: fadeText.bold
         elide: fadeText.elide
         wrapMode: fadeText.wrapMode
         textFormat: fadeText.textFormat
@@ -43,18 +42,20 @@ Item {
         onLinkActivated: link => fadeText.linkActivated(link)
         HoverHandler { cursorShape: shown.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor }
     }
-    property string previous: text
+    // the text before the last change: it is what fades out
+    property string _previous: text
     onTextChanged: {
-        if (Theme.fade > 0 && previous !== "" && previous !== text) {
-            old.text = previous
+        if (Theme.fade > 0 && _previous !== "" && _previous !== text) {
+            old.text = _previous
             through.restart()
         }
-        previous = text
+        _previous = text
     }
     SequentialAnimation {
         id: through
         ParallelAnimation {
             NumberAnimation { target: old; property: "opacity"; from: 1; to: 0; duration: Theme.fade * 0.5 }
+            // holds the new text invisible while the old one fades out
             NumberAnimation { target: shown; property: "opacity"; from: 0; to: 0; duration: Theme.fade * 0.5 }
         }
         NumberAnimation { target: shown; property: "opacity"; from: 0; to: 1; duration: Theme.fade }

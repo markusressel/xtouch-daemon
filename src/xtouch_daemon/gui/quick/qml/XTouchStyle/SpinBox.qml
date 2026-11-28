@@ -41,15 +41,14 @@ T.SpinBox {
         selectByMouse: true
     }
 
-    component Step: Rectangle {
+    component Step: SurfaceFill {
         property bool pressed
-        property bool hovered
         property string glyph
-        implicitWidth: 24
-        implicitHeight: Theme.controlHeight - 4
-        y: 2
+        implicitWidth: Theme.size.stepWidth
+        implicitHeight: Theme.controlHeight - 2 * Theme.space.xxs
+        y: Theme.space.xxs
         radius: Theme.radius.small
-        color: pressed ? Theme.tint(Theme.colors.text, Theme.layer.press) : hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
+        down: pressed
         Icon {
             anchors.centerIn: parent
             name: parent.glyph
@@ -58,26 +57,23 @@ T.SpinBox {
     }
 
     up.indicator: Step {
-        x: control.width - width - 2
+        x: control.width - width - Theme.space.xxs
         pressed: control.up.pressed
         hovered: control.up.hovered
         glyph: "plus"
     }
     down.indicator: Step {
-        x: control.width - 2 * width - 2
+        x: control.width - 2 * width - Theme.space.xxs
         pressed: control.down.pressed
         hovered: control.down.hovered
         glyph: "minus"
     }
 
-    background: Rectangle {
+    background: FieldFrame {
         implicitWidth: 120
         implicitHeight: Theme.controlHeight
-        radius: Theme.radius.medium
-        color: Theme.colors.sunken
-        border.width: control.activeFocus || control.problem ? Theme.focusWidth : 1
-        border.color: control.problem ? Theme.colors.error
-            : control.activeFocus ? Theme.colors.accent : Theme.colors.control_border
-        Behavior on border.color { ColorFade {} }
+        problem: control.problem
+        focused: control.activeFocus
+        hovered: control.hovered
     }
 }

@@ -85,11 +85,13 @@ token has a docstring in `theme.py`.
 | `Theme.tone(name)` | The color of a tone: `good`, `warn`, `bad`, `neutral` or `accent`. Any other name is `neutral`. A pill, a banner, a row or a dot that has a tone asks for it here. |
 | `Theme.layer.hover`, `Theme.layer.press` | The alpha of the text color over a surface while the mouse is on it or presses it: `Theme.tint(Theme.colors.text, Theme.layer.hover)`. |
 | `Theme.wash.rest`, `hover`, `press`, `outline` | The alpha of a hue (a tone, a state, a channel) over a surface: the fill of a pill, a chip or a tone box, and its outline. |
-| `Theme.space.*`, `Theme.radius.*`, `Theme.controlHeight`, `Theme.fontSize.*` | The spacing scale, the radii, the height of controls and the type scale. |
+| `Theme.space.*`, `Theme.radius.*`, `Theme.controlHeight`, `Theme.fontSize.*` | The spacing scale (`xxs` 2 for hairlines), the radii, the height of controls and the type scale. |
+| `Theme.size.*` | The sizes of the parts of controls that no other token covers: the box of a check box, the track and knob of a switch, the handle of a slider, the scroll bar, the buttons of a spin box, the height of a pill, the inset of a segmented control, the widths of a menu. |
 | `Theme.iconSize.small`, `medium`, `large`, `xlarge` | The sizes of icons: 14, 16, 18 and 22 px. `Icon` takes one as its `size`. |
 | `Theme.dot.small`, `medium` | The sizes of a `Dot`: 8 and 10 px. |
-| `Theme.focusWidth` | The width of the outline of the control with the focus, and of a card that is picked or has a problem. |
-| `Theme.disabledOpacity` | The opacity of a control that is switched off. |
+| `Theme.focusWidth`, `Theme.colors.focus` | The width and the color of the outline of the control with the keyboard focus, and the width of a card that is picked or has a problem. A button, a switch, a check box and a slider show it for `visualFocus` (the keyboard); a field for `activeFocus`, since a click focuses it too. On a fill in the accent the ring is `on_accent`, or it would vanish. |
+| `Theme.disabledOpacity` | The opacity of the surface of a control that is switched off (its background, track or indicator); its text is `text_muted`. A pill never looks disabled. |
+| `Theme.rich(markup)` | Rich text with `@channel` (any color of the theme) as the color, and its links in the accent: worked out in Python (`Theme.resolveMarkup`). |
 | `Theme.tipDelay`, `Theme.tipDelayLong` | How long the mouse rests before a tooltip shows: 400 ms (set by the style of `ToolTip`, so a tooltip needs no `delay`) and 600 ms for something with a lot of mouse traffic. |
 | `Theme.fade`, `Theme.resize` | The durations of the motion (see [Motion](motion.md)). |
 
@@ -103,6 +105,17 @@ at the speed of the desktop), `AnimatedList` (a list as high as its rows, with t
 `RichFadeText`, `ActionChoice` (a drop-down that picks an action and goes back to its placeholder), and the motion
 parts: `ResizeAnimation`, `ColorFade`, `NumberFade`, `GrowTransition`, `FadeOutTransition` and `SlideTransition`. A
 control that takes an icon names it `iconName` (`Pill`, `SegmentButton`, `IconButton`).
+
+The parts the style and the controls share: `SurfaceFill` (the fill of a surface with the layers of hover and press and
+the tint of a selection: buttons, rows, tabs, the segments of a group), `FieldFrame` in `XTouchStyle` (the frame of a
+text field, a text area, a spin box and a drop-down: problem, focus, hover), `PopupBackground` and `PopupScrim` (the
+card behind a popup and the dim behind a modal one), `PopupEnter` and `FadeInTransition` (the `enter` of a popup and of
+a tooltip), and `TitleDetail` (a title with a muted line under it). `Segmented` is a `SegmentGroup` made from a list,
+so there is one look of a group of buttons.
+
+The `implicitWidth: Math.max(implicitBackgroundWidth + ...)` blocks at the top of the files of `XTouchStyle` are the
+contract of Qt's templates (the implicit size of a control is its background and its content, whichever is larger).
+They are copied from Qt's own styles on purpose and stay as they are.
 
 ## Tests
 

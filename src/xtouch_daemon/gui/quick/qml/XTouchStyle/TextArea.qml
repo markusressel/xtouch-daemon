@@ -15,13 +15,16 @@ T.TextArea {
     implicitHeight: Math.max(contentHeight + topPadding + bottomPadding,
                              implicitBackgroundHeight + topInset + bottomInset,
                              placeholder.implicitHeight + topPadding + bottomPadding)
-    padding: Theme.space.s
+    padding: Theme.space.xs
+    leftPadding: Theme.space.s
+    rightPadding: Theme.space.s
     color: enabled ? Theme.colors.text : Theme.colors.text_muted
     selectionColor: Theme.colors.accent
     selectedTextColor: Theme.colors.on_accent
     placeholderTextColor: Theme.colors.placeholder
     selectByMouse: true
     wrapMode: TextEdit.Wrap
+    hoverEnabled: true
 
     PlaceholderText {
         id: placeholder
@@ -38,14 +41,11 @@ T.TextArea {
         renderType: control.renderType
     }
 
-    background: Rectangle {
+    background: FieldFrame {
         implicitWidth: 200
         implicitHeight: Theme.controlHeight * 2
-        radius: Theme.radius.medium
-        color: Theme.colors.sunken
-        border.width: control.activeFocus || control.problem ? Theme.focusWidth : 1
-        border.color: control.problem ? Theme.colors.error
-            : control.activeFocus ? Theme.colors.accent : Theme.colors.control_border
-        Behavior on border.color { ColorFade {} }
+        problem: control.problem
+        focused: control.activeFocus
+        hovered: control.hovered
     }
 }

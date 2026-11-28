@@ -1,4 +1,5 @@
-// A thing of the configuration in its color (`entity`: `state`, `channel`, `presence`, `slot`): outlined for a part of a
+// A thing of the configuration in its color (`entity`: `state`, `channel`, `presence`, `slot`; it names a color of
+// `Theme.colors`, so it is `entity` and not `kind`: the pages set it by that name): outlined for a part of a
 // condition, filled (a tint, text in `text`) for what is shown. `swatches`: colors of LCDs before the text.
 import QtQuick
 import XTouch
@@ -17,7 +18,7 @@ Rectangle {
     color: filled ? Theme.tint(hue, Theme.wash.hover) : "transparent"
     border.color: hue
     border.width: 1
-    implicitHeight: label.implicitHeight + 4
+    implicitHeight: label.implicitHeight + 2 * Theme.space.xxs
     implicitWidth: Math.min(maximumWidth, content.implicitWidth + 2 * Theme.space.s)
     Behavior on color { ColorFade {} }
     Behavior on border.color { ColorFade {} }

@@ -33,6 +33,8 @@ class ThemeMode(StrEnum):
 class Space:
     """The spacing scale, on a 4 px grid: margins and gaps use these, so the window lines up."""
 
+    XXS = 2
+    """Half a step: the hairline gap between neighbors and the padding of the smallest controls."""
     XS = 4
     S = 8
     M = 12
@@ -71,6 +73,37 @@ FOCUS_WIDTH = 2
 
 DISABLED_OPACITY = 0.6
 """The opacity of a control that is switched off."""
+
+
+class Size:
+    """The sizes of the parts of controls, in px, that no other token covers: the style and the controls use these."""
+
+    CHECK_BOX = 18
+    SWITCH_WIDTH = 40
+    SWITCH_HEIGHT = 22
+    SWITCH_KNOB = 16
+    SWITCH_KNOB_PRESSED = 20
+    """The knob of a switch gets wider while it is pressed."""
+    SWITCH_INSET = 3
+    """The gap between the knob and the track."""
+    SLIDER_HANDLE = 16
+    SLIDER_TRACK = 4
+    SLIDER_LENGTH = 160
+    SCROLL_BAR_IDLE = 2
+    """The handle of a scroll bar that can't be dragged."""
+    SCROLL_BAR_REST = 6
+    SCROLL_BAR_ACTIVE = 8
+    """The handle of a scroll bar under the mouse or dragged."""
+    STEP_WIDTH = 24
+    """The buttons of a spin box."""
+    PILL_HEIGHT = 24
+    SEGMENT_INSET = 3
+    """The gap between the frame of a segmented control and its buttons."""
+    MENU_TEXT_WIDTH = 320
+    """The widest line of the description of a menu item."""
+    ACTION_MENU_WIDTH = 380
+    ACTION_MENU_HEIGHT = 460
+    """The highest an action menu gets before it scrolls."""
 
 
 class IconSize:
@@ -135,6 +168,8 @@ class ThemeColors:
     accent_hover: str
     on_accent: str
     """Text and icons on an accent background: 4.5:1 on accent and accent_hover."""
+    focus: str
+    """The outline of the control with the keyboard focus (the accent), 3:1 on every surface it sits on."""
     accent_tint: str
     """The background of a selected item (navigation, menu): text keeps 4.5:1 on it."""
     error: str
@@ -176,6 +211,7 @@ THEMES = {
         placeholder="#8f96a3",
         accent="#61afef",
         accent_hover="#7cbdf2",
+        focus="#61afef",
         on_accent="#0d1117",
         accent_tint="#303e4e",
         error="#ef8891",
@@ -207,6 +243,7 @@ THEMES = {
         placeholder="#59636e",
         accent="#0969da",
         accent_hover="#0860ca",
+        focus="#0969da",
         on_accent="#ffffff",
         accent_tint="#dce8f6",
         error="#cf222e",

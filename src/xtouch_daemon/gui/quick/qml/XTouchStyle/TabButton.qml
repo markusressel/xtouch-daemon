@@ -1,3 +1,4 @@
+// A tab: muted until hovered, in the accent while it is on.
 import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
@@ -28,9 +29,8 @@ T.TabButton {
         Behavior on color { ColorFade {} }
     }
 
-    background: Rectangle {
+    background: SurfaceFill {
         implicitHeight: Theme.controlHeight
-        color: control.hovered && !control.checked ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
-        Behavior on color { ColorFade {} }
+        hovered: control.hovered && !control.checked
     }
 }

@@ -37,24 +37,14 @@ T.MenuItem {
                 color: control.enabled ? Theme.colors.text : Theme.colors.text_muted
             }
         }
-        ColumnLayout {
-            spacing: 0
+        TitleDetail {
             Layout.fillWidth: true
-            Text {
-                Layout.alignment: Qt.AlignLeft
-                text: control.text
-                font: control.font
-                color: control.enabled ? Theme.colors.text : Theme.colors.text_muted
-            }
-            Text {
-                Layout.alignment: Qt.AlignLeft
-                visible: control.description !== ""
-                text: control.description
-                font.pointSize: Theme.fontSize.caption
-                color: Theme.colors.text_muted
-                Layout.maximumWidth: 320
-                wrapMode: Text.Wrap
-            }
+            title: control.text
+            font: control.font
+            titleColor: control.enabled ? Theme.colors.text : Theme.colors.text_muted
+            detail: control.description
+            rich: false
+            detailWidth: Theme.size.menuTextWidth
         }
         Text {
             visible: control.shortcutText !== ""
@@ -70,12 +60,12 @@ T.MenuItem {
         }
     }
 
-    background: Rectangle {
+    // a menu highlights the entry under the mouse itself, so there is no `hovered` here
+    background: SurfaceFill {
         implicitWidth: 200
         implicitHeight: Theme.controlHeight
         radius: Theme.radius.small
-        color: control.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
-            : control.highlighted ? Theme.colors.accent_tint : "transparent"
-        Behavior on color { ColorFade {} }
+        down: control.down
+        selected: control.highlighted
     }
 }

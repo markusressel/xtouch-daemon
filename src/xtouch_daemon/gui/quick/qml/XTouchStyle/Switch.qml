@@ -18,25 +18,26 @@ T.Switch {
     hoverEnabled: true
 
     indicator: Rectangle {
-        implicitWidth: 40
-        implicitHeight: 22
+        implicitWidth: Theme.size.switchWidth
+        implicitHeight: Theme.size.switchHeight
         x: control.text ? control.leftPadding : control.leftPadding + (control.availableWidth - width) / 2
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: height / 2
         color: control.checked ? Theme.colors.accent : Theme.colors.sunken
         border.width: control.visualFocus ? Theme.focusWidth : 1
-        border.color: control.visualFocus ? Theme.colors.accent_hover
+        // the ring of a switch that is on is not the accent of its track, or it would vanish
+        border.color: control.visualFocus ? (control.checked ? Theme.colors.on_accent : Theme.colors.focus)
             : control.checked ? Theme.colors.accent : Theme.colors.control_border
         opacity: control.enabled ? 1 : Theme.disabledOpacity
         Behavior on color { ColorFade {} }
 
         Rectangle {
-            readonly property real travel: parent.width - width - 6
-            x: 3 + Math.max(0, Math.min(1, control.visualPosition)) * travel
+            readonly property real travel: parent.width - width - 2 * Theme.size.switchInset
+            x: Theme.size.switchInset + Math.max(0, Math.min(1, control.visualPosition)) * travel
             y: (parent.height - height) / 2
-            width: control.down ? 20 : 16
-            height: 16
-            radius: 8
+            width: control.down ? Theme.size.switchKnobPressed : Theme.size.switchKnob
+            height: Theme.size.switchKnob
+            radius: height / 2
             color: control.checked ? Theme.colors.on_accent : Theme.colors.control_border
             Behavior on x { enabled: !control.down; ResizeAnimation {} }
             Behavior on width { NumberFade {} }

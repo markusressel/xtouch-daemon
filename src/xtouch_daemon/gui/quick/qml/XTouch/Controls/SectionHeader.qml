@@ -1,3 +1,4 @@
+// The heading of a section of a page: bold, in the section size.
 import QtQuick
 import QtQuick.Controls
 import XTouch

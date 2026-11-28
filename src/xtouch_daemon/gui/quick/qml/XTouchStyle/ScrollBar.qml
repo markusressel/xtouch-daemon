@@ -10,15 +10,16 @@ T.ScrollBar {
                             implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
-    padding: 2
+    padding: Theme.space.xxs
     visible: control.policy !== T.ScrollBar.AlwaysOff
     minimumSize: orientation === Qt.Horizontal ? height / width : width / height
     hoverEnabled: true
 
     contentItem: Rectangle {
         objectName: "handle"
-        implicitWidth: control.interactive ? (control.hovered || control.pressed ? 8 : 6) : 2
-        implicitHeight: control.interactive ? (control.hovered || control.pressed ? 8 : 6) : 2
+        implicitWidth: control.interactive ? (control.hovered || control.pressed ? Theme.size.scrollBarActive : Theme.size.scrollBarRest)
+            : Theme.size.scrollBarIdle
+        implicitHeight: implicitWidth
         radius: width / 2
         color: control.pressed ? Theme.colors.text_muted : Theme.colors.control_border
         // there while there is more to scroll to (a view moved by the wheel alone is never `active`), stronger while

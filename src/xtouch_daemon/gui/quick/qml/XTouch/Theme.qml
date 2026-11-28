@@ -1,5 +1,5 @@
 // The design tokens (see gui/quick/theme.py): the colors of the theme shown, the spacing scale, the radii, the sizes
-// (controls, icons, dots), the alphas of hover and press, the tooltip delays, and the durations of the motion (0 while it is off: in tests and screenshots).
+// (controls, their parts, icons, dots), the alphas of hover and press, the tooltip delays, and the durations of the motion (0 while it is off: in tests and screenshots).
 pragma Singleton
 import QtQuick
 
@@ -16,6 +16,7 @@ QtObject {
     readonly property var space: backend.space
     readonly property var radius: backend.radius
     readonly property int controlHeight: backend.controlHeight
+    readonly property var size: backend.size
     readonly property var iconSize: backend.iconSize
     readonly property var dot: backend.dot
     readonly property int focusWidth: backend.focusWidth
@@ -36,6 +37,11 @@ QtObject {
         case "accent": return colors.accent
         default: return colors.tone_neutral
         }
+    }
+
+    // Rich text with `@channel` (any name of `colors`) as the color and links in the accent
+    function rich(markup) {
+        return backend.resolveMarkup(markup)
     }
 
     // `color` at `alpha` (0..1): the background a color tints

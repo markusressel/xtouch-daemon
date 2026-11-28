@@ -4,6 +4,7 @@ scale, the radii, the sizes of controls and type, and the durations of the motio
 place; the bindings of QML follow (and animate where a `Behavior` asks for it).
 """
 
+import re
 from typing import Any
 
 from PyQt6.QtCore import QObject, QSettings, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
@@ -21,6 +22,7 @@ from xtouch_daemon.gui.domain.tokens import (
     Layer,
     Motion,
     Radius,
+    Size,
     Space,
     ThemeColors,
     ThemeMode,
@@ -109,8 +111,16 @@ class Theme(QObject):
 
     @pyqtProperty("QVariantMap", constant=True)
     def space(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
-        """The spacing scale on a 4 px grid: `xs` 4, `s` 8, `m` 12, `l` 16, `xl` 24, `xxl` 32."""
-        return {"xs": Space.XS, "s": Space.S, "m": Space.M, "l": Space.L, "xl": Space.XL, "xxl": Space.XXL}
+        """The spacing scale on a 4 px grid: `xs` 4, `s` 8, `m` 12, `l` 16, `xl` 24, `xxl` 32, `xxs` 2 (hairlines)."""
+        return {
+            "xxs": Space.XXS,
+            "xs": Space.XS,
+            "s": Space.S,
+            "m": Space.M,
+            "l": Space.L,
+            "xl": Space.XL,
+            "xxl": Space.XXL,
+        }
 
     @pyqtProperty("QVariantMap", constant=True)
     def radius(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
@@ -124,6 +134,36 @@ class Theme(QObject):
         `xlarge` 22 (in the rail and the menu bar).
         """
         return {"small": IconSize.SMALL, "medium": IconSize.MEDIUM, "large": IconSize.LARGE, "xlarge": IconSize.XLARGE}
+
+    @pyqtProperty("QVariantMap", constant=True)
+    def size(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
+        """
+        The sizes in px of the parts of controls: `checkBox`, `switchWidth`, `switchHeight`, `switchKnob`,
+        `switchKnobPressed`, `switchInset`, `sliderHandle`, `sliderTrack`, `sliderLength`, `scrollBarIdle`,
+        `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
+        `menuTextWidth`, `actionMenuWidth` and `actionMenuHeight`.
+        """
+        return {
+            "checkBox": Size.CHECK_BOX,
+            "switchWidth": Size.SWITCH_WIDTH,
+            "switchHeight": Size.SWITCH_HEIGHT,
+            "switchKnob": Size.SWITCH_KNOB,
+            "switchKnobPressed": Size.SWITCH_KNOB_PRESSED,
+            "switchInset": Size.SWITCH_INSET,
+            "sliderHandle": Size.SLIDER_HANDLE,
+            "sliderTrack": Size.SLIDER_TRACK,
+            "sliderLength": Size.SLIDER_LENGTH,
+            "scrollBarIdle": Size.SCROLL_BAR_IDLE,
+            "scrollBarRest": Size.SCROLL_BAR_REST,
+            "scrollBarActive": Size.SCROLL_BAR_ACTIVE,
+            "stepWidth": Size.STEP_WIDTH,
+            "pillHeight": Size.PILL_HEIGHT,
+            "segmentInset": Size.SEGMENT_INSET,
+            "segmentRadius": Radius.MEDIUM - 1,
+            "menuTextWidth": Size.MENU_TEXT_WIDTH,
+            "actionMenuWidth": Size.ACTION_MENU_WIDTH,
+            "actionMenuHeight": Size.ACTION_MENU_HEIGHT,
+        }
 
     @pyqtProperty("QVariantMap", constant=True)
     def dot(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
@@ -188,6 +228,23 @@ class Theme(QObject):
     def tipDelayLong(self) -> int:  # pyright: ignore[reportRedeclaration]
         """Ms before the tooltip of something with a lot of mouse traffic shows, e.g. a row with buttons in it."""
         return Tip.DELAY_LONG
+
+    @pyqtSlot(str, result=str)  # pyright: ignore[reportArgumentType]
+    def resolveMarkup(self, markup: str) -> str:
+        """
+        Rich text with the theme colors named as `@channel` in it as colors (`#61afef`), and its links in the accent.
+        A name that is no color stays as it is.
+        """
+        colors = self.colors
+        link = f'<a style="color: {colors["accent"].name()}" href='
+
+        def color_of(match: re.Match[str]) -> str:
+            color = colors.get(match.group(1))
+            if color is None:
+                return match.group(0)
+            return color.name(QColor.NameFormat.HexArgb if color.alpha() < 255 else QColor.NameFormat.HexRgb)
+
+        return re.sub(r"@([a-z_]+)", color_of, markup.replace("<a href=", link))
 
     def values(self) -> dict[str, Any]:
         """Everything as plain values, for tests."""

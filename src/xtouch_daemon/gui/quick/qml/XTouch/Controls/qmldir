@@ -32,3 +32,7 @@ NumberFade 1.0 NumberFade.qml
 GrowTransition 1.0 GrowTransition.qml
 FadeOutTransition 1.0 FadeOutTransition.qml
 SlideTransition 1.0 SlideTransition.qml
+PopupEnter 1.0 PopupEnter.qml
+FadeInTransition 1.0 FadeInTransition.qml
+TitleDetail 1.0 TitleDetail.qml
+SurfaceFill 1.0 SurfaceFill.qml

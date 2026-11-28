@@ -1,38 +1,24 @@
-// A row of buttons of which one is checked, like the field of a choice. `items` is `[{value, text, checked, visible}]`:
-// the one that is `checked` is filled (none while another thing is picked elsewhere), one that is not `visible` grows
-// away. A click says `picked(value)`; the checked one follows `items`, so the page decides.
+// A row of buttons of which one is checked, like the field of a choice: a `SegmentGroup` made from a list. `items` is
+// `[{value, text, checked, visible}]`: the one that is `checked` is on (none while another thing is picked elsewhere),
+// one that is not `visible` grows away. A click says `picked(value)`; the checked one follows `items`, so the page
+// decides. The button of a value is named `<objectName>_<value>` (`segment_<value>` without an `objectName`).
 import QtQuick
-import QtQuick.Controls
 import XTouch
 
-Row {
+SegmentGroup {
     id: segmented
     property var items: []
     signal picked(string value)
 
-    spacing: Theme.space.xs
-
     Repeater {
         model: segmented.items
-        Item {
-            id: segment
+        SegmentButton {
             required property var modelData
-            property bool shown: modelData.visible !== false
-            // sideways: a button that comes and goes slides the others
-            width: shown ? button.implicitWidth : 0
-            height: button.implicitHeight
-            visible: width > 0
-            clip: true
-            opacity: shown ? 1 : 0
-            Behavior on opacity { NumberFade {} }
-            Behavior on width { ResizeAnimation {} }
-            Button {
-                id: button
-                objectName: (segmented.objectName !== "" ? segmented.objectName + "_" : "segment_") + segment.modelData.value
-                text: segment.modelData.text
-                highlighted: segment.modelData.checked === true
-                onClicked: segmented.picked(segment.modelData.value)
-            }
+            objectName: (segmented.objectName !== "" ? segmented.objectName + "_" : "segment_") + modelData.value
+            text: modelData.text
+            checked: modelData.checked === true
+            shown: modelData.visible !== false
+            onClicked: segmented.picked(modelData.value)
         }
     }
 }
