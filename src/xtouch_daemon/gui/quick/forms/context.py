@@ -104,9 +104,11 @@ class FormContext(QObject):
         """The texts the fields show on their own (`WORDS`)."""
         return WORDS
 
+    @pyqtSlot(str, str, result="QString")
+    @pyqtSlot(str, str, str, result="QString")
     @pyqtSlot(str, str, str, str, result="QString")
     def help(self, text: str, mode: str, link: str = "", default: str = "") -> str:
-        """The help of an option as rich text, in the theme `mode` (see `help_html`)."""
+        """The help of an option as rich text, in the theme `mode`; QML may leave out `link` and `default`."""
         return help_html(text, mode, link or None, default or None)
 
     @pyqtSlot("QVariantList", str, result="QVariantMap")

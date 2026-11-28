@@ -23,9 +23,9 @@ Rectangle {
     readonly property real padding: Theme.space.s
     objectName: "card_" + number
 
+    // the list animates its height (`AnimatedList`): the card follows it, a second animation would run after it
     implicitHeight: header.height + list.height + 2 * padding + Theme.space.xs
     height: implicitHeight
-    Behavior on height { ResizeAnimation {} }
     radius: Theme.radius.large
     color: Theme.colors.raised
     border.width: slotCard.picked || slotCard.problem !== "" ? Theme.focusWidth : 1

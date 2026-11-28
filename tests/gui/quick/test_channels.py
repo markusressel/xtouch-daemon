@@ -4,7 +4,7 @@ import re
 from typing import Any
 
 import pytest
-from PyQt6.QtCore import QPointF, QSettings, Qt
+from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickItem
 
@@ -55,22 +55,6 @@ def field(ui: Ui, name: str) -> QQuickItem:
 def no_prebuild(monkeypatch: pytest.MonkeyPatch) -> None:
     """The forms are made when they show: the tests that look at the background build turn it on."""
     monkeypatch.setattr(ChannelsPage, "PREBUILD_AFTER_MS", None)
-
-
-def reachable(ui: Ui, name: str) -> bool:
-    """Whether the middle of the item is inside every clipping item above it: a click there reaches it."""
-    item = ui.find(name)
-    if item is None or not item.isVisible():
-        return False
-    middle = QPointF(item.width() / 2, item.height() / 2)
-    above = item.parentItem()
-    while above is not None:
-        if above.clip():
-            at = item.mapToItem(above, middle)
-            if not (0 <= at.x() <= above.width() and 0 <= at.y() <= above.height()):
-                return False
-        above = above.parentItem()
-    return True
 
 
 def clipboard() -> str:

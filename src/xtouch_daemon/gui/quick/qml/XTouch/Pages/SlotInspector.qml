@@ -47,15 +47,7 @@ SmoothScroll {
             Behavior on opacity { ResizeAnimation {} }
 
             // another candidate (or slot): what the inspector shows dips and comes back with the new one
-            property int candidate: pane.slots.candidate
-            property int slot: pane.slots.slot
-            onCandidateChanged: dip.restart()
-            onSlotChanged: dip.restart()
-            SequentialAnimation {
-                id: dip
-                NumberAnimation { target: column; property: "opacity"; to: 0.35; duration: Theme.fade * 0.4 }
-                NumberAnimation { target: column; property: "opacity"; to: 1; duration: Theme.fade }
-            }
+            Dip { item: column; key: pane.slots.slot + ":" + pane.slots.candidate }
 
             Column {
                 id: column
@@ -107,7 +99,7 @@ SmoothScroll {
                                 objectName: "when_field"
                                 Layout.fillWidth: true
                                 text: pane.info.when
-                                states: pane.info.conditionStates
+                                stateNames: pane.info.conditionStates
                                 targets: pane.info.conditionTargets
                                 onCommitted: text => pane.slots.setWhen(text)
                             }

@@ -11,12 +11,10 @@ ApplicationWindow {
     required property Window main
 
     // the size it opens with; its height is the size the user kept for the panel, if that is more
-    readonly property real preferredWidth: 720
-    readonly property real leastHeight: 320
 
     title: model.title
-    width: preferredWidth
-    height: Math.max(leastHeight, model.size)
+    width: Theme.size.panelWindowWidth
+    height: Math.max(Theme.size.panelWindowHeight, model.size)
     visible: main.visible && model.shown && model.place === "window"
     transientParent: main
 

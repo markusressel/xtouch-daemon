@@ -167,13 +167,13 @@ def test_the_rows_of_a_popover_are_built_when_it_opens_and_again_while_it_is_ope
 
 def test_the_popover_of_a_pill_follows_what_changes_while_it_is_open(ui: Ui):
     ui.click("audio_pill")
-    heading = ui.app.shell.audio_details.heading  # pyright: ignore[reportAttributeAccessIssue]
+    heading = ui.app.shell.sound.details.heading  # pyright: ignore[reportAttributeAccessIssue]
     assert heading == "Sound server"
 
-    ui.app.shell._audio_failed("Gone")  # pyright: ignore[reportPrivateUsage]
+    ui.app.shell.sound._failed("Gone")  # pyright: ignore[reportPrivateUsage]
     ui.settle()
 
-    rows = ui.app.shell.audio_details.entries  # pyright: ignore[reportAttributeAccessIssue]
+    rows = ui.app.shell.sound.details.entries  # pyright: ignore[reportAttributeAccessIssue]
     assert rows[0]["status"] == "not reachable"
 
 

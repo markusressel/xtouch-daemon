@@ -8,8 +8,6 @@ import XTouch
 Popup {
     id: dialog
     required property QtObject dialogs
-    // the widest the dialog gets, a card, not a page
-    readonly property real maximumWidth: 460
     objectName: "dialog"
 
     parent: Overlay.overlay
@@ -18,7 +16,7 @@ Popup {
     closePolicy: Popup.CloseOnEscape
     anchors.centerIn: parent
     padding: Theme.space.l
-    width: Math.min(maximumWidth, parent ? parent.width - 2 * Theme.space.l : maximumWidth)
+    width: Math.min(Theme.size.dialogWidth, parent ? parent.width - 2 * Theme.space.l : Theme.size.dialogWidth)
 
     // `dialogs` says when a question is open, and the popup follows it. The popup can also close by itself (Esc, a
     // click outside): that rejects the question. A `visible` binding would break at the first such close.

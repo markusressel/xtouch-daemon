@@ -128,9 +128,9 @@ class DevicePanel(QObject):
         """Shows the device (live while the daemon tells what it shows) and whether it runs the file."""
         shell = self.shell
         snapshot = shell.live.snapshot
-        self.daemon_runs = shell.daemon is not None or shell.trying is not None
+        self.daemon_runs = shell.daemon is not None or shell.hosting.trying is not None
         self.show_live(snapshot)
-        self.offered = offers_virtual_device(snapshot, shell.hosted is not None)
+        self.offered = offers_virtual_device(snapshot, shell.hosting.hosted is not None)
         self.live_status = shell.drawing_status()
         self.slots_status = shell.slots_status_text()
         self.offer = shell.device_offer()
@@ -152,7 +152,7 @@ class DevicePanel(QObject):
     def _show_mode(self) -> None:
         """Which hand Play has (the hosted virtual device first), and why none while it has none."""
         shell = self.shell
-        hosted = shell.hosted
+        hosted = shell.hosting.hosted
         hosting = hosted is not None
         drawn = self.shows_twin()
         owned = shell.live.owned
@@ -200,7 +200,7 @@ class DevicePanel(QObject):
 
     def _opens_virtual_device(self) -> bool:
         """Whether Play opens the virtual device first: the daemon waits for it, and the GUI offers to open it."""
-        return self.offered and self.shell.hosted is None
+        return self.offered and self.shell.hosting.hosted is None
 
     def _virtual_device_opened(self) -> None:
         """The window began to host the virtual device: it was opened to play with it."""
@@ -254,7 +254,7 @@ class DevicePanel(QObject):
         """Play (true) or Select. Play on a daemon that waits for the virtual device opens it, and plays on it then."""
         if playing and self._opens_virtual_device():
             # `_virtual_device_opened` turns Play on once it runs
-            self.shell.open_virtual_device()
+            self.shell.hosting.open_virtual_device()
             return
         if playing != self.drawing.playing:
             self.drawing.set_playing(playing)
@@ -302,7 +302,7 @@ class DevicePanel(QObject):
     @pyqtProperty("QVariantMap", notify=hostedChanged)
     def virtualStatus(self) -> dict[str, str | bool]:  # pyright: ignore[reportRedeclaration]
         """How the hosted virtual device is connected; empty while the GUI hosts none."""
-        hosted = self.shell.hosted
+        hosted = self.shell.hosting.hosted
         if hosted is None:
             return status_map(None)
         status = virtual_status(hosted)
@@ -411,7 +411,7 @@ class DevicePanel(QObject):
         status = self.live_status
         if status is None:
             return Content("Drawing")
-        actions = (("Open the virtual device", self.shell.open_virtual_device),) if self.offered else ()
+        actions = (("Open the virtual device", self.shell.hosting.open_virtual_device),) if self.offered else ()
         # the pill clicked says the status already
         return Content("Drawing", [Entry("", Status("", status.tone), status.tip, actions)])
 
@@ -420,7 +420,7 @@ class DevicePanel(QObject):
         return Content("Mode and states", entries or (), MODES)
 
     def _virtual_content(self) -> Content:
-        if self.shell.hosted is None:
+        if self.shell.hosting.hosted is None:
             return Content("Virtual device")
         return Content("Virtual device", self.virtual_entries())
 
@@ -469,7 +469,7 @@ class DevicePanel(QObject):
 
     def virtual_entries(self) -> list[Entry | Group]:
         """What the popover of the hosted virtual device opens: the connection, the daemon and the touch sensors."""
-        hosted = self.shell.hosted
+        hosted = self.shell.hosting.hosted
         assert hosted is not None
         plug = ("Unplug", hosted.unplug) if hosted.plugged else ("Plug in", hosted.plug)
         status = virtual_status(hosted)
@@ -479,14 +479,14 @@ class DevicePanel(QObject):
             Status("", status.tone),
             f"{status.tip} Switch off and on: it also forgets what it showed and starts again with its faders down. "
             "Close: unplugged, and gone from the window.",
-            (plug, ("Switch off and on", hosted.power_cycle), ("Close", self.shell.close_virtual_device)),
+            (plug, ("Switch off and on", hosted.power_cycle), ("Close", self.shell.hosting.close_virtual_device)),
         )
         sequences = "The daemon stops and starts again: its shutdown and startup sequences show here."
-        reason = self.shell.restart_reason()
+        reason = self.shell.hosting.restart_reason()
         daemon = Entry(
             "Daemon",
             text=sequences if reason is None else f"{sequences} {reason}",
-            actions=(("Restart", self.shell.restart_daemon),) if reason is None else (),
+            actions=(("Restart", self.shell.hosting.restart_daemon),) if reason is None else (),
         )
         broken = Entry(
             "Broken touch",
@@ -507,17 +507,17 @@ class DevicePanel(QObject):
     @pyqtSlot()
     def tryWithoutDevice(self) -> None:
         """ "Try without a device": the shell starts a daemon with the virtual device on this file."""
-        self.shell.try_without_device()
+        self.shell.hosting.try_without_device()
 
     @pyqtSlot()
     def useVirtualDevice(self) -> None:
         """ "Use the virtual device" for a daemon that finds no device."""
-        self.shell.use_virtual_device()
+        self.shell.hosting.use_virtual_device()
 
     @pyqtSlot()
     def switchToDevice(self) -> None:
         """The device is plugged in while the daemon drives the virtual one: the daemon goes to the device."""
-        self.shell.switch_to_device()
+        self.shell.hosting.switch_to_device()
 
     # -- the end -------------------------------------------------------------------------------------------------
 

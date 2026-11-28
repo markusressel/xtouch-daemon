@@ -59,6 +59,7 @@ def choice_lines(items: list[dict[str, Any]], colors: ThemeColors, nothing: str)
             "html": choice_html(str(item["text"]), str(item.get("meaning") or ""), colors),
             "tip": "",
             "forget": False,
+            "icon": "",
         }
         for item in items
     ]

@@ -40,7 +40,7 @@ Column {
 
     HelpLabel {
         width: parent.width
-        text: block.form.tools.help(block.section.help, Theme.mode, block.section.link, "")
+        text: block.form.tools.help(block.section.help, Theme.mode, block.section.link)
     }
 
     Reveal {

@@ -2,12 +2,15 @@
 
 from typing import Any
 
+import pytest
 from PyQt6.QtCore import QPoint, QPointF, Qt
 from PyQt6.QtGui import QGuiApplication, QWheelEvent
 
+from tests.gui.quick.conftest import MakeUi
 from tests.gui.quick.slots_helpers import click_row, model_rows, page, polish, press, snapshot, tell, texts
 from tests.support.quick import MOUSE, Ui
 from xtouch_daemon.gui.domain.slot_stacks import Row
+from xtouch_daemon.gui.domain.tokens import Motion
 from xtouch_daemon.gui.quick.pages.slots_cards import MovableRows, added, inserted, moved, removed
 from xtouch_daemon.slots.model import AUTO
 
@@ -194,3 +197,16 @@ def test_a_row_is_dimmed_by_its_state_as_the_backend_says(ui: Ui):
     tell(ui, snapshot((0, 1, None)))
     rows = model_rows(page(ui).cards[1].rows)
     assert [(row["state"], row["dim"]) for row in rows] == [("passed", 0.55), ("shown", 1.0), ("unreached", 0.4)]
+
+
+def test_a_card_grows_with_its_list_and_not_after_it(make_ui: MakeUi, monkeypatch: pytest.MonkeyPatch):
+    """The list animates its height and the card follows it: an animation of its own would run after the list's."""
+    monkeypatch.setattr(Motion, "enabled", True)
+    ui = make_ui()
+    card, rows = ui.item("card_1"), ui.item("list_1")
+    before = rows.height()
+    page(ui).add(1)
+    ui.wait_until(lambda: rows.property("contentHeight") > before)
+    # the moment the list is as high as its rows, the card is as high as the list
+    ui.wait_until(lambda: rows.height() == rows.property("contentHeight"))
+    assert card.height() == card.implicitHeight()

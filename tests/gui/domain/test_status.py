@@ -1,10 +1,12 @@
 import dataclasses
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from xtouch_daemon.config.files import parse_config
 from xtouch_daemon.gui.domain.status import (
+    ChangesFacts,
     DeviceOffer,
     Status,
     Switch,
@@ -85,27 +87,37 @@ def test_the_virtual_device_is_offered_while_the_daemon_waits_for_it(
 def test_whether_the_device_runs_the_saved_file(
     daemon: Instance | None, live: Snapshot | None, modified: bool, applying: bool, text: str, tone: Tone
 ):
-    status = changes_status(daemon, live, PATH, CONFIG, modified, applying)
+    status = changes_status(
+        ChangesFacts(daemon=daemon, snapshot=live, path=PATH, saved=CONFIG, modified=modified, applying=applying)
+    )
     assert (status.text, status.tone) == (text, tone)
 
 
+def facts(live: Snapshot, **changes: Any) -> ChangesFacts:
+    """The facts of a window with unsaved changes, and the daemon runs the saved file."""
+    return ChangesFacts(daemon=DAEMON, snapshot=live, path=PATH, saved=CONFIG, modified=True, **changes)
+
+
 def test_a_saved_file_with_errors_is_not_what_the_device_runs():
-    assert changes_status(DAEMON, snapshot(), PATH, None, False, False).tone == Tone.WARN
+    assert (
+        changes_status(ChangesFacts(daemon=DAEMON, snapshot=snapshot(), path=PATH, saved=None, modified=False)).tone
+        == Tone.WARN
+    )
 
 
 def test_changes_tried_on_the_device_are_not_the_saved_file():
     preview = dataclasses.replace(snapshot(config=fingerprint(OTHER)), preview=True)
 
     # of this window, with the document as it is
-    ours = changes_status(DAEMON, preview, PATH, CONFIG, True, False, previewed=True)
+    ours = changes_status(facts(preview, previewed=True))
     assert (ours.text, ours.tone) == ("On the device, not saved", Tone.WARN)
     assert "brings back the saved file" in ours.tip
     # of another window, or of a version of the document before
-    other = changes_status(DAEMON, preview, PATH, CONFIG, True, False)
+    other = changes_status(facts(preview))
     assert (other.text, other.tone) == ("Unsaved changes", Tone.WARN)
     assert other.tip.startswith("Another window previews.")
     # with problems, the device keeps what it has
-    paused = changes_status(DAEMON, preview, PATH, CONFIG, True, False, trying=True, problems=True)
+    paused = changes_status(facts(preview, trying=True, problems=True))
     assert paused.text == "Paused: problems"
 
 

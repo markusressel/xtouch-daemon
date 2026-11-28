@@ -12,7 +12,8 @@ from PyQt6.QtCore import QObject
 from xtouch_daemon.gui.domain import sources
 from xtouch_daemon.gui.domain.schema import options
 from xtouch_daemon.gui.quick.forms.context import FormContext
-from xtouch_daemon.gui.quick.forms.form import Form, RowSpec
+from xtouch_daemon.gui.quick.forms.form import Form
+from xtouch_daemon.gui.quick.forms.row_spec import RowSpec
 from xtouch_daemon.gui.quick.pages.states_data import DELAYS, MODE_ONLY, SOURCES
 from xtouch_daemon.slots.model import StateConfig
 from xtouch_daemon.slots.states import delay_off_for
@@ -29,8 +30,8 @@ class StateForm(Form):
         self.removing = {spec.name for spec in specs if spec.name in SOURCES}
         super().__init__(context, specs, base=("state", ""), parent=parent)
 
-    def _state(self, spec: RowSpec, values: Mapping[str, Any], problems: list[Any]) -> dict[str, Any]:
-        state = super()._state(spec, values, problems)
+    def row_state(self, spec: RowSpec, values: Mapping[str, Any], problems: list[Any]) -> dict[str, Any]:
+        state = super().row_state(spec, values, problems)
         state["visible"] = bool(state["visible"]) and self.rule(spec.name)
         if spec.name in self.removing:
             # a source goes with its button, also while it has no value yet

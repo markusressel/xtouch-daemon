@@ -104,6 +104,24 @@ class Size:
     ACTION_MENU_WIDTH = 380
     ACTION_MENU_HEIGHT = 460
     """The highest an action menu gets before it scrolls."""
+    ID_FIELD_WIDTH = 200
+    """The field of the id in the title of an inspector."""
+    PANE_GRIP_WIDTH = 4
+    PANE_GRIP_HEIGHT = 36
+    """The grip on the handle between two panes."""
+    WINDOW_WIDTH = 1280
+    WINDOW_HEIGHT = 1000
+    """The size the main window opens with, as far as the screen allows."""
+    PANEL_WINDOW_WIDTH = 720
+    PANEL_WINDOW_HEIGHT = 320
+    """The size a panel opens with when it is moved out of the window (the height it kept, if that is more)."""
+    SIDE_PANEL_MINIMUM = 240
+    """The least width of a panel at the left or right of the configuration."""
+    CONFIGURATION_MINIMUM_WIDTH = 400
+    CONFIGURATION_MINIMUM_HEIGHT = 200
+    """The least size of the configuration between the panels at its sides, above and under it."""
+    DIALOG_WIDTH = 460
+    """The widest a dialog gets: a card, not a page."""
 
 
 class IconSize:

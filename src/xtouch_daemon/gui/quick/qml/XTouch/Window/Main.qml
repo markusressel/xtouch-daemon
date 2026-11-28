@@ -16,10 +16,8 @@ ApplicationWindow {
     objectName: "window"
     title: shell.title
     // the size it opens with, as far as the screen allows
-    readonly property real preferredWidth: 1280
-    readonly property real preferredHeight: 1000
-    width: Math.min(preferredWidth, Screen.desktopAvailableWidth)
-    height: Math.min(preferredHeight, Screen.desktopAvailableHeight)
+    width: Math.min(Theme.size.windowWidth, Screen.desktopAvailableWidth)
+    height: Math.min(Theme.size.windowHeight, Screen.desktopAvailableHeight)
     visible: true
 
     menuBar: AppMenuBar { id: menuBar; app: window.app }

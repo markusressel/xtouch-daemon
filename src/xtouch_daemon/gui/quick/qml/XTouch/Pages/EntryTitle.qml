@@ -14,8 +14,6 @@ RowLayout {
     property alias idText: idField.idText
     property alias reason: idField.reason
     property alias tip: idField.tip
-    // the width of the field of the id
-    readonly property real idWidth: 200
     signal renamed(string name)
 
     function focusId() { idField.focusAll() }
@@ -33,8 +31,8 @@ RowLayout {
         id: idField
         objectName: row.prefix + "_id"
         visible: row.idShown
-        Layout.preferredWidth: row.idWidth
-        Layout.maximumWidth: row.idWidth
+        Layout.preferredWidth: Theme.size.idFieldWidth
+        Layout.maximumWidth: Theme.size.idFieldWidth
         onRenamed: name => row.renamed(name)
     }
     Item { Layout.fillWidth: true }

@@ -13,7 +13,7 @@ FocusScope {
     property string text
     property string placeholder: "always"
     property bool present: true
-    property var states: []
+    property var stateNames: []
     property var targets: []
     // the width of the list of words
     readonly property real listWidth: 200
@@ -109,7 +109,7 @@ FocusScope {
         id: helper
         document: edit.textDocument
         present: field.present
-        states: field.states
+        states: field.stateNames
         targets: field.targets
         colors: Theme.colors
     }
@@ -120,7 +120,7 @@ FocusScope {
         // the words come from the helper for the text before the cursor; Ctrl+Space (`always`) offers all of them
         property bool always: false
         provider: text => ({
-            rows: helper.offer(edit.text, edit.cursorPosition, always).map(word => ({ value: word, tip: "", forget: false })),
+            rows: helper.offer(edit.text, edit.cursorPosition, always).map(word => ({ value: word, html: "", tip: "", forget: false, icon: "" })),
             empty: ""
         })
         listWidth: field.listWidth

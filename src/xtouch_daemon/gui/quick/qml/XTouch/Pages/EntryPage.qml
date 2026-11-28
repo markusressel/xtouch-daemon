@@ -37,7 +37,7 @@ Item {
         }
         RichFadeText {
             objectName: page.entity + "s_hint"
-            markup: page.entries.tools.help(page.entries.hint, Theme.mode, page.entries.hintLink, "")
+            markup: page.entries.tools.help(page.entries.hint, Theme.mode, page.entries.hintLink)
             Layout.fillWidth: true
             Layout.leftMargin: Theme.space.m
             Layout.rightMargin: Theme.space.l
@@ -50,7 +50,7 @@ Item {
             RichFadeText {
                 objectName: page.entity + "s_start"
                 width: parent.width
-                markup: page.entries.tools.help(page.entries.start, Theme.mode, "", "")
+                markup: page.entries.tools.help(page.entries.start, Theme.mode)
             }
         }
 

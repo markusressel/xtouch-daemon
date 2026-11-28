@@ -22,7 +22,7 @@ SettingsScroll {
         title: "Aliases"
         name: "aliases"
     }
-    HelpLabel { width: parent.width; text: pane.tools.help(pane.aliases.help, Theme.mode, pane.aliases.link, "") }
+    HelpLabel { width: parent.width; text: pane.tools.help(pane.aliases.help, Theme.mode, pane.aliases.link) }
 
     Card {
         width: parent.width
@@ -73,7 +73,7 @@ SettingsScroll {
                 RowLayout {
                     anchors.fill: parent
                     spacing: Theme.space.s
-                    TextField {
+                    SuggestingTextField {
                         id: name
                         objectName: "alias_name_" + line.key
                         placeholderText: "e.g. WEBRTC VoiceEngine"
@@ -81,16 +81,9 @@ SettingsScroll {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 0
                         Layout.horizontalStretchFactor: pane.nameShare
-                        onTextEdited: { pane.aliases.setName(line.key, text); suggestions.refresh(text) }
-                        onActiveFocusChanged: if (activeFocus) suggestions.refresh(text)
-                        onPressed: if (!suggestions.opened) suggestions.refresh(text)
-                        Keys.onPressed: event => { if (suggestions.handleKey(event)) event.accepted = true }
-                        SuggestionList {
-                            id: suggestions
-                            field: name
-                            provider: text => pane.aliases.suggestions(text, Theme.mode)
-                            onPicked: value => { name.text = value; pane.aliases.setName(line.key, value) }
-                        }
+                        provider: text => pane.aliases.suggestions(text, Theme.mode)
+                        onTextEdited: pane.aliases.setName(line.key, text)
+                        onPicked: value => { text = value; pane.aliases.setName(line.key, value) }
                     }
                     TextField {
                         id: alias

@@ -166,7 +166,7 @@ async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[
     # Mute is Mumble's local mute: Mumble fetches no audio of Alice then
     await provider.set_muted("mumble:2", True)
     await until(lambda: getattr(provider.participant("mumble:2"), "muted", False))
-    assert await host.do("record") == ["requestLocalMute 2 1 0"]
+    await host.collect("record", ["requestLocalMute 2 1 0"])
     assert await host.do("audio 2 0.8") == ["audio muted"]
     # she talks, muted
     await host.do("talk 2 4")

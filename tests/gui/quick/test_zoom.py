@@ -141,17 +141,17 @@ def test_the_trial_goes_to_the_window_of_the_new_zoom(make_ui: MakeUi, ui: Ui):
     process = QProcess()
     process.start("sleep", ["30"])
     assert process.waitForStarted()
-    shell._keep_trying(process)  # pyright: ignore[reportPrivateUsage]
+    shell.hosting.keep_trying(process)
     shell.zoom_to(1.1)
     session = shell.last_session
     assert session is not None
 
     after = make_ui(session=session)
-    assert after.app.shell.trying is process
+    assert after.app.shell.hosting.trying is process
 
     process.terminate()
     assert process.waitForFinished(5000)
     # only the new window takes the end: the one before would touch what run_quick deletes
-    ui.wait_until(lambda: after.app.shell.trying is None)
+    ui.wait_until(lambda: after.app.shell.hosting.trying is None)
     assert after.app.shell.statusText.startswith("The daemon for trying without a device ended (exit code ")
     assert shell.statusText == ""

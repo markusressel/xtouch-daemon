@@ -50,9 +50,9 @@ Item {
 
         Rectangle {
             anchors.centerIn: parent
-            width: 4
-            height: 36
-            radius: 2
+            width: Theme.size.paneGripWidth
+            height: Theme.size.paneGripHeight
+            radius: width / 2
             color: grab.pressed ? Theme.colors.accent : grab.containsMouse ? Theme.colors.text_muted : Theme.colors.control_border
             Behavior on color { ColorFade {} }
         }

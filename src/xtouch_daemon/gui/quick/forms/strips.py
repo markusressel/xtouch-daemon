@@ -29,7 +29,8 @@ from xtouch_daemon.gui.domain.voip import participants
 from xtouch_daemon.gui.quick.forms import meter, tables
 from xtouch_daemon.gui.quick.forms.buttons import ButtonLogic
 from xtouch_daemon.gui.quick.forms.context import FormContext
-from xtouch_daemon.gui.quick.forms.form import Form, RowSpec
+from xtouch_daemon.gui.quick.forms.form import Form
+from xtouch_daemon.gui.quick.forms.row_spec import RowSpec
 from xtouch_daemon.gui.quick.forms.suggestions import Suggest, TableSuggest
 from xtouch_daemon.live.messages import ForgetDevice, KnownDevice
 from xtouch_daemon.slots.model import AppsPoolConfig, PeoplePoolConfig, PoolConfig

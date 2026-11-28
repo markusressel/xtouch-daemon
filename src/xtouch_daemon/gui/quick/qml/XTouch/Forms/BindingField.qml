@@ -8,8 +8,8 @@ import XTouch.Controls
 
 FieldBase {
     id: field
-    readonly property string mode: row.info.mode ?? "words"
-    readonly property bool inWords: row.info.inWords ?? true
+    readonly property string mode: row.info.mode
+    readonly property bool inWords: row.info.inWords
     // the options of the program and of the entity as they were last: binding to one again brings them back
     property var kept: form.bindKept({}, "words", {})
     readonly property real wordsColorWidth: 300
@@ -75,7 +75,7 @@ FieldBase {
                 width: field.channelWidth
                 objectName: "channel_" + field.spec.name
                 tools: field.form.tools
-                items: (field.row.info.channels ?? []).map(name => ({ text: name, meaning: "" }))
+                items: field.row.info.channels.map(name => ({ text: name, meaning: "" }))
                 text: field.mode === "channel" ? (field.table.channel ?? "") : ""
                 placeholder: field.form.tools.words.customChannel
                 toolTip: "The `custom` channel whose value it sets"
@@ -88,10 +88,10 @@ FieldBase {
                 objectName: "bind_" + field.spec.name
                 visible: field.spec.modes.length > 1
                 icon.source: "image://icon/link-variant"
-                text: field.row.info.bindTitle ?? ""
+                text: field.row.info.bindTitle
                 display: text !== "" ? AbstractButton.TextBesideIcon : AbstractButton.IconOnly
                 ToolTip.visible: hovered
-                ToolTip.text: field.row.info.bindTip ?? ""
+                ToolTip.text: field.row.info.bindTip
                 onClicked: menu.popup(0, bind.height)
                 Menu {
                     id: menu
@@ -155,7 +155,7 @@ FieldBase {
                     sets: field.spec.tableSets
                     intro: field.spec.tableHelp
                     value: field.mode === "entity" ? field.table : field.kept.entity
-                    problems: field.row.info.nested ?? ({})
+                    problems: field.row.info.nested
                     titleWidth: field.optionsTitleWidth
                     onChanged: table => field.commit(table)
                 }

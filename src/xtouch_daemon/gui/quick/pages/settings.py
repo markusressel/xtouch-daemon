@@ -23,7 +23,8 @@ from xtouch_daemon.gui.domain.status import Status, Tone
 from xtouch_daemon.gui.domain.tokens import THEMES, ThemeMode
 from xtouch_daemon.gui.domain.voip import client_status, connected_here, install_hint, install_steps
 from xtouch_daemon.gui.quick.forms.context import FormContext, forms_of
-from xtouch_daemon.gui.quick.forms.form import Form, RowSpec
+from xtouch_daemon.gui.quick.forms.form import Form
+from xtouch_daemon.gui.quick.forms.row_spec import RowSpec
 from xtouch_daemon.gui.quick.forms.suggestions import lines
 from xtouch_daemon.gui.quick.models import KeyedListModel
 from xtouch_daemon.gui.quick.pages.base import PageBackend
