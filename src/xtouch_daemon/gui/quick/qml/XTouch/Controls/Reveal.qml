@@ -1,15 +1,21 @@
 // Something that comes and goes in a column: it grows from no height to its own and fades in, or shrinks away and
 // fades out, so what is under it moves along (the QML side of `reveal`). Its child goes into it as the content.
+//
+// The content is built the first time `shown` is true, and stays built after, so it can shrink and fade away. A row
+// with many details builds only the ones that ever show. As the content is a `Component`, an `id` in it is not
+// visible outside of it: what other parts need is a property of the content's own root, which `contentItem` gives.
+// Do not name an `id` in the content `item`: the `item` of its Loader hides it.
 import QtQuick
 import XTouch
 
 Item {
     id: reveal
     property bool shown: true
-    default property alias content: holder.data
+    default property Component content
+    // the root of the content, `null` until it is built
+    readonly property Item contentItem: holder.item
 
-    implicitWidth: holder.childrenRect.width
-    implicitHeight: shown ? holder.childrenRect.height : 0
+    implicitHeight: shown && holder.item ? holder.item.height : 0
     height: implicitHeight
     visible: height > 0 || shown
     clip: true
@@ -17,9 +23,12 @@ Item {
     Behavior on implicitHeight { ResizeAnimation {} }
     Behavior on opacity { ResizeAnimation {} }
 
-    Item {
+    Loader {
         id: holder
         width: reveal.width
-        height: childrenRect.height
+        active: false
+        sourceComponent: reveal.content
+        // once it has shown, the content stays
+        Binding on active { when: reveal.shown; value: true; restoreMode: Binding.RestoreNone }
     }
 }

@@ -57,7 +57,7 @@ Popover {
                     Repeater {
                         model: group.modelData.items
                         Column {
-                            id: item
+                            id: entry
                             required property var modelData
                             property bool open: false
                             // the backend leaves `enabled` out of an entry that can be used
@@ -69,38 +69,38 @@ Popover {
                             ItemDelegate {
                                 id: delegate
                                 width: parent.width
-                                enabled: item.enabledItem
+                                enabled: entry.enabledItem
                                 padding: Theme.space.s
                                 onClicked: {
-                                    if (item.modelData.children !== undefined) {
-                                        item.open = !item.open
+                                    if (entry.modelData.children !== undefined) {
+                                        entry.open = !entry.open
                                     } else {
                                         menu.close()
-                                        menu.triggered(item.modelData.action)
+                                        menu.triggered(entry.modelData.action)
                                     }
                                 }
                                 contentItem: RowLayout {
                                     spacing: Theme.space.s
                                     Icon {
                                         visible: true  // keeps its place while the item has no icon
-                                        name: item.modelData.icon ?? ""
+                                        name: entry.modelData.icon ?? ""
                                         size: Theme.iconSize.large
                                         color: Theme.colors.channel
                                         Layout.alignment: Qt.AlignTop
                                     }
                                     TitleDetail {
                                         Layout.fillWidth: true
-                                        title: item.modelData.text
+                                        title: entry.modelData.text
                                         elide: Text.ElideRight
-                                        titleColor: item.enabledItem ? Theme.colors.text : Theme.colors.text_muted
-                                        detail: item.modelData.detail ?? ""
+                                        titleColor: entry.enabledItem ? Theme.colors.text : Theme.colors.text_muted
+                                        detail: entry.modelData.detail ?? ""
                                     }
                                     Icon {
-                                        visible: item.modelData.children !== undefined
+                                        visible: entry.modelData.children !== undefined
                                         name: "chevron-down"
                                         size: Theme.iconSize.large
                                         color: Theme.colors.text_muted
-                                        rotation: item.open ? 180 : 0
+                                        rotation: entry.open ? 180 : 0
                                         Behavior on rotation { ResizeAnimation {} }
                                         Layout.alignment: Qt.AlignTop
                                     }
@@ -109,13 +109,13 @@ Popover {
                             Reveal {
                                 id: submenu
                                 width: parent.width
-                                shown: item.open && item.modelData.children !== undefined
-                                onHeightChanged: if (item.open) scroll.keep(submenu)
+                                shown: entry.open && entry.modelData.children !== undefined
+                                onHeightChanged: if (entry.open) scroll.keep(submenu)
                                 Column {
                                     width: parent.width
                                     leftPadding: Theme.space.l
                                     Repeater {
-                                        model: item.modelData.children ?? []
+                                        model: entry.modelData.children ?? []
                                         ItemDelegate {
                                             required property var modelData
                                             objectName: "menu_" + modelData.action

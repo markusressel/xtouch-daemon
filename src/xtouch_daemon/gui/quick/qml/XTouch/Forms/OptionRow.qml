@@ -82,6 +82,8 @@ Item {
     readonly property real narrowBelow: titleWidth + Theme.space.s + fieldMinWidth
     // the field gets no wider than this
     readonly property real widest: 640
+    // the room of the reset button, a square as high as a control
+    readonly property real resetWidth: Theme.controlHeight
     onWidthChanged: {
         if (!narrow && width < narrowBelow) narrow = true
         else if (narrow && width > narrowBelow + Theme.space.m) narrow = false
@@ -106,7 +108,7 @@ Item {
             id: top
             width: parent.width
             readonly property real fieldX: option.narrow ? 0 : option.titleWidth + Theme.space.s
-            readonly property real fieldWidth: Math.max(0, Math.min(option.narrow ? width : option.widest, width - fieldX) - reset.width - Theme.space.xs)
+            readonly property real fieldWidth: Math.max(0, Math.min(option.narrow ? width : option.widest, width - fieldX) - option.resetWidth - Theme.space.xs)
             readonly property real titleHeight: title.visible ? title.implicitHeight : 0
             height: option.narrow
                 ? titleHeight + (titleHeight > 0 ? Theme.space.xs : 0) + loader.height
@@ -135,26 +137,33 @@ Item {
                 height: item ? item.implicitHeight : 0
             }
 
-            IconButton {
+            // the reset button is made when the option first has something to reset; its room is there from the start
+            Loader {
                 id: reset
-                objectName: "reset_" + (option.spec.name ?? "")
                 x: loader.x + loader.width + Theme.space.xs
                 y: option.tall || option.narrow ? loader.y : loader.y + Math.max(0, (loader.height - height) / 2)
-                iconName: option.info.resetIcon ?? "restore"
-                tip: option.info.resetTip ?? option.form.tools.words.resetTip
-                opacity: option.info.resettable ? 1 : 0
-                enabled: option.info.resettable === true
-                // a nested row keeps no room for a button it does not show
-                visible: opacity > 0 || !option.nested
-                Behavior on opacity { NumberFade {} }
-                onClicked: option.resetRequested()
+                width: option.resetWidth
+                active: false
+                Binding on active { when: option.info.resettable === true; value: true; restoreMode: Binding.RestoreNone }
+                sourceComponent: IconButton {
+                    objectName: "reset_" + (option.spec.name ?? "")
+                    width: option.resetWidth
+                    iconName: option.info.resetIcon ?? "restore"
+                    tip: option.info.resetTip ?? option.form.tools.words.resetTip
+                    opacity: option.info.resettable ? 1 : 0
+                    enabled: option.info.resettable === true
+                    // a nested row keeps no room for a button it does not show
+                    visible: opacity > 0 || !option.nested
+                    Behavior on opacity { NumberFade {} }
+                    onClicked: option.resetRequested()
+                }
             }
         }
 
         OptionDetails {
             width: parent.width
             option: option
-            resetWidth: reset.width
+            resetWidth: option.resetWidth
         }
     }
 }

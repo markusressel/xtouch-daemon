@@ -60,11 +60,14 @@ Card {
         RichFadeText { width: parent.width; text: card.info.onWhileHelp }
     }
     Reveal {
+        id: sources
         width: parent.width
         shown: !card.info.composed
         Column {
             width: parent.width
             spacing: Theme.space.xs
+            // the menu of the sources opens at it
+            readonly property Item addButton: add.contentItem
             RichFadeText {
                 objectName: "sources_hint"
                 width: parent.width
@@ -76,10 +79,10 @@ Card {
                 titleWidth: card.labelWidth
             }
             Reveal {
+                id: add
                 width: parent.width
                 shown: card.info.canAddSource
                 Button {
-                    id: addSource
                     objectName: "add_source"
                     text: "Add source"
                     icon.source: "image://icon/plus"
@@ -89,17 +92,19 @@ Card {
         }
     }
     Reveal {
+        id: composed
         width: parent.width
         shown: card.info.composed
         Column {
             width: parent.width
             spacing: Theme.space.xs
+            readonly property Item whenField: when
             LabeledRow {
                 label: "Condition"
                 width: parent.width
                 labelWidth: card.labelWidth
                 ConditionField {
-                    id: whenField
+                    id: when
                     objectName: "when_field"
                     width: parent.width
                     present: false
@@ -147,7 +152,7 @@ Card {
     ActionMenu {
         id: sourceMenu
         objectName: "source_menu"
-        anchor: addSource
+        anchor: sources.contentItem ? sources.contentItem.addButton : null
         onAboutToShow: sections = card.backend.sourceEntries()
         onTriggered: action => card.backend.addSource(action)
     }
@@ -158,6 +163,6 @@ Card {
 
     Connections {
         target: card.backend
-        function onWhenRequested() { whenField.editor.forceActiveFocus() }
+        function onWhenRequested() { if (composed.contentItem) composed.contentItem.whenField.editor.forceActiveFocus() }
     }
 }

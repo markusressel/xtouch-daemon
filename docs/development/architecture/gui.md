@@ -121,6 +121,12 @@ reach it.
 - **Built when first shown.** The page Channels builds the form of a channel type (or a pool) the first time it
   shows, and keeps it; a background build makes the others afterwards. Most types never show in a session, and
   building all of them took most of the start of the window.
+- **Built when first shown, in the rows too.** What a row of a form shows only now and then is made the first time it
+  shows: a `Reveal` makes its content when `shown` first is true and keeps it after (so it can shrink and fade away),
+  and the reset button of an option comes with the first value that can be reset. The form of `output` makes
+  about 1,000 items instead of 4,700, since most details (meaning, matches, hint, help, problem) never show. An `id`
+  in the content of a `Reveal` is not visible outside of it; the content's root gives it as a property
+  (`Reveal.contentItem`).
 - **What is kept and hidden leaves the window.** A page or a form that is kept while another one shows is a
   `KeptLoader` (`XTouch.Controls`): hidden, it keeps its size and leaves the tree of items of the window; it comes
   back when it shows again. Qt goes through every item of a window, hidden ones too, at each change of the window's
