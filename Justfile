@@ -14,6 +14,11 @@ coverage:
     uv run pytest -n auto --dist worksteal --cov --cov-report=term-missing
     uv run coverage report --omit="*/gui/quick/*" --fail-under=98 --format=total
 
+# how long the window takes to open each page and form the first time, and the longest it stands still meanwhile
+# (run it twice: the first run fills Qt's cache of compiled QML)
+probe:
+    uv run pytest tests/gui/quick/probe_open.py -p no:xdist -q -s | grep -E "^OPEN"
+
 # check style and formatting
 lint:
     uv run ruff check

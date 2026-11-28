@@ -35,6 +35,7 @@ just typecheck       # pyright
 just check           # all of the above, like CI
 just docs            # builds the documentation site (strict: broken links fail)
 just screenshot      # renders docs/images/ (README and docs) offscreen from scripts/screenshot.py: after changes to the look of the GUI
+just probe           # the time to open each page and form of the GUI the first time, and the longest stall meanwhile
 ```
 
 ## Rules
@@ -63,6 +64,9 @@ just screenshot      # renders docs/images/ (README and docs) offscreen from scr
   `Popup`, `Menu`, `ComboBox` lists and `ToolTip` are items (`popupType: Popup.Item`, which our style in
   `qml/XTouchStyle` sets); details a click away are a `Popover` of `XTouch.Controls`; a panel moved out of the window
   is a `Window`, not a popup. `conftest.no_popups` fails a test in which a popup window shows.
+- GUI QML: read [docs/development/qt-quick.md](docs/development/qt-quick.md) before writing QML: build only what
+  shows, big things over several frames, names that hide others, the traps of layout, and how to measure (`just
+  probe`).
 - GUI logic: QML shows and moves, a backend in `gui/quick` decides (what a row shows, what a click changes). Colors,
   sizes and durations are `Theme.*`, never literals.
 - GUI motion: a value that changes animates with a `Behavior` of `Theme.fade` or `Theme.resize`; a row that comes and
