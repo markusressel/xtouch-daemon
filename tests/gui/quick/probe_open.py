@@ -13,6 +13,7 @@ from PyQt6.QtCore import QCoreApplication
 
 from tests.gui.quick.slots_helpers import snapshot, tell
 from tests.support.quick import Ui
+from xtouch_daemon.gui.quick.pages.settings import SETTINGS_NAV
 
 QUIET_ROUNDS = 5
 """Rounds of the event loop without anything being built after which an opening counts as done."""
@@ -45,3 +46,7 @@ def test_opening(ui: Ui):
     ui.settle()
     for key in (("channel", "browser"), ("pool", "devices"), ("pool", "auto"), ("pool", "apps"), ("pool", "people")):
         opening(ui, lambda key=key: ui.app.channels.select(key), "form " + key[1])  # pyright: ignore[reportAttributeAccessIssue]
+    ui.app.showPage("settings")
+    ui.settle()
+    for name in SETTINGS_NAV:
+        opening(ui, lambda name=name: ui.app.settings.showSection(name), "section " + name)  # pyright: ignore[reportAttributeAccessIssue]
