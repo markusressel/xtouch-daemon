@@ -48,6 +48,10 @@ def test_a_window_that_shows_every_page_and_closes_logs_no_qml_warning(
     ):
         ui.app.shell.trigger(panel)
         ui.settle()
+    # the rail moves to its new width (an animation, of 0 ms in tests, that ends at the next frame): closing the window
+    # before it ends makes Qt warn that its animation driver is gone
+    rail = ui.item("rail")
+    ui.wait_until(lambda: rail.width() == rail.implicitWidth())
 
     close_window(ui.engine, ui.app)
     QGuiApplication.processEvents()
