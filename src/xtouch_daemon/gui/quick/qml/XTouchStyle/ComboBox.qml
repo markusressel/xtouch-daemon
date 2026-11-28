@@ -82,9 +82,17 @@ T.ComboBox {
         exit: FadeOutTransition {}
 
         contentItem: ListView {
+            objectName: "combo_list"
             clip: true
             implicitHeight: contentHeight
-            implicitWidth: contentItem.childrenRect.width
+            // the widest entry as it is on its own: not `childrenRect`, the entries take the width of the list, so the
+            // list would take its own width (a binding loop, and a list that never got narrower again)
+            implicitWidth: {
+                let widest = 0
+                for (const entry of contentItem.children)
+                    widest = Math.max(widest, entry.implicitWidth)
+                return widest
+            }
             model: control.delegateModel
             currentIndex: control.highlightedIndex
             highlightMoveDuration: 0

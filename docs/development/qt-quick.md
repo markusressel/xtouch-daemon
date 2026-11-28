@@ -99,6 +99,9 @@ one you meant, without an error at load time:
   place and gets no spacing.
 - **No `children[i]`, no `parent.x` inside a `Loader` or a `Repeater`.** The parent of a delegate or loaded item is not
   the item you see in the file. Pass what it needs as a property.
+- **A size never depends on itself.** A list that asks for `childrenRect.width` while its entries take the width of
+  the list depends on its own width: Qt warns of a binding loop, and the list never gets narrower. Ask for the
+  `implicitWidth` of the entries instead. The fixture `make_ui` fails a test with a binding loop.
 - **An assignment in a handler breaks a binding.** `width = 100` in `onClicked` replaces `width: parent.width` for
   good. Use a state, a `Binding` with `when`, or a property the binding reads.
 
@@ -113,7 +116,7 @@ Popup.CloseOnPressOutsideParent`, and the button calls `toggle()`.
 
 - **A test fails on every error QML reports.** A binding that reads a property of `undefined` is only a warning to
   QML: the item shows nothing, and a test that doesn't look at it still passes. The fixture `make_ui` fails every test
-  during which QML warns of an error.
+  during which QML warns of an error or of a binding loop.
 - **Find items by `objectName`**, through `tests/support/quick.py` (`Ui`). `Ui.settle()` waits until nothing is being
   built, and `Ui.click()` waits until the item is in place and can be reached, so a test doesn't race the layout.
 - **Animations don't run in tests** (`no_motion`); a test of motion turns it on and waits for the end with

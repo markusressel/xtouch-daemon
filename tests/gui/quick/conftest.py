@@ -131,7 +131,9 @@ def make_ui(
         window = load_window(app, engine)
         engine.warnings.connect(
             lambda warnings: mistakes.extend(
-                text for text in (warning.toString() for warning in warnings) if "Error:" in text
+                text
+                for text in (warning.toString() for warning in warnings)
+                if "Error:" in text or "Binding loop detected" in text
             )
         )
         window.resize(1280, 900)
