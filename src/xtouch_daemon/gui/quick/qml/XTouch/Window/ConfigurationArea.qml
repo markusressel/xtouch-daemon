@@ -68,9 +68,14 @@ Item {
                 // built when first shown, kept after
                 active: current || item !== null
                 asynchronous: false
+                // the page picked fades in, fast at the start; the page left goes at once, so the two never
+                // show through each other
                 opacity: current ? 1 : 0
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: Theme.fade; easing.type: Easing.InOutQuad } }
+                Behavior on opacity {
+                    enabled: current
+                    NumberAnimation { duration: Theme.fade; easing.type: Easing.OutCubic }
+                }
             }
 
             PageHolder { name: "slots"; sourceComponent: SlotsPage { app: config.app } }

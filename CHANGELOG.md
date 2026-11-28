@@ -139,7 +139,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   dependency on qt-themes is gone. The AUR package `xtouch-daemon-gui-bin` needs `qt6-declarative` (Qt Quick). Select and Play are one switch, whose fill slides to the one that is on. A scroll
   bar shows while there is more to scroll to, and a second click on a pill (Sound server, Service, the mode) closes its
   popover. The lists of the pages Channels and States are on a card, with their buttons, which are never cut off.
-  Resizing the window stays smooth, also after all pages and forms were made. The window now logs what Qt warns about to the log of the GUI instead of printing it, and closes without
+  Resizing the window stays smooth, also after all pages and forms were made. A page switch is quicker: the page left goes at once and the new one fades in. The window now logs what Qt warns about to the log of the GUI instead of printing it, and closes without
   errors.
 - GUI, page Slots: the rail of a slot card always ends in "nothing to show", the dark strip, as its last option
   (dimmed while a candidate above shows something), so a card keeps its rows when its strip goes dark or lights up.

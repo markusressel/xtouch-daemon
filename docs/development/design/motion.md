@@ -29,8 +29,9 @@ animates the values of items, not pictures of them.
   against the one shown, why it did not win). A delegate whose key stays animates to its new values; only a row that
   is new comes in, and only a row that is gone goes out. A change of the configuration, such as a name or a color,
   makes every row anew.
-- **Pages fade.** The pages of the window and the parts of a page that swap (the inspector and the overview of the
-  page Slots, the forms of the channels) fade from the old part to the new one.
+- **Pages fade.** The parts of a page that swap (the inspector and the overview of the page Slots, the forms of the
+  channels) fade from the old part to the new one. A page of the window that is left goes at once, and the page picked
+  fades in, fast at the start, so a page switch feels quick.
 - **A card grows with its content.** A card that gets a line more or less animates its height (`Theme.resize`), and
   what is under it follows.
 - **Nothing moves while it isn't shown.** An item that isn't visible changes at once, as does everything while the
