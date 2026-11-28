@@ -115,10 +115,10 @@ def test_a_socket_that_can_not_be_served(qtbot: QtBot, tmp_path: Path) -> None:
 def hosting(qtbot: QtBot, make_ui: MakeUi, socket_dir: Path) -> Iterator[Ui]:
     """A window that hosts the virtual device."""
     ui = make_ui(virtual_socket=socket_dir / "virtual-device.sock")
-    ui.app.shell.open_virtual_device()
+    ui.app.shell.hosting.open_virtual_device()
     ui.grab()
     yield ui
-    ui.app.shell.close_virtual_device()
+    ui.app.shell.hosting.close_virtual_device()
 
 
 def said(ui: Ui) -> list[str]:
@@ -145,7 +145,7 @@ def do(ui: Ui, title: str, text: str) -> None:
 def test_unplugged_and_switched_off_the_daemon_loses_it(qtbot: QtBot, hosting: Ui) -> None:
     device = device_of(hosting)
     shell = hosting.app.shell
-    hosted = shell.hosted
+    hosted = shell.hosting.hosted
     assert hosted is not None
     assert device.virtualStatus == {
         "shown": True,
@@ -183,7 +183,7 @@ def test_the_pill_of_the_hosted_device_opens_its_popover(hosting: Ui) -> None:
     assert hosting.shows("details_row_1")
     # a button closes the popover first: the device is gone from the window
     hosting.click("details_action_0_2")
-    assert hosting.app.shell.hosted is None
+    assert hosting.app.shell.hosting.hosted is None
     assert not hosting.shows("virtualPill")
     assert not hosting.shows("details_row_0")
 
@@ -193,20 +193,22 @@ def test_a_daemon_that_can_not_be_restarted_here_says_why(make_ui: MakeUi, socke
     ui = make_ui(virtual_socket=socket_dir / "virtual-device.sock", find_daemon=lambda: elsewhere)
     device_of(ui)
     shell = ui.app.shell
-    shell.open_virtual_device()
+    shell.hosting.open_virtual_device()
 
     row = next(row for row in entries(ui) if row["title"] == "Daemon")
 
     assert row["actions"] == []
     assert row["text"].endswith("restart it where it runs.")
-    assert shell.restart_reason() == ("This daemon runs outside the service (process 4242): restart it where it runs.")
-    shell.close_virtual_device()
+    assert shell.hosting.restart_reason() == (
+        "This daemon runs outside the service (process 4242): restart it where it runs."
+    )
+    shell.hosting.close_virtual_device()
 
 
 def test_touch_sensors_break_and_work_again(qtbot: QtBot, hosting: Ui) -> None:
     device_of(hosting)
     shell = hosting.app.shell
-    hosted = shell.hosted
+    hosted = shell.hosting.hosted
     assert hosted is not None
     hosting.click("virtualPill")
     toggles = [f"details_toggle_2_{strip}" for strip in range(protocol.STRIPS)]
@@ -231,7 +233,7 @@ def test_restarting_the_service_shows_its_sequences_on_the_virtual_device(
     device_of(hosting)
     shell = hosting.app.shell
     messages = said(hosting)
-    assert shell.restart_reason() is None
+    assert shell.hosting.restart_reason() is None
 
     do(hosting, "Daemon", "Restart")
 
@@ -438,10 +440,10 @@ def test_play_opens_the_virtual_device_the_daemon_waits_for(
 
     ui.click("modePlay")
 
-    assert shell.hosted is not None
+    assert shell.hosting.hosted is not None
     assert path.exists()
     assert device.playing
-    assert drawing_of(ui).hand is shell.hosted
+    assert drawing_of(ui).hand is shell.hosting.hosted
     # what the mouse plays on stands out
     assert (device.modeHint, device.handStatus["text"], device.handStatus["tone"]) == (
         "Playing on",
@@ -457,7 +459,7 @@ def test_play_opens_the_virtual_device_the_daemon_waits_for(
     ui.click("details_action_0_2")
     # gone from the screen at once
     assert not ui.shows("virtualPill")
-    assert shell.hosted is None
+    assert shell.hosting.hosted is None
     assert not path.exists()
     assert drawing_of(ui).hand is None
 
@@ -465,8 +467,8 @@ def test_play_opens_the_virtual_device_the_daemon_waits_for(
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as other:
         other.bind(str(path))
         other.listen()
-        shell.open_virtual_device()
-    assert shell.hosted is None
+        shell.hosting.open_virtual_device()
+    assert shell.hosting.hosted is None
     assert "already runs" in dialogs.shown[-1]
     assert dialogs.titles[-1] == "Virtual device"
 
@@ -474,7 +476,7 @@ def test_play_opens_the_virtual_device_the_daemon_waits_for(
 def test_closing_the_window_closes_the_virtual_device(make_ui: MakeUi, socket_dir: Path) -> None:
     path = socket_dir / "virtual-device.sock"
     ui = make_ui(virtual_socket=path)
-    ui.app.shell.open_virtual_device()
+    ui.app.shell.hosting.open_virtual_device()
     assert path.exists()
 
     ui.window.close()
@@ -502,8 +504,8 @@ def test_a_daemon_without_a_device_switches_to_the_virtual_one(
     assert device.document.get(("device", "virtual")) is True
     assert not device.document.modified
     assert daemon.reloads
-    assert shell.hosted is not None
-    shell.close_virtual_device()
+    assert shell.hosting.hosted is not None
+    shell.hosting.close_virtual_device()
 
 
 def test_the_device_plugged_in_again_is_offered_and_switched_to(
@@ -520,7 +522,7 @@ def test_the_device_plugged_in_again_is_offered_and_switched_to(
     )
     device = device_of(ui)
     shell = ui.app.shell
-    shell.open_virtual_device()
+    shell.hosting.open_virtual_device()
     ui.wait_until(lambda: bool(live_daemon.clients))
     virtual = dataclasses.replace(snapshot(ui), virtual=True)
     live_daemon.send(virtual)
@@ -539,7 +541,7 @@ def test_the_device_plugged_in_again_is_offered_and_switched_to(
     assert dialogs.shown
     assert "Save them and switch" in dialogs.shown[0]
     assert device.document.get(("device", "virtual")) is True
-    assert shell.hosted is not None
+    assert shell.hosting.hosted is not None
 
     dialogs.answer = "yes"
     ui.click("deviceOfferButton")
@@ -549,7 +551,7 @@ def test_the_device_plugged_in_again_is_offered_and_switched_to(
     assert "virtual" not in path.read_text()
     assert not device.document.modified
     assert daemon.reloads
-    assert shell.hosted is None
+    assert shell.hosting.hosted is None
 
 
 @pytest.mark.parametrize("trying", [True, False])
@@ -563,20 +565,20 @@ def test_a_daemon_that_does_not_read_the_switch_from_the_file_is_not_switched_by
     ui.wait_until(lambda: bool(live_daemon.clients))
     if trying:
         # the trial of the window: a daemon with --virtual-device
-        shell.trying = QProcess(device)
-        shell.trying.start("sleep", ["30"])
-        assert shell.trying.waitForStarted()
+        shell.hosting.trying = QProcess(device)
+        shell.hosting.trying.start("sleep", ["30"])
+        assert shell.hosting.trying.waitForStarted()
     live_daemon.send(dataclasses.replace(snapshot(ui), virtual=True, device_plugged=True))
     ui.wait_until(lambda: ui.shows("deviceBanner"))
 
     if trying:
         assert ui.text("deviceOfferButton") == "End the trial"
-        process = shell.trying
+        process = shell.hosting.trying
         assert process is not None
         ui.click("deviceOfferButton")
         # ended: terminated, and let go of
         qtbot.waitUntil(lambda: sip.isdeleted(process), timeout=5000)
-        assert shell.trying is None
+        assert shell.hosting.trying is None
         assert messages[-1] == "Ending the trial: start the service to use the device."
     else:
         # started elsewhere with --virtual-device: the bar only says so

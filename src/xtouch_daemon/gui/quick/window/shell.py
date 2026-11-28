@@ -4,47 +4,43 @@ and do. `Shell` is `app.shell` in QML.
 
 It decides what the footer says, when Save and apply is enabled, what closing asks, and what happens to the file,
 the service, the daemon and the preview.
-The parts around it use these:
+The parts around it use these (what it shows in the footer and the popovers is in `window/footer.py` and
+`window/popovers.py`, the size of the window in `window/geometry.py`):
 
 - `live` (the `LiveView`, `changed` with each snapshot of the daemon), `live_preview`, `daemon` (the `Instance` found,
-  or None), `trying` (the daemon of "Try without a device"), `hosted` (the virtual device in the window, with
-  `hostedChanged`), `audio` (the sound server as the forms see it; `audioChanged`) and `document`, `history`,
-  `validation`. The shell is the one owner of all of these: the drawing of the device (`DevicePanel`) only reads them.
+  or None), `hosting` (the virtual device in the window and the daemon of "Try without a device", see
+  `window/hosting.py`), `sound` (the sound server as the forms see it, see `window/sound.py`; `audioChanged`) and
+  `document`, `history`, `validation`. The shell is the one owner of all of these: the drawing of the device
+  (`DevicePanel`) only reads them.
 - `tell(text)` says something in the status line, `refresh_preview()` shows the state of the device, the preview and
   the file anew (call it after hosting a virtual device, a test, ...), `previewChanged` follows it.
-- `try_without_device()`, `restart_daemon()`, `restart_reason()`, `use_virtual_device()`, `switch_to_device()`,
-  `open_virtual_device()`, `close_virtual_device()`: what the buttons of the drawing of the device do. The shell
-  starts the daemon of the trial, saves the file and hosts the virtual device; `virtualDeviceOpened` tells the drawing
-  to play on it.
+- The buttons of the drawing of the device call `hosting` (`try_without_device()`, `restart_daemon()`,
+  `use_virtual_device()`, `switch_to_device()`, `open_virtual_device()`, `close_virtual_device()`); the shell saves the
+  file for them, and `virtualDeviceOpened` tells the drawing to play on the virtual device.
 - `show_slot(n)`, `go_to(problem)`, `showPage(name)` (also for a section of the settings) go to places.
 - Each snapshot of the daemon (`refresh_preview`) reaches the drawing (`previewChanged`), the page Slots
   (`show_live`, `show_place`), the page Settings (`show_live`) and the forms (`forms_of(app)`): see `_wire_pages`.
 """
 
 import logging
-import sys
-from collections.abc import Callable
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import (
     QFileSystemWatcher,
     QObject,
-    QProcess,
-    QRect,
     QTimer,
     QUrl,
     pyqtProperty,
     pyqtSignal,
     pyqtSlot,
 )  # pyright: ignore[reportUnknownVariableType]
-from PyQt6.QtGui import QClipboard, QColor, QDesktopServices, QGuiApplication
+from PyQt6.QtGui import QColor, QDesktopServices, QGuiApplication
 from PyQt6.QtQuick import QQuickWindow
 
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.audio.model import DISCONNECTED
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import Problem
-from xtouch_daemon.gui.domain import docs, sources
+from xtouch_daemon.gui.domain import docs
 from xtouch_daemon.gui.domain.apply import apply, describe
 from xtouch_daemon.gui.domain.changes import EVERYTHING, Change, Scope
 from xtouch_daemon.gui.domain.connections import connections
@@ -57,8 +53,6 @@ from xtouch_daemon.gui.domain.status import (
     DeviceOffer,
     Reason,
     Status,
-    Switch,
-    Tone,
     changes_status,
     device_offer,
     drawing_status,
@@ -70,7 +64,6 @@ from xtouch_daemon.gui.domain.tokens import THEMES, ThemeMode
 from xtouch_daemon.gui.domain.twin import unavailable as twin_unavailable
 from xtouch_daemon.gui.quick import errors
 from xtouch_daemon.gui.quick.details import Content, Details
-from xtouch_daemon.gui.quick.device.virtual_device import HostedDevice
 from xtouch_daemon.gui.quick.file_watch import FileWatch
 from xtouch_daemon.gui.quick.icons import APP_ICON
 from xtouch_daemon.gui.quick.live_preview import LivePreview
@@ -84,28 +77,29 @@ from xtouch_daemon.gui.quick.settings import (
 )
 from xtouch_daemon.gui.quick.theme import Theme, colors_of
 from xtouch_daemon.gui.quick.window import messages
-from xtouch_daemon.gui.quick.window.audio_loader import AudioLoader
 from xtouch_daemon.gui.quick.window.dialogs import (
     OVERWRITE,
     OVERWRITE_RELOAD_CANCEL,
     RELOAD,
     SAVE,
     SAVE_DISCARD_CANCEL,
-    YES,
-    YES_NO,
     Asker,
     Dialogs,
 )
+from xtouch_daemon.gui.quick.window.footer import audio_pill, footer_bar, place_buttons
+from xtouch_daemon.gui.quick.window.geometry import WindowGeometry
+from xtouch_daemon.gui.quick.window.hosting import Hosting, start_trial
 from xtouch_daemon.gui.quick.window.hover import HoverTips
 from xtouch_daemon.gui.quick.window.keys import UndoKeys
 from xtouch_daemon.gui.quick.window.log import LogBackend
-from xtouch_daemon.gui.quick.window.menus import flat, menus, native
+from xtouch_daemon.gui.quick.window.menus import flat, menus
 from xtouch_daemon.gui.quick.window.panels import Panels
+from xtouch_daemon.gui.quick.window.popovers import changes_content, keys_content
 from xtouch_daemon.gui.quick.window.rich import help_html
 from xtouch_daemon.gui.quick.window.service import ServiceBackend
 from xtouch_daemon.gui.quick.window.session import Session, from_screen, to_screen
+from xtouch_daemon.gui.quick.window.sound import READING, SoundServer
 from xtouch_daemon.live.messages import Request, Snapshot
-from xtouch_daemon.simulator.server import AlreadyServed
 from xtouch_daemon.system import instance
 from xtouch_daemon.system.instance import Instance
 from xtouch_daemon.system.systemd import ServiceError
@@ -118,52 +112,10 @@ log = logging.getLogger(__name__)
 SERVICE_POLL_MS = 3000
 APPLY_GRACE_MS = 2000
 """How long a reload may take before the window says that the daemon did not take the file."""
-AUDIO_ICONS = {"output": "speaker", "input": "microphone", "application": "play-circle-outline"}
-"""The icons of what the sound server has, in its pill: outputs, inputs, applications that play."""
-PLACE_TEXTS = {Place.GUI: "In the GUI", Place.DEVICE: "On the device", Place.OFF: "Off"}
-"""The positions of the control "Preview", from the left."""
-PLACE_TIPS = {
-    Place.GUI: (
-        "Shows the changes, and Simulate while it is open, here in the window: on a twin of the device in the daemon. "
-        "The device keeps running the saved file."
-    ),
-    Place.DEVICE: (
-        "Runs the changes, and Simulate while it is open, on the device before they are saved: the device changes. "
-        "It runs the saved file again once you pick another place or close the window."
-    ),
-    Place.OFF: (
-        "Shows the device as it is: it runs the saved file. The changes show nowhere until you save them or pick "
-        "another place."
-    ),
-}
-"""What each position of the control "Preview" does."""
 RAIL = (("slots", "Slots"), ("channels", "Channels"), ("states", "States"), ("settings", "Settings"))
 """The pages of the rail by name and title (`app.PAGES`), for Ctrl+1 to Ctrl+4."""
 SETTINGS = ("behavior", "device", "aliases", "mqtt", "homeassistant", "switching", "voip")
 """The sections of the settings: `showPage` takes these names too and shows the page Settings at the section."""
-KEYS_LISTS = (
-    ("Up, Down", "Pick the one above or below"),
-    ("Ctrl+Up, Ctrl+Down", "Move the candidate (Slots), the entry of a table"),
-)
-KEYS_DEVICE = (
-    ("Left, Right, Home, End", "Pick a strip"),
-    ("Ctrl+Left, Ctrl+Right", "Move its slot"),
-    ("Esc", "End Simulate, close a popover"),
-)
-KEYS_EDIT = (
-    "Cut, Copy, Paste, Duplicate, Remove and Rename are for the candidate, channel or state picked "
-    "in the list that has the focus. In a field, the keys edit its text."
-)
-MINIMUM_WINDOW = (640, 480)
-"""The smallest size the window remembers."""
-
-
-def start_trial(path: Path) -> QProcess:
-    """A daemon with the virtual device on `path` (see `Shell.try_without_device`)."""
-    process = QProcess()
-    process.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedChannels)
-    process.start(sys.executable, ["-m", "xtouch_daemon", "run", "--virtual-device", "--config", str(path)])
-    return process
 
 
 class Shell(QObject):
@@ -202,7 +154,6 @@ class Shell(QObject):
         self.service = deps.service
         self.find_daemon = deps.find_daemon
         self.daemon: Instance | None = None
-        self.audio: AudioState = deps.session.audio if deps.session is not None else DISCONNECTED
         self.zoom = load_zoom()
         self.rezoom: float | None = None
         """The zoom the next window gets: set when this one closes for a new zoom (see `Session`)."""
@@ -220,25 +171,23 @@ class Shell(QObject):
         self._title = "X-Touch Extender"
         self._problems: list[Problem] = []
         self._disabled: list[str] = []
-        self._bar = footer_bar(audio=audio_pill("Reading the sound server…"))
+        self._bar = footer_bar(audio=audio_pill(READING))
         self._editable: list[str] = []
-        self._normal: QRect | None = None
+        self.geometry = WindowGeometry()
         self._started = False
         self.applying = QTimer(self)
         """Runs for a moment after a reload, while the daemon takes the file."""
         self.applying.setSingleShot(True)
         self.applying.setInterval(APPLY_GRACE_MS)
         self.applying.timeout.connect(self.refresh_preview)
-        self.audio_error: str | None = None
-        self.trying: QProcess | None = None
-        """The daemon started by "Try without a device"; it ends with the window."""
-        self.restarting_trial = False
-        self.hosted: HostedDevice | None = None
-        """The virtual device while the window hosts it (see `open_virtual_device`)."""
-        self.virtual_socket = deps.virtual_socket or instance.virtual_device_socket_file()
-        self.launch_trial: Callable[[Path], QProcess] = deps.extra.get("launch_trial", start_trial)  # pyright: ignore[reportAttributeAccessIssue]
+        self.hosting = Hosting(
+            self,
+            deps.virtual_socket or instance.virtual_device_socket_file(),
+            deps.extra.get("launch_trial", start_trial),  # pyright: ignore[reportArgumentType]
+        )
+        """The virtual device and the daemon of "Try without a device"."""
         if deps.session is not None and deps.session.trying is not None:
-            self._keep_trying(deps.session.trying)
+            self.hosting.keep_trying(deps.session.trying)
         self.resume_place = Place(deps.session.preview) if deps.session is not None else None
         """Where the preview showed in the window before the zoom: it goes there once it can."""
 
@@ -253,18 +202,14 @@ class Shell(QObject):
         self._controls.changed.connect(self.refresh_service)
         self._controls.told.connect(self.tell)
         self._controls.settingsAsked.connect(self.showPage)
-        self.audio_details = Details(self._audio_content, self.rich, self)
+        self.sound = SoundServer(self, deps.session.audio if deps.session is not None else DISCONNECTED)
         self.changes_details = Details(self._changes_content, self.rich, self)
-        self.keys_details = Details(self._keys_content, self.rich, self)
+        self.keys_details = Details(lambda: keys_content(self.menu_data), self.rich, self)
         self.changes: Status | None = None
         self.menu_data = menus([(name, title) for name, title in RAIL])
         self.entries = {item["id"]: item for item in flat(self.menu_data)}
         self.undo_keys = UndoKeys(self)  # pyright: ignore[reportArgumentType]
         self.hover: HoverTips | None = None
-        self.loader = AudioLoader(deps.read_audio)
-        self.loader.loaded.connect(self._audio_loaded)
-        self.loader.failed.connect(self._audio_failed)
-        self.audio_pill = audio_pill("Reading the sound server…")
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_service)
         # a daemon that starts: its live view at once, not at the next poll, so the drawing shows its startup sequence
@@ -315,14 +260,14 @@ class Shell(QObject):
         assert app is not None
         app.installEventFilter(self.undo_keys)
         for changed in (window.widthChanged, window.heightChanged, window.xChanged, window.yChanged):
-            changed.connect(self._remember_geometry)
+            changed.connect(lambda: self.geometry.remember(self.window))
         session = self.app.deps.session
         if session is not None:
             window.setGeometry(from_screen(session.geometry, window.devicePixelRatio()))
             if session.maximized:
                 window.showMaximized()
         else:
-            self._restore_size(window)
+            self.geometry.restore_size(window)
         self.start()
         self.windowAttached.emit()
 
@@ -333,10 +278,7 @@ class Shell(QObject):
         self._started = True
         self.timer.start(SERVICE_POLL_MS)
         self._wire_pages()
-        self.load_audio()
-        if self.app.deps.follow_audio is not None:
-            # the pill and its popover follow the sound server
-            self.loader.follow(self.app.deps.follow_audio)
+        self.sound.start()
         self.refresh_service()
         self._document_changed(EVERYTHING)
         self._page_changed()
@@ -432,7 +374,7 @@ class Shell(QObject):
 
     @pyqtProperty(QObject, constant=True)
     def audioPopover(self) -> QObject:  # pyright: ignore[reportRedeclaration]
-        return self.audio_details
+        return self.sound.details
 
     @pyqtProperty(QObject, constant=True)
     def changesPopover(self) -> QObject:  # pyright: ignore[reportRedeclaration]
@@ -553,29 +495,6 @@ class Shell(QObject):
             save_rail_labels(shown)
             self.railLabelsChanged.emit()
             self.checkedChanged.emit()
-
-    def _keys_content(self) -> Content:
-        """The keys of the window, under the menus: those of the menus, the lists and the device."""
-
-        def keys(menu_id: str) -> tuple[tuple[str, str], ...]:
-            menu = next(item for item in self.menu_data if item["id"] == menu_id)
-            return tuple(
-                (", ".join(native(key) for key in item["keys"]), item["text"].replace("&", ""))
-                for item in flat(menu["entries"])
-                if item["keys"]
-            )
-
-        from xtouch_daemon.gui.quick.details import Entry
-
-        return Content(
-            "Keyboard shortcuts",
-            [
-                Entry("Window", items=keys("file") + keys("view") + keys("help")),
-                Entry("Edit", text=KEYS_EDIT, items=keys("edit")),
-                Entry("Lists", items=KEYS_LISTS),
-                Entry("Device", items=KEYS_DEVICE),
-            ],
-        )
 
     # -- pages ----------------------------------------------------------------------------------------------------
 
@@ -723,9 +642,9 @@ class Shell(QObject):
     def refresh_preview(self) -> None:
         """Shows the device (live while the daemon tells what it shows), whether it runs the file, and the footer."""
         snapshot = self.live.snapshot
-        if self.trying is not None and offers_virtual_device(snapshot, self.hosted is not None):
+        if self.hosting.trying is not None and offers_virtual_device(snapshot, self.hosting.hosted is not None):
             # the daemon started to try without a device waits for its device: here it is
-            self.open_virtual_device()
+            self.hosting.open_virtual_device()
         device_reason = unavailable(self.daemon, snapshot, self.document.path, self.live.owned)
         gui_reason = twin_unavailable(snapshot, self.live.owned)
         self._keep_place_possible(device_reason)
@@ -734,7 +653,9 @@ class Shell(QObject):
         device = saved.device.name if saved is not None else "the device"
         self._controls.show_state(self.daemon, snapshot)
         self._controls.show_connections(connections(snapshot, device))
-        self._show_footer(self.changes, self._place_buttons({Place.GUI: gui_reason, Place.DEVICE: device_reason}))
+        self._show_footer(
+            self.changes, place_buttons({Place.GUI: gui_reason, Place.DEVICE: device_reason}, self.live_preview.place)
+        )
         self._set_disabled()
         self.changes_details.refresh_if_open()
         self.previewChanged.emit()
@@ -748,6 +669,9 @@ class Shell(QObject):
         elif self.resume_place is not None and (device_reason is None or self.resume_place != Place.DEVICE):
             place, self.resume_place = self.resume_place, None
             preview.set_place(place)
+
+    def _changes_content(self) -> Content:
+        return changes_content(self.changes, self.document.path, self.daemon)
 
     def _changes_status(self, snapshot: Snapshot | None) -> Status:
         """The pill next to Save and apply."""
@@ -769,29 +693,12 @@ class Shell(QObject):
             what_if=getattr(self.app.slots, "what_if", None) is not None,
         )
 
-    def _place_buttons(self, reasons: dict[Place, Reason | None]) -> list[dict[str, Any]]:
-        """The positions of the control Preview: each with whether it can be picked and the tip (with why not)."""
-        places: list[dict[str, Any]] = []
-        for place, text in PLACE_TEXTS.items():
-            reason = reasons.get(place)
-            tip = PLACE_TIPS[place] if reason is None else f"{reason.why}\n\n{PLACE_TIPS[place]}"
-            places.append(
-                {
-                    "id": place.value,
-                    "text": text,
-                    "enabled": reason is None,
-                    "checked": place == self.live_preview.place,
-                    "tip": tip,
-                }
-            )
-        return places
-
     def _show_footer(self, changes: Status, places: list[dict[str, Any]]) -> None:
         preview = self.live_preview
         message = f"The preview keeps the version before: {preview.error}" if preview.error else preview.notice
         self._show_bar(
             footer_bar(
-                self.audio_pill,
+                self.sound.pill,
                 changes,
                 preview_shown=preview.wanted or preview.running,
                 places=places,
@@ -832,7 +739,7 @@ class Shell(QObject):
         context.send = self._send
         if self.app.deps.session is not None:
             # a new zoom goes on with what the last window read
-            context.set_audio(self.audio)
+            context.set_audio(self.sound.audio)
         if not isinstance(self.app.deps.extra.get("slots_live"), Live):
             self.app.slots.live = Live(  # pyright: ignore[reportAttributeAccessIssue]
                 snapshot=lambda: self.live.snapshot,
@@ -840,7 +747,7 @@ class Shell(QObject):
                 twin_slots=lambda: self.live.twin.slots if self.live.twin is not None else None,
                 simulate_unavailable=lambda: twin_unavailable(self.live.snapshot, self.live.owned),
                 shows_twin=lambda: self.live_preview.in_gui,
-                audio=lambda: self.audio,
+                audio=lambda: self.sound.audio,
             )
         self.app.slots.simulated.connect(self.situation_changed)  # pyright: ignore[reportAttributeAccessIssue]
         self.live.twin_changed.connect(lambda _view: self._twin_changed())
@@ -856,7 +763,7 @@ class Shell(QObject):
         preview = self.live_preview
         saved = self.document.saved_config
         device = saved.device.name if saved is not None else "the device"
-        hosting = self.hosted is not None
+        hosting = self.hosting.hosted is not None
         shows_document = previewed(snapshot, self.validation.config, preview.running)
         on_device = preview.on and (shows_document or self._device_simulates(snapshot))
         return drawing_status(preview_status(self.daemon, snapshot, device, hosting), preview.in_gui, on_device)
@@ -869,102 +776,19 @@ class Shell(QObject):
         saved = self.document.saved_config
         device = saved.device.name if saved is not None else "the device"
         file_virtual = saved is not None and saved.device.virtual
-        return device_offer(self.live.snapshot, device, file_virtual, self.trying is not None)
+        return device_offer(self.live.snapshot, device, file_virtual, self.hosting.trying is not None)
 
-    def _changes_content(self) -> Content:
-        """What the device runs, and the file: its path, to copy or to open its folder."""
-        from xtouch_daemon.gui.quick.details import Entry
+    def show_audio_pill(self, pill: dict[str, Any]) -> None:
+        """The pill of the sound server is a new one (it reads it again): the footer shows it."""
+        self._show_bar({**self._bar, "audio": pill})
 
-        if self.changes is None:
-            return Content("Configuration")
-        path = self.document.path
-        clipboard = QGuiApplication.clipboard()
-        assert isinstance(clipboard, QClipboard)
-        entries = [
-            # the pill clicked says it already: what it means, in the color of its tone
-            Entry("Device", Status("", self.changes.tone), self.changes.tip),
-            Entry(
-                "File",
-                path=str(path),
-                actions=(
-                    ("Copy the path", lambda: clipboard.setText(str(path))),
-                    ("Open the folder", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))),
-                ),
-            ),
-        ]
-        if self.daemon is not None and self.daemon.config != path.resolve():
-            entries.append(
-                Entry(
-                    "Daemon's file",
-                    Status("another file", Tone.WARN),
-                    "Save and apply writes this file, which the daemon does not read.",
-                    path=str(self.daemon.config),
-                )
-            )
-        return Content("Configuration", entries)
-
-    # -- the sound server -----------------------------------------------------------------------------------------
-
-    def load_audio(self) -> None:
-        self.audio_pill = audio_pill("Reading the sound server…")
-        self._show_bar({**self._bar, "audio": self.audio_pill})
-        self.loader.load()
-
-    def _audio_loaded(self, state: AudioState) -> None:
-        self.audio = state
-        self.audio_error = None
-        summary = sources.summary(state)
-        tip = f"What the GUI read from the sound server: {summary}, the names the forms suggest."
-        self.audio_pill = audio_pill(
-            "Sound server",
-            tip=_more(tip),
-            parts=[{"icon": AUDIO_ICONS[thing], "count": str(number)} for thing, number in sources.counts(state)],
-            name=f"Sound server: {summary}",
-        )
-        self._audio_done()
-
-    def _audio_failed(self, message: str) -> None:
-        self.audio = DISCONNECTED
-        self.audio_error = message
-        self.audio_pill = audio_pill("Sound server not reachable: type names by hand", Tone.WARN.value, _more(message))
-        self._audio_done()
-
-    def _audio_done(self) -> None:
+    def sound_changed(self) -> None:
+        """The sound server was read (`sound`): the forms suggest what it has."""
         if self._started:
             from xtouch_daemon.gui.quick.forms.context import forms_of
 
-            forms_of(self.app).set_audio(self.audio)
+            forms_of(self.app).set_audio(self.sound.audio)
         self.audioChanged.emit()
-        self.audio_details.refresh_if_open()
-        self.refresh_preview()
-
-    def _audio_content(self) -> Content:
-        """What the GUI read from the sound server, or why it couldn't, and reading it again (it stays open)."""
-        from xtouch_daemon.gui.quick.details import Entry
-
-        again = (("Read again", self.load_audio),)
-        if self.audio_error is not None:
-            entry = Entry(
-                "",
-                Status("not reachable", Tone.WARN),
-                f"{self.audio_error}\n\nThe forms suggest no names meanwhile: type them by hand.",
-            )
-            return Content("Sound server", [entry], actions=again)
-        intro = (
-            "The names the forms suggest for `device` and `match`. The GUI reads them itself: the daemon's own "
-            "connection to the sound server is in the pill of the service."
-        )
-        entries = [
-            Entry(
-                kind,
-                Status(str(len(items)), Tone.GOOD if items else Tone.NEUTRAL),
-                "" if items else "None.",
-                items=items,
-                icon=AUDIO_ICONS[thing],
-            )
-            for (kind, items), (thing, _) in zip(sources.contents(self.audio), sources.counts(self.audio), strict=True)
-        ]
-        return Content("Sound server", entries, intro, again)
 
     # -- the service ----------------------------------------------------------------------------------------------
 
@@ -1107,172 +931,16 @@ class Shell(QObject):
         """What the next window needs to go on where this one is."""
         window = self.window
         assert window is not None
-        maximized = window.visibility() == QQuickWindow.Visibility.Maximized
-        geometry = self._normal if maximized and self._normal is not None else window.geometry()
+        geometry, maximized = self.geometry.current(window)
         return Session(
             history=self.history,
             page=self.app.page,
             geometry=to_screen(geometry, window.devicePixelRatio()),
             maximized=maximized,
-            audio=self.audio,
+            audio=self.sound.audio,
             preview=self.live_preview.place.value,
-            trying=self.trying,
+            trying=self.hosting.trying,
         )
-
-    def _remember_geometry(self) -> None:
-        window = self.window
-        if window is not None and window.visibility() == QQuickWindow.Visibility.Windowed:
-            self._normal = window.geometry()
-
-    def _restore_size(self, window: QQuickWindow) -> None:
-        from PyQt6.QtCore import QSettings
-
-        size = QSettings().value("window/size")
-        try:
-            width, height = (int(part) for part in str(size).split("x"))
-        except ValueError:
-            return
-        screen = window.screen()
-        room = screen.availableGeometry() if screen is not None else None
-        if room is not None:
-            width, height = min(width, room.width()), min(height, room.height())
-        window.resize(max(width, MINIMUM_WINDOW[0]), max(height, MINIMUM_WINDOW[1]))
-
-    def _save_size(self) -> None:
-        from PyQt6.QtCore import QSettings
-
-        window = self.window
-        if window is not None and window.visibility() == QQuickWindow.Visibility.Windowed:
-            QSettings().setValue("window/size", f"{window.width()}x{window.height()}")
-
-    # -- the trial daemon and the virtual device ------------------------------------------------------------------
-
-    def try_without_device(self) -> None:
-        """
-        Starts a daemon with the virtual device on this file (saved first if it is new), and opens the device in the
-        window once the daemon waits for it (see `refresh_preview`).
-        """
-        if self.trying is not None:
-            return
-        if not self.document.exists and not self.save():
-            return
-        self._keep_trying(self.launch_trial(self.document.path))
-        self.tell(messages.TRIAL_STARTING)
-
-    def _keep_trying(self, process: QProcess) -> None:
-        """The daemon to try without a device is this window's: it ends with it."""
-        process.setParent(self)  # pyright: ignore[reportArgumentType]  (PyQt6 types the parent as Self)
-        self._trying_ended = process.finished.connect(lambda code, _status: self._tried(process, code))
-        self.trying = process
-
-    def _tried(self, process: QProcess, code: int) -> None:
-        if self.trying is not process:
-            return
-        self.trying = None
-        process.deleteLater()
-        if self.restarting_trial:
-            self.restarting_trial = False
-            self._keep_trying(self.launch_trial(self.document.path))
-            self.tell(messages.TRIAL_AGAIN)
-            return
-        self.tell(messages.trial_ended(code))
-        self.refresh_service()
-
-    def restart_daemon(self) -> None:
-        """
-        The daemon that drives the hosted virtual device stops and starts again, so its shutdown and startup sequences
-        show on it: the daemon of "Try without a device", or the service.
-        """
-        if self.trying is not None:
-            self.restarting_trial = True
-            self.trying.terminate()
-            self.tell(messages.TRIAL_STOPPING)
-            return
-        self._restart()
-
-    def restart_reason(self) -> str | None:
-        """Why `restart_daemon` can't restart the daemon, None when it can."""
-        if self.trying is not None:
-            return None
-        if self.daemon is None:
-            return "No daemon runs now."
-        if not self.daemon.systemd:
-            return f"This daemon runs outside the service (process {self.daemon.pid}): restart it where it runs."
-        return None
-
-    def use_virtual_device(self) -> None:
-        """
-        For a daemon that finds no device: `[device] virtual = true`, saved (the daemon takes it when it reloads,
-        without a restart), and the virtual device opened here.
-        """
-        if self.daemon is None or self.document.path.resolve() != self.daemon.config:
-            self.tell("The daemon reads another file: set Virtual on the page Extender of that one.")
-            return
-        self.document.set(("device", "virtual"), True)
-        self.editor.edited(Change(Scope.VALUE, ("device", "virtual")))
-        if self.save():
-            self.open_virtual_device()
-
-    def open_virtual_device(self) -> None:
-        """Hosts the virtual device, for a daemon that waits for it: the mouse on the drawing is a hand on it."""
-        if self.hosted is not None:
-            return
-        hosted = HostedDevice(self.virtual_socket, self)
-        try:
-            hosted.start()
-        except (AlreadyServed, OSError) as e:
-            hosted.deleteLater()
-            self.asker.tell("Virtual device", str(e))
-            return
-        self.hosted = hosted
-        hosted.changed.connect(self.hostedChanged)
-        self.hostedChanged.emit()
-        self.refresh_preview()
-        self.virtualDeviceOpened.emit()
-
-    def close_virtual_device(self) -> None:
-        """Unplugs the hosted virtual device and closes it."""
-        hosted, self.hosted = self.hosted, None
-        if hosted is None:
-            return
-        hosted.stop()
-        hosted.deleteLater()
-        self.hostedChanged.emit()
-        self.refresh_preview()
-
-    def switch_to_device(self) -> None:
-        """
-        The device is plugged in while the daemon drives the virtual one: the daemon goes to the device. With
-        `[device] virtual` in the file, it is turned off and the file applied (no restart); the daemon of the window,
-        to try without a device, ends instead (the service, started then, takes the device).
-        """
-        offer = self.device_offer()
-        if offer is None:
-            return
-        match offer.switch:
-            case Switch.TRIAL:
-                # ended on purpose: not the message of a daemon that ended (`_tried`)
-                trying, self.trying = self.trying, None
-                assert trying is not None
-                trying.finished.connect(trying.deleteLater)
-                trying.terminate()
-                self.tell(messages.TRIAL_ENDING)
-                self.refresh_service()
-            case Switch.FILE:
-                if self.daemon is None or self.document.path.resolve() != self.daemon.config:
-                    self.tell("The daemon reads another file: turn Virtual off on its page Extender.")
-                    return
-                if self.document.modified:
-                    question = "Switching saves the file: your other changes too. Save them and switch to the device?"
-                    if self.asker.ask("Switch to the device", question, YES_NO) != YES:
-                        return
-                self.document.unset(("device", "virtual"))
-                self.editor.edited(Change(Scope.VALUE, ("device", "virtual")))
-                if self.save():
-                    self.close_virtual_device()
-            case Switch.RESTART:
-                # nothing the window can do: the bar says so
-                return
 
     # -- closing --------------------------------------------------------------------------------------------------
 
@@ -1302,54 +970,12 @@ class Shell(QObject):
         # back to the file (the daemon would notice the closed connection too); after a new zoom the next window
         # previews again (see `Session`)
         self.live_preview.stop()
-        self.close_virtual_device()
         self.timer.stop()
-        self.loader.stop()
-        self._save_size()
+        self.sound.stop()
+        self.geometry.save_size(self.window)
         if self.hover is not None:
             self.hover.stop()
         app = QGuiApplication.instance()
         if app is not None:
             app.removeEventFilter(self.undo_keys)
-        if self.trying is not None and self.rezoom is not None:
-            # the next window takes it over (see `session()`): its end is no longer this window's
-            self.trying.finished.disconnect(self._trying_ended)
-            self.trying.setParent(None)  # pyright: ignore[reportArgumentType]
-        elif self.trying is not None:
-            trying, self.trying = self.trying, None
-            trying.terminate()
-            trying.waitForFinished(3000)
-
-
-def _more(tip: str) -> str:
-    """The tip of a pill that opens a popover: its first paragraph, and that a click tells more."""
-    return f"{tip.split(chr(10) * 2)[0]}\n\nClick for details."
-
-
-def audio_pill(
-    text: str, tone: str = Tone.NEUTRAL.value, tip: str = "", parts: list[dict[str, str]] | None = None, name: str = ""
-) -> dict[str, Any]:
-    """The pill of the sound server for the footer, always complete: `parts` are the icons and counts after its text."""
-    return {"text": text, "tone": tone, "tip": tip, "parts": parts or [], "name": name or text}
-
-
-def footer_bar(
-    audio: dict[str, Any],
-    changes: Status | None = None,
-    preview_shown: bool = False,
-    places: list[dict[str, Any]] | None = None,
-    message: str = "",
-    restart: bool = False,
-) -> dict[str, Any]:
-    """What the footer shows besides the status line, always complete (QML binds every key without a guard)."""
-    pill = {"text": "", "tone": Tone.NEUTRAL.value, "tip": ""}
-    if changes is not None:
-        pill = {"text": changes.text, "tone": changes.tone.value, "tip": _more(changes.tip)}
-    return {
-        "audio": audio,
-        "changes": pill,
-        "previewShown": preview_shown,
-        "places": places or [],
-        "message": message,
-        "restart": restart,
-    }
+        self.hosting.release(hand_over=self.rezoom is not None)

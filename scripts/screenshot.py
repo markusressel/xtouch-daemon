@@ -234,7 +234,7 @@ def shoot(home: Path, out: Path) -> None:
     window.resize(*SIZE)
     window.show()
     shell = app.shell
-    wait(qapp, lambda: shell.live.snapshot is not None and shell.audio is not DISCONNECTED)
+    wait(qapp, lambda: shell.live.snapshot is not None and shell.sound.audio is not DISCONNECTED)
     slots: Any = app.slots
     slots.selectSlot(SELECTED + 1)
     settle(qapp)

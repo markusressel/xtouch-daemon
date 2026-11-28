@@ -185,12 +185,12 @@ def test_an_unknown_option_is_removed_by_its_click(ui: Ui):
 def test_the_sound_server_popover_lists_what_was_read_and_reads_again(ui: Ui):
     ui.click("audio_pill")
     assert is_open(ui, "audio_details")
-    details = ui.app.shell.audio_details
+    details = ui.app.shell.sound.details
     assert details.heading == "Sound server"  # pyright: ignore[reportAttributeAccessIssue]
     assert details.headerActions == ["Read again"]  # pyright: ignore[reportAttributeAccessIssue]
 
     loaded: list[int] = []
-    ui.app.shell.loader.load = lambda: loaded.append(1)  # type: ignore[method-assign]
+    ui.app.shell.sound.loader.load = lambda: loaded.append(1)  # type: ignore[method-assign]
     details.header(0)  # pyright: ignore[reportAttributeAccessIssue]
     assert loaded == [1]
 
@@ -211,7 +211,7 @@ def test_a_second_click_on_a_pill_closes_its_popover_and_a_click_elsewhere_too(u
 
 
 def test_a_sound_server_that_does_not_answer_says_so(ui: Ui):
-    ui.app.shell._audio_failed("No connection")  # pyright: ignore[reportPrivateUsage]
+    ui.app.shell.sound._failed("No connection")  # pyright: ignore[reportPrivateUsage]
     ui.settle()
 
     assert ui.app.shell.bar["audio"]["text"].startswith("Sound server not reachable")
@@ -246,23 +246,23 @@ def test_a_trial_daemon_starts_restarts_and_ends_with_the_window(make_ui: MakeUi
 
     ui = make_ui(extra={"launch_trial": launch})
     shell = ui.app.shell
-    shell.try_without_device()
-    assert shell.trying is started[0]
+    shell.hosting.try_without_device()
+    assert shell.hosting.trying is started[0]
     assert shell.statusText == messages.TRIAL_STARTING
     # a second one is no use
-    shell.try_without_device()
+    shell.hosting.try_without_device()
     assert len(started) == 1
 
-    shell.restart_daemon()
+    shell.hosting.restart_daemon()
     assert shell.statusText == messages.TRIAL_STOPPING
     ui.wait_until(lambda: len(started) == 2)
-    assert shell.trying is started[1]
+    assert shell.hosting.trying is started[1]
     assert shell.statusText == messages.TRIAL_AGAIN
-    assert shell.restart_reason() is None
+    assert shell.hosting.restart_reason() is None
 
     # the window ends: so does the daemon
     assert shell.closeAllowed()
-    assert shell.trying is None
+    assert shell.hosting.trying is None
     assert started[1].state() == QProcess.ProcessState.NotRunning
 
 
@@ -275,16 +275,16 @@ def test_a_trial_daemon_that_ends_by_itself_is_told(make_ui: MakeUi):
         return process
 
     ui = make_ui(extra={"launch_trial": launch})
-    ui.app.shell.try_without_device()
+    ui.app.shell.hosting.try_without_device()
 
-    ui.wait_until(lambda: ui.app.shell.trying is None, timeout=10000)
+    ui.wait_until(lambda: ui.app.shell.hosting.trying is None, timeout=10000)
 
     assert ui.app.shell.statusText == messages.trial_ended(3)
 
 
 def test_without_a_daemon_it_can_not_be_restarted(ui: Ui):
     ui.app.shell.daemon = None
-    assert ui.app.shell.restart_reason() == "No daemon runs now."
+    assert ui.app.shell.hosting.restart_reason() == "No daemon runs now."
 
 
 # -- closing ------------------------------------------------------------------------------------------------------
@@ -306,29 +306,29 @@ def test_closing_with_changes_asks_and_cancel_keeps_the_window(ui: Ui, dialogs: 
 
 def test_a_restart_reason_names_why_the_daemon_can_not_be_restarted(ui: Ui):
     shell = ui.app.shell
-    assert shell.restart_reason() is None
+    assert shell.hosting.restart_reason() is None
     assert shell.daemon is not None
     shell.daemon = type(shell.daemon)(shell.daemon.pid, shell.daemon.config, systemd=False)
-    assert shell.restart_reason() is not None
-    assert "outside the service" in (shell.restart_reason() or "")
+    assert shell.hosting.restart_reason() is not None
+    assert "outside the service" in (shell.hosting.restart_reason() or "")
 
 
 def test_the_virtual_device_is_saved_into_the_file_and_opened(ui: Ui, path: Path):
     opened: list[int] = []
     ui.app.shell.virtualDeviceOpened.connect(lambda: opened.append(1))
 
-    ui.app.shell.use_virtual_device()
+    ui.app.shell.hosting.use_virtual_device()
 
     assert "virtual = true" in path.read_text()
     assert opened == [1]
-    assert ui.app.shell.hosted is not None
-    ui.app.shell.close_virtual_device()
-    assert ui.app.shell.hosted is None
+    assert ui.app.shell.hosting.hosted is not None
+    ui.app.shell.hosting.close_virtual_device()
+    assert ui.app.shell.hosting.hosted is None
 
 
 def test_the_virtual_device_of_another_file_is_not_touched(ui: Ui, path: Path):
     ui.app.shell.daemon = None
-    ui.app.shell.use_virtual_device()
+    ui.app.shell.hosting.use_virtual_device()
 
     assert "virtual" not in path.read_text()
     assert ui.app.shell.statusText.startswith("The daemon reads another file")

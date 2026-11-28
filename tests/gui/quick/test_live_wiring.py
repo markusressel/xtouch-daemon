@@ -22,7 +22,7 @@ def test_the_drawing_and_the_window_share_one_live_view(make_ui: MakeUi) -> None
     assert not hasattr(device, "live")
     assert device.shell is shell
     assert device.device_test.live is shell.live
-    assert [shell.live_preview.place, shell.hosted, shell.trying] == [Place.GUI, None, None]
+    assert [shell.live_preview.place, shell.hosting.hosted, shell.hosting.trying] == [Place.GUI, None, None]
 
 
 def test_every_snapshot_reaches_the_pages_and_the_forms(
@@ -37,7 +37,7 @@ def test_every_snapshot_reaches_the_pages_and_the_forms(
     assert page(ui).live.snapshot() is told
     assert page(ui).live.request == shell.live.send
     assert page(ui).live.shows_twin() == shell.live_preview.in_gui
-    assert page(ui).live.audio() is shell.audio
+    assert page(ui).live.audio() is shell.sound.audio
     # ... and showed it: it knows what the daemon shows
     assert page(ui).shown_live is not None
     # the page Settings shows the connection of the daemon

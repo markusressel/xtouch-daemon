@@ -58,7 +58,7 @@ def test_the_live_popover_offers_the_virtual_device(qtbot: QtBot, make_ui: MakeU
     (entry,) = details.entries
     assert entry["actions"] == ["Open the virtual device"]
     details.run(0, 0)
-    assert shell.hosted is not None
+    assert shell.hosting.hosted is not None
 
 
 def test_the_modes_popover_lists_the_modes_and_the_states(
