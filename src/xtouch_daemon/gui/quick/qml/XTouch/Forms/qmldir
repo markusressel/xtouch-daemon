@@ -1,6 +1,10 @@
 module XTouch.Forms
 FormView 1.0 FormView.qml
 OptionRow 1.0 OptionRow.qml
+NestedOptionRow 1.0 NestedOptionRow.qml
+EntryGrip 1.0 EntryGrip.qml
+EntryBody 1.0 EntryBody.qml
+SuggestingTextField 1.0 SuggestingTextField.qml
 NameField 1.0 NameField.qml
 NumberField 1.0 NumberField.qml
 ChoiceField 1.0 ChoiceField.qml

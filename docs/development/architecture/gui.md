@@ -83,6 +83,16 @@ reach it.
   kind. A new option or channel type needs no GUI code; a test fails for an option without help or a value without a
   meaning. `gui/domain/docs.py` holds the "Learn more" links into this site, and a test checks each against the
   headings of `docs/`.
+- **One row, one field per kind.** `OptionRow` is the row of every option: its name, the field of its kind, and under
+  it (`OptionDetails`) what the value means, the help and the problems. The field is a `FieldBase` (`row`, `spec`,
+  `form`, `shown`, `placeholder`, `problem`, `commit(value)`, and `focusTarget`, the item a problem leads to). The
+  table `fieldFiles` in `OptionRow.qml` says which file a kind loads (`NameField`, `NumberField`, `SwitchField`,
+  `ChoiceField`, `ColorField`, `ChipsField`, `NumbersField`, `TablesField`, `ButtonField`, `BindingField`); a kind
+  without a line logs a warning. A new kind is one line there, its file, and its kind in `forms/model.py`. Fields
+  that suggest use `SuggestingTextField` (a text field with a `SuggestionList` that refreshes on the one signal
+  `suggestionsChanged` of the context); the columns of a table or a binding are `NestedOptionRow`s. What a list of
+  tables does with its entries (new, still empty ones, the open one) is in `forms/tables.py`; the texts of the
+  fields come from `FormContext.words`.
 - **In the order of the device.** A channel's form lists its options from top to bottom like its strip: what it
   controls, the encoder and its ring, the LCD, the meter, the buttons, the fader and the range of the volume, the
   `id`. This is `STRIP_OPTION_ORDER` in `gui/domain/schema.py`, apart from the order of the fields in `config/`; a

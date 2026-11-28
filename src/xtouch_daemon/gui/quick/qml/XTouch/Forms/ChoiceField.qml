@@ -5,17 +5,17 @@ import QtQuick.Controls
 import XTouch
 import XTouch.Controls
 
-Item {
+FieldBase {
     id: field
-    required property Item row
+    focusTarget: combo
     // the words of the choices and what each means; the owner of a bound part gives its own
     property var choices: row.spec.choices
     property var meanings: row.spec.meanings
-    property var current: row.shown
-    property string placeholder: row.placeholder
-    property bool problem: row.problem
+    property var current: shown
+    readonly property real minWidth: 160
     signal chosen(string value)
-    readonly property alias combo: combo
+    // a choice is a value of the option unless the owner of a bound part decides otherwise
+    onChosen: value => commit(value)
 
     implicitHeight: combo.implicitHeight
     implicitWidth: combo.implicitWidth
@@ -23,7 +23,7 @@ Item {
     ComboBox {
         id: combo
         objectName: "choice_" + field.row.spec.name
-        width: Math.max(160, implicitWidth)
+        width: Math.max(field.minWidth, implicitWidth)
         model: field.choices
         problem: field.problem
         displayText: currentIndex < 0 ? field.placeholder : currentText

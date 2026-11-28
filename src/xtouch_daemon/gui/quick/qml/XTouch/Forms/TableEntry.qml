@@ -1,5 +1,5 @@
 // One table of a list (see `TablesField`): what it is in a line, and what it needs and its range below; open, its options
-// (a row per column). The card and the profile of a device fold away behind a button until one of them is set.
+// (`EntryBody`). It has a grip to drag it (`EntryGrip`), a pencil and a trash can.
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -14,10 +14,6 @@ Rectangle {
     readonly property var columns: field.spec.columns
     readonly property bool open: field.opened === position
     readonly property var summary: form.entrySummary(field.spec.name, entry)
-    readonly property bool folds: field.spec.folds === true
-    property bool unfolded: false
-    readonly property bool wantsUnfolded: unfolded || (entry.card ?? "") !== "" || (entry.profile ?? "") !== ""
-    readonly property real titleWidth: 96
 
     objectName: "entry_" + field.spec.name + "_" + position
     implicitHeight: body.implicitHeight + 2 * Theme.space.s
@@ -62,39 +58,13 @@ Rectangle {
             width: parent.width
             spacing: Theme.space.s
 
-            Label {
+            EntryGrip {
                 id: handle
                 objectName: "handle_" + card.position
-                text: "⠿"
-                color: Theme.colors.text_muted
-                width: 16
-                HoverHandler { id: handleHover; cursorShape: Qt.OpenHandCursor }
-                ToolTip.visible: handleHover.hovered
-                ToolTip.text: "Drag to move it (or Ctrl+Up/Down): the order is the order they are picked in"
-                DragHandler {
-                    id: drag
-                    target: null
-                    yAxis.enabled: true
-                    xAxis.enabled: false
-                    onActiveChanged: {
-                        if (active) return
-                        const before = card.field.dropAt
-                        card.field.dropAt = -1
-                        if (before >= 0 && before !== card.position && before !== card.position + 1) card.field.drop(card.position, before)
-                    }
-                    onTranslationChanged: {
-                        if (!active) return
-                        // the first entry whose middle is below the grip
-                        const list = card.field.row
-                        const y = card.y + handle.y + translation.y + handle.height / 2
-                        let at = card.ListView.view.count
-                        for (let i = 0; i < card.ListView.view.count; i++) {
-                            const other = card.ListView.view.itemAtIndex(i)
-                            if (other && other.y + other.height / 2 > y) { at = i; break }
-                        }
-                        card.field.dropAt = at
-                    }
-                }
+                entryCard: card
+                tip: card.form.tools.words.dragTip
+                onDragged: y => card.field.dragTo(y)
+                onReleased: card.field.release(card.position)
             }
 
             Column {
@@ -141,68 +111,13 @@ Rectangle {
         Reveal {
             width: parent.width
             shown: card.open
-            Column {
+            EntryBody {
                 width: parent.width
-                Repeater {
-                    model: card.open ? card.columns : []
-                    Column {
-                        id: cell
-                        required property var modelData
-                        readonly property bool folded: card.folds && (modelData.name === "card" || modelData.name === "profile")
-                        width: parent.width
-                        Button {
-                            visible: cell.folded && cell.modelData.name === "card"
-                            height: visible ? implicitHeight : 0
-                            flat: true
-                            icon.source: "image://icon/" + (card.wantsUnfolded ? "chevron-down" : "chevron-right")
-                            text: "Switch the sound card first"
-                            ToolTip.visible: hovered
-                            ToolTip.text: "A digital output (e.g. HDMI) of a card that plays analog now is a profile of its card: the daemon switches the card to it first."
-                            onClicked: card.unfolded = !card.unfolded
-                        }
-                        Reveal {
-                            width: parent.width
-                            shown: !cell.folded || card.wantsUnfolded
-                            OptionRow {
-                                x: cell.folded ? Theme.space.l : 0
-                                width: parent.width - x
-                                form: card.form
-                                nested: true
-                                spec: cell.modelData
-                                titleWidth: card.titleWidth - (cell.folded ? Theme.space.l : 0)
-                                suggestKey: card.suggests(cell.modelData.name)
-                                suggestLine: card.entry
-                                info: card.infoOf(cell.modelData)
-                                onValueEdited: value => card.field.put(card.position, cell.modelData.name, value)
-                                onPicked: (value, extra) => card.picked(cell.modelData.name, extra)
-                            }
-                        }
-                    }
-                }
+                field: card.field
+                position: card.position
+                entry: card.entry
+                columns: card.open ? card.columns : []
             }
         }
-    }
-
-    function suggests(name) {
-        return field.spec.suggestColumns.indexOf(name) >= 0 ? field.spec.name + "." + name : ""
-    }
-
-    function infoOf(column) {
-        const value = entry[column.name]
-        return {
-            value: value === undefined ? null : value,
-            placeholder: (field.spec.columnPlaceholders[column.name] ?? ""),
-            problems: "",
-            resettable: false,
-        }
-    }
-
-    // a device that is there only in another profile of its card brings the card and the profile
-    function picked(name, extra) {
-        if (name !== "device" || !extra || !extra.card) return
-        let next = form.tools.tablePut(field.entries, position, "card", extra.card)
-        if (extra.profile) next = form.tools.tablePut(next, position, "profile", extra.profile)
-        field.commit(next)
-        unfolded = true
     }
 }

@@ -7,13 +7,17 @@ import QtQuick.Controls
 import XTouch
 import XTouch.Controls
 
-Item {
+FieldBase {
     id: field
-    required property Item row
-    readonly property QtObject form: row.form
-    readonly property string name: row.spec.name
+    readonly property string name: spec.name
+    // what each part says as typed, and the tables of the parts that are programs, services or entities
     property var texts: ({})
     property var kept: ({})
+    // the column of the titles of the parts, and the one of the names of the options of a table
+    readonly property real partTitleWidth: 56
+    readonly property real tableTitleWidth: 80
+    readonly property real minListWidth: 180
+    readonly property real maxListWidth: 320
     readonly property var view: form.buttonView(name, texts, kept)
 
     implicitHeight: column.implicitHeight
@@ -26,8 +30,7 @@ Item {
 
     function show() {
         // a value that is what the texts make is one of ours: the texts stay as typed
-        const made = form.buttonEdit(name, texts, kept)
-        if (JSON.stringify(made.value ?? null) !== JSON.stringify(row.value)) load()
+        if (!form.buttonShows(name, texts, kept, row.value)) load()
     }
 
     Component.onCompleted: load()
@@ -37,26 +40,20 @@ Item {
     }
 
     function setText(part, text) {
-        const next = Object.assign({}, texts)
-        next[part] = text
-        texts = next
+        texts = Object.assign({}, texts, { [part]: text })
         send()
     }
 
     function setTable(part, table) {
-        const nextKept = Object.assign({}, kept)
-        nextKept[part] = table
-        kept = nextKept
-        const next = Object.assign({}, texts)
-        next[part] = form.tools.programText(table)
-        texts = next
+        kept = Object.assign({}, kept, { [part]: table })
+        texts = Object.assign({}, texts, { [part]: form.tools.programText(table) })
         send()
     }
 
     function send() {
         const made = form.buttonEdit(name, texts, kept)
         kept = made.kept
-        row.edit(made.isNone ? null : made.value)
+        commit(made.isNone ? null : made.value)
     }
 
     Column {
@@ -75,20 +72,21 @@ Item {
                 Row {
                     spacing: Theme.space.s
                     Label {
-                        width: 56
+                        width: field.partTitleWidth
                         height: Theme.controlHeight
                         verticalAlignment: Text.AlignVCenter
                         text: part.modelData.title
                     }
                     TypedChoice {
+                        tools: field.form.tools
                         objectName: "button_" + field.name + "_" + part.modelData.name
-                        width: Math.max(180, Math.min(320, column.width - 56 - Theme.space.s))
+                        width: Math.max(field.minListWidth, Math.min(field.maxListWidth, column.width - field.partTitleWidth - Theme.space.s))
                         items: part.modelData.items
                         typed: part.modelData.editable
                         text: field.texts[part.modelData.name] ?? ""
                         placeholder: part.modelData.placeholder
                         toolTip: part.modelData.tip
-                        problem: field.row.problem
+                        problem: field.problem
                         onEdited: text => field.setText(part.modelData.name, text)
                     }
                 }
@@ -100,14 +98,14 @@ Item {
                         height: table.height
                         EntityTable {
                             id: table
-                            x: 56 + Theme.space.s
+                            x: field.partTitleWidth + Theme.space.s
                             width: parent.width - x
                             form: field.form
-                            columns: field.row.spec.columns[part.index].tableColumns
+                            columns: part.modelData.tableColumns
                             marker: part.modelData.marker
-                            sets: field.row.spec.columns[part.index].tableSets
+                            sets: part.modelData.tableSets
                             value: part.modelData.table ?? {}
-                            titleWidth: 80
+                            titleWidth: field.tableTitleWidth
                             onChanged: table => field.setTable(part.modelData.name, table)
                         }
                     }

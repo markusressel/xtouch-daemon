@@ -117,6 +117,68 @@ def committed(entries: list[Entry]) -> list[Entry] | None:
     return [entry for entry in entries if entry] or None
 
 
+def synced(draft: list[Entry], shown: list[Entry]) -> list[Entry]:
+    """
+    The entries a list shows: the draft (with the new entries that are still empty, wherever they are) while what
+    it writes is what the file has, else what the file has (it changed from elsewhere, e.g. an undo).
+    """
+    return draft if (committed(draft) or []) == [dict(entry) for entry in shown] else [dict(entry) for entry in shown]
+
+
+def draft_result(entries: list[Entry], opened: int) -> dict[str, Any]:
+    """What QML takes of an edit of a list: its entries (with the empty ones), what is written, the open entry."""
+    return {"entries": entries, "written": committed(entries), "opened": opened}
+
+
+def draft_add(entries: list[Entry], opened: int) -> dict[str, Any]:
+    """A new, empty entry at the end, open; it is not written before it has something in it."""
+    return draft_result([*(dict(entry) for entry in entries), {}], len(entries))
+
+
+def draft_put(entries: list[Entry], opened: int, index: int, values: Mapping[str, Any]) -> dict[str, Any]:
+    """Options of one entry set (None: removed)."""
+    result = entries
+    for name, value in values.items():
+        result = put(result, index, name, value)
+    return draft_result(result, opened)
+
+
+def draft_remove(entries: list[Entry], opened: int, index: int) -> dict[str, Any]:
+    """An entry removed; the open one stays open (or closes when it was removed)."""
+    shifted = -1 if opened == index else opened - 1 if opened > index else opened
+    return draft_result(remove(entries, index), shifted)
+
+
+def draft_move(entries: list[Entry], opened: int, index: int, delta: int) -> dict[str, Any]:
+    """An entry moved by `delta` places; the open one goes with it."""
+    moved, at = move(entries, index, delta)
+    return draft_result(moved, at if opened == index else _follow(opened, index, at))
+
+
+def draft_drop(entries: list[Entry], opened: int, index: int, before: int) -> dict[str, Any]:
+    """An entry dropped before another; the open one goes with it."""
+    moved, at = move_before(entries, index, before)
+    return draft_result(moved, at if opened == index else _follow(opened, index, at))
+
+
+def _follow(opened: int, index: int, at: int) -> int:
+    """Where the entry that was open at `opened` is after the one at `index` went to `at`."""
+    if opened < 0 or index == at:
+        return opened
+    if index < opened <= at:
+        return opened - 1
+    if at <= opened < index:
+        return opened + 1
+    return opened
+
+
+def card_of(extra: Mapping[str, Any]) -> dict[str, Any]:
+    """What picking a device that is only in another profile of its card sets besides it: the card and the profile."""
+    if not extra.get("card"):
+        return {}
+    return {"card": extra["card"], **({"profile": extra["profile"]} if extra.get("profile") else {})}
+
+
 def entries_of(device: object, choices: object) -> list[Entry]:
     """The list of the row of the devices, from `device` (a name or a list of them) or `choices` (tables)."""
     if isinstance(choices, list | tuple) and choices:

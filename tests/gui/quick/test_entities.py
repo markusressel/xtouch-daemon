@@ -164,3 +164,10 @@ def test_an_unset_option_of_a_table_has_a_placeholder():
     assert entity_table.placeholder("min", None, "entity", True, {"entity": "number.amp"}, amp) is not None
     assert entity_table.start_of("min", {"entity": "number.amp"}, True, amp) == 10
     assert entity_table.start_of("max", {"entity": "number.amp"}, True, amp) == 60
+
+
+def test_an_option_of_a_table_is_put_and_removed():
+    table = entity_table.put({"entity": "light.desk"}, "step", 5, "entity")
+    assert table == {"entity": "light.desk", "step": 5}
+    assert entity_table.put(table, "step", None, "entity") == {"entity": "light.desk"}
+    assert entity_table.put(table, "entity", None, "entity")["entity"] == ""

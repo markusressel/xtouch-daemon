@@ -1,7 +1,8 @@
 // The list of suggestions under a text field, inside the window: the field keeps the focus; Up and Down (and PageUp and
 // PageDown) move in the list, Enter and Tab pick the line (with none, they go on to the field), Esc closes it, and a
 // click on a line picks it. `provider(text)` gives `{ rows: [{ value, html, tip, forget, ... }], empty }`: the lines for
-// what is typed, and what to say without any. The field passes its key presses to `handleKey`.
+// what is typed (a line without `html` shows its value as plain text), and what to say without any. The field passes its key presses to `handleKey` and tells the list what
+// it does (`typing`, `opening`, `refresh`); `SuggestingTextField` does all of that for a text field.
 import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Controls
@@ -14,13 +15,23 @@ Popup {
     required property Item field
     property var provider: text => ({ rows: [], empty: "" })
     property int maxRows: 8
-    property real listWidth: 360
-    // lines of entities: the line of the value is current at first, the first line while typing, and Up and Down open it
-    property bool entities: false
+    // the list is at least this wide (and as wide as its field)
+    property real listWidth: followsValue ? entityWidth : lineWidth
+    readonly property real lineWidth: 360
+    readonly property real entityWidth: 400
+    // the line of the value is current at first, the first line while typing, and Up and Down open the list (the
+    // lines of entities of Home Assistant)
+    property bool followsValue: false
+    // the first line is current when the list opens (Enter takes it)
+    property bool preselects: false
+    // the list is as wide as its field at least; off, as wide as `listWidth`
+    property bool fillsField: true
+    // where the list starts, from the left edge of the field
+    property real anchorX: 0
+    // the text was typed, not only opened: with `followsValue`, the first line is current then
     property bool typed: false
     property var result: ({ rows: [], empty: "" })
     readonly property alias view: view
-    readonly property int count: result.rows.length
     signal picked(string value)
     signal forgotten(string value)
 
@@ -29,10 +40,10 @@ Popup {
     focus: false
     closePolicy: Popup.CloseOnPressOutsideParent
     padding: Theme.space.xs
-    width: Math.max(listWidth, field.width)
+    width: Math.max(listWidth, fillsField ? field.width : 0)
     readonly property real below: Overlay.overlay ? field.mapToItem(Overlay.overlay, 0, field.height).y : 0
     readonly property bool downward: !Overlay.overlay || below + height <= Overlay.overlay.height - Theme.space.s
-    x: 0
+    x: anchorX
     y: downward ? field.height + 2 : -height - 2
     height: Math.min(view.contentHeight, maxRows * (Theme.controlHeight + Theme.space.s)) + topPadding + bottomPadding
 
@@ -40,12 +51,31 @@ Popup {
         result = provider(text)
         const rows = result.rows
         let current = -1
-        if (entities && rows.length > 0) {
+        if (followsValue && rows.length > 0) {
             current = rows.findIndex(row => row.value === text)
             if (current < 0 && typed && text !== "") current = 0
         }
+        if (preselects && rows.length > 0) current = 0
         view.currentIndex = current
+        // a list without lines and without anything to say stays shut
+        if (rows.length === 0 && result.empty === "") {
+            close()
+            return
+        }
         if (!opened && field.activeFocus) open()
+    }
+
+    // the user typed in the field
+    function typing(text) {
+        typed = true
+        refresh(text)
+    }
+
+    // the field got the focus or a click: the list opens with what is in it
+    function opening(text) {
+        if (opened) return
+        typed = false
+        refresh(text)
     }
 
     function move(step) {
@@ -69,7 +99,7 @@ Popup {
     function handleKey(event) {
         const key = event.key
         if (!opened) {
-            if (entities && (key === Qt.Key_Up || key === Qt.Key_Down)) {
+            if (followsValue && (key === Qt.Key_Up || key === Qt.Key_Down)) {
                 typed = false
                 refresh(field.text)
                 return true
@@ -133,9 +163,10 @@ Popup {
                 }
                 Text {
                     width: line.width - 2 * line.padding - (line.modelData.icon ? 16 + Theme.space.s : 0)
-                    textFormat: Text.RichText
+                    // a line with `html` is rich text, one without it is its value
+                    textFormat: line.modelData.html === undefined ? Text.PlainText : Text.RichText
                     wrapMode: Text.Wrap
-                    text: line.modelData.empty ? list.result.empty : line.modelData.html
+                    text: line.modelData.empty ? list.result.empty : (line.modelData.html ?? line.modelData.value)
                     color: line.modelData.empty ? Theme.colors.text_muted : Theme.colors.text
                     font: line.font
                 }

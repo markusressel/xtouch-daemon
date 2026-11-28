@@ -94,8 +94,7 @@ def test_a_strip_of_the_drawing_picks_its_card_and_the_inspector_shows_the_candi
     assert "encoder" in place["allowed"]
     # the form of the place is the option rows of the forms, for this candidate
     assert ui.shows("place_form")
-    assert list(place_form(ui).basePath) == ["slots", "2", "1"]
-    assert place_form(ui).stripType == place["strip"]
+    assert place_form(ui).base == ("slots", "2", 1)
     assert {"color", "encoder"} <= set(place_rows(ui))
 
 
@@ -232,7 +231,6 @@ def test_candidates_are_added_changed_and_removed(ui: Ui):
     slots.setShows("browser")
     place_form(ui).setValue("label", "Apps")
     assert document.get(("slots", "3", 0)) == {"show": "browser", "label": "Apps"}
-    assert place_form(ui).valueOf("label") == "Apps"
     place_form(ui).reset("label")
     assert document.get(("slots", "3")) == ["browser", "out if call"]
     slots.setShows("out")

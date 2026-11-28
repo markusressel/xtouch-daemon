@@ -25,6 +25,16 @@ def sets_value(model: type[BaseModel] | None) -> bool:
     return model is not None and "min" in model.model_fields and "service" in model.model_fields
 
 
+def put(table: Mapping[str, Any], name: str, value: object, marker: str) -> dict[str, Any]:
+    """The table of an entity or a service with an option set (None: removed); the marker stays, even empty."""
+    result = dict(table)
+    if value is None and name != marker:
+        result.pop(name, None)
+    else:
+        result[name] = "" if value is None else value
+    return result
+
+
 def placeholder(
     name: str, default: object, marker: str, sets: bool, table: Mapping[str, Any], entity: EntityState | None
 ) -> str | None:

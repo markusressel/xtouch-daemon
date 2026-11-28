@@ -19,6 +19,8 @@ from xtouch_daemon.config.bindings import ServiceAction
 from xtouch_daemon.config.buttons import ButtonSetup, describe_action, table_of
 from xtouch_daemon.gui.domain.places import HOME_ASSISTANT_KEYS, PROGRAM_KEYS, program_text
 from xtouch_daemon.gui.domain.schema import Kind, Option
+from xtouch_daemon.gui.quick.forms.entity_table import sets_value
+from xtouch_daemon.gui.quick.forms.model import spec_of, table_columns, table_model
 
 PART_TITLES = {"press": "Press", "hold": "Hold", "led": "LED"}
 """The names of the parts of a button, for people."""
@@ -196,6 +198,9 @@ class ButtonLogic:
                     "placeholder": self.placeholder(column),
                     "items": [{"text": text, "meaning": meaning} for text, meaning in self.items(column)],
                     "marker": self.marker_of(column) if model is not None else "",
+                    # the columns of its table, while it is a service or an entity
+                    "tableColumns": [spec_of(each) for each in table_columns(column)],
+                    "tableSets": sets_value(found[0]) if (found := table_model(column)) is not None else False,
                     # the options of the service or entity of the part, while it is one
                     "table": dict(held)
                     if model is not None and held is not None and self.marker_of(column) in held

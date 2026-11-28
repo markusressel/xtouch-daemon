@@ -16,10 +16,11 @@ from PyQt6.QtWidgets import QFileDialog
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.gui.domain.entities import data_text, parse_data
 from xtouch_daemon.gui.domain.places import program_text
-from xtouch_daemon.gui.domain.schema import describe
-from xtouch_daemon.gui.quick.forms import tables, usage
+from xtouch_daemon.gui.quick.forms import entity_table, tables, usage
 from xtouch_daemon.gui.quick.forms.entity_source import EntitySource
-from xtouch_daemon.gui.quick.forms.help import help_html
+from xtouch_daemon.gui.quick.forms.help import colors_of, help_html
+from xtouch_daemon.gui.quick.forms.suggestions import choice_lines
+from xtouch_daemon.gui.quick.forms.tables import HANDLE_TIP
 from xtouch_daemon.gui.quick.window.audio_loader import AudioLoader
 from xtouch_daemon.live.messages import KnownDevice, Request, Snapshot
 
@@ -29,12 +30,28 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
+WORDS: dict[str, str] = {
+    "secretNote": "It is saved as plain text in the configuration file.",
+    "settings": "Settings",
+    "resetTip": "Back to the default",
+    "nothingToPick": "Nothing to pick",
+    "notBound": "not bound",
+    "customChannel": "a custom channel",
+    "dragTip": HANDLE_TIP,
+    "showSecret": "Show it",
+    "hideSecret": "Hide it",
+}
+"""The texts the fields of the forms show on their own (their buttons, tips and empty states)."""
+
+
 class FormContext(QObject):
     """See the module. The window gives it the sound server and the live view (`set_audio`, `snapshot`, ...)."""
 
     audioChanged = pyqtSignal(arguments=[])
     entitiesChanged = pyqtSignal(arguments=[])
     """The entities of Home Assistant, or why there are none, changed."""
+    suggestionsChanged = pyqtSignal(arguments=[])
+    """What the fields suggest (the sound server or the entities) changed: open lists make themselves again."""
     settingsWanted = pyqtSignal(arguments=[])
     """A field of an entity asks for the page of the settings of Home Assistant."""
 
@@ -56,6 +73,8 @@ class FormContext(QObject):
         document = app.editor.document
         self.entity_source = EntitySource(lambda: document.get(("homeassistant",)), app.deps.read_entities)
         self.entity_source.changed.connect(self.entitiesChanged)
+        self.audioChanged.connect(self.suggestionsChanged)
+        self.entitiesChanged.connect(self.suggestionsChanged)
         self.entity_source.settings_wanted.connect(self.settingsWanted)
         self._loader: AudioLoader | None = None
 
@@ -78,22 +97,22 @@ class FormContext(QObject):
             self._audio = state
             self.audioChanged.emit()
 
-    @pyqtProperty(int, notify=audioChanged)
-    def audioRevision(self) -> int:  # pyright: ignore[reportRedeclaration]
-        """Changes whenever the sound server did: QML re-asks the suggestions it shows."""
-        return id(self._audio) % 1_000_003
-
     # -- helpers for QML ------------------------------------------------------------------------------------------
+
+    @pyqtProperty("QVariantMap", constant=True)
+    def words(self) -> dict[str, str]:  # pyright: ignore[reportRedeclaration]
+        """The texts the fields show on their own (`WORDS`)."""
+        return WORDS
 
     @pyqtSlot(str, str, str, str, result="QString")
     def help(self, text: str, mode: str, link: str = "", default: str = "") -> str:
         """The help of an option as rich text, in the theme `mode` (see `help_html`)."""
         return help_html(text, mode, link or None, default or None)
 
-    @pyqtSlot("QVariant", result="QString")
-    def describe(self, value: Any) -> str:
-        """A value for people: "on", "a, b", "not set"."""
-        return describe(value)
+    @pyqtSlot("QVariantList", str, result="QVariantMap")
+    def choiceLines(self, items: list[Any], mode: str) -> dict[str, Any]:
+        """The lines of the list of a typed choice (`{text, meaning}` each), for `TypedChoice`."""
+        return choice_lines(items, colors_of(mode), WORDS["nothingToPick"])
 
     @pyqtSlot("QVariant", result="QString")
     def dataText(self, value: Any) -> str:
@@ -120,28 +139,39 @@ class FormContext(QObject):
         # the daemon expands ~, which keeps the configuration usable for another user name
         return "~" + path[len(home) :] if path.startswith(home + "/") else path
 
-    @pyqtSlot("QVariantList", int, str, "QVariant", result="QVariantList")
-    def tablePut(self, entries: list[Any], index: int, name: str, value: Any) -> list[Any]:
-        return tables.put(entries, index, name, value)
+    # The lists of tables: the entries of the draft (with the new ones that are still empty), what is written and the
+    # open entry; see `tables.draft_result`.
+
+    @pyqtSlot("QVariantList", "QVariantList", result="QVariantList")
+    def tableSynced(self, draft: list[Any], shown: list[Any]) -> list[Any]:
+        """The entries a list shows: its draft while it writes what the file has, else what the file has."""
+        return tables.synced(draft, shown)
+
+    @pyqtSlot("QVariantList", int, result="QVariantMap")
+    def tableAdd(self, entries: list[Any], opened: int) -> dict[str, Any]:
+        return tables.draft_add(entries, opened)
+
+    @pyqtSlot("QVariantList", int, int, str, "QVariant", result="QVariantMap")
+    def tablePut(self, entries: list[Any], opened: int, index: int, name: str, value: Any) -> dict[str, Any]:
+        return tables.draft_put(entries, opened, index, {name: value})
+
+    @pyqtSlot("QVariantList", int, int, "QVariantMap", result="QVariantMap")
+    def tablePick(self, entries: list[Any], opened: int, index: int, extra: dict[str, Any]) -> dict[str, Any]:
+        """An entry after a pick that brought more (a device of another profile of its card brings the card)."""
+        brought = tables.card_of(extra)
+        return {**tables.draft_put(entries, opened, index, brought), "brought": bool(brought)}
 
     @pyqtSlot("QVariantList", int, int, result="QVariantMap")
-    def tableMove(self, entries: list[Any], index: int, delta: int) -> dict[str, Any]:
-        moved, at = tables.move(entries, index, delta)
-        return {"entries": moved, "index": at}
+    def tableRemove(self, entries: list[Any], opened: int, index: int) -> dict[str, Any]:
+        return tables.draft_remove(entries, opened, index)
 
-    @pyqtSlot("QVariantList", int, int, result="QVariantMap")
-    def tableDrop(self, entries: list[Any], index: int, before: int) -> dict[str, Any]:
-        moved, at = tables.move_before(entries, index, before)
-        return {"entries": moved, "index": at}
+    @pyqtSlot("QVariantList", int, int, int, result="QVariantMap")
+    def tableMove(self, entries: list[Any], opened: int, index: int, delta: int) -> dict[str, Any]:
+        return tables.draft_move(entries, opened, index, delta)
 
-    @pyqtSlot("QVariantList", int, result="QVariantList")
-    def tableRemove(self, entries: list[Any], index: int) -> list[Any]:
-        return tables.remove(entries, index)
-
-    @pyqtSlot("QVariantList", result="QVariantList")
-    def tableCommitted(self, entries: list[Any]) -> list[Any]:
-        """The entries that go into the file: those with something in them."""
-        return tables.committed(entries) or []
+    @pyqtSlot("QVariantList", int, int, int, result="QVariantMap")
+    def tableDrop(self, entries: list[Any], opened: int, index: int, before: int) -> dict[str, Any]:
+        return tables.draft_drop(entries, opened, index, before)
 
     @pyqtSlot("QVariantMap", result="QString")
     def programText(self, table: dict[str, Any]) -> str:
@@ -151,12 +181,7 @@ class FormContext(QObject):
     @pyqtSlot("QVariantMap", str, "QVariant", str, result="QVariantMap")
     def entityPut(self, table: dict[str, Any], name: str, value: Any, marker: str) -> dict[str, Any]:
         """The table of an entity or a service with an option set (None: removed); the marker stays, even empty."""
-        result = dict(table)
-        if value is None and name != marker:
-            result.pop(name, None)
-        else:
-            result[name] = "" if value is None else value
-        return result
+        return entity_table.put(table, name, value, marker)
 
     @pyqtSlot("QStringList", str, result="QVariantMap")
     def usedBy(self, where: list[str], none: str) -> dict[str, Any]:

@@ -4,6 +4,7 @@ see of a `Suggestion`, as rich text with what matches what was typed highlighted
 """
 
 import html
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -48,6 +49,29 @@ def suggestion_html(suggestion: Suggestion, query: str, colors: ThemeColors) -> 
         return f"<code>{name}</code>{tag}"
     detail = highlighted(suggestion.detail, query, colors.accent)
     return f'{detail}{tag}<br><code style="color: {colors.text_muted}">{name}</code>'
+
+
+def choice_lines(items: list[dict[str, Any]], colors: ThemeColors, nothing: str) -> dict[str, Any]:
+    """The lines of the list of a typed choice (`{text, meaning}` each): the item, and what it means below it."""
+    rows = [
+        {
+            "value": str(item["text"]),
+            "html": choice_html(str(item["text"]), str(item.get("meaning") or ""), colors),
+            "tip": "",
+            "forget": False,
+        }
+        for item in items
+    ]
+    return {"rows": rows, "empty": nothing}
+
+
+def choice_html(text: str, meaning: str, colors: ThemeColors) -> str:
+    """A line of a typed choice: the item as code, and its meaning (with `code` in backticks) below it."""
+    line = f"<code>{html.escape(text)}</code>"
+    if not meaning:
+        return line
+    explained = re.sub(r"`([^`]*)`", r"<code>\1</code>", html.escape(meaning))
+    return f'{line}<br><span style="color: {colors.text_muted}">{explained}</span>'
 
 
 def lines(

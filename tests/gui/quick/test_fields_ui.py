@@ -3,7 +3,8 @@
 from typing import Any
 
 import pytest
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QUrl
+from PyQt6.QtQml import QQmlComponent
 
 from tests.gui.quick.forms_host import HostUi, host
 from tests.gui.quick.test_forms import rows
@@ -145,3 +146,79 @@ def test_a_list_adds_and_removes_chips(ui: Ui):
     assert hosted.shows("chip_firefox")
     hosted.click("chip_remove_firefox")
     assert "firefox" not in (ui.app.editor.document.get(("pool", "apps", name)) or [])
+
+
+def test_a_step_up_from_an_unset_number_without_a_start_goes_to_its_minimum(hosted: HostUi, ui: Ui):
+    # a number of the form itself has no `start` (only the columns of a binding have one) and no default
+    assert value(ui, "min_volume") is None
+    hosted.focus("field_min_volume")
+    hosted.key(Qt.Key.Key_Up)
+    assert value(ui, "min_volume") == 0
+
+
+NUMBER = b"""
+import QtQuick
+import XTouch.Forms
+NumberField {
+    row: Item {
+        property var spec: ({ kind: "number", name: "level", minimum: -5, maximum: %s })
+        property QtObject form: QtObject {}
+        property var shown: null
+        property string placeholder: ""
+        property bool problem: false
+        property var start: null
+        signal valueEdited(var value)
+    }
+}
+"""
+
+
+def number_field(ui: Ui, maximum: str) -> Any:
+    component = QQmlComponent(ui.engine)
+    component.setData(NUMBER % maximum.encode(), QUrl("file:///number.qml"))
+    field = component.create()
+    assert field is not None, component.errors()
+    return field
+
+
+def test_a_maximum_of_zero_is_a_maximum(ui: Ui):
+    assert number_field(ui, "0").property("high") == 0
+    assert number_field(ui, "null").property("high") == number_field(ui, "null").property("unbounded")
+
+
+def test_a_problem_leads_to_fields_that_have_no_text(hosted: HostUi, form: Form):
+    form.reveal("lit_when_idle")
+    hosted.settle()
+    assert hosted.item("switch_lit_when_idle").property("activeFocus") is True
+
+
+def test_a_problem_leads_to_the_field_of_a_list(ui: Ui):
+    form = pool_form(forms_of(ui.app), "apps")
+    form.retarget(("pool", "apps"))
+    hosted = host(ui, form)
+    name = next(name for name, row in rows(form).items() if row["spec"]["kind"] == "list")
+    form.reveal(name)
+    hosted.settle()
+    assert hosted.item(f"add_{name}").property("activeFocus") is True
+
+
+def test_the_suggestions_of_a_list_follow_the_sound_server_while_open(ui: Ui):
+    from dataclasses import replace
+
+    from tests.support.audio import stream
+    from tests.support.gui import STATE
+
+    form = pool_form(forms_of(ui.app), "apps")
+    form.retarget(("pool", "apps"))
+    hosted = host(ui, form)
+    name = next(
+        name for name, row in rows(form).items() if row["spec"]["kind"] == "list" and row["spec"]["suggestKey"] != ""
+    )
+    context = forms_of(ui.app)
+    context.set_audio(STATE)
+    hosted.focus(f"add_{name}")
+    hosted.wait_until(lambda: hosted.find("suggestion_none") is None and hosted.find("suggestions") is not None)
+    context.set_audio(replace(STATE, streams=(*STATE.streams, stream(3, "Mumble", "mumble"))))
+    hosted.wait_until(
+        lambda: hosted.find("suggestion_mumble") is not None or hosted.find("suggestion_Mumble") is not None
+    )

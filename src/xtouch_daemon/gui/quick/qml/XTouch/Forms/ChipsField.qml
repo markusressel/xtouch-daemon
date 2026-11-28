@@ -5,10 +5,15 @@ import QtQuick.Controls
 import XTouch
 import XTouch.Controls
 
-Item {
+FieldBase {
     id: field
-    required property Item row
-    readonly property var values: row.shown && row.shown.length !== undefined ? Array.from(row.shown) : []
+    focusTarget: edit
+    readonly property var values: shown ?? []
+    // the chips and the text field to add one wrap together; the field is this wide at least and at most
+    readonly property real addMinWidth: 140
+    readonly property real addMaxWidth: 220
+    readonly property real chipHeight: Theme.controlHeight - 6
+    readonly property real removeSize: 22
     readonly property bool suggests: row.suggestKey !== ""
     readonly property string preset: row.spec.presets ?? ""
 
@@ -17,11 +22,11 @@ Item {
     function add(text) {
         const value = text.trim()
         if (value === "" || values.indexOf(value) >= 0) return
-        row.edit([...values, value])
+        commit([...values, value])
     }
 
     function remove(index) {
-        row.edit(values.filter((_, at) => at !== index))
+        commit(values.filter((_, at) => at !== index))
     }
 
     Flow {
@@ -39,9 +44,9 @@ Item {
                 required property string modelData
                 required property int index
                 objectName: "chip_" + modelData
-                readonly property string tip: field.preset !== "" ? field.row.form.presetTip(field.row.spec.name, modelData) : ""
+                readonly property string tip: field.preset !== "" ? field.form.presetTip(field.row.spec.name, modelData) : ""
                 readonly property bool isPreset: tip !== ""
-                height: Theme.controlHeight - 6
+                height: field.chipHeight
                 width: label.implicitWidth + remove.width + 2 * Theme.space.s
                 radius: Theme.radius.pill
                 color: isPreset ? "transparent" : Theme.tint(Theme.colors.accent, Theme.wash.hover)
@@ -59,8 +64,8 @@ Item {
                     id: remove
                     objectName: "chip_remove_" + chip.modelData
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    width: 22
-                    height: 22
+                    width: field.removeSize
+                    height: field.removeSize
                     iconName: "close"
                     tip: "Remove '" + chip.modelData + "'"
                     icon.width: Theme.iconSize.small
@@ -73,31 +78,22 @@ Item {
             }
         }
 
-        TextField {
+        SuggestingTextField {
             id: edit
-            objectName: "add_" + field.row.spec.name
-            width: Math.max(140, Math.min(field.width, 220))
-            placeholderText: field.values.length === 0 ? "Add… (" + (field.row.placeholder || "") + ")" : "Add…"
+            objectName: "add_" + field.spec.name
+            width: Math.max(field.addMinWidth, Math.min(field.width, field.addMaxWidth))
+            placeholderText: field.values.length === 0 ? "Add… (" + field.placeholder + ")" : "Add…"
+            suggesting: field.suggests
+            changes: field.form.tools
+            provider: text => field.form.suggestions(field.row.suggestKey, field.row.suggestLine, text, Theme.mode)
             onAccepted: {
                 field.add(text)
                 text = ""
             }
-            onTextEdited: if (field.suggests) { list.typed = true; list.refresh(text) }
-            onActiveFocusChanged: if (activeFocus && field.suggests) { list.typed = false; list.refresh(text) }
-            onPressed: if (field.suggests && !list.opened) { list.typed = false; list.refresh(text) }
-            Keys.onPressed: event => { if (field.suggests && list.handleKey(event)) event.accepted = true }
-        }
-    }
-
-    SuggestionList {
-        id: list
-        field: edit
-        provider: text => field.row.form.suggestions(field.row.suggestKey, field.row.suggestLine, text, Theme.mode)
-        onPicked: value => {
-            field.add(value)
-            edit.text = ""
-            // the list wrote its value after the pick: once more when it is through
-            Qt.callLater(() => edit.text = "")
+            onPicked: value => {
+                field.add(value)
+                text = ""
+            }
         }
     }
 }

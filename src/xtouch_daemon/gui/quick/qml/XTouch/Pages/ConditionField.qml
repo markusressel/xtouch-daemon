@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import XTouch
 import XTouch.Controls
+import XTouch.Forms
 import XTouch.Slots
 
 FocusScope {
@@ -14,6 +15,8 @@ FocusScope {
     property bool present: true
     property var states: []
     property var targets: []
+    // the width of the list of words
+    readonly property real listWidth: 200
     readonly property alias problem: helper.problem
     readonly property alias editor: edit
     signal committed(string text)
@@ -65,16 +68,14 @@ FocusScope {
         }
 
         focus: true
-        onActiveFocusChanged: if (!activeFocus) { suggestions.close(); field.commit() }
+        onActiveFocusChanged: if (!activeFocus) field.commit()
         onTextChanged: Qt.callLater(() => { if (activeFocus) offer(false) })  // the cursor moves after the text
-        // Enter and Tab pick the word offered while the list shows; Escape closes it
+        // Enter and Tab pick the word offered while the list shows (the list takes its keys first); Escape closes it
         Keys.onPressed: event => {
-            const open = suggestions.opened
             if (event.key === Qt.Key_Space && (event.modifiers & Qt.ControlModifier)) {
                 offer(true)
                 event.accepted = true
-            } else if (open && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Tab)) {
-                complete(offered.get(list.currentIndex).text)
+            } else if (suggestions.handleKey(event)) {
                 event.accepted = true
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                 field.commit()
@@ -85,29 +86,13 @@ FocusScope {
                 if (next)
                     next.forceActiveFocus(Qt.TabFocusReason)
                 event.accepted = true
-            } else if (event.key === Qt.Key_Escape && open) {
-                suggestions.close()
-                event.accepted = true
-            } else if (open && event.key === Qt.Key_Down) {
-                list.currentIndex = Math.min(offered.count - 1, list.currentIndex + 1)
-                event.accepted = true
-            } else if (open && event.key === Qt.Key_Up) {
-                list.currentIndex = Math.max(0, list.currentIndex - 1)
-                event.accepted = true
             }
         }
 
+        // offers the words for what is typed before the cursor, or all of them (`always`)
         function offer(always) {
-            const words = helper.offer(edit.text, edit.cursorPosition, always)
-            offered.clear()
-            for (const word of words)
-                offered.append({ text: word })
-            if (words.length > 0) {
-                list.currentIndex = 0
-                suggestions.open()
-            } else {
-                suggestions.close()
-            }
+            suggestions.always = always
+            suggestions.refresh(edit.text)
         }
 
         // puts `word` in place of the one being typed: selected and typed over, so Ctrl+Z takes it back
@@ -117,7 +102,6 @@ FocusScope {
             edit.select(at - typed, at)
             edit.remove(at - typed, at)
             edit.insert(at - typed, word)
-            suggestions.close()
         }
     }
 
@@ -130,41 +114,20 @@ FocusScope {
         colors: Theme.colors
     }
 
-    ListModel { id: offered }
-
-    Popup {
+    SuggestionList {
         id: suggestions
-        objectName: "suggestions"
-        popupType: Popup.Item
-        parent: field
-        y: field.height + 2
-        x: Math.min(edit.cursorRectangle.x, field.width - width)
-        width: Math.max(field.width / 2, 200)
-        height: Math.min(list.contentHeight, 200) + 2 * padding
-        padding: Theme.space.xs
-        focus: false
-        closePolicy: Popup.NoAutoClose
-        enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fade } }
-        exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.fade } }
-        background: Rectangle {
-            color: Theme.colors.raised
-            border.color: Theme.colors.border
-            radius: Theme.radius.large
-        }
-        contentItem: ListView {
-            id: list
-            clip: true
-            model: offered
-            delegate: ItemDelegate {
-                id: word
-                required property var model
-                required property int index
-                width: ListView.view.width
-                text: model.text
-                highlighted: ListView.isCurrentItem
-                onClicked: edit.complete(word.model.text)
-            }
-        }
+        field: edit
+        // the words come from the helper for the text before the cursor; Ctrl+Space (`always`) offers all of them
+        property bool always: false
+        provider: text => ({
+            rows: helper.offer(edit.text, edit.cursorPosition, always).map(word => ({ value: word, tip: "", forget: false })),
+            empty: ""
+        })
+        listWidth: field.listWidth
+        fillsField: false
+        preselects: true
+        anchorX: Math.min(edit.cursorRectangle.x, field.width - width)
+        onPicked: word => edit.complete(word)
     }
 
     ToolTip.visible: hover.hovered && !suggestions.opened
