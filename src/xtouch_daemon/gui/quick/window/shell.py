@@ -55,6 +55,7 @@ from xtouch_daemon.gui.domain.slots import slots_status
 from xtouch_daemon.gui.domain.slots_document import SlotsDocument, Validation
 from xtouch_daemon.gui.domain.status import (
     DeviceOffer,
+    Reason,
     Status,
     Switch,
     Tone,
@@ -75,13 +76,11 @@ from xtouch_daemon.gui.quick.icons import APP_ICON
 from xtouch_daemon.gui.quick.live_preview import LivePreview
 from xtouch_daemon.gui.quick.live_view import LiveView
 from xtouch_daemon.gui.quick.settings import (
-    ZOOM_LEVELS,
     load_rail_labels,
     load_zoom,
     save_rail_labels,
     save_zoom,
     zoom_step,
-    zoom_text,
 )
 from xtouch_daemon.gui.quick.theme import Theme, colors_of
 from xtouch_daemon.gui.quick.window import messages
@@ -102,7 +101,7 @@ from xtouch_daemon.gui.quick.window.keys import UndoKeys
 from xtouch_daemon.gui.quick.window.log import LogBackend
 from xtouch_daemon.gui.quick.window.menus import flat, menus, native
 from xtouch_daemon.gui.quick.window.panels import Panels
-from xtouch_daemon.gui.quick.window.rich import help_html, tip_html
+from xtouch_daemon.gui.quick.window.rich import help_html
 from xtouch_daemon.gui.quick.window.service import ServiceBackend
 from xtouch_daemon.gui.quick.window.session import Session, from_screen, to_screen
 from xtouch_daemon.live.messages import Request, Snapshot
@@ -221,7 +220,7 @@ class Shell(QObject):
         self._title = "X-Touch Extender"
         self._problems: list[Problem] = []
         self._disabled: list[str] = []
-        self._bar: dict[str, Any] = {}
+        self._bar = footer_bar(audio=audio_pill("Reading the sound server…"))
         self._editable: list[str] = []
         self._normal: QRect | None = None
         self._started = False
@@ -265,12 +264,7 @@ class Shell(QObject):
         self.loader = AudioLoader(deps.read_audio)
         self.loader.loaded.connect(self._audio_loaded)
         self.loader.failed.connect(self._audio_failed)
-        self.audio_pill: dict[str, Any] = {
-            "text": "Reading the sound server…",
-            "tone": "neutral",
-            "tip": "",
-            "parts": [],
-        }
+        self.audio_pill = audio_pill("Reading the sound server…")
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_service)
         # a daemon that starts: its live view at once, not at the next poll, so the drawing shows its startup sequence
@@ -304,15 +298,9 @@ class Shell(QObject):
             return self.theme.colors
         return colors_of(THEMES[ThemeMode.DARK])
 
-    @pyqtSlot(str, result=str)  # pyright: ignore[reportArgumentType]
     def rich(self, text: str) -> str:
         """`text` (a help with `code` and the words of the configuration) as markup in the colors of the theme."""
         return help_html(text, self.colors())
-
-    @pyqtSlot(str, result=str)  # pyright: ignore[reportArgumentType]
-    def tipHtml(self, tip: str) -> str:
-        """The markup of a tooltip: the first paragraph as it is, the others muted."""
-        return tip_html(tip, self.colors())
 
     @pyqtSlot(QObject, QObject)
     def attach(self, window: QObject, theme: QObject) -> None:
@@ -370,14 +358,16 @@ class Shell(QObject):
         """The first paragraph of the tip of what the mouse is over: it replaces the status line meanwhile."""
         return self._hover
 
-    @pyqtProperty("QStringList", notify=disabledChanged)
-    def disabled(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
-        """The ids of the menu entries (and footer buttons: `save`, `revert`, `undo`, `redo`) that do nothing now."""
-        return self._disabled
+    @pyqtProperty("QVariantMap", notify=disabledChanged)
+    def enabledMap(self) -> dict[str, bool]:  # pyright: ignore[reportRedeclaration]
+        """Whether each menu entry (and footer button: `save`, `revert`, `undo`, `redo`) does something now, by id."""
+        return {id: id not in self._disabled for id in self.entries}
 
-    @pyqtProperty("QStringList", notify=checkedChanged)
-    def checked(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
-        return self._checked()
+    @pyqtProperty("QVariantMap", notify=checkedChanged)
+    def checkedMap(self) -> dict[str, bool]:  # pyright: ignore[reportRedeclaration]
+        """Whether each menu entry is on (a checkable one: a panel shown, the theme, the zoom), by id."""
+        checked = self._checked()
+        return {id: id in checked for id in self.entries}
 
     @pyqtProperty("QStringList", notify=problemsChanged)
     def problems(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
@@ -407,14 +397,6 @@ class Shell(QObject):
     def shortcuts(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
         """Every key of the menus: `id` and one `sequence` (an entry with two keys is two items)."""
         return [{"id": item["id"], "sequence": key} for item in self.entries.values() for key in item["keys"]]
-
-    @pyqtProperty("QVariantList", constant=True)
-    def zoomLevels(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
-        return [{"value": level, "text": zoom_text(level)} for level in ZOOM_LEVELS]
-
-    @pyqtProperty(float, notify=zoomChanged)
-    def zoomLevel(self) -> float:  # pyright: ignore[reportRedeclaration]
-        return self.zoom
 
     @pyqtProperty(bool, notify=railLabelsChanged)
     def railLabels(self) -> bool:  # pyright: ignore[reportRedeclaration]
@@ -460,13 +442,7 @@ class Shell(QObject):
     def keysPopover(self) -> QObject:  # pyright: ignore[reportRedeclaration]
         return self.keys_details
 
-    @pyqtProperty(str, notify=previewChanged)
-    def place(self) -> str:  # pyright: ignore[reportRedeclaration]
-        """Where the preview shows: `gui`, `device` or `off` (the control Preview of the footer)."""
-        return self.live_preview.place.value
-
-    @pyqtProperty(str, notify=previewChanged)
-    def placeText(self) -> str:  # pyright: ignore[reportRedeclaration]
+    def place_text(self) -> str:
         """Where the page Slots says the preview shows: "On the device", "In the GUI" or "Nowhere: why"."""
         reason = twin_unavailable(self.live.snapshot, self.live.owned)
         if self.live_preview.on:
@@ -750,65 +726,85 @@ class Shell(QObject):
         if self.trying is not None and offers_virtual_device(snapshot, self.hosted is not None):
             # the daemon started to try without a device waits for its device: here it is
             self.open_virtual_device()
-        preview = self.live_preview
         device_reason = unavailable(self.daemon, snapshot, self.document.path, self.live.owned)
         gui_reason = twin_unavailable(snapshot, self.live.owned)
-        if device_reason is not None and preview.place == Place.DEVICE:
-            preview.set_place(Place.GUI)
-        elif self.resume_place is not None and (device_reason is None or self.resume_place != Place.DEVICE):
-            place, self.resume_place = self.resume_place, None
-            preview.set_place(place)
-        shows_document = previewed(snapshot, self.validation.config, preview.running)
+        self._keep_place_possible(device_reason)
+        self.changes = self._changes_status(snapshot)
         saved = self.document.saved_config
         device = saved.device.name if saved is not None else "the device"
-        changes = changes_status(
-            self.daemon,
-            snapshot,
-            self.document.path,
-            saved if self.document.exists else None,
-            self.document.modified,
-            self.applying.isActive(),
-            shows_document and self.document.modified,
-            preview.on,
-            self.validation.config is None,
-            self._device_simulates(snapshot),
-            preview.place.value,
-            getattr(self.app.slots, "what_if", None) is not None,
-        )
-        self.changes = changes
         self._controls.show_state(self.daemon, snapshot)
         self._controls.show_connections(connections(snapshot, device))
-        reasons = {Place.GUI: gui_reason, Place.DEVICE: device_reason, Place.OFF: None}
-        places = [
-            {
-                "id": place.value,
-                "text": text,
-                "enabled": reasons[place] is None,
-                "checked": place == preview.place,
-                "tip": PLACE_TIPS[place] if reasons[place] is None else f"{reasons[place].why}\n\n{PLACE_TIPS[place]}",  # pyright: ignore[reportOptionalMemberAccess]
-            }
-            for place, text in PLACE_TEXTS.items()
-        ]
-        message = f"The preview keeps the version before: {preview.error}" if preview.error else preview.notice
-        bar = {
-            "audio": self.audio_pill,
-            "changes": {"text": changes.text, "tone": changes.tone.value, "tip": _more(changes.tip)},
-            "previewShown": preview.wanted or preview.running,
-            "places": places,
-            "message": message or "",
-            "restart": self._bar_restart and self.daemon is not None and self.daemon.systemd,
-        }
-        self._show_bar(bar)
+        self._show_footer(self.changes, self._place_buttons({Place.GUI: gui_reason, Place.DEVICE: device_reason}))
         self._set_disabled()
         self.changes_details.refresh_if_open()
         self.previewChanged.emit()
         self._show_pages(snapshot)
 
+    def _keep_place_possible(self, device_reason: Reason | None) -> None:
+        """Moves the preview off the device when it can't be there, and back when it can again (`resume_place`)."""
+        preview = self.live_preview
+        if device_reason is not None and preview.place == Place.DEVICE:
+            preview.set_place(Place.GUI)
+        elif self.resume_place is not None and (device_reason is None or self.resume_place != Place.DEVICE):
+            place, self.resume_place = self.resume_place, None
+            preview.set_place(place)
+
+    def _changes_status(self, snapshot: Snapshot | None) -> Status:
+        """The pill next to Save and apply."""
+        preview = self.live_preview
+        saved = self.document.saved_config
+        shows_document = previewed(snapshot, self.validation.config, preview.running)
+        return changes_status(
+            self.daemon,
+            snapshot,
+            self.document.path,
+            saved if self.document.exists else None,
+            modified=self.document.modified,
+            applying=self.applying.isActive(),
+            previewed=shows_document and self.document.modified,
+            trying=preview.on,
+            problems=self.validation.config is None,
+            simulated=self._device_simulates(snapshot),
+            place=preview.place.value,
+            what_if=getattr(self.app.slots, "what_if", None) is not None,
+        )
+
+    def _place_buttons(self, reasons: dict[Place, Reason | None]) -> list[dict[str, Any]]:
+        """The positions of the control Preview: each with whether it can be picked and the tip (with why not)."""
+        places: list[dict[str, Any]] = []
+        for place, text in PLACE_TEXTS.items():
+            reason = reasons.get(place)
+            tip = PLACE_TIPS[place] if reason is None else f"{reason.why}\n\n{PLACE_TIPS[place]}"
+            places.append(
+                {
+                    "id": place.value,
+                    "text": text,
+                    "enabled": reason is None,
+                    "checked": place == self.live_preview.place,
+                    "tip": tip,
+                }
+            )
+        return places
+
+    def _show_footer(self, changes: Status, places: list[dict[str, Any]]) -> None:
+        preview = self.live_preview
+        message = f"The preview keeps the version before: {preview.error}" if preview.error else preview.notice
+        self._show_bar(
+            footer_bar(
+                self.audio_pill,
+                changes,
+                preview_shown=preview.wanted or preview.running,
+                places=places,
+                message=message or "",
+                restart=bool(self._bar_restart and self.daemon is not None and self.daemon.systemd),
+            )
+        )
+
     def _show_pages(self, snapshot: Snapshot | None) -> None:
         """Gives the pages what the daemon tells now."""
         if not self._started:
             return
-        self.app.slots.show_place(self.placeText)  # pyright: ignore[reportAttributeAccessIssue]
+        self.app.slots.show_place(self.place_text())  # pyright: ignore[reportAttributeAccessIssue]
         self.app.slots.show_live(snapshot)  # pyright: ignore[reportAttributeAccessIssue]
         self.app.settings.show_live(snapshot)  # pyright: ignore[reportAttributeAccessIssue]
         for page in (self.app.channels, self.app.states):
@@ -910,7 +906,7 @@ class Shell(QObject):
     # -- the sound server -----------------------------------------------------------------------------------------
 
     def load_audio(self) -> None:
-        self.audio_pill = {"text": "Reading the sound server…", "tone": "neutral", "tip": "", "parts": []}
+        self.audio_pill = audio_pill("Reading the sound server…")
         self._show_bar({**self._bar, "audio": self.audio_pill})
         self.loader.load()
 
@@ -919,25 +915,18 @@ class Shell(QObject):
         self.audio_error = None
         summary = sources.summary(state)
         tip = f"What the GUI read from the sound server: {summary}, the names the forms suggest."
-        self.audio_pill = {
-            "text": "Sound server",
-            "tone": Tone.NEUTRAL.value,
-            "tip": _more(tip),
-            "parts": [{"icon": AUDIO_ICONS[thing], "count": str(number)} for thing, number in sources.counts(state)],
-            "name": f"Sound server: {summary}",
-        }
+        self.audio_pill = audio_pill(
+            "Sound server",
+            tip=_more(tip),
+            parts=[{"icon": AUDIO_ICONS[thing], "count": str(number)} for thing, number in sources.counts(state)],
+            name=f"Sound server: {summary}",
+        )
         self._audio_done()
 
     def _audio_failed(self, message: str) -> None:
         self.audio = DISCONNECTED
         self.audio_error = message
-        self.audio_pill = {
-            "text": "Sound server not reachable: type names by hand",
-            "tone": Tone.WARN.value,
-            "tip": _more(message),
-            "parts": [],
-            "name": "",
-        }
+        self.audio_pill = audio_pill("Sound server not reachable: type names by hand", Tone.WARN.value, _more(message))
         self._audio_done()
 
     def _audio_done(self) -> None:
@@ -997,7 +986,7 @@ class Shell(QObject):
         self.refresh_preview()
 
     @pyqtSlot()
-    def restart_service(self) -> None:
+    def restartService(self) -> None:
         """The button Restart the service of the footer (after a save that needs a restart)."""
         self._restart()
 
@@ -1335,3 +1324,32 @@ class Shell(QObject):
 def _more(tip: str) -> str:
     """The tip of a pill that opens a popover: its first paragraph, and that a click tells more."""
     return f"{tip.split(chr(10) * 2)[0]}\n\nClick for details."
+
+
+def audio_pill(
+    text: str, tone: str = Tone.NEUTRAL.value, tip: str = "", parts: list[dict[str, str]] | None = None, name: str = ""
+) -> dict[str, Any]:
+    """The pill of the sound server for the footer, always complete: `parts` are the icons and counts after its text."""
+    return {"text": text, "tone": tone, "tip": tip, "parts": parts or [], "name": name or text}
+
+
+def footer_bar(
+    audio: dict[str, Any],
+    changes: Status | None = None,
+    preview_shown: bool = False,
+    places: list[dict[str, Any]] | None = None,
+    message: str = "",
+    restart: bool = False,
+) -> dict[str, Any]:
+    """What the footer shows besides the status line, always complete (QML binds every key without a guard)."""
+    pill = {"text": "", "tone": Tone.NEUTRAL.value, "tip": ""}
+    if changes is not None:
+        pill = {"text": changes.text, "tone": changes.tone.value, "tip": _more(changes.tip)}
+    return {
+        "audio": audio,
+        "changes": pill,
+        "previewShown": preview_shown,
+        "places": places or [],
+        "message": message,
+        "restart": restart,
+    }

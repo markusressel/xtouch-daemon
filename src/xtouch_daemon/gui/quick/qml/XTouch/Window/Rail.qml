@@ -5,7 +5,7 @@ import QtQuick.Controls
 import XTouch
 import XTouch.Controls
 
-Rectangle {
+Chrome {
     id: rail
     required property QtObject app
     property bool labels: app.shell.railLabels
@@ -13,14 +13,11 @@ Rectangle {
     objectName: "rail"
     implicitWidth: column.implicitWidth + 2 * Theme.space.xs
     width: implicitWidth
-    color: Theme.colors.chrome
-    Behavior on color { ColorFade {} }
-
-    Divider { vertical: true; anchors.right: parent.right }
+    edge: "right"
 
     Rectangle {
         id: mark
-        readonly property Item target: column.children[rail.app.pages.findIndex(page => page.name === rail.app.page)] ?? null
+        readonly property Item target: buttons.itemAt(rail.app.pages.findIndex(page => page.name === rail.app.page))
         x: Theme.space.xs
         y: column.y + (target ? target.y : 0)
         width: target ? target.width : 0
@@ -36,6 +33,7 @@ Rectangle {
         y: Theme.space.s
         spacing: Theme.space.xs
         Repeater {
+            id: buttons
             model: rail.app.pages
             ToolButton {
                 required property var modelData

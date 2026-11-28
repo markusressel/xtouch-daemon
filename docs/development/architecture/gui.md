@@ -94,6 +94,10 @@ reach it.
   would do nothing while it is open. A `Popup`, a `Menu`, the list of a `ComboBox` and a `ToolTip` stay items of the
   window: our style sets `popupType: Popup.Item`. Details a click away are `Popover`s of `XTouch.Controls`. The
   fixture `no_popups` of the GUI tests fails a test in which a popup window shows.
+- **Tips have two forms.** The first paragraph of the tip of what the mouse is over also shows in the footer
+  (`window/hover.py`). `HoverTips` reads it from the property `tip` of an item (a plain `property string tip`, which
+  `IconButton` has) or from its `ToolTip.text`. Use `HoverTip` for an item without a tooltip of its own (it makes the
+  `ToolTip`, also while the item is disabled); on a control that has `hovered`, `property string tip` is enough.
 - **The keyboard reaches the popovers.** Everything that can be clicked can be reached with Tab and pressed with
   Space or Enter. A popover takes the focus, Tab goes on to its buttons, and when it closes the focus goes back to its
   anchor. The wheel never changes a value under the mouse: our `SpinBox`, `Slider` and `ComboBox` take it only while

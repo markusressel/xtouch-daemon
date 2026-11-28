@@ -15,7 +15,7 @@ from tests.support.quick import Ui
 from xtouch_daemon.audio.model import DISCONNECTED
 from xtouch_daemon.gui.quick import app as app_module
 from xtouch_daemon.gui.quick.app import App
-from xtouch_daemon.gui.quick.settings import ZOOM_LEVELS, load_zoom
+from xtouch_daemon.gui.quick.settings import load_zoom
 from xtouch_daemon.gui.quick.window.session import Session
 
 CTRL = Qt.KeyboardModifier.ControlModifier
@@ -31,7 +31,7 @@ def test_a_new_zoom_takes_a_new_window_that_goes_on_where_this_one_was(make_ui: 
     shell = ui.app.shell
     edit(ui)
     ui.app.showPage("states")
-    assert shell.zoomLevel == 1.0
+    assert shell.zoom == 1.0
 
     # the same zoom: nothing to do
     shell.zoom_to(1.0)
@@ -52,12 +52,11 @@ def test_a_new_zoom_takes_a_new_window_that_goes_on_where_this_one_was(make_ui: 
     assert session.geometry.width() == round(1280 * ratio)
 
     after = make_ui(session=session, document=ui.app.editor.document)
-    assert after.app.shell.zoomLevel == 1.1
+    assert after.app.shell.zoom == 1.1
     assert after.app.editor.history is session.history
     assert after.app.editor.document.modified
     assert after.app.editor.history.can_undo
     assert after.app.page == "states"
-    assert after.app.shell.zoomLevels[ZOOM_LEVELS.index(1.1)]["value"] == 1.1
 
 
 def test_the_zoom_menu_has_the_levels_and_keys(ui: Ui):

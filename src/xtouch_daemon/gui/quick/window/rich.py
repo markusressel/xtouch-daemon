@@ -1,6 +1,6 @@
 """
 Texts with markup for QML: the help of the options (`code`, and the words for states, channels and slots in their
-colors) in the colors of the theme QML shows, and the tip of a pill as it shows under the mouse.
+colors) in the colors of the theme QML shows.
 """
 
 import html
@@ -73,17 +73,6 @@ def help_html(text: str, colors: Colors) -> str:
         else:
             parts.append(f"<code>{part}</code>")
     return "".join(parts)
-
-
-def tip_html(tip: str, colors: Colors) -> str:
-    """A tip (paragraphs split by an empty line): the first as it is, the others muted."""
-    first, *rest = tip.split("\n\n")
-
-    def lines(paragraph: str) -> str:
-        return "<br>".join(help_html(line, colors) for line in paragraph.split("\n"))
-
-    muted = _hex(colors, "text_muted")
-    return "<br><br>".join([lines(first), *(f'<span style="color: {muted}">{lines(p)}</span>' for p in rest)])
 
 
 type Rich = Callable[[str], str]

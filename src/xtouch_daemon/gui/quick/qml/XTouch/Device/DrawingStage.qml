@@ -2,6 +2,7 @@
 // `QPainter`; where they sit comes from the `drawing` (a click picks a strip, a drag moves it, the others glide aside), what they show from the daemon. A click beside the strips picks nothing.
 import QtQuick
 import QtQuick.Controls
+import QtQml
 import XTouch
 import XTouch.Controls
 import XTouch.Device
@@ -31,7 +32,7 @@ Item {
 
     Repeater {
         id: strips
-        model: 8
+        model: stage.drawing.stripCount
 
         StripItem {
             id: strip
@@ -47,14 +48,9 @@ Item {
             height: stage.drawing.stripHeight
             z: stage.drawing.dragSource === index ? 1 : 0
             // the others make room for a dragged strip; everything else (a new size, the drop) happens at once
-            Behavior on x {
-                enabled: stage.drawing.isDragging && stage.drawing.dragSource !== strip.index
-                ResizeAnimation {}
-            }
-            Behavior on y {
-                enabled: stage.drawing.isDragging && stage.drawing.dragSource !== strip.index
-                ResizeAnimation {}
-            }
+            readonly property bool gliding: stage.drawing.isDragging && stage.drawing.dragSource !== index
+            Behavior on x { enabled: strip.gliding; ResizeAnimation {} }
+            Behavior on y { enabled: strip.gliding; ResizeAnimation {} }
             ToolTip.visible: hovered && tip !== "" && !stage.drawing.isDragging
             ToolTip.text: tip
             Accessible.role: Accessible.Button
@@ -69,26 +65,25 @@ Item {
         }
     }
 
+    // what can be done with a strip (`Drawing.menuFor`): a row per entry, as the drawing says
     Menu {
         id: menu
         objectName: "stripMenu"
         property int strip: 0
         property var entries: []
-        MenuItem {
-            objectName: "stripMenu_left"
-            text: "Move left"
-            description: "Ctrl+Left"
-            icon.source: "image://icon/chevron-left"
-            enabled: menu.entries.length > 0 && menu.entries[0].enabled
-            onTriggered: stage.drawing.moveStrip(menu.strip, menu.entries[0].target)
-        }
-        MenuItem {
-            objectName: "stripMenu_right"
-            text: "Move right"
-            description: "Ctrl+Right"
-            icon.source: "image://icon/chevron-right"
-            enabled: menu.entries.length > 1 && menu.entries[1].enabled
-            onTriggered: stage.drawing.moveStrip(menu.strip, menu.entries[1].target)
+        Instantiator {
+            model: menu.entries
+            delegate: MenuItem {
+                required property var modelData
+                objectName: "stripMenu_" + modelData.id
+                text: modelData.text
+                description: modelData.description
+                icon.source: "image://icon/" + modelData.icon
+                enabled: modelData.enabled
+                onTriggered: stage.drawing.moveStrip(menu.strip, modelData.target)
+            }
+            onObjectAdded: (index, object) => menu.insertItem(index, object)
+            onObjectRemoved: (index, object) => menu.removeItem(object)
         }
     }
 }

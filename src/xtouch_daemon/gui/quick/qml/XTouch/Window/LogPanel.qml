@@ -6,17 +6,22 @@ import QtQuick.Layouts
 import XTouch
 import XTouch.Controls
 
-Rectangle {
+Chrome {
     id: panel
     required property QtObject app
     readonly property QtObject log: app.shell.logView
-    /// the least height that shows the bar and a line of the log
+    /// The least height that shows the bar and a line of the log: the column without the area of the log, plus its
+    /// least height (a line of the font) and the gap before it.
     readonly property real leastHeight: column.implicitHeight - flick.implicitHeight + Theme.space.s + fontMetrics.lineSpacing
 
+    // the font of the records, where the columns line up
+    readonly property string logFont: "monospace"
+
     objectName: "logPanel"
-    color: Theme.colors.sunken
-    Behavior on color { ColorFade {} }
+    fill: Theme.colors.sunken
     FontMetrics { id: fontMetrics; font: area.font }
+    // the window keeps the panel at least this high (see `PanelArea`)
+    Binding { target: panel.app.shell.panels.log; property: "minimumSize"; value: panel.leastHeight }
 
     ColumnLayout {
         id: column
@@ -72,6 +77,7 @@ Rectangle {
 
         Flickable {
             id: flick
+            // true while `toEnd` moves the view itself: such a move is not the user scrolling away from the end
             property bool scrolling: false
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -88,6 +94,7 @@ Rectangle {
                 contentY = Math.max(0, contentHeight - height)
                 scrolling = false
             }
+            // `Qt.callLater`: the new content height is final only after the layout of this event is done
             onContentHeightChanged: if (panel.log.follow) Qt.callLater(toEnd)
             onContentYChanged: if (!scrolling) panel.log.scrolled(contentY >= contentHeight - height - 1)
 
@@ -99,7 +106,7 @@ Rectangle {
                 selectByMouse: true
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.RichText
-                font.family: "monospace"
+                font.family: panel.logFont
                 font.pointSize: Theme.fontSize.caption
                 background: null
                 padding: 0
@@ -110,6 +117,7 @@ Rectangle {
 
     Connections {
         target: panel.log
+        // later, for the same reason as `onContentHeightChanged`: the text was just changed
         function onScrollToEnd() { Qt.callLater(flick.toEnd) }
         function onSelectRange(start, end) {
             area.select(start, end)

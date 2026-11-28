@@ -37,3 +37,6 @@ FadeInTransition 1.0 FadeInTransition.qml
 TitleDetail 1.0 TitleDetail.qml
 SurfaceFill 1.0 SurfaceFill.qml
 StableValue 1.0 StableValue.qml
+DetailsGroup 1.0 DetailsGroup.qml
+DetailsEntry 1.0 DetailsEntry.qml
+BannerReveal 1.0 BannerReveal.qml

@@ -344,20 +344,26 @@ class Drawing(QObject):
         self.panelChanged.emit()
         return drag
 
+    @pyqtProperty(int, constant=True)
+    def stripCount(self) -> int:
+        """How many strips the device has."""
+        return protocol.STRIPS
+
     @pyqtSlot(int, result="QVariantList")
     def menuFor(self, index: int) -> list[dict[str, object]]:
         """What can be done with a strip, the same as with its keys, for those who look here."""
         return [
             {
+                "id": id,
                 "text": text,
                 "icon": icon_name,
-                "keys": keys,
+                "description": keys,
                 "target": target,
                 "enabled": 0 <= target < protocol.STRIPS,
             }
-            for text, icon_name, target, keys in (
-                ("Move left", "chevron-left", index - 1, "Ctrl+Left"),
-                ("Move right", "chevron-right", index + 1, "Ctrl+Right"),
+            for id, text, icon_name, target, keys in (
+                ("left", "Move left", "chevron-left", index - 1, "Ctrl+Left"),
+                ("right", "Move right", "chevron-right", index + 1, "Ctrl+Right"),
             )
         ]
 

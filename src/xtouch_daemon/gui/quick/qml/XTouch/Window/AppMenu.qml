@@ -22,21 +22,23 @@ Menu {
     component EntryItem: MenuItem {
         required property var entry
         objectName: "menu_" + entry.id
-        text: entry.text.replace("&", "")
+        text: entry.label
         description: entry.description
         shortcutText: entry.shortcut
         checkable: entry.checkable
-        checked: entry.checkable && menu.shell.checked.indexOf(entry.id) >= 0
-        enabled: menu.shell.disabled.indexOf(entry.id) < 0
-        // a checkable entry is a switch of the shell, which says if it is on: the item doesn't flip itself
+        checked: entry.checkable && menu.shell.checkedMap[entry.id]
+        enabled: menu.shell.enabledMap[entry.id]
+        // A checkable item flips `checked` by itself when it is triggered, which breaks the binding above. The shell
+        // says if the entry is on, so the binding is made again.
         onTriggered: {
-            if (entry.checkable) checked = Qt.binding(() => entry.checkable && menu.shell.checked.indexOf(entry.id) >= 0)
+            if (entry.checkable) checked = Qt.binding(() => entry.checkable && menu.shell.checkedMap[entry.id])
             menu.shell.trigger(entry.id)
         }
     }
 
-    // the entries the menu made: a menu (no item) can't be their parent, and without a reference the garbage collector
-    // of JavaScript would take them (e.g. while a large page loads)
+    // The entries are made by hand, not by an Instantiator: a menu holds items, separators and submenus (`addMenu`),
+    // which no single delegate makes. A menu (no item) can't be their parent, and without a reference the garbage
+    // collector of JavaScript would take them (e.g. while a large page loads), so `keep` holds them.
     property var made: []
 
     Component.onCompleted: {
@@ -46,7 +48,7 @@ Menu {
                 menu.addItem(keep(separator.createObject(null)))
             else if (entry.entries) {
                 const sub = submenu.createObject(menu, {shell: menu.shell, entries: entry.entries,
-                                                        title: entry.text.replace("&", ""), objectName: "menu_" + entry.text.replace("&", "")})
+                                                        title: entry.label, objectName: "menu_" + entry.label})
                 menu.addMenu(sub)
             }
             else
