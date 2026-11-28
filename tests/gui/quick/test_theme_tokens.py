@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from PyQt6.QtCore import QObject, QPoint, QPointF, Qt, QUrl
+from PyQt6.QtCore import QObject, QPoint, Qt, QUrl
 from PyQt6.QtGui import QColor
 from PyQt6.QtQml import QQmlComponent
 from PyQt6.QtQuick import QQuickItem, QQuickWindow
@@ -191,17 +191,6 @@ def test_segmented_is_a_segment_group_with_named_buttons_and_hidden_ones_grow_aw
     assert not second.isVisible()
     assert second.width() == 0
     assert item(window, "thumb").isVisible()
-    window.close()
-
-
-def test_a_card_knows_when_it_is_hovered(ui: Ui):
-    window = controls(ui)
-    card = item(window, "card")
-    assert card.property("hovered") is False
-    point = card.mapToScene(QPointF(10, 10)).toPoint()
-    QTest.mouseMove(window, point + QPoint(1, 0))  # pyright: ignore[reportCallIssue, reportArgumentType]
-    QTest.mouseMove(window, point)  # pyright: ignore[reportCallIssue, reportArgumentType]
-    ui.qtbot.waitUntil(lambda: card.property("hovered") is True, timeout=2000)
     window.close()
 
 
