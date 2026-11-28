@@ -1,0 +1,3759 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Use a Behringer X-Touch Extender as a hardware mixer for PipeWire">
+      
+      
+        <meta name="author" content="Markus Ressel">
+      
+      
+        <link rel="canonical" href="https://markusressel.github.io/xtouch-daemon/latest/development/design/qml/">
+      
+      
+      
+      
+        <link rel="prev" href="../motion/">
+      
+      
+        <link rel="next" href="../multiple-users/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../images/icon.svg">
+      <meta name="generator" content="zensical-0.1.4">
+    
+    
+      
+        <title>The GUI in Qt Quick - xtouch-daemon</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="xtouch-daemon" class="md-header__button md-logo" aria-label="xtouch-daemon" data-md-component="logo">
+      
+  <img src="../../../images/icon.svg" alt="xtouch-daemon">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            xtouch-daemon
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              The GUI in Qt Quick
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/markusressel/xtouch-daemon" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    markusressel/xtouch-daemon
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="xtouch-daemon" class="md-nav__button md-logo" aria-label="xtouch-daemon" data-md-component="logo">
+      
+  <img src="../../../images/icon.svg" alt="xtouch-daemon">
+
+    </a>
+    xtouch-daemon
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/markusressel/xtouch-daemon" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    markusressel/xtouch-daemon
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Getting started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Install
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/first-steps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  First steps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/tour/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Setup tour
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/without-a-device/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Without a physical control surface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Concepts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/home-assistant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home Assistant
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/mumble/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mumble
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/teamspeak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TeamSpeak
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Troubleshooting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../configuration/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Configuration
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/slots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels, states and slots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../configuration/channels/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Channels
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/devices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Devices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/applications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Applications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/people/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  People and the voice chat
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/custom/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Custom channels
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parts of a strip
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Parts of a strip
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/strip/encoders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Encoders
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/strip/bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bindings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/strip/leds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Buttons and LEDs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Presets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/behavior/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  General settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Commands
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Hardware and protocol
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/voice-chat-bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Voice chat bridge
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Development
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../architecture/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Audio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/live-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Live view
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../qt-quick/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Writing QML
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mumble-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mumble plugin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../teamspeak-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TeamSpeak plugin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../haad-controller/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home Assistant controller
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7_7" id="__nav_7_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Design
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_7_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_7_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Design
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_7_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../slots/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels, states and slots
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_7_1" id="__nav_7_7_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_7_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_7_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Channels, states and slots
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/channels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels and pools
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  States and modes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/slots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Slots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/people/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Where the people sit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/pools-of-your-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pools of your own
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/daemon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  In the daemon
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../previews/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Previews
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../device-simulator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A simulated device
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../control-previews/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Previews of the controls
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../channel-form/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The form of a channel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../choices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Output choices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../launch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launching applications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bindings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Presets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../voice-chat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The voice chat
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interactive-test/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  An interactive device test
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../log-viewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The log in the GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../motion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Motion in the GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The GUI in Qt Quick
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The GUI in Qt Quick
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#layers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Layers
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Files
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rules
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-tokens-of-theme" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The tokens of <code>Theme</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tests
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-parts-of-the-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The parts of the migration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-drawing-of-the-device" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The drawing of the device
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-page-slots" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The page Slots
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-forms" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The forms
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The window
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-pages-channels-and-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The pages Channels and States
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multiple-users/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Several users on one machine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../state-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What the daemon remembers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_8" id="__nav_7_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  History
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  History
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/slots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels, states and slots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/layouts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Layouts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/dynamic-strips/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Strips that move
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/refactoring-2026-11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Refactoring, November 2026
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/try-and-simulate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Try changes and situations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/virtual-twin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The virtual twin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/motion-widgets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Motion in the Qt Widgets GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/markusressel/xtouch-daemon/blob/main/CHANGELOG.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#layers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Layers
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Files
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rules
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-tokens-of-theme" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The tokens of <code>Theme</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tests
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-parts-of-the-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The parts of the migration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-drawing-of-the-device" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The drawing of the device
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-page-slots" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The page Slots
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-forms" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The forms
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The window
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-pages-channels-and-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The pages Channels and States
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Development
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../slots/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Design
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/markusressel/xtouch-daemon/edit/main/docs/development/design/qml.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="design-the-gui-in-qt-quick">Design: the GUI in Qt Quick<a class="headerlink" href="#design-the-gui-in-qt-quick" title="Permanent link">&para;</a></h1>
+<p>Status: done (2026-11-28). The window is Qt Quick (<code>gui/quick</code>) and the Qt Widgets window (<code>gui/qt</code>) is gone.</p>
+<p>QML draws the window, and Python keeps deciding. With QML, everything that changes can move. A value animates to its
+new one, a row that comes grows in while the rows under it slide along, and a page fades through to the next. Qt
+Widgets could only fake that with pictures of widgets (see <a href="../motion/">Motion</a> and the
+<a href="../../history/motion-widgets/">history of its technique</a>).</p>
+<p>This page is the record of the design: the layers, the rules for QML, and why the parts are as they are. How the
+window is built today is in <a href="../../architecture/gui/">the architecture of the GUI</a>.</p>
+<h2 id="layers">Layers<a class="headerlink" href="#layers" title="Permanent link">&para;</a></h2>
+<p>The layers stay as they are (see <a href="../../architecture/gui/">the architecture of the GUI</a>):</p>
+<ul>
+<li><code>gui/domain</code> decides everything, without Qt. It doesn't change for QML.</li>
+<li><code>gui/quick</code> holds the backends: a <code>QObject</code> per part of the window, which turns the domain into properties, lists
+  and slots for QML, and passes edits back to the <code>Editor</code>.</li>
+<li><code>gui/quick/qml</code> holds the QML, which only shows what the backends have and calls their slots.</li>
+</ul>
+<p>QML keeps no logic of its own beyond how things look and move. A decision in QML (what a row shows, whether a
+button is enabled, what a click changes) belongs in a backend, where the tests and the coverage reach it.</p>
+<h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Python (<code>gui/quick/</code>)</th>
+<th>QML (<code>gui/quick/qml/</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The engine, the theme, the icons</td>
+<td><code>engine.py</code>, <code>theme.py</code>, <code>icons.py</code></td>
+<td><code>XTouch</code> (the singleton <code>Theme</code>)</td>
+</tr>
+<tr>
+<td>The style of Qt's controls</td>
+<td></td>
+<td><code>XTouchStyle</code> (<code>Button</code>, <code>TextField</code>, ...)</td>
+</tr>
+<tr>
+<td>Our own controls</td>
+<td></td>
+<td><code>XTouch.Controls</code> (<code>Card</code>, <code>Pill</code>, <code>Chip</code>, <code>Popover</code>, <code>Reveal</code>, ...)</td>
+</tr>
+<tr>
+<td>Lists that change row by row</td>
+<td><code>models.py</code> (<code>KeyedListModel</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>The application</td>
+<td><code>app.py</code> (<code>App</code>, <code>Dependencies</code>, <code>run_quick</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>The window: menus, footer, dialogs, the service, the file, zoom, log</td>
+<td><code>window/</code> (<code>Shell</code>)</td>
+<td><code>XTouch.Window</code> (<code>Main</code>, <code>Rail</code>, <code>AppMenuBar</code>, <code>Footer</code>, <code>LogPanel</code>)</td>
+</tr>
+<tr>
+<td>The drawing of the device</td>
+<td><code>device/</code> (<code>DevicePanel</code>)</td>
+<td><code>XTouch.Device</code> (<code>DevicePanel</code>)</td>
+</tr>
+<tr>
+<td>The forms made from the models</td>
+<td><code>forms/</code></td>
+<td><code>XTouch.Forms</code></td>
+</tr>
+<tr>
+<td>The pages</td>
+<td><code>pages/</code> (<code>SlotsPage</code>, <code>ChannelsPage</code>, <code>StatesPage</code>, <code>SettingsPage</code>)</td>
+<td><code>XTouch.Pages</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>App</code> is the root object: <code>Main.qml</code> has it as its required property <code>app</code>, and hands it to each part. <code>App</code> has
+the <code>Editor</code> (<code>app.editor</code>), the dependencies on the outside (<code>app.deps</code>), the page shown, and a backend per part
+(<code>app.shell</code>, <code>app.device</code>, <code>app.slots</code>, <code>app.channels</code>, <code>app.states</code>, <code>app.settings</code>).</p>
+<p>The parts meet at a few places, which the foundation fixes:</p>
+<ul>
+<li>Every page backend is a <code>PageBackend</code> (<code>pages/base.py</code>). The Edit menu asks the page shown what it can do
+  (<code>editable</code>, a list of <code>cut</code>, <code>copy</code>, <code>paste</code>, <code>duplicate</code>, <code>remove</code>, <code>rename</code>) and does it (<code>edit(action)</code>).
+  The list of problems shows an option with <code>reveal(path)</code>.</li>
+<li>The slot picked is <code>app.slots.slot</code> (1..8, 0 for none). A click on a strip of the drawing calls
+  <code>app.slots.selectSlot(n)</code>, and the drawing marks the strip of <code>app.slots.slot</code>.</li>
+<li>The window shows a page with <code>app.showPage(name)</code>; <code>app.page</code> is the page shown.</li>
+</ul>
+<h2 id="rules">Rules<a class="headerlink" href="#rules" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Our controls only.</strong> <code>import QtQuick.Controls</code> gives the controls of our style (<code>XTouchStyle</code>): they take their
+  colors, sizes and motion from <code>Theme</code>. A control we need beyond Qt's goes into <code>XTouch.Controls</code>, so every page
+  has the same one. No colors or sizes as literals: <code>Theme.colors.*</code>, <code>Theme.space.*</code>, <code>Theme.radius.*</code>,
+  <code>Theme.controlHeight</code>, <code>Theme.fontSize.*</code>.</li>
+<li><strong>Everything moves, through the theme's durations.</strong> A value that changes animates with a <code>Behavior</code> of
+  <code>Theme.fade</code> (a color, an opacity, a text through <code>FadeText</code>) or <code>Theme.resize</code> (a size, a position, something
+  that comes and goes, with <code>Easing.OutCubic</code>), written as <code>ColorFade {}</code>, <code>NumberFade {}</code> or <code>ResizeAnimation {}</code>. A row that comes and goes is an item of a <code>ListView</code> with <code>add</code>,
+  <code>remove</code> and <code>displaced</code> transitions, or a <code>Reveal</code>. The durations are 0 while <code>Motion.enabled</code> is off, in tests
+  and screenshots, so a test sees the end at once.</li>
+<li><strong>Lists change row by row.</strong> A list whose rows change is a <code>KeyedListModel</code>: <code>show(rows)</code> with a key per row
+  that stays the same while the row is the same thing. A delegate then stays and animates its new values, instead
+  of being made anew.</li>
+<li><strong>No popup windows.</strong> A <code>Popup</code>, a <code>Menu</code>, the list of a <code>ComboBox</code> and a <code>ToolTip</code> stay items of the window
+  (<code>popupType: Popup.Item</code>, which our style sets). The fixture <code>no_popups</code> fails a test in which a popup window
+  shows. A second window of our own (a panel moved out of the window) is a <code>Window</code>, not a popup.</li>
+<li><strong>Names for the tests.</strong> An item a test needs has an <code>objectName</code>: <code>rail_slots</code>, <code>page_channels</code>, <code>card_3</code>,
+  <code>row_&lt;key&gt;</code>. <code>tests/support/quick.py</code> (<code>Ui</code>) finds items by it, clicks them, types into them and presses keys.</li>
+<li><strong>Keyboard first.</strong> Everything that can be clicked can be reached with Tab and pressed with Space or Enter; a
+  popover takes the focus and gives it back to its anchor when it closes. Shortcuts are <code>Shortcut</code>s or <code>Action</code>s of
+  the window.</li>
+<li><strong>The wheel never changes a value</strong> under the mouse: our <code>SpinBox</code>, <code>Slider</code> and <code>ComboBox</code> take the wheel only
+  while they have the focus. A list scrolls with the wheel at the speed of the desktop.</li>
+</ul>
+<h2 id="the-tokens-of-theme">The tokens of <code>Theme</code><a class="headerlink" href="#the-tokens-of-theme" title="Permanent link">&para;</a></h2>
+<p><code>Theme</code> (<code>quick/theme.py</code>, with the numbers in <code>gui/domain/tokens.py</code>) is the one place of the values QML uses. Every
+token has a docstring in <code>theme.py</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Theme.colors.*</code></td>
+<td>The colors of the theme shown. <code>Theme.colors.scrim</code> is what a modal popup dims the window with.</td>
+</tr>
+<tr>
+<td><code>Theme.tone(name)</code></td>
+<td>The color of a tone: <code>good</code>, <code>warn</code>, <code>bad</code>, <code>neutral</code> or <code>accent</code>. Any other name is <code>neutral</code>. A pill, a banner, a row or a dot that has a tone asks for it here.</td>
+</tr>
+<tr>
+<td><code>Theme.layer.hover</code>, <code>Theme.layer.press</code></td>
+<td>The alpha of the text color over a surface while the mouse is on it or presses it: <code>Theme.tint(Theme.colors.text, Theme.layer.hover)</code>.</td>
+</tr>
+<tr>
+<td><code>Theme.wash.rest</code>, <code>hover</code>, <code>press</code>, <code>outline</code></td>
+<td>The alpha of a hue (a tone, a state, a channel) over a surface: the fill of a pill, a chip or a tone box, and its outline.</td>
+</tr>
+<tr>
+<td><code>Theme.space.*</code>, <code>Theme.radius.*</code>, <code>Theme.controlHeight</code>, <code>Theme.fontSize.*</code></td>
+<td>The spacing scale (<code>xxs</code> 2 for hairlines), the radii, the height of controls and the type scale.</td>
+</tr>
+<tr>
+<td><code>Theme.size.*</code></td>
+<td>The sizes of the parts of controls that no other token covers: the box of a check box, the track and knob of a switch, the handle of a slider, the scroll bar, the buttons of a spin box, the height of a pill, the inset of a segmented control, the widths of a menu, the opening size of the window and of a panel window, the least sizes of the panels and the configuration, the width of a dialog, the id field of an inspector and the grip of a pane handle.</td>
+</tr>
+<tr>
+<td><code>Theme.iconSize.small</code>, <code>medium</code>, <code>large</code>, <code>xlarge</code></td>
+<td>The sizes of icons: 14, 16, 18 and 22 px. <code>Icon</code> takes one as its <code>size</code>.</td>
+</tr>
+<tr>
+<td><code>Theme.dot.small</code>, <code>medium</code></td>
+<td>The sizes of a <code>Dot</code>: 8 and 10 px.</td>
+</tr>
+<tr>
+<td><code>Theme.focusWidth</code>, <code>Theme.colors.focus</code></td>
+<td>The width and the color of the outline of the control with the keyboard focus, and the width of a card that is picked or has a problem. A button, a switch, a check box and a slider show it for <code>visualFocus</code> (the keyboard); a field for <code>activeFocus</code>, since a click focuses it too. On a fill in the accent the ring is <code>on_accent</code>, or it would vanish.</td>
+</tr>
+<tr>
+<td><code>Theme.disabledOpacity</code></td>
+<td>The opacity of the surface of a control that is switched off (its background, track or indicator); its text is <code>text_muted</code>. A pill never looks disabled.</td>
+</tr>
+<tr>
+<td><code>Theme.rich(markup)</code></td>
+<td>Rich text with <code>@channel</code> (any color of the theme) as the color, and its links in the accent: worked out in Python (<code>Theme.resolveMarkup</code>).</td>
+</tr>
+<tr>
+<td><code>Theme.tipDelay</code>, <code>Theme.tipDelayLong</code></td>
+<td>How long the mouse rests before a tooltip shows: 400 ms (set by the style of <code>ToolTip</code>, so a tooltip needs no <code>delay</code>) and 600 ms for something with a lot of mouse traffic.</td>
+</tr>
+<tr>
+<td><code>Theme.fade</code>, <code>Theme.resize</code></td>
+<td>The durations of the motion (see <a href="../motion/">Motion</a>).</td>
+</tr>
+</tbody>
+</table>
+<p>A value that fits no token and means something on its own (the alpha of a row that has passed) is a <code>readonly
+property</code> of the item, with a comment that says what it is.</p>
+<p>The controls that follow from the tokens are in <code>XTouch.Controls</code>: <code>Icon</code> (an icon of the set by <code>name</code>, <code>size</code>
+and <code>color</code>; hidden without a name), <code>Dot</code>, <code>Divider</code> (a hairline, <code>vertical</code> or not), <code>HoverTip</code> (a tooltip for the
+item it is in, which counts itself in a <code>group</code> while it shows), <code>SmoothScroll</code> (a column that scrolls with the wheel
+at the speed of the desktop), <code>AnimatedList</code> (a list as high as its rows, with the transitions below),
+<code>RichFadeText</code>, <code>ActionChoice</code> (a drop-down that picks an action and goes back to its placeholder), and the motion
+parts: <code>ResizeAnimation</code>, <code>ColorFade</code>, <code>NumberFade</code>, <code>GrowTransition</code>, <code>FadeOutTransition</code> and <code>SlideTransition</code>. A
+control that takes an icon names it <code>iconName</code> (<code>Pill</code>, <code>SegmentButton</code>, <code>IconButton</code>).</p>
+<p>The parts the style and the controls share: <code>SurfaceFill</code> (the fill of a surface with the layers of hover and press and
+the tint of a selection: buttons, rows, tabs, the segments of a group), <code>FieldFrame</code> in <code>XTouchStyle</code> (the frame of a
+text field, a text area, a spin box and a drop-down: problem, focus, hover), <code>PopupBackground</code> and <code>PopupScrim</code> (the
+card behind a popup and the dim behind a modal one), <code>PopupEnter</code> and <code>FadeInTransition</code> (the <code>enter</code> of a popup and of
+a tooltip), and <code>TitleDetail</code> (a title with a muted line under it). <code>Segmented</code> is a <code>SegmentGroup</code> made from a list,
+so there is one look of a group of buttons.</p>
+<p>The <code>implicitWidth: Math.max(implicitBackgroundWidth + ...)</code> blocks at the top of the files of <code>XTouchStyle</code> are the
+contract of Qt's templates (the implicit size of a control is its background and its content, whichever is larger).
+They are copied from Qt's own styles on purpose and stay as they are.</p>
+<h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
+<p><code>tests/gui/quick/</code> drives the window offscreen with Qt's software renderer. The fixture <code>ui</code> is a window with a fake
+systemctl, a fake sound server and the configuration of <code>tests/support/gui.py</code>; <code>make_ui(**dependencies)</code> makes
+one with others. A test of a backend that needs no window builds the backend alone.</p>
+<p>A mistake in a binding or a handler, such as a property read from <code>undefined</code>, is only a warning to QML: the item
+shows nothing, and a test that doesn't look at it still passes. <code>make_ui</code> fails every test during which QML warns of
+an error (<code>TypeError</code>, <code>ReferenceError</code>, ...).</p>
+<p>The tests of the earlier widgets were ported part by part to the window in Qt Quick (the same behavior, checked
+through the window), and went with the widgets.</p>
+<h2 id="the-parts-of-the-migration">The parts of the migration<a class="headerlink" href="#the-parts-of-the-migration" title="Permanent link">&para;</a></h2>
+<p>The window was built in parts that worked in their own files (the table above), so they could be done side by side:</p>
+<ol>
+<li><strong>Foundation</strong>: the engine, the theme, the style, the controls, the window with its rail and empty pages, the
+   test harness.</li>
+<li><strong>The window</strong>: the menus and their shortcuts, the footer, dialogs, the service and the file on disk, the zoom, the
+   theme, the log, where the panels are and what the window remembers.</li>
+<li><strong>The drawing of the device</strong>: the strips painted by <code>QQuickPaintedItem</code>s, the panel with the virtual device,
+   hands, previews of the controls.</li>
+<li><strong>The forms</strong>: a row per option, its field by the kind of the option, the help, the problems.</li>
+<li><strong>The pages</strong>: Slots (the cards, the inspector, Simulate), Channels, States, Settings.</li>
+<li><strong>The end</strong>: the window in Qt Quick became the only one, <code>gui/qt</code> and its tests went, the screenshots and the docs
+   followed. The switches <code>XTOUCH_GUI</code> and <code>XTOUCH_QML_CARDS</code> went with it.</li>
+</ol>
+<h2 id="the-drawing-of-the-device">The drawing of the device<a class="headerlink" href="#the-drawing-of-the-device" title="Permanent link">&para;</a></h2>
+<p>The drawing of the 8 strips is <code>gui/quick/device/</code>; its QML is <code>qml/XTouch/Device/</code>. The painting keeps the look of the
+widgets it replaced (pixmap caches in <code>painting.py</code>).</p>
+<ul>
+<li><strong>Strips as items.</strong> <code>StripItem</code> is a <code>QQuickPaintedItem</code> that paints a <code>StripPainter</code> (<code>device/strip.py</code>): plain
+  <code>QPainter</code> code, no widget. The item tells it the theme mode, the pixel ratio, the focus and the hover. The mouse,
+  hover, wheel, keys, cursor and tooltip arrive in the event methods of the item and go to the same code as before.
+  The accent comes from <code>THEMES[mode].accent</code>, so no global of a toolkit is read.</li>
+<li><strong><code>Drawing</code></strong> is the model of the whole drawing: where the strips sit (<code>positions</code>, <code>places()</code>), the size and scale,
+  selection, Play and Select, drag to move a slot, the blink, the faces and the hand. <code>DrawingStage.qml</code> binds eight
+  <code>StripItem</code>s to it. The strips glide aside while one is dragged with a <code>Behavior</code> of <code>Theme.resize</code>; the right-hand
+  click menu is an in-window <code>Menu</code> made from <code>menuFor()</code>.</li>
+<li><strong><code>DevicePanel</code></strong> (<code>app.device</code>) is the backend of the page: the bar (Select and Play, the pills of the live view,
+  the mode and the virtual device, the test), the strips, the hands of the mouse and the test of the device. The pills
+  open a <code>DetailsPopover</code> each, on the <code>Details</code> objects <code>liveDetails</code>, <code>modesDetails</code> and <code>virtualDetails</code>.</li>
+<li><strong>One owner of the live plumbing: the shell.</strong> The panel owns no daemon, live view, preview, virtual device or
+  trial. It reads <code>app.shell</code> (<code>live</code>, <code>live_preview</code>, <code>daemon</code>, <code>hosted</code>, <code>trying</code>, <code>drawing_status()</code>,
+  <code>device_offer()</code>, <code>previewing()</code>), redraws on <code>shell.previewChanged</code> (which comes with every snapshot, edit and
+  change of the place of the preview) and calls the shell for what its buttons do (<code>open_virtual_device</code>,
+  <code>try_without_device</code>, <code>use_virtual_device</code>, <code>switch_to_device</code>, <code>restart_daemon</code>, <code>show_slot</code>, <code>move_slot</code>, <code>tell</code>).
+  <code>shell.virtualDeviceOpened</code> makes it play on the virtual device. The window's <code>shutdown</code> is the shell's; the panel
+  only ends the test of the device.</li>
+<li><strong>Previews of controls.</strong> <code>PartPreview.qml</code> takes a <code>model</code>, a <code>PartPreviewModel(part)</code> with <code>part</code> one of
+  <code>encoder</code>, <code>display</code>, <code>buttons</code> and <code>fader</code>. Call <code>model.play(frames)</code> with <code>gui.domain.demos.scene(...)</code> whenever
+  the options change; the step shown stays. <code>cardColor</code> and <code>edgeColor</code> give the colors the corners and the edge are
+  drawn in.</li>
+<li><strong>Screenshots.</strong> <code>gui/quick/device/render.py</code> draws the strips without a window: <code>Scene</code> (one drawing at a scale,
+  pixel ratio and theme), <code>render_drawing</code> and <code>render_strip</code> return a <code>QImage</code>.</li>
+<li><strong>Not done here.</strong> Esc ends Simulate only while a strip has the focus; the slots part owns Simulate and its Esc.</li>
+<li><strong>No daemon.</strong> The strips show <code>device_faces(None)</code>, dark strips with the "No type" badge,
+  fainter. The strips do not show the file's looks until a daemon tells.</li>
+</ul>
+<h2 id="the-page-slots">The page Slots<a class="headerlink" href="#the-page-slots" title="Permanent link">&para;</a></h2>
+<p>Files: <code>gui/quick/pages/slots*.py</code> (<code>slots.py</code> is the backend <code>SlotsPage</code>; <code>slots_data.py</code> is pure data: rows, chips,
+crumbs, the "why" steps; <code>slots_inspector.py</code> builds the complete map of the inspector, <code>slots_cards.py</code> has the
+operations on a stack of candidates). <code>SlotsPage</code> shows and picks; three helpers hold the rest and the page passes the
+slots QML calls on to them: <code>page.editing</code> (<code>slots_editing.py</code>: the candidates and the Edit menu), <code>page.place</code>
+(<code>slots_place.py</code>: the option rows of the place) and <code>page.simulation</code> (<code>slots_what_if.py</code>: Simulate and the states).
+The QML is <code>qml/XTouch/Pages/Slot*.qml</code> with the parts of the rows (<code>RailNode</code>, <code>RowRule</code>,
+<code>ReasonBox</code>, <code>CandidateDrag</code>). The Python types of the page (<code>ConditionHelper</code>,
+<code>SoundBadge</code>) are registered in <code>XTouch.Slots</code>; the page imports it.</p>
+<ul>
+<li><strong>What the page reaches</strong> (the daemon's snapshot, requests, the twin, the sound server) is a <code>Live</code> dataclass in
+  <code>SlotsPage.live</code> (or <code>deps.extra["slots_live"]</code>). The shell sets <code>live</code> (<code>Shell._wire_pages</code>), calls
+  <code>show_live(snapshot)</code> for each snapshot (it also feeds the clock of the sound badges) and <code>show_place(note)</code> with
+  <code>Shell.placeText</code>; the signal <code>simulated</code> is connected to <code>Shell.situation_changed</code>, which starts, changes or ends
+  the preview. The drawing of the device picks with <code>selectSlot</code> and <code>slot</code>. <code>Live.show_channel</code> and <code>show_pool</code> stay
+  empty until the page Channels can select an entry.</li>
+<li><strong>Cards</strong> are <code>SlotCard</code>s with a <code>MovableRows</code> (a <code>KeyedListModel</code> that can move a row). A row's key is the
+  candidate as the file has it, so a state change updates a row in place and only a real change inserts or removes
+  one. A drag moves the rows aside by offset, then <code>reorder</code> writes the file; Ctrl+Up/Down use <code>moveCandidate</code>.</li>
+<li><strong>Rich text</strong> keeps color tokens (<code>@state</code>, <code>@channel</code>) that <code>RichFadeText</code> resolves against <code>Theme.colors</code>, so a
+  theme change recolors it live. Links get their color from their own style (rich text ignores <code>linkColor</code>).</li>
+<li><strong>Wheel</strong>: <code>SmoothScroll</code> takes the wheel with a <code>WheelHandler</code> (a notch is <code>wheelScrollLines</code> x <code>lineHeight</code>, 20 px) and glides
+  to the goal, so the next notch adds to it. It never flicks: rows are dragged.</li>
+<li><strong>Simulate</strong> shows a panel (<code>SlotWhatIf</code>) under the bar; Esc ends it (a <code>Shortcut</code> of the page).</li>
+<li><strong>Edit menu</strong>: <code>PageBackend.editable</code> calls the overridable <code>editable_actions()</code> (new, <code>[]</code> by default); the page
+  answers by the card that has the focus.</li>
+<li><strong>Joins with the forms</strong>: <code>SlotPlaceForm.qml</code> shows <code>slots.placeForm</code>, a <code>Form</code> (<code>forms/places.py</code> makes its rows
+  from <code>look_options</code>: all optional, placeholders and help say what an unset option takes from the channel or pool,
+  meter as one choice, buttons with their LED). <code>SlotControlParts.qml</code> shows <code>controls.entryForm(index)</code>, a <code>Form</code> per
+  entry (rows by part, <code>id</code> only for Home Assistant; a part reset is removed and the entry refreshes). Both write
+  through the form's <code>put</code> and the Editor; the old <code>setPlaceOption</code>/<code>setOption</code> slots are gone. The place form and the
+  entry forms are made on first use, so the <code>FormContext</code> is created after the pages (it must be deleted after them).</li>
+<li>The share between the cards and the inspector is not remembered yet.</li>
+</ul>
+<h2 id="the-forms">The forms<a class="headerlink" href="#the-forms" title="Permanent link">&para;</a></h2>
+<p><code>gui/quick/forms/</code> (Python) and <code>qml/XTouch/Forms/</code> (QML) make a form from the models, with one recursive row and no
+code per option. The page Settings (<code>pages/settings.py</code>) is the first user; the pages Channels and States show their
+forms the same way.</p>
+<p><strong>In Python.</strong> A <code>Form</code> is a list of rows over one place of the document:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">form</span> <span class="o">=</span> <span class="n">channel_form</span><span class="p">(</span><span class="n">forms_of</span><span class="p">(</span><span class="n">app</span><span class="p">),</span> <span class="s2">"output"</span><span class="p">)</span>  <span class="c1"># the options of a channel of the type; `pool_form(...)` for a pool</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">form</span><span class="o">.</span><span class="n">retarget</span><span class="p">((</span><span class="s2">"channel"</span><span class="p">,</span> <span class="s2">"out"</span><span class="p">))</span>  <span class="c1"># the channel it shows now: the rows change in place</span>
+</span></code></pre></div>
+<ul>
+<li><code>forms_of(app)</code> is the <code>FormContext</code> of the window: the sound server (<code>set_audio(state)</code>), the daemon's state
+  (<code>snapshot</code>, <code>known</code>, <code>send</code>) and the entities of Home Assistant. The shell gives it what it knows; without it, the
+  context reads the sound server in a thread on first use.</li>
+<li>A <code>RowSpec</code> binds an option to its suggestions, placeholder and link; <code>strips.py</code> makes them for a strip type. A
+  page with other options builds its own <code>Form(context, specs, base=..., present=...)</code>.</li>
+<li>The rows are <code>form.rows</code>, a <code>FormRowsModel</code> with the roles <code>key</code>, <code>spec</code> (what an option is: its name, kind,
+  choices, default; it changes only when the model does) and <code>info</code> (what it shows now: value, placeholder, problems;
+  it changes with the document). A value that changes updates <code>info</code> in place; it never rebuilds a row.</li>
+<li>Edits go through <code>form.setValue(name, value)</code> and <code>form.reset(name)</code>: one step to undo per edit, typing in one
+  option merges. Loading never writes. A form that is not <code>active</code> waits and shows the latest on <code>active = true</code>.</li>
+<li><code>form.rest</code> has the problems no row shows, <code>form.reveal(name)</code> asks the view to scroll to a row and focus it.</li>
+</ul>
+<p><strong>In QML.</strong> <code>FormView { form: theForm }</code> shows a form. Rows come and go with <code>Reveal</code>, problems and help fade and
+expand. The small pictures of a channel and a state (<code>UsedBy</code>, <code>HistoryBars</code>) are items of <code>XTouch.Pages</code>, not forms. <code>PartPreviewPlaceholder</code> stands where the preview of a group of parts (display,
+encoder, buttons) belongs: now <code>FormPartPreview</code> (the <code>PartPreview</code> of <code>XTouch.Device</code>, its model from
+<code>form.previewModel(part)</code>, replayed with <code>demos.scene</code> whenever the form refreshes). <code>FormView</code> puts it left of the
+options of its group while it is wide (<code>form.previewWidth</code> + room), above them while narrow; the last row of the group
+makes room for what the preview is taller by. <code>RowSpec</code> got <code>title</code> and <code>reset_tip</code>; <code>Form.strip</code> is set by
+<code>channel_form</code>/<code>pool_form</code>.</p>
+<p><strong>Settings.</strong> <code>SettingsPage</code> has <code>entries</code> (the navigation), <code>sections</code> (a backend per section: <code>form</code>, <code>present</code>,
+<code>add()</code>, <code>remove()</code>, <code>live</code>), <code>aliases</code>, <code>current</code>, <code>showSection(name)</code> and <code>reveal(path)</code>. The shell calls
+<code>show_live(snapshot)</code> with the daemon's snapshots. The shell also gives the context the sound server, the snapshot, the
+known devices and <code>send</code> (after the app is built, never while the pages are made), and the Home Assistant test shares
+its one <code>EntitySource</code> (<code>context.entity_source</code>). The broker test and the plugin installers run in threads
+(<code>pages/settings_support.py</code>), and only the latest result of a test shows.</p>
+<h2 id="the-window">The window<a class="headerlink" href="#the-window" title="Permanent link">&para;</a></h2>
+<p><code>window/shell.py</code> (<code>Shell</code>, <code>app.shell</code> in QML) holds everything around the pages. The decisions that are not obvious:</p>
+<ul>
+<li><strong>The live plumbing is the shell's, once.</strong> It owns the <code>LiveView</code>, the <code>LivePreview</code>, the watcher of the runtime
+  directory, the daemon found, the daemon of "Try without a device" and the virtual device the window hosts
+  (<code>shell.hosting</code>, <code>window/hosting.py</code>), the sound server as the forms see it (<code>shell.sound</code>, <code>window/sound.py</code>) and where the preview shows (<code>place</code>, <code>bar["places"]</code>). <code>refresh_preview</code> runs
+  with every snapshot, edit and change of place: it fills the footer, emits <code>previewChanged</code> (the drawing follows) and
+  gives the pages what the daemon tells (<code>_show_pages</code>). The drawing and the pages only read these. What the footer
+  and the popovers show is built in <code>window/footer.py</code> and <code>window/popovers.py</code>; the size of the window is
+  <code>window/geometry.py</code>.</li>
+<li><strong>Menus are data.</strong> <code>window/menus.py</code> describes File, Edit, View and Help (text, keys, description, check state) and
+  <code>AppMenu.qml</code> builds them. The same data gives the shortcuts (<code>Shortcut</code>s of the application, so they work in a text
+  field too) and the popover of the keys. The window's undo wins over the undo of a text field through a
+  <code>ShortcutOverride</code> filter (<code>window/keys.py</code>).</li>
+<li><strong>Dialogs are in the window.</strong> <code>Dialogs.ask()</code> shows <code>DialogHost.qml</code> and waits in a nested event loop, as
+  <code>QMessageBox.exec</code> did, so a flow such as save, ask about overwriting, save again stays one function. Tests give the
+  window a <code>FakeDialogs</code> that answers at once.</li>
+<li><strong>Panels.</strong> The device and the log each have a <code>Host</code> per side of the configuration; a host shows while its panel is
+  there. A split does not follow items that are reparented in and out, so the panels are built once and move between
+  hosts, the window of their own (<code>PanelWindow</code>, a QML window, never a popup) and a parking item. Place, visibility
+  and size are in <code>QSettings</code> (<code>panels/&lt;name&gt;/...</code>); the View menu moves them.</li>
+<li><strong>Zoom</strong> needs a new application: Qt scales a whole application at its start, so <code>run_quick</code> loops, one application
+  per zoom, and a <code>Session</code> carries the document with its history, the page, the geometry and the trial daemon.</li>
+<li><strong>Pill popovers</strong> are <code>Details</code> (Python rows) shown by <code>DetailsPopover.qml</code>; they rebuild while open.</li>
+<li><strong>The log</strong> fills the <code>QTextDocument</code> of a <code>TextArea</code> from Python and asks the daemon only while the panel shows.</li>
+<li><strong>Hover tips</strong> come from one event filter on the window: the first paragraph of the <code>tip</code> of the item under the mouse.</li>
+</ul>
+<h2 id="the-pages-channels-and-states">The pages Channels and States<a class="headerlink" href="#the-pages-channels-and-states" title="Permanent link">&para;</a></h2>
+<p>Both pages are an <code>EntryPage</code>: a list on the left, the entry picked (an inspector, the child of the page) on the right,
+and a handle between them that keeps its place (<code>PaneSplit</code>; <code>PaneShare</code> keeps the share for the next start, once the
+handle is let go). The page takes one backend, <code>entries</code>, which is an <code>EntryPageBackend</code> (<code>pages/entries.py</code>): the
+list, picking and stepping, Add, Duplicate, Remove, the rename of an id (<code>rename</code>, <code>idProblem</code>) and the Edit menu.
+<code>ChannelsPage</code> and <code>StatesPage</code> only fill in what differs.</p>
+<p>An inspector is an <code>InspectorPane</code>: a column that scrolls and dips (<code>Dip</code>) when another entry comes. It starts with an
+<code>EntryTitle</code> (the title and the <code>IdField</code>), and shows <code>UsedBy</code> and, for a state, <code>HistoryBars</code>; their data comes from
+the backend (<code>usedBy</code>, <code>historyBars</code>). <code>StateInspector</code> is made of <code>StateHeader</code>, <code>StateForm</code> (rows with a
+<code>LabeledRow</code>, one column of names) and <code>SwitchQuestion</code>.</p>
+<p><strong>Shared items.</strong> <code>EntryList</code> is the list (rows <code>(key, values)</code> with <code>kind</code>, <code>title</code>, <code>below</code>, <code>icon</code>, <code>problem</code>;
+<code>kind: "header"</code> is a title of a group; a page adds a <code>trailing</code> item after the title: the dot of a state, the sound
+badge of a channel). <code>EntryButtons</code> are Add, Duplicate and Remove under it. <code>ActionMenu</code> is a menu inside the window
+(a <code>Popover</code>): <code>sections</code> is <code>[{title, items: [{action, text, icon, detail, enabled, children}]}]</code>, an entry with
+<code>children</code> opens them under it, <code>triggered(action)</code> says which one was picked. <code>Segmented</code> is a row of buttons of which
+one is checked: the page decides, so a switch that asks first stays on the old value until the answer.</p>
+<p><strong>Channels.</strong> <code>ChannelsPage</code> has <code>entries</code> (the list), <code>selection</code> (<code>("channel", name)</code> or <code>("pool", kind)</code>), <code>inspector</code>,
+<code>add(action)</code>, <code>remove()</code>, <code>duplicate()</code>, <code>rename(new)</code> and the Edit protocol (<code>editable</code>, <code>edit(action)</code> with
+<code>cut</code>, <code>copy</code>, <code>paste</code>, <code>duplicate</code>, <code>remove</code> and <code>rename</code>, <code>reveal(path)</code>). <code>channels_list.py</code> makes the rows and the Add menu from the document and the sound
+server, <code>channels_inspector.py</code> what the right shows (<code>shownForm</code> is the form of the entry picked); <code>channels_forms.py</code> makes the form of a type the first time it shows (the QML builds it over several frames). Add on a device of the sound server (<code>device:output:&lt;name&gt;</code>) makes a
+channel for it.</p>
+<p><strong>States.</strong> <code>StatesPage</code> has the same shape: <code>entries</code>, <code>current</code>, <code>inspector</code>, <code>liveInfo</code> (what the daemon says, the
+override and the history), three forms (<code>modeForm</code>, <code>sourcesForm</code>, <code>delaysForm</code>), <code>states_data.py</code> for its words and <code>states_inspector.py</code> for
+what the right shows (every key of its dicts is always there, with an empty value, so QML needs no guards). A
+state is on while its sources are on or while a condition holds, never both: <code>setComposed(true|false)</code> asks first
+(<code>switchQuestion</code>, <code>confirmSwitch()</code>, <code>cancelSwitch()</code>) when the switch removes something. The condition field is the
+<code>ConditionField</code> of the page Slots.</p>
+<p><strong>Tests.</strong> <code>tests/gui/quick/test_channels.py</code>, <code>test_states.py</code> and <code>test_editing.py</code> click through the window. A click
+on a child of an <code>ActionMenu</code> entry is not reliable in the offscreen window (the press lands on the list under the
+menu), so the test calls <code>add(action)</code> for it, and clicks the entries that have no children.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../motion/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Motion in the GUI">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Motion in the GUI
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../multiple-users/" class="md-footer__link md-footer__link--next" aria-label="Next: Several users on one machine">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Several users on one machine
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; Markus Ressel, AGPL-3.0-or-later
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.action.edit","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+        <script src="../../../javascripts/entities.js"></script>
+      
+    
+  </body>
+</html>
