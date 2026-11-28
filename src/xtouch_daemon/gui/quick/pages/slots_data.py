@@ -343,26 +343,64 @@ def hint_text(slot: int, stack: Sequence[Row], candidate: int | None, end: bool,
 
 
 def overview_row(slot: int, count: int, problems: int, steps: Sequence[Step]) -> tuple[str, dict[str, Any]]:
-    """A line of the overview: what the slot shows now (while the daemon tells it), its candidates, its problems."""
+    """
+    A line of the overview: what the slot shows now (while the daemon tells it) or why it is dark, with each candidate
+    it passed over (`Dark: game if present doesn't hold; apps and people have none left`), and its problems. Without
+    the daemon, its candidates. The tooltip has the candidates and every step in full.
+    """
     candidates = f"{count} candidate{'s' if count != 1 else ''}" if count else "no candidate: `auto`"
-    parts = [candidates]
+    parts: list[str] = []
     tone = Tone.NEUTRAL
-    if steps:
-        final = steps[-1]
-        if final.kind is StepKind.SHOWN:
-            parts.insert(0, f"shows {final.subject}")
-            tone = Tone.GOOD
-        elif final.kind is StepKind.DARK:
-            parts.insert(0, f"dark: {final.reason}")
+    final = steps[-1] if steps else None
+    if final is not None and final.kind is StepKind.SHOWN:
+        parts.append(f"shows {final.subject}")
+        tone = Tone.GOOD
+    elif final is not None and final.kind is StepKind.DARK:
+        passed = passed_over(steps)
+        parts.append(f"dark: {passed or final.reason}")
+    else:
+        parts.append(candidates)
     if problems:
         parts.append(f"{problems} problem{'s' if problems != 1 else ''}")
         tone = Tone.BAD
     text = "; ".join(parts)
     text = text[:1].upper() + text[1:]
+    tip = [f"Pick slot {slot}: {candidates.replace('`', '')}."]
+    # the steps in full; what it shows is in the line already
+    tip += [f"{step.subject}: {step.reason}" for step in steps if step.kind is not StepKind.SHOWN]
     return str(slot), {
         "slot": slot,
         "text": rich(text),
         "plain": re.sub(r"`", "", text),
         "tone": tone.value,
-        "tip": f"Pick slot {slot}",
+        "tip": "\n".join(tip),
     }
+
+
+def passed_over(steps: Sequence[Step]) -> str:
+    """
+    The candidates a slot passed over, grouped by why, in short: `game if present` doesn't hold; `apps` and
+    `people` have none left. Empty when it passed over none.
+    """
+    groups: dict[str, list[str]] = {}
+    for step in steps:
+        if step.kind is StepKind.PASSED:
+            # the details in parentheses are in the tooltip
+            groups.setdefault(step.reason.split(" (")[0], []).append(f"`{step.subject}`")
+    return "; ".join(
+        f"{together(subjects)} {short_reason(reason, len(subjects))}" for reason, subjects in groups.items()
+    )
+
+
+def together(names: Sequence[str]) -> str:
+    """`a`, `a and b`, `a, b and c`."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def short_reason(reason: str, count: int) -> str:
+    """A reason of the trace for one subject or several: `none left for this slot` as `has none left`."""
+    if reason == "none left for this slot":
+        return "has none left" if count == 1 else "have none left"
+    if reason == "doesn't hold" and count > 1:
+        return "don't hold"
+    return reason

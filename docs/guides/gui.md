@@ -256,8 +256,10 @@ You can pick a whole slot or one of its candidates:
 - A click below the cards picks nothing.
 
 The card of the slot picked has an outline, and the drawing selects its strip. When the window opens, nothing is
-picked. Then an overview takes the place of the inspector: a line for each slot with what it shows now, how many
-candidates it has and its problems. A click on a line picks its slot.
+picked. Then an overview takes the place of the inspector: a line for each slot with what it shows now and its
+problems. A dark slot says why, with each candidate it passed over, e.g. "Dark: game if present doesn't hold; apps and
+people have none left". While the daemon doesn't run, a line says how many candidates the slot has. The tooltip of a
+line has the number of candidates and each step in full. A click on a line picks its slot.
 
 ### State bar
 

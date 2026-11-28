@@ -10,8 +10,10 @@ from PyQt6.QtCore import QPointF, Qt
 
 from tests.gui.quick.slots_helpers import click_row, model_rows, page, polish, press, snapshot, tell, texts
 from tests.support.quick import Ui
+from xtouch_daemon.gui.domain.slot_stacks import why_steps
 from xtouch_daemon.gui.domain.status import Reason
 from xtouch_daemon.gui.quick.forms.form import Form
+from xtouch_daemon.gui.quick.pages.slots_data import overview_row
 from xtouch_daemon.live.messages import SetMode, SetOverride
 
 
@@ -104,7 +106,8 @@ def test_the_overview_has_a_line_for_each_slot(ui: Ui):
     assert [line["plain"] for line in lines[:3]] == ["1 candidate", "2 candidates", "No candidate: auto"]
     # what the daemon tells, and the problems of a slot
     tell(ui, snapshot((0, 1, None)))
-    assert model_rows(page(ui).overview)[0]["plain"] == "Shows 0; 1 candidate"
+    assert model_rows(page(ui).overview)[0]["plain"] == "Shows 0"
+    assert model_rows(page(ui).overview)[0]["tip"] == "Pick slot 1: 1 candidate."
     ui.app.editor.document.set(("controls", "1"), {"select": "nonsense"})
     ui.app.editor.edited()
     ui.settle()
@@ -113,6 +116,37 @@ def test_the_overview_has_a_line_for_each_slot(ui: Ui):
     # a click on a line picks its slot
     ui.click("overview_1")
     assert (page(ui).slot, page(ui).candidate) == (1, -1)
+
+
+def test_the_overview_says_why_a_slot_is_dark_with_every_candidate_it_passed_over():
+    steps = why_steps(
+        (
+            "game if present: doesn't hold (present: no)",
+            "apps: none left for this slot",
+            "people: none left for this slot",
+            "shows nothing: people has none left",
+        )
+    )
+    _, line = overview_row(3, 3, 0, steps)
+    assert line["plain"] == "Dark: game if present doesn't hold; apps and people have none left"
+    # the pools alike, in their color
+    assert '<code style="color: @channel">apps</code>' in line["text"]
+    assert '<code style="color: @channel">people</code>' in line["text"]
+    assert line["tip"].split("\n") == [
+        "Pick slot 3: 3 candidates.",
+        "game if present: doesn't hold (present: no)",
+        "apps: none left for this slot",
+        "people: none left for this slot",
+        "Dark: people has none left",
+    ]
+    # one reason for several, and a slot dark without one passed over
+    two = why_steps(
+        ("a if x: doesn't hold (x is off)", "b if y: doesn't hold (y is off)", "shows nothing: apps has none left")
+    )
+    assert overview_row(4, 3, 0, two)[1]["plain"] == "Dark: a if x and b if y don't hold"
+    assert overview_row(5, 1, 0, why_steps(("shows nothing: apps has none left",)))[1]["plain"] == (
+        "Dark: apps has none left"
+    )
 
 
 def test_a_click_picks_a_slot_a_candidate_or_nothing(ui: Ui):
