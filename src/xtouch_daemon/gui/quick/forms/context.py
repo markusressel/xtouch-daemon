@@ -17,7 +17,7 @@ from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.gui.domain.entities import data_text, parse_data
 from xtouch_daemon.gui.domain.places import program_text
 from xtouch_daemon.gui.domain.schema import describe
-from xtouch_daemon.gui.quick.forms import tables, usage
+from xtouch_daemon.gui.quick.forms import tables
 from xtouch_daemon.gui.quick.forms.entity_source import EntitySource
 from xtouch_daemon.gui.quick.forms.help import help_html
 from xtouch_daemon.gui.quick.window.audio_loader import AudioLoader
@@ -157,16 +157,6 @@ class FormContext(QObject):
         else:
             result[name] = "" if value is None else value
         return result
-
-    @pyqtSlot("QStringList", str, result="QVariantMap")
-    def usedBy(self, where: list[str], none: str) -> dict[str, Any]:
-        """Where a channel or state is used, for `UsedBy` (see `usage.used_by`)."""
-        return usage.used_by(where, none)
-
-    @pyqtSlot("QVariantList", result="QVariantList")
-    def historyBars(self, history: list[Any]) -> list[Any]:
-        """The bars of the last day of a state, for `HistoryBars` (see `usage.history_bars`)."""
-        return usage.history_bars([(float(at), bool(on)) for at, on in history], time.time())
 
     # -- the entities of Home Assistant ---------------------------------------------------------------------------
 

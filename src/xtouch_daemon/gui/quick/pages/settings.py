@@ -49,6 +49,8 @@ SETTINGS_PAGES = ("behavior", "aliases", "mqtt", "homeassistant", "switching", "
 SETTINGS_GROUPS = {"mqtt": ("mqtt", "homeassistant")}
 """Sections that share an entry of the navigation and a page, one below the other, by the first of them."""
 NO_ANSWER = "Fix the problems of the settings first."
+TEST_TIP = "Connect once with the settings below, also unsaved ones, and disconnect again"
+TEST_TIP_ENTITIES = "Connect once with the settings below, also unsaved ones, read the entities, and disconnect again"
 
 
 def page_title(name: str) -> str:
@@ -65,12 +67,22 @@ def settings_entry(name: str) -> str:
     return next((first for first, group in SETTINGS_GROUPS.items() if name in group), name)
 
 
+def entry_info(name: str) -> dict[str, Any]:
+    """An entry of the navigation for QML: what its page is and which sections it shows."""
+    kind = "aliases" if name == "aliases" else "plugins" if name == "voip" else "section"
+    sections = [] if name == "aliases" else list(SETTINGS_GROUPS.get(name, (name,)))
+    return {"name": name, "title": page_title(name), "kind": kind, "sections": sections}
+
+
 SETTINGS_NAV = tuple(name for name in SETTINGS_PAGES if settings_entry(name) == name)
 """The entries of the navigation."""
 
 
-def status_view(status: Status) -> dict[str, str]:
-    return {"text": status.text, "tone": status.tone.value, "tip": status.tip}
+def status_view(status: Status, neutral: str = "text_muted") -> dict[str, str]:
+    """A status for QML: its `text`, `tone` and `tip`, and the `color` of a text that tells it (the name of a color of
+    the theme: a bad one is the error color, a good one the text color, any other `neutral`)."""
+    color = "error" if status.tone == Tone.BAD else "text" if status.tone == Tone.GOOD else neutral
+    return {"text": status.text, "tone": status.tone.value, "tip": status.tip, "color": color}
 
 
 class Connection(QObject):
@@ -78,16 +90,19 @@ class Connection(QObject):
 
     viewChanged = pyqtSignal(arguments=[])
 
-    def __init__(self, parent: QObject, live: Status) -> None:
+    def __init__(self, parent: QObject, live: Status, test_tip: str) -> None:
         super().__init__(parent)  # pyright: ignore[reportArgumentType]  (PyQt6 types the parent as Self)
         self._live = live
+        self._test_tip = test_tip
         self._tested: Status | None = None
         self._testing = False
 
     @pyqtProperty("QVariantMap", notify=viewChanged)
     def view(self) -> dict[str, Any]:  # pyright: ignore[reportRedeclaration]
-        """`live` (the daemon's: text, tone, tip), `test` (the result of the latest test or None) and `testing`."""
+        """`live` (the daemon's: text, tone, tip), `test` (the result of the latest test or None), `testing`, and
+        `testTip` (what the button of the test does)."""
         return {
+            "testTip": self._test_tip,
             "live": status_view(self._live),
             "test": status_view(self._tested) if self._tested is not None else None,
             "testing": self._testing,
@@ -211,7 +226,7 @@ class MqttSection(SectionBackend):
     def __init__(self, page: SettingsPage, section: Section, context: FormContext, tester: BrokerTester) -> None:
         super().__init__(page, section, context)
         self.tester = tester
-        self.connection = Connection(self, live_status(None))
+        self.connection = Connection(self, live_status(None), TEST_TIP)
         tester.finished.connect(self._tested)
 
     @pyqtSlot()
@@ -242,7 +257,7 @@ class HomeAssistantSection(SectionBackend):
     def __init__(self, page: SettingsPage, section: Section, context: FormContext) -> None:
         super().__init__(page, section, context)
         self.context = context
-        self.connection = Connection(self, entities.live_status(None))
+        self.connection = Connection(self, entities.live_status(None), TEST_TIP_ENTITIES)
         context.entity_source.tested.connect(self._tested)
 
     @pyqtSlot()
@@ -334,7 +349,7 @@ class PluginBackend(QObject):
             "steps": steps,
             "installEnabled": setup.installable and not self.installing,
             "installTip": hint,
-            "outcome": status_view(self.outcome) if self.outcome is not None else None,
+            "outcome": status_view(self.outcome, neutral="text") if self.outcome is not None else None,
             "installing": self.installing,
         }
         if view != self._view:
@@ -540,9 +555,10 @@ class SettingsPage(PageBackend):
     # -- what QML shows ---------------------------------------------------------------------------------------------
 
     @pyqtProperty("QVariantList", constant=True)
-    def entries(self) -> list[dict[str, str]]:  # pyright: ignore[reportRedeclaration]
-        """The navigation: `name` and `title` of each page of the settings."""
-        return [{"name": name, "title": page_title(name)} for name in SETTINGS_NAV]
+    def entries(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
+        """The navigation: of each page of the settings its `name` and `title`, its `kind` (`aliases`, `section` or
+        `plugins`: a section with the plugins of the voice chat clients) and the names of its `sections`."""
+        return [entry_info(name) for name in SETTINGS_NAV]
 
     @pyqtProperty("QVariantMap", constant=True)
     def sections(self) -> dict[str, QObject]:  # pyright: ignore[reportRedeclaration]

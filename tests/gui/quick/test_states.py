@@ -1,5 +1,6 @@
 """The page States in Qt Quick: the list, add, duplicate, rename, remove, sources or a condition, the history."""
 
+import time
 from typing import Any
 
 from PyQt6.QtCore import QPointF, Qt
@@ -162,3 +163,28 @@ def test_the_list_and_its_buttons_fit_in_their_card_at_the_narrowest(ui: Ui):
     for name in ("entry_call", "entry_add", "entry_duplicate", "entry_remove"):
         item = ui.item(name)
         assert item.mapToItem(split, QPointF(item.width(), 0)).x() < right
+
+
+def test_a_history_is_drawn_in_bars(ui: Ui):
+    assert len(page(ui).historyBars([[time.time() - 3600, True]])) == 96
+
+
+def test_the_inspector_has_all_its_keys_without_a_state(ui: Ui):
+    states = page(ui)
+    keys = set(states.inspector)
+    ui.app.editor.remove_state("call")
+    ui.settle()
+    assert states.selection is None
+    assert set(states.inspector) == keys
+    assert states.inspector["empty"] is True
+    assert set(states.liveInfo) == {"text", "segments", "history", "hasHistory"}
+    assert states.canEdit is False
+
+
+def test_the_question_says_when_it_is_open(ui: Ui):
+    states = page(ui)
+    assert states.switchQuestion["open"] is False
+    ui.click("on_while_condition")
+    assert states.switchQuestion["open"] is True
+    ui.click("switch_cancel")
+    assert states.switchQuestion["open"] is False

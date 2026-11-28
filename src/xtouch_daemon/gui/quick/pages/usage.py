@@ -1,8 +1,7 @@
 """
-Two small pictures of the forms of a channel and a state, as data for QML: where it is used (`UsedBy`: the eight
+Two small pictures in the inspectors of a channel and a state, as data for QML: where it is used (`UsedBy`: the eight
 strips with the slots that show it or whose controls use it, and the rest in words) and the last day of a state
-(`HistoryBars`:
-a bar per quarter of an hour).
+(`HistoryBars`: a bar per quarter of an hour).
 """
 
 import re

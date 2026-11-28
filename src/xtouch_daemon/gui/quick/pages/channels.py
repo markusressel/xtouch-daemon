@@ -12,21 +12,14 @@ from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 
-from xtouch_daemon.gui.domain import docs
 from xtouch_daemon.gui.domain.changes import Change, Scope
-from xtouch_daemon.gui.domain.channels import BUILT_IN_POOLS, CHANNEL_TYPES, uses
-from xtouch_daemon.gui.domain.clipboard import Tables, parse_tables, tables_text
+from xtouch_daemon.gui.domain.clipboard import Tables
 from xtouch_daemon.gui.domain.slots_document import OptionPath
-from xtouch_daemon.gui.quick.forms.context import FormContext, forms_of
 from xtouch_daemon.gui.quick.forms.form import Form
-from xtouch_daemon.gui.quick.models import KeyedListModel
-from xtouch_daemon.gui.quick.pages.base import PageBackend
 from xtouch_daemon.gui.quick.pages.channels_forms import FORM_KEYS, ChannelForms
 from xtouch_daemon.gui.quick.pages.channels_forms import form_key as key_for
+from xtouch_daemon.gui.quick.pages.channels_inspector import inspector_info
 from xtouch_daemon.gui.quick.pages.channels_list import (
-    CUSTOM_POOL,
-    NOT_USED,
-    POOL_KINDS,
     POOLS,
     START,
     add_menu,
@@ -35,7 +28,7 @@ from xtouch_daemon.gui.quick.pages.channels_list import (
     list_rows,
     path_of,
 )
-from xtouch_daemon.gui.quick.pages.channels_support import ID, NO_ID, PaneShare, clipboard_text, set_clipboard_text
+from xtouch_daemon.gui.quick.pages.entries import EntryPageBackend
 from xtouch_daemon.gui.quick.pages.sound import sounding
 from xtouch_daemon.live.messages import Snapshot
 from xtouch_daemon.slots.model import BUILT_IN
@@ -43,37 +36,29 @@ from xtouch_daemon.slots.model import BUILT_IN
 if TYPE_CHECKING:
     from xtouch_daemon.gui.quick.app import App
 
-POOL_TITLES = {"apps": "Pool of applications", "people": "Pool of people"}
 
-
-class ChannelsPage(PageBackend):
+class ChannelsPage(EntryPageBackend):
     """See the module. `selection` is `("channel", id)` or `("pool", id)`."""
 
     PREBUILD_AFTER_MS: int | None = 1000
     """Milliseconds after the page shows before the forms are made in the background (see `prebuild`); None: only when
     they show."""
 
-    selectionChanged = pyqtSignal(arguments=[])
-    inspectorChanged = pyqtSignal(arguments=[])
+    PANE = "channels"
+    HINT = "What a strip can control. Slots show them (see Slots), states can depend on them."
+    HINT_PAGE = "channels"
+    PASTE = ("channel", "pool")
+
     prebuiltChanged = pyqtSignal(arguments=[])
-    idProblemChanged = pyqtSignal(arguments=[])
-    renameRequested = pyqtSignal(arguments=[])
-    """The id of the entry picked should get the keyboard focus, its text selected (F2)."""
+    shownFormChanged = pyqtSignal(arguments=[])
 
     def __init__(self, app: App) -> None:
         super().__init__(app)
-        self.editor = app.editor
-        self.context: FormContext = forms_of(app)
         self.forms = ChannelForms(self.context, self)
-        self._pane = PaneShare("channels", self)
         self.selection: OptionPath = POOLS[0]
         first = next(iter(self.values.get("channel", {})), None)
         if first is not None:
             self.selection = ("channel", first)
-        self._entries = KeyedListModel(self)
-        self._inspector: dict[str, Any] = {}
-        self._id_problem = ""
-        self._list_focused = False
         self._prebuilt: list[str] = []
         self._queue: list[str] = []
         self._timer = QTimer(self)
@@ -84,50 +69,15 @@ class ChannelsPage(PageBackend):
 
     # -- what QML reads -------------------------------------------------------------------------------------------
 
-    @pyqtProperty(QObject, constant=True)
-    def entries(self) -> QObject:  # pyright: ignore[reportRedeclaration]
-        """The list: headers, channels and pools (`channels_list.list_rows`)."""
-        return self._entries
-
-    @pyqtProperty(QObject, constant=True)
-    def tools(self) -> QObject:  # pyright: ignore[reportRedeclaration]
-        """The helpers of the forms (help as rich text, used-by): what `UsedBy` needs."""
-        return self.context
-
-    @pyqtProperty(QObject, constant=True)
-    def pane(self) -> QObject:  # pyright: ignore[reportRedeclaration]
-        """The share of the width of the list, kept for the next start."""
-        return self._pane
-
-    @pyqtProperty(str, notify=selectionChanged)
-    def current(self) -> str:  # pyright: ignore[reportRedeclaration]
-        """The key of the entry picked (`channel:out`, `pool:apps`)."""
-        return key_of(self.selection)
-
-    @pyqtProperty(int, notify=selectionChanged)
-    def currentIndex(self) -> int:  # pyright: ignore[reportRedeclaration]
-        """The row of the entry picked in the list."""
-        keys = self._entries.keys()
-        return keys.index(self.current) if self.current in keys else -1
-
-    @pyqtProperty("QVariantMap", notify=inspectorChanged)
-    def inspector(self) -> dict[str, Any]:  # pyright: ignore[reportRedeclaration]
-        """What the right of the page shows of the entry picked: title, id, about, where it is used, its form."""
-        return self._inspector
-
     @pyqtProperty("QStringList", constant=True)
     def formKeys(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
+        """The keys of all forms: one per type of channel and per kind of pool."""
         return list(FORM_KEYS)
 
     @pyqtProperty("QStringList", notify=prebuiltChanged)
     def prebuilt(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
         """The keys of the forms made in the background so far."""
         return self._prebuilt
-
-    @pyqtProperty(str, notify=idProblemChanged)
-    def idProblem(self) -> str:  # pyright: ignore[reportRedeclaration]
-        """Why the id typed can't be the id, "" while it can."""
-        return self._id_problem
 
     @pyqtSlot(str, result=QObject)  # pyright: ignore[reportArgumentType]
     def formOf(self, key: str) -> Form:
@@ -140,6 +90,20 @@ class ChannelsPage(PageBackend):
         model = self.forms.partModel(part)
         self.forms.play(self.form_key)
         return model
+
+    @pyqtProperty(QObject, notify=shownFormChanged)
+    def shownForm(self) -> Form:  # pyright: ignore[reportRedeclaration]
+        """The form of the entry picked: its problems that no row shows are the `rest` of it."""
+        return self.forms.form(self.form_key)
+
+    def current_key(self) -> str:
+        return key_of(self.selection)
+
+    def has_entry(self) -> bool:
+        return self.selection not in POOLS
+
+    def start_text(self) -> str:
+        return START if not self.channels else ""
 
     @property
     def values(self) -> dict[str, Any]:
@@ -184,50 +148,12 @@ class ChannelsPage(PageBackend):
         self._entries.show(list_rows(self.values, self.editor.validation))
 
     def _show_inspector(self) -> None:
-        selection = self.selection
-        key = self.form_key
-        is_channel = selection[0] == "channel"
-        mine = selection not in POOLS
-        about, link = self._about(key)
-        if is_channel:
-            title = CHANNEL_TYPES[key].title
-        elif not mine:
-            title = (
-                f"{next(title for name, title, *_ in BUILT_IN_POOLS if name == selection[1])}: [pool.{selection[1]}]"
-            )
-        else:
-            title = POOL_TITLES.get(
-                str(self.values.get("pool", {}).get(selection[1], {}).get("kind")), "Pool of channels"
-            )
-        inspector = {
-            "kind": selection[0],
-            "name": str(selection[1]),
-            "title": title,
-            "mine": mine,
-            "about": about,
-            "link": link,
-            "where": list(uses(self.values, str(selection[-1]))),
-            "none": NOT_USED,
-            "formKey": key,
-            "start": START if not self.channels else "",
-            "startLink": docs.page_link("channels") or "",
-            "hint": "What a strip can control. Slots show them (see Slots), states can depend on them.",
-        }
+        inspector = inspector_info(self.selection, self.form_key, self.values, self.start_text())
+        if inspector["formKey"] != self._inspector.get("formKey"):
+            self.shownFormChanged.emit()
         if inspector != self._inspector:
             self._inspector = inspector
             self.inspectorChanged.emit()
-
-    def _about(self, key: str) -> tuple[str, str]:
-        """What the type of the channel (or the pool) is, and where the documentation explains it."""
-        if key in CHANNEL_TYPES:
-            from xtouch_daemon.config.strip import STRIP_TYPE_MEANINGS
-
-            strip = CHANNEL_TYPES[key].strip
-            return STRIP_TYPE_MEANINGS.meanings[strip], docs.url(docs.STRIP_TYPES[strip])
-        if self.selection in POOLS:
-            what = next(what for name, _, _, what in BUILT_IN_POOLS if name == self.selection[1])
-            return f"A pool: {what}. Each member gets a slot of its own.", docs.page_link("channels") or ""
-        return POOL_KINDS.get(key, POOL_KINDS[CUSTOM_POOL]), docs.page_link("channels") or ""
 
     # -- picking --------------------------------------------------------------------------------------------------
 
@@ -237,18 +163,8 @@ class ChannelsPage(PageBackend):
         self._set_id_problem("")
         self._show()
 
-    @pyqtSlot(str)
-    def pick(self, key: str) -> None:
-        """An entry of the list was clicked (its key)."""
-        if not key.startswith("header:"):
-            self.select(path_of(key))
-
-    @pyqtSlot(int)
-    def step(self, direction: int) -> None:
-        """The next (or previous) entry of the list: the arrow keys; the titles of the groups are skipped."""
-        keys = [key for key in self._entries.keys() if not key.startswith("header:")]  # noqa: SIM118
-        if self.current in keys:
-            self.pick(keys[max(0, min(len(keys) - 1, keys.index(self.current) + direction))])
+    def _pick(self, key: str) -> None:
+        self.select(path_of(key))
 
     def show_channel(self, name: str) -> None:
         """A slot opens its channel."""
@@ -303,13 +219,11 @@ class ChannelsPage(PageBackend):
 
     # -- adding and removing --------------------------------------------------------------------------------------
 
-    @pyqtSlot(result="QVariantList")
-    def addEntries(self) -> list[dict[str, Any]]:
+    def add_menu_sections(self) -> list[dict[str, Any]]:
         """The menu Add: the types, the devices of the sound server now, the pools."""
         return add_menu(self.context.audio())
 
-    @pyqtSlot(str)
-    def add(self, action: str) -> None:
+    def add_action(self, action: str) -> None:
         """An entry of the menu Add: `type:<type>`, `device:<output|input>:<name>`, `pool:<kind>`."""
         what, _, rest = action.partition(":")
         if what == "type":
@@ -326,19 +240,11 @@ class ChannelsPage(PageBackend):
     def add_pool(self, kind: str | None = None) -> None:
         self.select(("pool", self.editor.add_pool(kind)))
 
-    @pyqtSlot()
-    def remove(self) -> None:
-        if self.selection in POOLS:
-            return
+    def _remove_picked(self) -> None:
         if self.selection[0] == "pool":
             self.editor.remove_pool(str(self.selection[1]))
         else:
             self.editor.remove_channel(str(self.selection[1]))
-
-    @pyqtSlot()
-    def duplicate(self) -> None:
-        """A copy of the channel or pool of your own, with an id after its own."""
-        self._add(self._picked_table())
 
     def _picked_table(self) -> Tables:
         """The channel or pool of your own picked, as tables to copy; none for a built-in pool."""
@@ -347,74 +253,21 @@ class ChannelsPage(PageBackend):
         section, name = self.selection[:2]
         return {str(section): {str(name): self.editor.document.get(self.selection)}}
 
-    def _add(self, tables: Tables) -> int:
-        """Adds the tables, picks the first one; how many."""
-        added = self.editor.add_tables(tables)
-        if added:
-            self.select(added[0])
-        return len(added)
+    def _select_added(self, path: tuple[str, ...]) -> None:
+        self.select((path[0], path[1]))
 
     # -- renaming -------------------------------------------------------------------------------------------------
 
-    @pyqtSlot(str, result=bool)  # pyright: ignore[reportArgumentType]
-    def rename(self, new: str) -> bool:
-        """Another id for the entry picked (slots, pools and states that name it follow); False if it can't."""
-        if self.selection in POOLS:
-            return False
-        name = str(self.selection[1])
-        if new == name:
-            self._set_id_problem("")
-            return True
-        if not ID.fullmatch(new) or new in self.channels or new in self.pools or new in BUILT_IN:
-            self._set_id_problem(NO_ID.format(new))
-            return False
-        section = self.selection[0]
-        self._set_id_problem("")
+    def _picked_id(self) -> str:
+        return str(self.selection[1])
+
+    def _id_taken(self, new: str) -> bool:
+        return new in self.channels or new in self.pools or new in BUILT_IN
+
+    def _rename_picked(self, new: str) -> None:
+        section, name = self.selection[0], str(self.selection[1])
         self.selection = (section, new)
         if section == "pool":
             self.editor.rename_pool(name, new)
         else:
             self.editor.rename_channel(name, new)
-        return True
-
-    @pyqtSlot()
-    def clearIdProblem(self) -> None:
-        self._set_id_problem("")
-
-    def _set_id_problem(self, text: str) -> None:
-        if text != self._id_problem:
-            self._id_problem = text
-            self.idProblemChanged.emit()
-
-    # -- the Edit menu --------------------------------------------------------------------------------------------
-
-    @pyqtSlot(bool)
-    def listFocus(self, focused: bool) -> None:
-        """The list got or lost the keyboard focus: the Edit menu works on its entry."""
-        if focused != self._list_focused:
-            self._list_focused = focused
-            self.editableChanged.emit()
-
-    def editable_actions(self) -> list[str]:
-        if not self._list_focused:
-            return []
-        if self.selection in POOLS:
-            return ["paste"]
-        return ["cut", "copy", "paste", "duplicate", "remove", "rename"]
-
-    @pyqtSlot(str)
-    def edit(self, action: str) -> None:
-        if action == "paste":
-            self._add(parse_tables(clipboard_text(), ("channel", "pool")))
-        elif self.selection in POOLS:
-            return
-        elif action in ("copy", "cut"):
-            set_clipboard_text(tables_text(self._picked_table()))
-            if action == "cut":
-                self.remove()
-        elif action == "duplicate":
-            self.duplicate()
-        elif action == "remove":
-            self.remove()
-        elif action == "rename":
-            self.renameRequested.emit()

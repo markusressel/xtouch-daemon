@@ -126,3 +126,12 @@ def test_a_name_twice_is_marked(ui: Ui):
         for at in range(alias_rows(ui).count)
     )
     assert backend.rest
+
+
+def test_an_entry_of_the_navigation_says_its_kind_and_sections(ui: Ui):
+    entries = {entry["name"]: entry for entry in settings(ui).entries}
+    assert entries["aliases"]["kind"] == "aliases"
+    assert entries["aliases"]["sections"] == []
+    assert entries["mqtt"]["sections"] == ["mqtt", "homeassistant"]
+    assert entries["voip"]["kind"] == "plugins"
+    assert entries["behavior"]["kind"] == "section"

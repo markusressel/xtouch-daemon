@@ -11,41 +11,29 @@ condition is answered on the page (`switchQuestion`, `confirmSwitch`, `cancelSwi
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from html import escape
 from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 
 from xtouch_daemon.gui.domain import docs
 from xtouch_daemon.gui.domain.changes import Change, Scope
-from xtouch_daemon.gui.domain.clipboard import Tables, parse_tables, tables_text
-from xtouch_daemon.gui.domain.states import describe_live, live_state, ordered, state_uses
-from xtouch_daemon.gui.quick.forms.context import forms_of
-from xtouch_daemon.gui.quick.models import KeyedListModel
-from xtouch_daemon.gui.quick.pages.base import PageBackend
-from xtouch_daemon.gui.quick.pages.channels_support import ID, NO_ID, PaneShare, clipboard_text, set_clipboard_text
+from xtouch_daemon.gui.domain.clipboard import Tables
+from xtouch_daemon.gui.domain.states import ordered
+from xtouch_daemon.gui.quick.pages.entries import EntryPageBackend
 from xtouch_daemon.gui.quick.pages.states_data import (
     DELAYS,
-    EMPTY,
     HINT,
-    KIND_HELP,
     MODE_ONLY,
-    NO_SOURCES,
-    NOT_USED,
-    ON_WHILE_HELP,
-    SOME_SOURCES,
     SOURCES,
     SWITCHES,
     TEMPLATES,
-    WHEN_HELP,
     add_menu,
     is_set,
     list_rows,
-    override_segments,
-    segments,
     source_menu,
 )
 from xtouch_daemon.gui.quick.pages.states_form import StateForm, state_forms
+from xtouch_daemon.gui.quick.pages.states_inspector import NO_QUESTION, inspector_info, live_info, switch_question
 from xtouch_daemon.live.messages import Request, SetMode, SetOverride, Snapshot
 from xtouch_daemon.slots.model import DEFAULT
 
@@ -63,28 +51,25 @@ class StatesLive:
     """Sends a request to the daemon (an override, a mode picked); False without a daemon."""
 
 
-class StatesPage(PageBackend):
+class StatesPage(EntryPageBackend):
     """See the module. `selection` is the name of the state picked, None while there is none."""
 
-    selectionChanged = pyqtSignal(arguments=[])
-    inspectorChanged = pyqtSignal(arguments=[])
+    PANE = "states"
+    HINT = HINT
+    HINT_PAGE = "states"
+    PASTE = ("state",)
+
     liveChanged = pyqtSignal(arguments=[])
-    idProblemChanged = pyqtSignal(arguments=[])
     questionChanged = pyqtSignal(arguments=[])
-    renameRequested = pyqtSignal(arguments=[])
-    """The id of the state picked should get the keyboard focus, its text selected (F2)."""
     whenRequested = pyqtSignal(arguments=[])
     """The field of the condition should get the keyboard focus."""
 
     def __init__(self, app: App) -> None:
         super().__init__(app)
-        self.editor = app.editor
-        self.context = forms_of(app)
         self.live = StatesLive()
         extra = app.deps.extra.get("states_live")
         if isinstance(extra, StatesLive):
             self.live = extra
-        self._pane = PaneShare("states", self)
         self.selection: str | None = None
         self.arranged: str | None = None
         """The state the form was last arranged for: another one closes the delays again and forgets added sources."""
@@ -93,13 +78,9 @@ class StatesPage(PageBackend):
         self.composed: dict[str, bool] = {}
         """States set to Condition (or Sources) that have neither a condition nor sources yet."""
         self.delays_open = False
-        self._entries = KeyedListModel(self)
-        self._inspector: dict[str, Any] = {}
-        self._live: dict[str, Any] = {}
+        self._live = live_info(None, None, False)
         self._shown_values: tuple[bool, ...] | None = None
-        self._id_problem = ""
-        self._list_focused = False
-        self._question: dict[str, Any] = {}
+        self._question = dict(NO_QUESTION)
         self._pending: tuple[bool, list[str]] | None = None
         self.mode_form, self.sources_form, self.delays_form = state_forms(
             self.context, self._shows, lambda: ("state", self.selection or "")
@@ -114,19 +95,6 @@ class StatesPage(PageBackend):
         return self.mode_form, self.sources_form, self.delays_form
 
     # -- what QML reads -------------------------------------------------------------------------------------------
-
-    @pyqtProperty(QObject, constant=True)
-    def entries(self) -> QObject:  # pyright: ignore[reportRedeclaration]
-        """The list: the modes, then the states (`states_data.list_rows`)."""
-        return self._entries
-
-    @pyqtProperty(QObject, constant=True)
-    def tools(self) -> QObject:  # pyright: ignore[reportRedeclaration]
-        return self.context
-
-    @pyqtProperty(QObject, constant=True)
-    def pane(self) -> QObject:  # pyright: ignore[reportRedeclaration]
-        return self._pane
 
     @pyqtProperty(QObject, constant=True)
     def modeForm(self) -> QObject:  # pyright: ignore[reportRedeclaration]
@@ -144,45 +112,24 @@ class StatesPage(PageBackend):
         return self.delays_form
 
     @pyqtProperty(str, constant=True)
-    def hint(self) -> str:  # pyright: ignore[reportRedeclaration]
-        return HINT
-
-    @pyqtProperty(str, constant=True)
-    def hintLink(self) -> str:  # pyright: ignore[reportRedeclaration]
-        return docs.page_link("states") or ""
-
-    @pyqtProperty(str, constant=True)
     def conditionLink(self) -> str:  # pyright: ignore[reportRedeclaration]
         return docs.guide_link("conditions")
-
-    @pyqtProperty(str, notify=selectionChanged)
-    def current(self) -> str:  # pyright: ignore[reportRedeclaration]
-        """The name of the state picked, "" for none."""
-        return self.selection or ""
-
-    @pyqtProperty(int, notify=selectionChanged)
-    def currentIndex(self) -> int:  # pyright: ignore[reportRedeclaration]
-        keys = self._entries.keys()
-        return keys.index(self.selection) if self.selection in keys else -1
-
-    @pyqtProperty("QVariantMap", notify=inspectorChanged)
-    def inspector(self) -> dict[str, Any]:  # pyright: ignore[reportRedeclaration]
-        """What the right of the page shows of the state picked (see `_show_inspector`)."""
-        return self._inspector
 
     @pyqtProperty("QVariantMap", notify=liveChanged)
     def liveInfo(self) -> dict[str, Any]:  # pyright: ignore[reportRedeclaration]
         """What the daemon says about the state: `text`, the override `segments`, the `history` of the last day."""
         return self._live
 
-    @pyqtProperty(str, notify=idProblemChanged)
-    def idProblem(self) -> str:  # pyright: ignore[reportRedeclaration]
-        return self._id_problem
-
     @pyqtProperty("QVariantMap", notify=questionChanged)
     def switchQuestion(self) -> dict[str, Any]:  # pyright: ignore[reportRedeclaration]
-        """The question about switching between sources and a condition (`title`, `text` as rich text), {} for none."""
+        """The question about switching between sources and a condition (`open`, `title`, `text` as rich text)."""
         return self._question
+
+    def current_key(self) -> str:
+        return self.selection or ""
+
+    def has_entry(self) -> bool:
+        return self.selection is not None
 
     @property
     def states(self) -> dict[str, Any]:
@@ -244,69 +191,22 @@ class StatesPage(PageBackend):
 
     def _show_inspector(self) -> None:
         name = self.selection
-        if name is None:
-            inspector: dict[str, Any] = {"empty": True, "emptyText": EMPTY}
-        else:
-            state = self._state(name)
-            mode = bool(state.get("mode"))
-            composed = "when" in state or self.composed.get(name, False)
-            shown = [source for source in SOURCES if is_set(state.get(source)) or source in self.added]
-            others = [other for other in self.states if other != name]
-            when = [problem.message for problem in self.editor.validation.at("state", name, "when")]
-            inspector = {
-                "empty": False,
-                "emptyText": EMPTY,
-                "name": name,
-                "mode": mode,
-                "title": "Mode" if mode else "State",
-                "where": list(state_uses(self.editor.document.values, name)),
-                "none": NOT_USED,
-                "kind": segments((("state", "State"), ("mode", "Mode")), "mode" if mode else "state"),
-                "kindHelp": KIND_HELP,
-                "onWhile": segments(
-                    (("sources", "Sources"), ("condition", "Condition")), "condition" if composed else "sources"
-                ),
-                "onWhileHelp": ON_WHILE_HELP,
-                "composed": composed,
-                "sourcesHint": SOME_SOURCES if shown else NO_SOURCES,
-                "canAddSource": len(shown) < len(SOURCES),
-                "when": str(state.get("when") or ""),
-                "whenStates": [*others, DEFAULT],
-                "whenError": "\n".join(when),
-                "whenHelp": WHEN_HELP,
-                "delaysOpen": self.delays_open,
-                "problem": self._rest(name),
-            }
+        inspector = inspector_info(
+            name,
+            self.states,
+            self.editor.document.values,
+            self.editor.validation,
+            added=self.added,
+            composed=self.composed.get(name or "", False),
+            delays_open=self.delays_open,
+        )
         if inspector != self._inspector:
             self._inspector = inspector
             self.inspectorChanged.emit()
 
-    def _rest(self, name: str) -> str:
-        """The problems of the state that no row shows: its whole, or an option the model doesn't know."""
-        names = {*MODE_ONLY, *SOURCES, *DELAYS, "when", "mode"}
-        found = [
-            problem.message if len(problem.path) == 2 else str(problem)
-            for problem in self.editor.validation.at("state", name)
-            if len(problem.path) == 2 or problem.path[2] not in names
-        ]
-        return "\n".join(found)
-
     def _show_live(self) -> None:
         """What the daemon says about the state, and its override (of a mode: whether it was picked by hand)."""
-        name = self.selection
-        snapshot = self.live.snapshot()
-        if name is None:
-            live: dict[str, Any] = {"text": "", "segments": [], "history": [], "hasHistory": False}
-        else:
-            state = live_state(snapshot, name)
-            picked = snapshot.slots.mode_pick if snapshot is not None and snapshot.slots is not None else None
-            mode = bool(self._state(name).get("mode"))
-            live = {
-                "text": describe_live(state),
-                "segments": override_segments(mode, name, state, picked),
-                "history": [[at, on] for at, on in state.history] if state is not None else [],
-                "hasHistory": state is not None and bool(state.history),
-            }
+        live = live_info(self.live.snapshot(), self.selection, bool(self._state().get("mode")))
         if live != self._live:
             self._live = live
             self.liveChanged.emit()
@@ -325,18 +225,9 @@ class StatesPage(PageBackend):
         self.selection = name
         self._show()
 
-    @pyqtSlot(str)
-    def pick(self, key: str) -> None:
-        """An entry of the list was clicked (its name)."""
+    def _pick(self, key: str) -> None:
         if key in self.states:
             self.select(key)
-
-    @pyqtSlot(int)
-    def step(self, direction: int) -> None:
-        """The next (or previous) entry of the list: the arrow keys."""
-        names = self._entries.keys()
-        if self.selection in names:
-            self.select(names[max(0, min(len(names) - 1, names.index(self.selection) + direction))])
 
     def show_state(self, name: str) -> None:
         if name in self.states:
@@ -366,16 +257,14 @@ class StatesPage(PageBackend):
 
     # -- adding and removing --------------------------------------------------------------------------------------
 
-    @pyqtSlot(result="QVariantList")
-    def addEntries(self) -> list[dict[str, Any]]:
+    def add_menu_sections(self) -> list[dict[str, Any]]:
         return add_menu()
 
-    @pyqtSlot(str)
-    def add(self, action: str) -> None:
+    def add_action(self, action: str) -> None:
         """An entry of the menu Add: `kind:mode`, `kind:state` or `template:<id>`."""
         what, _, rest = action.partition(":")
         if what == "kind":
-            self.add_state(rest == "mode")
+            self.add_state(mode=rest == "mode")
         elif what == "template":
             for _text, name, mode, options, _detail in TEMPLATES:
                 if name == rest:
@@ -384,14 +273,9 @@ class StatesPage(PageBackend):
     def add_state(self, mode: bool, name: str | None = None, options: dict[str, Any] | None = None) -> None:
         self.select(self.editor.add_state(mode, name, options))
 
-    @pyqtSlot()
-    def remove(self) -> None:
+    def _remove_picked(self) -> None:
         if self.selection is not None:
             self.editor.remove_state(self.selection)
-
-    @pyqtSlot()
-    def duplicate(self) -> None:
-        self._add(self._picked_table())
 
     def _picked_table(self) -> Tables:
         """The state picked, as tables to copy; none without one."""
@@ -399,36 +283,21 @@ class StatesPage(PageBackend):
             return {}
         return {"state": {self.selection: self.editor.document.get(("state", self.selection)) or {}}}
 
-    def _add(self, tables: Tables) -> int:
-        """Adds the states, picks the first one; how many."""
-        added = self.editor.add_tables(tables)
-        if added:
-            self.select(added[0][1])
-        return len(added)
+    def _select_added(self, path: tuple[str, ...]) -> None:
+        self.select(path[1])
 
     # -- renaming -------------------------------------------------------------------------------------------------
 
-    @pyqtSlot(str, result=bool)  # pyright: ignore[reportArgumentType]
-    def rename(self, new: str) -> bool:
-        """Another id for the state picked (conditions and controls follow); False for one that can't be."""
-        name = self.selection
-        if name is None:
-            return False
-        if new == name:
-            self._set_id_problem("")
-            return True
-        if not ID.fullmatch(new) or new in self.states or new == DEFAULT:
-            self._set_id_problem(NO_ID.format(new))
-            return False
-        self._set_id_problem("")
+    def _picked_id(self) -> str:
+        return self.selection or ""
+
+    def _id_taken(self, new: str) -> bool:
+        return new in self.states or new == DEFAULT
+
+    def _rename_picked(self, new: str) -> None:
+        name = self.selection or ""
         self.selection = new
         self.editor.rename_state(name, new)
-        return True
-
-    def _set_id_problem(self, text: str) -> None:
-        if text != self._id_problem:
-            self._id_problem = text
-            self.idProblemChanged.emit()
 
     # -- the form -------------------------------------------------------------------------------------------------
 
@@ -455,30 +324,12 @@ class StatesPage(PageBackend):
         state = self._state(name)
         dropped = [source for source in SOURCES if source in state] if composed else ["when"] * ("when" in state)
         if dropped:
-            self._question = self._ask(composed, state, dropped)
+            self._question = switch_question(composed, state, dropped)
             self._pending = (composed, dropped)
             self.questionChanged.emit()
             self._arrange()
         else:
             self._switch(composed, dropped)
-
-    @staticmethod
-    def _ask(composed: bool, state: dict[str, Any], dropped: list[str]) -> dict[str, Any]:
-        """The question: a state is on by sources or by a condition, so what the state had the other way goes."""
-        if composed:
-            items = "".join(f"<li>{escape(SOURCES[source])}</li>" for source in dropped)
-            return {
-                "title": "Condition instead of sources",
-                "text": "A state follows its sources or a condition, not both. "
-                f"A condition removes its sources:<ul>{items}</ul>",
-                "accept": "Remove and switch",
-            }
-        return {
-            "title": "Sources instead of a condition",
-            "text": "A state follows its sources or a condition, not both. Sources remove its condition "
-            f"<code>{escape(str(state['when']))}</code>.",
-            "accept": "Remove and switch",
-        }
 
     @pyqtSlot()
     def confirmSwitch(self) -> None:
@@ -496,8 +347,8 @@ class StatesPage(PageBackend):
             self._arrange()
 
     def _clear_question(self) -> None:
-        if self._question:
-            self._question = {}
+        if self._question["open"]:
+            self._question = dict(NO_QUESTION)
             self.questionChanged.emit()
 
     def _switch(self, composed: bool, dropped: list[str]) -> None:
@@ -573,36 +424,3 @@ class StatesPage(PageBackend):
             self.live.request(SetMode(name if value == "on" else "auto"))
         else:
             self.live.request(SetOverride(name, value))
-
-    # -- the Edit menu --------------------------------------------------------------------------------------------
-
-    @pyqtSlot(bool)
-    def listFocus(self, focused: bool) -> None:
-        """The list got or lost the keyboard focus: the Edit menu works on its entry."""
-        if focused != self._list_focused:
-            self._list_focused = focused
-            self.editableChanged.emit()
-
-    def editable_actions(self) -> list[str]:
-        if not self._list_focused:
-            return []
-        if self.selection is None:
-            return ["paste"]
-        return ["cut", "copy", "paste", "duplicate", "remove", "rename"]
-
-    @pyqtSlot(str)
-    def edit(self, action: str) -> None:
-        if action == "paste":
-            self._add(parse_tables(clipboard_text(), ("state",)))
-        elif self.selection is None:
-            return
-        elif action in ("copy", "cut"):
-            set_clipboard_text(tables_text(self._picked_table()))
-            if action == "cut":
-                self.remove()
-        elif action == "duplicate":
-            self.duplicate()
-        elif action == "remove":
-            self.remove()
-        elif action == "rename":
-            self.renameRequested.emit()
