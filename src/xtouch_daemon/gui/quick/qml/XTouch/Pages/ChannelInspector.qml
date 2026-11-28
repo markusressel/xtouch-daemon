@@ -1,7 +1,7 @@
 // The right of the page Channels: what the channel or pool picked is (its type, its id, where it is used), and its form.
 // A form is for every channel of its type, so another channel of the same type changes the form in place; one of
-// another type cross-fades into the form of that type. Forms are made when they first show (or in the background,
-// see `ChannelsPage.prebuild`) and kept.
+// another type cross-fades into the form of that type. A form is made, over several frames, when it first shows (a
+// skeleton shows while it builds) and kept.
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -60,9 +60,9 @@ InspectorPane {
         id: stack
         objectName: "channel_forms"
         width: parent.width
-        // the form shown (set by its holder), the height of the stack follows it
+        // the form shown (set by its holder), the height of the stack follows it (a skeleton's while it builds)
         property Item shownHolder: null
-        height: shownHolder ? shownHolder.formHeight : 0
+        height: shownHolder ? shownHolder.contentHeight : 0
         Behavior on height { ResizeAnimation {} }
 
         Repeater {
@@ -70,14 +70,12 @@ InspectorPane {
             KeptLoader {
                 id: holder
                 required property string modelData
-                // the height of the form made, 0 while it is not
-                readonly property real formHeight: item ? item.height : 0
                 objectName: "form_" + modelData
                 area: stack
                 fillHeight: false
                 shown: modelData === pane.info.formKey
                 lazy: true
-                prebuilt: pane.channels.prebuilt.indexOf(modelData) >= 0
+                placeholder: Skeleton { rows: 8; titled: false }
                 opacity: shown ? 1 : 0
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: Theme.fade; easing.type: Easing.InOutQuad } }

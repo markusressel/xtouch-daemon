@@ -95,6 +95,8 @@ Card {
         id: composed
         width: parent.width
         shown: card.info.composed
+        onContentItemChanged: card.focusWhen()
+        onVisibleChanged: card.focusWhen()
         Column {
             width: parent.width
             spacing: Theme.space.xs
@@ -161,8 +163,18 @@ Card {
         anchor: onWhile
     }
 
+    // The field of the condition gets the focus when asked (`whenRequested`). The page is made over several frames: a
+    // request that comes before the field is there or shows waits for it (`wantsWhen`).
+    property bool wantsWhen: false
+    function focusWhen() {
+        if (!wantsWhen || !composed.contentItem || !composed.visible) return
+        wantsWhen = false
+        card.backend.takeWhenRequest()
+        composed.contentItem.whenField.editor.forceActiveFocus()
+    }
     Connections {
         target: card.backend
-        function onWhenRequested() { if (composed.contentItem) composed.contentItem.whenField.editor.forceActiveFocus() }
+        function onWhenRequested() { card.wantsWhen = true; card.focusWhen() }
     }
+    Component.onCompleted: { wantsWhen = card.backend.takeWhenRequest(); focusWhen() }
 }

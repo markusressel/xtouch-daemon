@@ -77,6 +77,7 @@ class Form(QObject):
         self._title_width = 0
         self._active = True
         self._dirty = False
+        self._reveal = ""
         self.least = 0
         """The longest name of rows shown with this form's, so the column of names is as wide as theirs."""
         self.editor.changed.connect(self._changed)
@@ -305,9 +306,19 @@ class Form(QObject):
 
     @pyqtSlot(str)
     def reveal(self, name: str) -> None:
-        """Asks the view to show the row of an option and give it the focus."""
+        """
+        Asks the view to show the row of an option and give it the focus. A view that is still being built (or not
+        made yet) takes the request when it is ready (`takeReveal`).
+        """
         if name in self._specs:
+            self._reveal = name
             self.revealRequested.emit(name)
+
+    @pyqtSlot(result=str)  # pyright: ignore[reportArgumentType]
+    def takeReveal(self) -> str:
+        """The option a `reveal` asked for that no view has shown yet (empty without one); the request is done."""
+        name, self._reveal = self._reveal, ""
+        return name
 
     # -- suggestions ------------------------------------------------------------------------------------------------
 

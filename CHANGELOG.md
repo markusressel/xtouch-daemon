@@ -133,6 +133,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - GUI: the window opens pages and forms faster. A detail of an option (its help, its problem) and its reset button are
   made when they first show. The first open of the page Channels takes about a third of the time.
+- GUI: the window stays responsive while a page or a form opens for the first time. A page or a form builds over
+  several frames instead of in one block (the longest stop is about 20 ms, not 140 ms for the page Channels), and a
+  skeleton of bars shows in its place when that takes longer than a tenth of a second. A fast build shows no skeleton.
 - GUI: the window is new, built in Qt Quick, and everything in it moves. A value, a color or a text that changes
   animates to its new one; a row that comes or goes (a candidate, a problem, a field) grows or shrinks while the rows
   around it slide along; a page fades into the next; the cards of the slots and the forms keep their place while you
@@ -205,8 +208,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   of a channel shows its default, 3, instead of "default: not set"; `delay_off` of a state shows the default for its
   kind (3, 10 for a mode, 0 with `when`). A number whose default depends on something else says "not set", and its
   help says what applies.
-- GUI: the forms of the page Channels are built in the background a second after the window opens, so the first
-  click on a channel of another type shows its form at once instead of after a moment.
 - GUI: the pages reach the right edge of the window: the scroll bar of the right pane sits at the edge, without unused
   room beside it. The drawings of the parts on the page Channels have round corners and a thin edge.
 - GUI: the path of candidates in the inspector ends in `● dark` while the strip is dark, and a click on the candidate

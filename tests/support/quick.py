@@ -17,6 +17,9 @@ from pytestqt.qtbot import QtBot
 
 from xtouch_daemon.gui.quick.app import App
 
+INCUBATION_TIMEOUT = 20_000
+"""How long `Ui.settle` waits for the pages and forms that are still being built, in ms of real time."""
+
 MOUSE: Any = QTest
 """QTest, for the clicks on a QWindow: the stubs of PyQt6 type its functions for widgets only."""
 
@@ -169,9 +172,17 @@ class Ui:
         self.settle()
 
     def settle(self) -> None:
-        """Lets QML do what is pending: bindings, layouts, zero-length animations."""
+        """
+        Lets QML do what is pending: bindings, layouts, zero-length animations, and the pages and forms that are
+        still being built (they build over several frames, see `KeptLoader`): it returns when all of them are made.
+        """
         for _ in range(3):
             QGuiApplication.processEvents()
+        controller = self.engine.incubationController()
+        if controller is not None and controller.incubatingObjectCount():
+            self.qtbot.waitUntil(lambda: controller.incubatingObjectCount() == 0, timeout=INCUBATION_TIMEOUT)
+            for _ in range(3):
+                QGuiApplication.processEvents()
 
     def wait_until(self, check: Callable[[], bool], timeout: int = 2000) -> None:
         self.qtbot.waitUntil(check, timeout=timeout)

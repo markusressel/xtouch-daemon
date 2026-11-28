@@ -3,7 +3,6 @@
 import re
 from typing import Any
 
-import pytest
 from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickItem
@@ -12,7 +11,6 @@ from tests.gui.quick.conftest import MakeUi
 from tests.support.quick import Ui
 from xtouch_daemon.gui.quick.forms.form import Form
 from xtouch_daemon.gui.quick.pages.channels import ChannelsPage
-from xtouch_daemon.gui.quick.pages.channels_forms import FORM_KEYS
 
 
 def page(ui: Ui) -> ChannelsPage:
@@ -49,12 +47,6 @@ def field(ui: Ui, name: str) -> QQuickItem:
     found = ui.items(name)
     assert found, f"no field {name!r} shows"
     return found[0]
-
-
-@pytest.fixture(autouse=True)
-def no_prebuild(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The forms are made when they show: the tests that look at the background build turn it on."""
-    monkeypatch.setattr(ChannelsPage, "PREBUILD_AFTER_MS", None)
 
 
 def clipboard() -> str:
@@ -380,26 +372,6 @@ def test_another_channel_of_the_same_type_changes_the_form_in_place(ui: Ui):
     channels.pick("channel:out")
     assert form.base == ("channel", "out")
     assert rows(form)["color"]["info"]["value"] == "cyan"
-
-
-def test_the_forms_are_made_in_the_background(make_ui: MakeUi, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(ChannelsPage, "PREBUILD_AFTER_MS", 0)
-    ui = make_ui()
-    channels = page(ui)
-    # the types of the file first: output and apps
-    ui.wait_until(lambda: len(channels.prebuilt) == len(FORM_KEYS), timeout=60_000)
-    assert set(channels.prebuilt[:2]) == {"output", "apps"}
-    assert set(channels.forms.forms) == set(FORM_KEYS)
-    # the click shows the form made before
-    apps = channels.forms.forms["apps"]
-    ui.click("entry_channel:browser")
-    assert channels.forms.forms["apps"] is apps
-
-
-def test_the_forms_wait_without_a_background_build(ui: Ui):
-    channels = page(ui)
-    channels.prebuild()
-    assert channels.prebuilt == []
 
 
 def test_a_problem_marks_its_entry_and_shows_in_its_form(ui: Ui):

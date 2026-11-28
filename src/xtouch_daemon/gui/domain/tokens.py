@@ -61,6 +61,9 @@ class Motion:
     """A card that grows or shrinks, or a row that comes or goes, in ms."""
     FADE = 150
     """A change of the look that fades (a color, a text, a page), in ms."""
+    PLACEHOLDER_DELAY = 100
+    """How long a page or form may take to build before a placeholder shows for it, in ms: a faster build shows the
+    content directly. A display rule, not a wait for work: it applies with the motion off too."""
     enabled = True
     """False: every change happens at once (in tests and screenshots, see `gui/quick/theme.py`)."""
 

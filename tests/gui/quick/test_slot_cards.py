@@ -204,7 +204,9 @@ def test_a_card_grows_with_its_list_and_not_after_it(make_ui: MakeUi, monkeypatc
     monkeypatch.setattr(Motion, "enabled", True)
     ui = make_ui()
     card, rows = ui.item("card_1"), ui.item("list_1")
-    before = rows.height()
+    # the page was built over several frames: its lists still grow to their rows at first
+    ui.wait_until(lambda: rows.height() == rows.property("contentHeight"))
+    before = rows.property("contentHeight")
     page(ui).add(1)
     ui.wait_until(lambda: rows.property("contentHeight") > before)
     # the moment the list is as high as its rows, the card is as high as the list

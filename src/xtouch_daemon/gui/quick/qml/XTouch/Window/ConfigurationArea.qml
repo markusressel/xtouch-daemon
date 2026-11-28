@@ -68,9 +68,10 @@ Item {
                 readonly property bool current: config.app.page === name
                 objectName: "page_" + name
                 area: pages
-                // built when first shown, kept after
-                active: current || item !== null
-                asynchronous: false
+                // built (over several frames) when first shown, kept after; a skeleton shows while it builds
+                shown: current
+                lazy: true
+                placeholder: Skeleton { rows: 10; padding: Theme.space.l }
                 // the page picked fades in, fast at the start; the page left goes at once, so the two never
                 // show through each other
                 opacity: current ? 1 : 0
