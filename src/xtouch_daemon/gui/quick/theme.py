@@ -141,7 +141,9 @@ class Theme(QObject):
         The sizes in px of the parts of controls: `checkBox`, `switchWidth`, `switchHeight`, `switchKnob`,
         `switchKnobPressed`, `switchInset`, `sliderHandle`, `sliderTrack`, `sliderLength`, `scrollBarIdle`,
         `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
-        `menuTextWidth`, `actionMenuWidth` and `actionMenuHeight`.
+        `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`,
+        `windowWidth`, `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `sidePanelMinimum`,
+        `configurationMinimumWidth`, `configurationMinimumHeight` and `dialogWidth`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -163,6 +165,17 @@ class Theme(QObject):
             "menuTextWidth": Size.MENU_TEXT_WIDTH,
             "actionMenuWidth": Size.ACTION_MENU_WIDTH,
             "actionMenuHeight": Size.ACTION_MENU_HEIGHT,
+            "idFieldWidth": Size.ID_FIELD_WIDTH,
+            "paneGripWidth": Size.PANE_GRIP_WIDTH,
+            "paneGripHeight": Size.PANE_GRIP_HEIGHT,
+            "windowWidth": Size.WINDOW_WIDTH,
+            "windowHeight": Size.WINDOW_HEIGHT,
+            "panelWindowWidth": Size.PANEL_WINDOW_WIDTH,
+            "panelWindowHeight": Size.PANEL_WINDOW_HEIGHT,
+            "sidePanelMinimum": Size.SIDE_PANEL_MINIMUM,
+            "configurationMinimumWidth": Size.CONFIGURATION_MINIMUM_WIDTH,
+            "configurationMinimumHeight": Size.CONFIGURATION_MINIMUM_HEIGHT,
+            "dialogWidth": Size.DIALOG_WIDTH,
         }
 
     @pyqtProperty("QVariantMap", constant=True)

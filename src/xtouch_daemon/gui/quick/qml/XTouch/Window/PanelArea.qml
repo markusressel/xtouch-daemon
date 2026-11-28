@@ -18,12 +18,6 @@ Item {
     readonly property var panelModels: ({ device: app.shell.panels.device, log: app.shell.panels.log })
     readonly property var panelItems: ({ device: devicePanel, log: logPanel })
     readonly property var panelWindows: ({ device: deviceWindow, log: logWindow })
-    // the least width of a panel at the left or right (its least height is `minimumSize` of its model)
-    readonly property real sideMinimum: 240
-    // the least height of the configuration between the panels above and under it
-    readonly property real configurationMinimumHeight: 200
-    // the least width of the configuration between the panels at its sides
-    readonly property real configurationMinimumWidth: 400
 
     Component.onCompleted: arrange()
     Connections { target: area.panelModels.device; function onChanged() { area.arrange() } }
@@ -60,7 +54,7 @@ Item {
         SplitView.preferredHeight: model.size
         SplitView.preferredWidth: model.size
         SplitView.minimumHeight: vertical ? model.minimumSize : 0
-        SplitView.minimumWidth: vertical ? 0 : area.sideMinimum
+        SplitView.minimumWidth: vertical ? 0 : Theme.size.sidePanelMinimum
         SplitView.fillWidth: false
         SplitView.fillHeight: false
     }
@@ -86,7 +80,7 @@ Item {
         Item {
             objectName: "middle"
             SplitView.fillHeight: true
-            SplitView.minimumHeight: area.configurationMinimumHeight
+            SplitView.minimumHeight: Theme.size.configurationMinimumHeight
 
             SplitView {
                 anchors.fill: parent
@@ -101,7 +95,7 @@ Item {
                     objectName: "configuration"
                     SplitView.fillWidth: true
                     SplitView.fillHeight: true
-                    SplitView.minimumWidth: area.configurationMinimumWidth
+                    SplitView.minimumWidth: Theme.size.configurationMinimumWidth
                 }
 
                 Host { id: deviceRight; name: "device"; side: "right" }
