@@ -4,10 +4,9 @@ import QtQuick.Controls
 import XTouch
 import XTouch.Controls
 
-Item {
+FieldBase {
     id: field
-    required property Item row
-    readonly property var values: row.shown && row.shown.length !== undefined ? Array.from(row.shown) : []
+    readonly property var values: shown ?? []
     readonly property int low: row.spec.minimum ?? 0
     readonly property int high: row.spec.maximum ?? 0
 
@@ -15,7 +14,7 @@ Item {
 
     function toggle(number) {
         const next = values.indexOf(number) >= 0 ? values.filter(each => each !== number) : [...values, number]
-        row.edit(next.sort((a, b) => a - b))
+        commit(next.sort((a, b) => a - b))
     }
 
     Flow {

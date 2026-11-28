@@ -66,7 +66,7 @@ def test_a_form_retargets_to_another_channel(ui: Ui, out: Form):
     other = [name for name in ui.app.editor.document.get(("channel",)) if name != "out"][-1]
     out.retarget(("channel", other))
     assert rows(out)["absent_after"]["info"]["value"] == 7
-    assert list(out.basePath) == ["channel", other]
+    assert out.base == ("channel", other)
 
 
 def test_an_inactive_form_waits_with_its_changes(ui: Ui, out: Form):

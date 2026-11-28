@@ -100,6 +100,17 @@ def bound_value(mode: str, kept: Mapping[str, Any], channels: list[str]) -> obje
     }[mode]
 
 
+def remember(kept: Mapping[str, Any], mode: str, table: Mapping[str, Any]) -> dict[str, Any]:
+    """
+    The options of the program and of the entity as they were last (`kept`): `table` is the value of a part now bound
+    to `mode`, so it replaces the ones of its mode; the others stay, to come back when the part is bound to them again.
+    """
+    result: dict[str, Any] = {PROGRAM: {}, ENTITY: {"entity": ""}, **kept}
+    if mode in (PROGRAM, ENTITY):
+        result[mode] = dict(table)
+    return result
+
+
 def word(option: Option, value: object, placeholder: str | None) -> object:
     """The word shown (or what it is by default), None while the part is bound to a program, a channel or an entity."""
     if mode_of(value) in (PROGRAM, CHANNEL, ENTITY):

@@ -17,19 +17,19 @@ Column {
     property Component preview: FormPartPreview { form: view.form }
     // the width of a preview: the options of a group make room for it while the form is wide enough
     readonly property real previewWidth: form.previewWidth
-    readonly property bool wide: width >= previewWidth + Theme.space.l + 20 * Theme.controlHeight
+    // the room a preview takes beside the options: the preview and the gap to them
+    readonly property real previewSpace: previewWidth + Theme.space.l
+    // the options need this much room (in heights of a control) before a preview takes some beside them
+    readonly property real optionsRoom: 20 * Theme.controlHeight
+    readonly property bool wide: width >= previewSpace + optionsRoom
     signal revealed(Item item)
 
     spacing: 0
-    onVisibleChanged: form.active = visible
-    Component.onCompleted: form.active = visible
 
-    // a preview was made: it shows its part, and the options of its group make room for it
-    function previewLoaded(item, part) {
-        item.part = part
-    }
+    // the form re-reads the document only while it is on screen
+    Binding { target: view.form; property: "active"; value: view.visible }
 
-    function item(name) {
+    function rowOf(name) {
         for (let i = 0; i < rows.count; i++) {
             const found = rows.itemAt(i)
             if (found && found.key === name) return found
@@ -39,7 +39,7 @@ Column {
 
     // Shows the row of an option and gives its field the focus.
     function reveal(name) {
-        const found = item(name)
+        const found = rowOf(name)
         if (!found) return
         found.focusField()
         revealed(found)
@@ -96,7 +96,7 @@ Column {
                 active: line.spec.groupStart && line.beside
                 sourceComponent: view.preview
                 onLoaded: {
-                    view.previewLoaded(item, line.spec.preview)
+                    item.part = line.spec.preview
                     line.previewHeight = Qt.binding(() => item ? item.implicitHeight : 0)
                 }
             }
@@ -115,10 +115,10 @@ Column {
                         Item {
                             id: heading
                             width: parent.width
-                            height: line.spec.groupStart && line.spec.group !== "" ? heading_text.height + Theme.space.s : 0
+                            height: line.spec.groupStart && line.spec.group !== "" ? headingText.height + Theme.space.s : 0
                             visible: height > 0
                             Label {
-                                id: heading_text
+                                id: headingText
                                 text: line.spec.group.toUpperCase()
                                 font.pointSize: Theme.fontSize.caption
                                 font.bold: true
@@ -137,24 +137,23 @@ Column {
                                 id: above
                                 active: line.spec.groupStart && line.spec.preview !== "" && !line.beside
                                 sourceComponent: view.preview
-                                onLoaded: view.previewLoaded(item, line.spec.preview)
+                                onLoaded: item.part = line.spec.preview
                             }
                         }
                         Divider {
-                            x: line.beside ? view.previewWidth + Theme.space.l : 0
+                            x: line.beside ? view.previewSpace : 0
                             width: parent.width - x
                             visible: line.spec.divided === true
                         }
                         OptionRow {
                             id: option
-                            x: line.beside ? view.previewWidth + Theme.space.l : 0
+                            x: line.beside ? view.previewSpace : 0
                             width: parent.width - x
                             form: view.form
                             spec: line.spec
                             info: line.info
                             titleWidth: view.titleWidth
-                            suggestKey: line.spec.suggests || line.spec.suggestColumns.length > 0 ? line.spec.name : ""
-                            start: null
+                            suggestKey: line.spec.suggestKey
                             onValueEdited: value => view.form.setValue(line.key, value)
                             onResetRequested: view.form.reset(line.key)
                         }

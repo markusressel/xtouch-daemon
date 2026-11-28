@@ -37,12 +37,11 @@ Column {
 
     Repeater {
         model: table.columns
-        OptionRow {
+        NestedOptionRow {
             id: nested
             required property var modelData
             width: table.width
             form: table.form
-            nested: true
             spec: modelData
             titleWidth: table.titleWidth
             suggestKey: modelData.name === "entity" ? "@entity" : modelData.name === "attribute" ? "@attribute" : ""
@@ -50,14 +49,9 @@ Column {
             start: () => table.form.entityStart(modelData.name, table.sets, table.value)
             hint: modelData.name === "entity" ? table.hint : ""
             onSettings: table.form.tools.showSettingsOfHomeAssistant()
-            info: ({
-                value: table.value[modelData.name] === undefined ? null : table.value[modelData.name],
-                set: table.value[modelData.name] !== undefined && table.value[modelData.name] !== null,
-                placeholder: table.form.entityPlaceholder(modelData.name, modelData.default, table.marker, table.sets, table.value),
-                problems: (table.problems[modelData.name] ?? []).join("\n"),
-                visible: true,
-                resettable: false,
-            })
+            cellValue: table.value[modelData.name]
+            cellPlaceholder: table.form.entityPlaceholder(modelData.name, modelData.default, table.marker, table.sets, table.value)
+            cellProblems: (table.problems[modelData.name] ?? []).join("\n")
             onValueEdited: value => table.changed(table.form.tools.entityPut(table.value, modelData.name, value, table.marker))
         }
     }

@@ -93,14 +93,41 @@ def test_a_button_without_programs_says_what_each_part_means(out: Form):  # noqa
 
 def test_the_context_edits_tables(ui: Ui):
     context = forms_of(ui.app)
-    entries = context.tablePut([], 1, "device", "a")
-    assert entries == [{}, {"device": "a"}]
-    assert context.tableMove(entries, 1, -1) == {"entries": [{"device": "a"}, {}], "index": 0}
-    assert context.tableDrop(entries, 0, 2) == {"entries": [{"device": "a"}, {}], "index": 1}
-    assert context.tableRemove(entries, 0) == [{"device": "a"}]
-    assert context.tableCommitted(entries) == [{"device": "a"}]
-    assert context.tableCommitted([{}]) == []
-    assert context.programText({"launch": ["mumble"]}) == "launch: mumble"
+    added = context.tableAdd([{"device": "a"}], -1)
+    assert added == {"entries": [{"device": "a"}, {}], "written": [{"device": "a"}], "opened": 1}
+    put = context.tablePut([], -1, 1, "device", "a")
+    assert put == {"entries": [{}, {"device": "a"}], "written": [{"device": "a"}], "opened": -1}
+    assert context.tableMove(put["entries"], 1, 1, -1) == {
+        "entries": [{"device": "a"}, {}],
+        "written": [{"device": "a"}],
+        "opened": 0,
+    }
+    assert context.tableDrop(put["entries"], -1, 0, 2)["entries"] == [{"device": "a"}, {}]
+    assert context.tableRemove(put["entries"], 1, 0)["opened"] == 0
+    assert context.tableRemove(put["entries"], 1, 1) == {"entries": [{}], "written": None, "opened": -1}
+
+
+def test_a_blank_entry_in_the_middle_stays_where_it_is(ui: Ui):
+    """A new entry that is still empty is not written, and the ones after it keep their places (and the open one)."""
+    context = forms_of(ui.app)
+    entries = [{"device": "a"}, {}, {"device": "b"}]
+    put = context.tablePut(entries, 2, 2, "label", "B")
+    assert put["entries"] == [{"device": "a"}, {}, {"device": "b", "label": "B"}]
+    assert put["written"] == [{"device": "a"}, {"device": "b", "label": "B"}]
+    assert put["opened"] == 2
+    assert context.tableRemove(entries, 2, 0)["opened"] == 1
+    assert context.tableSynced(entries, [{"device": "a"}, {"device": "b"}]) == entries
+    # what the file has changed from elsewhere: the blank is gone
+    assert context.tableSynced(entries, [{"device": "c"}]) == [{"device": "c"}]
+
+
+def test_a_pick_of_another_profile_brings_its_card(ui: Ui):
+    context = forms_of(ui.app)
+    picked = context.tablePick([{"device": "hdmi"}], -1, 0, {"card": "alsa_card.pci", "profile": "hdmi-stereo"})
+    assert picked["entries"] == [{"device": "hdmi", "card": "alsa_card.pci", "profile": "hdmi-stereo"}]
+    assert picked["brought"] is True
+    nothing = context.tablePick([{"device": "x"}], -1, 0, {})
+    assert (nothing["entries"], nothing["brought"]) == ([{"device": "x"}], False)
 
 
 def test_the_context_describes_and_parses_data(ui: Ui):
@@ -109,7 +136,6 @@ def test_the_context_describes_and_parses_data(ui: Ui):
     assert context.parseData("") is None
     assert context.parseData("nonsense") == "nonsense"
     assert context.dataText({"a": 1}) == "{a = 1}"
-    assert context.describe(["a", "b"]) == "a, b"
 
 
 def test_the_context_chooses_a_file_through_its_dialog(ui: Ui):
@@ -132,10 +158,10 @@ def test_a_new_sound_server_state_reaches_the_forms(ui: Ui, out: Form):  # noqa:
     from xtouch_daemon.audio.model import AudioState
 
     context = forms_of(ui.app)
-    revisions: list[int] = []
-    context.audioChanged.connect(lambda: revisions.append(context.audioRevision))
+    changes: list[int] = []
+    context.audioChanged.connect(lambda: changes.append(1))
     context.set_audio(AudioState())
-    assert revisions
+    assert changes
     assert context.audio() == AudioState()
     assert suggested(out, "device.device") == []
 
@@ -145,6 +171,22 @@ def test_every_kind_of_row_can_be_set_and_read(ui: Ui, out: Form, name: str):  #
     spec = rows(out)[name]["spec"]
     value: Any = {"text": "Desk", "switch": True, "binding": "red"}[spec["kind"]]
     out.setValue(name, value)
-    assert out.valueOf(name) == value
+    assert rows(out)[name]["info"]["value"] == value
     out.reset(name)
-    assert out.valueOf(name) is None or out.valueOf(name) == spec["default"]
+    assert rows(out)[name]["info"]["value"] is None
+
+
+def test_a_typed_choice_escapes_what_it_lists(ui: Ui):
+    lines = forms_of(ui.app).choiceLines([{"text": "<b>x</b>", "meaning": "runs `a & b`"}, {"text": "y"}], "dark")
+    assert lines["rows"][0]["html"].startswith("<code>&lt;b&gt;x&lt;/b&gt;</code><br>")
+    assert "<code>a &amp; b</code>" in lines["rows"][0]["html"]
+    assert lines["rows"][1]["html"] == "<code>y</code>"
+    assert lines["empty"]
+
+
+def test_a_binding_remembers_the_options_of_each_mode(out: Form):  # noqa: F811
+    kept = out.bindKept({}, "words", {})
+    assert kept == {"program": {}, "entity": {"entity": ""}}
+    kept = out.bindKept(kept, "program", {"launch": ["a"]})
+    kept = out.bindKept(kept, "entity", {"entity": "light.desk"})
+    assert out.bindKept(kept, "words", {}) == {"program": {"launch": ["a"]}, "entity": {"entity": "light.desk"}}

@@ -1,62 +1,74 @@
 // A list of tables (the devices of a strip, its profiles): a card per entry that says what it is and opens into its
 // options (one open at a time); a grip to move it (drag, or Ctrl+Up and Ctrl+Down), a pencil to open it (or a double
 // click) and a trash can to remove it. "Add" adds an entry that is in the file only once it has something in it.
+// What a change makes of the list is decided by the tools of the form (`forms/tables.py`): each gives the entries (with
+// the new, still empty ones), what is written and which entry is open.
 import QtQuick
 import QtQuick.Controls
 import XTouch
 import XTouch.Controls
 
-Item {
+FieldBase {
     id: tables
-    required property Item row
-    readonly property QtObject form: row.form
-    readonly property var spec: row.spec
-    // entries the file does not have yet: new ones with nothing in them
-    property int blank: 0
+    // the entries as the user sees them: the file's, and the new ones that are still empty
+    property var draft: []
+    readonly property var entries: form.tools.tableSynced(draft, shown ?? [])
     property int opened: -1
+    // where a dragged entry would land: before the entry of this index, -1 while nothing is dragged
     property int dropAt: -1
-    readonly property var entries: {
-        const found = row.shown && row.shown.length !== undefined ? Array.from(row.shown) : []
-        for (let i = 0; i < blank; i++) found.push({})
-        return found
-    }
-    readonly property int count: entries.length
 
     implicitHeight: column.implicitHeight
 
-    function commit(list) {
-        const written = form.tools.tableCommitted(list)
-        blank = Math.max(0, list.length - written.length)
-        row.edit(written.length === 0 ? null : written)
+    // the result of a change: the draft, the open entry, and what goes into the file
+    function apply(result) {
+        draft = result.entries
+        opened = result.opened
+        commit(result.written)
     }
 
     function put(index, name, value) {
-        commit(form.tools.tablePut(entries, index, name, value))
+        apply(form.tools.tablePut(entries, opened, index, name, value))
+    }
+
+    // a pick brought more than its value (a device of another profile of its card brings the card): true if it did
+    function pick(index, extra) {
+        const result = form.tools.tablePick(entries, opened, index, extra)
+        if (result.brought) apply(result)
+        return result.brought
     }
 
     function add() {
-        blank += 1
-        opened = entries.length - 1
+        const result = form.tools.tableAdd(entries, opened)
+        draft = result.entries
+        opened = result.opened
     }
 
     function remove(index) {
-        commit(form.tools.tableRemove(entries, index))
-        if (opened === index) opened = -1
-        else if (opened > index) opened -= 1
+        apply(form.tools.tableRemove(entries, opened, index))
     }
 
     function move(index, delta) {
-        const moved = form.tools.tableMove(entries, index, delta)
-        if (moved.index === index) return
-        if (opened === index) opened = moved.index
-        commit(moved.entries)
-        Qt.callLater(() => { const entry = list.itemAtIndex(moved.index); if (entry) entry.forceActiveFocus() })
+        const target = Math.max(0, Math.min(entries.length - 1, index + delta))
+        apply(form.tools.tableMove(entries, opened, index, delta))
+        // the moved card is a new item once the list has changed: the focus follows it then
+        Qt.callLater(() => { const entry = list.itemAtIndex(target); if (entry) entry.forceActiveFocus() })
     }
 
-    function drop(index, before) {
-        const moved = form.tools.tableDrop(entries, index, before)
-        if (opened === index) opened = moved.index
-        commit(moved.entries)
+    // the grip of an entry is dragged to `y` (in the list): the entry lands before the first whose middle is below it
+    function dragTo(y) {
+        let at = list.count
+        for (let i = 0; i < list.count; i++) {
+            const other = list.itemAtIndex(i)
+            if (other && other.y + other.height / 2 > y) { at = i; break }
+        }
+        dropAt = at
+    }
+
+    // the grip of the entry at `index` was let go: it lands where it was dragged to
+    function release(index) {
+        const before = dropAt
+        dropAt = -1
+        if (before >= 0 && before !== index && before !== index + 1) apply(form.tools.tableDrop(entries, opened, index, before))
     }
 
     Column {
@@ -68,8 +80,7 @@ Item {
             id: list
             width: parent.width
             spacing: Theme.space.xs
-            model: tables.count
-            reuseItems: false
+            model: tables.entries.length
 
             delegate: TableEntry {
                 required property int index

@@ -6,19 +6,21 @@ import QtQuick.Controls
 import XTouch
 import XTouch.Controls
 
-Item {
+FieldBase {
     id: field
-    required property Item row
-    readonly property var spec: row.spec
+    focusTarget: edit
     readonly property bool integer: spec.kind === "integer"
     readonly property bool signed: spec.signed === true
     readonly property int decimals: integer ? 0 : signed ? 3 : 1
-    readonly property real low: integer ? (spec.minimum ?? 0) : signed ? (spec.minimum ?? -1000000) : (spec.minimum ?? 0)
-    readonly property real high: spec.maximum || 1000000
+    // the bounds of an option without a minimum or a maximum of its own
+    readonly property real unbounded: 1000000
+    // a step is rounded to this many parts of one, so that 0.1 + 0.2 is 0.3
+    readonly property int stepPrecision: 1000
+    readonly property real low: spec.minimum ?? (signed && !integer ? -unbounded : 0)
+    readonly property real high: spec.maximum ?? unbounded
     readonly property bool unsettable: spec.default === null || spec.default === undefined
-    readonly property var number: typeof row.shown === "number" ? row.shown : null
+    readonly property var number: typeof shown === "number" ? shown : null
     readonly property real step: integer ? 1 : signed ? adaptive(number ?? 1) : 0.5
-    readonly property alias input: edit
 
     implicitHeight: Theme.controlHeight
     implicitWidth: 140
@@ -40,8 +42,8 @@ Item {
         return Math.max(low, Math.min(high, value))
     }
 
-    function commit(value) {
-        row.edit(value === null ? null : integer ? Math.round(value) : value)
+    function write(value) {
+        commit(value === null ? null : integer ? Math.round(value) : value)
     }
 
     function stepBy(direction) {
@@ -49,21 +51,20 @@ Item {
         if (value === null) {
             // a step up from "not set" starts where the option starts
             if (direction < 0) return
-            const start = row.start()
-            value = start !== null && start !== undefined ? start : low
-            commit(clamp(value))
+            const start = row.start ? row.start() : null
+            write(clamp(start ?? low))
             return
         }
-        const next = Math.round((value + direction * step) * 1000) / 1000
-        commit(clamp(next))
+        const next = Math.round((value + direction * step) * stepPrecision) / stepPrecision
+        write(clamp(next))
     }
 
     TextField {
         id: edit
         objectName: "field_" + field.spec.name
         anchors { left: parent.left; right: stepper.left; rightMargin: Theme.space.xs; verticalCenter: parent.verticalCenter }
-        placeholderText: field.row.placeholder
-        problem: field.row.problem
+        placeholderText: field.placeholder
+        problem: field.problem
         validator: DoubleValidator {
             bottom: field.low
             top: field.high
@@ -76,13 +77,13 @@ Item {
         onTextEdited: {
             if (text === "") {
                 // with a default, an empty field waits: it goes back to the default when it loses the focus
-                if (field.unsettable) field.commit(null)
+                if (field.unsettable) field.write(null)
             } else if (acceptableInput) {
-                field.commit(Number(text))
+                field.write(Number(text))
             }
         }
         onEditingFinished: {
-            if (text === "" && !field.unsettable) field.commit(null)
+            if (text === "" && !field.unsettable) field.write(null)
             else if (text !== "" && acceptableInput) text = field.format(field.clamp(Number(text)))
             else if (text !== "") text = field.format(field.number)
         }

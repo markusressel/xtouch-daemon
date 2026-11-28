@@ -163,10 +163,6 @@ class Form(QObject):
         """The value of every option as it counts (unset ones as their defaults): what a preview of a part shows."""
         return self._resolved
 
-    @pyqtProperty(str, constant=True)
-    def stripType(self) -> str:  # pyright: ignore[reportRedeclaration]
-        return self.strip
-
     @pyqtProperty(int, constant=True)
     def previewWidth(self) -> int:  # pyright: ignore[reportRedeclaration]
         """The width of the preview of a part, in pixels at 100 %: the options of its group make room for it."""
@@ -183,10 +179,6 @@ class Form(QObject):
             self.activeChanged.emit()
             if active and self._dirty:
                 self.refresh()
-
-    @pyqtProperty("QStringList", constant=True)
-    def basePath(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
-        return [str(each) for each in self.base]
 
     # -- the rows ---------------------------------------------------------------------------------------------------
 
@@ -227,8 +219,11 @@ class Form(QObject):
                 "link": spec.link or "",
                 "group": spec.group,
                 "preview": spec.preview,
-                "suggests": spec.suggest is not None or option.presets is not None,
-                "suggestColumns": sorted(spec.suggest) if isinstance(spec.suggest, Mapping) else [],
+                # the key of the suggestions of the row, and of each column of a table (see `suggestions`)
+                "suggestKey": spec.name if spec.suggest is not None or option.presets is not None else "",
+                "suggestKeys": {name: f"{spec.name}.{name}" for name in spec.suggest}
+                if isinstance(spec.suggest, Mapping)
+                else {},
                 "matched": option.name in MATCHED and callable(spec.suggest),
                 "modes": binding.modes_of(option) if option.kind == Kind.BINDING else [],
                 "columnPlaceholders": self._column_placeholders(option),
@@ -455,6 +450,8 @@ class Form(QObject):
             "bindTip": binding.bind_tip(option, value),
             "bindTitle": "" if binding.in_words(option, value) else binding.MODE_TITLES[binding.mode_of(value)],
             "channels": spec.channels(),
+            # the word the field of the words shows: the value, or the default while it is not bound
+            "word": binding.word(option, value, spec.placeholder() if spec.placeholder else None),
         }
 
     def _problems(self, spec: RowSpec, problems: list[Problem]) -> tuple[list[str], dict[str, list[str]]]:
@@ -539,11 +536,6 @@ class Form(QObject):
         """Asks the view to show the row of an option and give it the focus."""
         if name in self._specs:
             self.revealRequested.emit(name)
-
-    @pyqtSlot(str, result="QVariant")
-    def valueOf(self, name: str) -> Any:
-        spec = self._specs.get(name)
-        return None if spec is None else plain(self._read(spec))
 
     # -- suggestions ------------------------------------------------------------------------------------------------
 
@@ -678,6 +670,17 @@ class Form(QObject):
         """The value for binding the part to `mode` (see `binding.bound_value`)."""
         spec = self._specs.get(name)
         return plain(binding.bound_value(mode, kept, spec.channels() if spec is not None else []))
+
+    @pyqtSlot("QVariantMap", str, "QVariant", result="QVariantMap")
+    def bindKept(self, kept: dict[str, Any], mode: str, table: Any) -> dict[str, Any]:
+        """The options a part had in each mode, after it is bound to `mode` with `table` (see `binding.remember`)."""
+        return binding.remember(kept, mode, table if isinstance(table, dict) else {})
+
+    @pyqtSlot(str, "QVariantMap", "QVariantMap", "QVariant", result="bool")
+    def buttonShows(self, name: str, texts: dict[str, str], kept: dict[str, Any], value: Any) -> bool:
+        """Whether the texts of a button are what its value in the file makes: they stay as they were typed."""
+        logic = self._buttons(name)
+        return logic is not None and plain(logic.value(texts, kept)) == plain(value)
 
     @pyqtSlot(str, "QVariantMap", result="double")
     def programStart(self, name: str, table: dict[str, Any]) -> float:

@@ -13,7 +13,10 @@ Item {
     property string placeholder
     property bool typed: true
     property bool problem: false
+    // typing changes nothing until the field is left (a name that must be complete to count)
     property bool commitOnFinish: false
+    // the `tools` of the form: it makes the lines of the list
+    required property QtObject tools
     property string toolTip: ""
     property alias input: edit
     signal edited(string text)
@@ -22,16 +25,8 @@ Item {
     implicitHeight: edit.implicitHeight
     implicitWidth: 180
 
-    function rows(text) {
-        const found = items.map(item => ({
-            value: item.text,
-            html: "<code>" + item.text + "</code>" + (item.meaning ? "<br><span style=\"color: " + Theme.colors.text_muted + "\">" + item.meaning.replace(/`([^`]*)`/g, "<code>$1</code>") + "</span>" : ""),
-            tip: "", forget: false
-        }))
-        return { rows: found, empty: "Nothing to pick" }
-    }
 
-    TextField {
+    SuggestingTextField {
         id: edit
         objectName: field.objectName !== "" ? field.objectName + "_text" : ""
         anchors.fill: parent
@@ -41,32 +36,25 @@ Item {
         problem: field.problem
         ToolTip.visible: hovered && field.toolTip !== ""
         ToolTip.text: field.toolTip
+        // typing narrows nothing: the list shows all
+        refreshesWhileTyping: false
+        opensWithDown: true
+        provider: text => field.tools.choiceLines(field.items, Theme.mode)
         onTextEdited: if (!field.commitOnFinish) field.edited(text)
         onEditingFinished: if (field.commitOnFinish) field.edited(text)
-        onPressed: { forceActiveFocus(); if (!list.opened) list.refresh(text) }
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Down && !list.opened) { list.refresh(text); event.accepted = true }
-            else if (list.handleKey(event)) event.accepted = true
+        onPicked: value => {
+            text = value
+            field.pickedItem(value)
+            field.edited(value)
         }
         Icon {
             id: chevron
             anchors { right: parent.right; rightMargin: Theme.space.s; verticalCenter: parent.verticalCenter }
             name: "chevron-down"
             color: Theme.colors.text_muted
-            rotation: list.opened ? 180 : 0
+            rotation: edit.suggestionList.opened ? 180 : 0
             Behavior on rotation { ResizeAnimation {} }
         }
     }
     Binding { target: edit; property: "text"; value: field.text; restoreMode: Binding.RestoreNone }
-
-    SuggestionList {
-        id: list
-        field: edit
-        provider: text => field.rows(text)
-        onPicked: value => {
-            edit.text = value
-            field.pickedItem(value)
-            field.edited(value)
-        }
-    }
 }

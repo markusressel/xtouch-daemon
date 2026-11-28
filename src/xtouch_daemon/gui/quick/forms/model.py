@@ -26,7 +26,7 @@ from PyQt6.QtCore import (  # pyright: ignore[reportUnknownVariableType]
 from xtouch_daemon.config.bindings import ServiceAction
 from xtouch_daemon.gui.domain.schema import Kind, Option, options
 from xtouch_daemon.gui.quick.forms.entity_table import sets_value
-from xtouch_daemon.gui.quick.forms.tables import folds
+from xtouch_daemon.gui.quick.forms.tables import FOLD_TEXT, FOLD_TIP, FOLDED, folds
 
 KEY = Qt.ItemDataRole.UserRole + 1
 SPEC = Qt.ItemDataRole.UserRole + 2
@@ -71,6 +71,9 @@ def table_columns(option: Option) -> tuple[Option, ...]:
 
 def spec_of(option: Option) -> dict[str, Any]:
     """What an option is, for QML (its columns too)."""
+    found = table_model(option)
+    folded = FOLDED if folds(option.columns) else ()
+    first = folded[0] if folded else None
     return {
         "name": option.name,
         "title": option.title,
@@ -84,7 +87,18 @@ def spec_of(option: Option) -> dict[str, Any]:
         "minimum": option.minimum,
         "maximum": option.maximum,
         "maxLength": option.max_length,
-        "columns": [spec_of(column) for column in option.columns],
+        "columns": [
+            {
+                **spec_of(column),
+                "folded": column.name in folded,
+                "foldTitle": FOLD_TEXT if column.name == first else "",
+                "foldTip": FOLD_TIP if column.name == first else "",
+            }
+            for column in option.columns
+        ],
+        "folded": False,
+        "foldTitle": "",
+        "foldTip": "",
         "presets": str(option.presets.value if isinstance(option.presets, Enum) else option.presets or ""),
         "base": option.base.name.lower() if option.base is not None else "",
         "homeAssistant": option.home_assistant,
@@ -92,9 +106,9 @@ def spec_of(option: Option) -> dict[str, Any]:
         "channel": option.channel,
         "entity": option.entity is not None,
         "tableColumns": [spec_of(column) for column in table_columns(option)],
-        "tableMarker": found[1] if (found := table_model(option)) is not None else "",
-        "tableSets": sets_value(found[0] if found is not None else None) if (found := table_model(option)) else False,
-        "tableHelp": " ".join(((found[0].__doc__ or "") if (found := table_model(option)) else "").split()),
+        "tableMarker": found[1] if found is not None else "",
+        "tableSets": sets_value(found[0] if found is not None else None) if found is not None else False,
+        "tableHelp": " ".join(((found[0].__doc__ or "") if found is not None else "").split()),
         "folds": folds(option.columns),
         "signed": option.signed,
         "percent": option.name.endswith("_volume"),

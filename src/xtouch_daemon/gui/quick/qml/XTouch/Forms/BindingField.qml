@@ -6,38 +6,36 @@ import QtQuick.Controls
 import XTouch
 import XTouch.Controls
 
-Item {
+FieldBase {
     id: field
-    required property Item row
-    readonly property QtObject form: row.form
-    readonly property var spec: row.spec
     readonly property string mode: row.info.mode ?? "words"
     readonly property bool inWords: row.info.inWords ?? true
     // the options of the program and of the entity as they were last: binding to one again brings them back
-    property var kept: ({ program: {}, entity: { entity: "" } })
+    property var kept: form.bindKept({}, "words", {})
+    readonly property real wordsColorWidth: 300
+    readonly property real channelWidth: 180
+    // the column of the names of the options of a program or an entity
+    readonly property real optionsTitleWidth: 88
     readonly property var table: row.value !== null && typeof row.value === "object" ? row.value : ({})
 
     implicitHeight: column.implicitHeight
 
-    function remember() {
-        if (mode === "program") kept = Object.assign({}, kept, { program: table })
-        else if (mode === "entity") kept = Object.assign({}, kept, { entity: table })
-    }
-    Component.onCompleted: remember()
+    Component.onCompleted: kept = form.bindKept(kept, mode, table)
     Connections {
         target: field.row
-        function onValueChanged() { field.remember() }
+        function onValueChanged() { field.kept = field.form.bindKept(field.kept, field.mode, field.table) }
     }
 
     function bind(next) {
-        row.edit(form.bindValue(spec.name, next, kept))
+        commit(form.bindValue(spec.name, next, kept))
     }
 
+    // an option of the program set (`null`: removed)
     function put(name, value) {
         const next = Object.assign({}, table)
         if (value === null) delete next[name]
         else next[name] = value
-        row.edit(next)
+        commit(next)
     }
 
     Column {
@@ -53,47 +51,37 @@ Item {
                 id: words
                 visible: field.spec.base === "choice" && field.inWords
                 row: field.row
-                current: typeof field.row.value === "string" ? field.row.value : (field.row.value === null ? field.spec.default : null)
-                placeholder: field.row.placeholder
-                onChosen: value => field.row.edit(value)
+                current: field.row.info.word
             }
-            Item {
+            SwitchField {
                 visible: field.spec.base === "switch" && field.inWords
-                width: wordSwitch.implicitWidth
-                height: Theme.controlHeight
-                Switch {
-                    id: wordSwitch
-                    anchors.verticalCenter: parent.verticalCenter
-                    objectName: "switch_" + field.spec.name
-                    onToggled: field.row.edit(checked)
-                }
-                Binding { target: wordSwitch; property: "checked"; value: field.row.value === null ? field.spec.default === true : field.row.value === true; restoreMode: Binding.RestoreNone }
+                row: field.row
             }
             ColorField {
                 visible: field.spec.base === "color" && field.inWords
-                width: 300
+                width: field.wordsColorWidth
                 row: field.row
-                current: typeof field.row.value === "string" ? field.row.value : field.spec.default
-                onChosen: value => field.row.edit(value)
+                current: field.row.info.word
             }
             Label {
                 visible: field.spec.base === "" && field.inWords
                 anchors.verticalCenter: parent.verticalCenter
-                text: field.row.value === null ? "not bound" : ""
+                text: field.row.value === null ? field.form.tools.words.notBound : ""
                 color: Theme.colors.text_muted
             }
             TypedChoice {
                 id: channel
                 visible: field.mode === "channel"
-                width: 180
+                width: field.channelWidth
                 objectName: "channel_" + field.spec.name
+                tools: field.form.tools
                 items: (field.row.info.channels ?? []).map(name => ({ text: name, meaning: "" }))
                 text: field.mode === "channel" ? (field.table.channel ?? "") : ""
-                placeholder: "a custom channel"
+                placeholder: field.form.tools.words.customChannel
                 toolTip: "The `custom` channel whose value it sets"
                 commitOnFinish: true
-                onEdited: text => { if (field.mode === "channel" && text.trim() !== (field.table.channel ?? "")) field.row.edit({ channel: text.trim() }) }
-                onPickedItem: text => field.row.edit({ channel: text })
+                onEdited: text => { if (field.mode === "channel" && text.trim() !== (field.table.channel ?? "")) field.commit({ channel: text.trim() }) }
+                onPickedItem: text => field.commit({ channel: text })
             }
             ToolButton {
                 id: bind
@@ -134,21 +122,17 @@ Item {
                 HelpLabel { width: parent.width; text: field.spec.binding; bottomPadding: Theme.space.xs }
                 Repeater {
                     model: field.spec.columns
-                    OptionRow {
+                    NestedOptionRow {
                         id: nested
                         required property var modelData
                         width: parent.width
                         form: field.form
-                        nested: true
                         spec: modelData
-                        titleWidth: 88
+                        titleWidth: field.optionsTitleWidth
                         start: () => field.form.programStart(modelData.name, field.table)
-                        info: ({
-                            value: field.table[modelData.name] === undefined ? null : field.table[modelData.name],
-                            placeholder: modelData.required ? "" : (field.spec.columnPlaceholders[modelData.name] ?? ""),
-                            problems: (field.row.info.nested[modelData.name] ?? []).join("\n"),
-                            resettable: false,
-                        })
+                        cellValue: field.table[modelData.name]
+                        cellPlaceholder: modelData.required ? "" : (field.spec.columnPlaceholders[modelData.name] ?? "")
+                        cellProblems: (field.row.info.nested[modelData.name] ?? []).join("\n")
                         onValueEdited: value => field.put(modelData.name, value)
                     }
                 }
@@ -172,8 +156,8 @@ Item {
                     intro: field.spec.tableHelp
                     value: field.mode === "entity" ? field.table : field.kept.entity
                     problems: field.row.info.nested ?? ({})
-                    titleWidth: 88
-                    onChanged: table => field.row.edit(table)
+                    titleWidth: field.optionsTitleWidth
+                    onChanged: table => field.commit(table)
                 }
             }
         }

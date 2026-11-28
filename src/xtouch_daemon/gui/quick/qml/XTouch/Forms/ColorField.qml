@@ -5,13 +5,17 @@ import QtQuick.Controls
 import XTouch
 import XTouch.Controls
 
-Item {
+FieldBase {
     id: field
-    required property Item row
     property var choices: row.spec.choices
     property var meanings: row.spec.meanings
-    property var current: row.shown
+    property var current: shown
     signal chosen(string value)
+    onChosen: value => commit(value)
+    // a swatch, and the ring around the one with the keyboard focus
+    readonly property real swatchSize: 26
+    readonly property real swatchRadius: Theme.radius.medium
+    readonly property real ringGap: 3
 
     implicitHeight: flow.implicitHeight
     implicitWidth: flow.implicitWidth
@@ -27,9 +31,9 @@ Item {
                 required property string modelData
                 objectName: "color_" + modelData
                 readonly property bool picked: field.current === modelData
-                width: 26
-                height: 26
-                radius: 6
+                width: field.swatchSize
+                height: field.swatchSize
+                radius: field.swatchRadius
                 color: Theme.lcd[modelData] ?? Theme.colors.sunken
                 border.width: picked ? 3 : 1
                 border.color: picked ? Theme.colors.accent : Theme.colors.control_border
@@ -45,8 +49,8 @@ Item {
                 Keys.onReturnPressed: field.chosen(modelData)
                 Rectangle {
                     anchors.fill: parent
-                    anchors.margins: -3
-                    radius: 8
+                    anchors.margins: -field.ringGap
+                    radius: field.swatchRadius + 2
                     color: "transparent"
                     border.width: 2
                     border.color: Theme.colors.accent
