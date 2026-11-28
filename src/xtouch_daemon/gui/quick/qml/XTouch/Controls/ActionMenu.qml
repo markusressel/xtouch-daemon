@@ -1,7 +1,7 @@
 // A menu inside the window (a popover): groups of entries under a title each, an entry with its icon, its text and a
 // line under it that says what it does (rich text that names theme colors as `@channel`). An entry with `children` opens
-// them under it instead of acting; one that is not `enabled` is dimmed. `sections` is
-// `[{title, items: [{action, text, icon, detail, enabled, children}]}]`; `triggered(action)` says which one was picked,
+// them under it instead of acting (`opens`); one that is not `enabled` is dimmed. `sections` is
+// `[{title, items: [{action, text, icon, detail, enabled, opens, children}]}]`, each entry complete (`menu_item`); `triggered(action)` says which one was picked,
 // and the menu closes. The page opens it from its button (`open()`) and fills `sections` in `aboutToShow`.
 import QtQuick
 import QtQuick.Controls
@@ -60,8 +60,7 @@ Popover {
                             id: item
                             required property var modelData
                             property bool open: false
-                            // the backend leaves `enabled` out of an entry that can be used
-                            readonly property bool enabledItem: modelData.enabled !== false
+                            readonly property bool enabledItem: modelData.enabled
                             width: group.width
                             // the tests find an entry by its action, or by its text while it has none
                             objectName: "menu_" + (modelData.action !== "" ? modelData.action : modelData.text)
@@ -72,7 +71,7 @@ Popover {
                                 enabled: item.enabledItem
                                 padding: Theme.space.s
                                 onClicked: {
-                                    if (item.modelData.children !== undefined) {
+                                    if (item.modelData.opens) {
                                         item.open = !item.open
                                     } else {
                                         menu.close()
@@ -83,7 +82,7 @@ Popover {
                                     spacing: Theme.space.s
                                     Icon {
                                         visible: true  // keeps its place while the item has no icon
-                                        name: item.modelData.icon ?? ""
+                                        name: item.modelData.icon
                                         size: Theme.iconSize.large
                                         color: Theme.colors.channel
                                         Layout.alignment: Qt.AlignTop
@@ -93,10 +92,10 @@ Popover {
                                         title: item.modelData.text
                                         elide: Text.ElideRight
                                         titleColor: item.enabledItem ? Theme.colors.text : Theme.colors.text_muted
-                                        detail: item.modelData.detail ?? ""
+                                        detail: item.modelData.detail
                                     }
                                     Icon {
-                                        visible: item.modelData.children !== undefined
+                                        visible: item.modelData.opens
                                         name: "chevron-down"
                                         size: Theme.iconSize.large
                                         color: Theme.colors.text_muted
@@ -109,13 +108,13 @@ Popover {
                             Reveal {
                                 id: submenu
                                 width: parent.width
-                                shown: item.open && item.modelData.children !== undefined
+                                shown: item.open && item.modelData.opens
                                 onHeightChanged: if (item.open) scroll.keep(submenu)
                                 Column {
                                     width: parent.width
                                     leftPadding: Theme.space.l
                                     Repeater {
-                                        model: item.modelData.children ?? []
+                                        model: item.modelData.children
                                         ItemDelegate {
                                             required property var modelData
                                             objectName: "menu_" + modelData.action
@@ -128,7 +127,7 @@ Popover {
                                             contentItem: TitleDetail {
                                                 title: modelData.text
                                                 elide: Text.ElideRight
-                                                detail: modelData.detail ?? ""
+                                                detail: modelData.detail
                                             }
                                         }
                                     }

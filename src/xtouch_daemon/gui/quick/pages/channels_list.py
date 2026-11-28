@@ -11,6 +11,7 @@ from typing import Any
 from xtouch_daemon.audio.model import AudioState, Direction
 from xtouch_daemon.gui.domain.channels import BUILT_IN_POOLS, CHANNEL_TYPES, uses
 from xtouch_daemon.gui.domain.slots_document import OptionPath, Validation
+from xtouch_daemon.gui.quick.pages.menu_items import menu_item
 from xtouch_daemon.gui.quick.pages.slots_data import rich
 from xtouch_daemon.gui.quick.pages.sound import sound_of
 from xtouch_daemon.slots.model import BUILT_IN
@@ -160,12 +161,9 @@ def add_menu(audio: AudioState) -> list[dict[str, Any]]:
     """
     What Add offers: a channel of each type, one for each output and input the sound server has now, and the pools.
     An entry has its `action` (`type:output`, `device:input:mic`, `pool:apps`), its `text`, `icon`, `detail` as rich
-    text, whether it is `enabled`, and `children` (the devices) that open under it.
+    text, whether it is `enabled`, and `children` (the devices) that open under it (see `menu_item`).
     """
-    types = [
-        {"action": f"type:{kind.name}", "text": kind.title, "icon": kind.icon, "detail": rich(kind.help)}
-        for kind in CHANNEL_TYPES.values()
-    ]
+    types = [menu_item(f"type:{kind.name}", kind.title, kind.icon, rich(kind.help)) for kind in CHANNEL_TYPES.values()]
     devices: list[dict[str, Any]] = []
     for direction in DIRECTIONS:
         kind = CHANNEL_TYPES[direction.value]
@@ -179,26 +177,25 @@ def add_menu(audio: AudioState) -> list[dict[str, Any]]:
             else f"The sound server has no {plural} now, or is not reachable."
         )
         devices.append(
-            {
-                "action": "",
-                "text": f"{kind.title}s",
-                "icon": kind.icon,
-                "detail": rich(detail),
-                "enabled": bool(found),
-                "children": [
-                    {
-                        "action": f"device:{direction.value}:{device.name}",
-                        "text": device.description,
-                        "icon": kind.icon,
-                        "detail": rich(f"`{breakable(device.name)}`"),
-                    }
+            menu_item(
+                "",
+                f"{kind.title}s",
+                kind.icon,
+                rich(detail),
+                enabled=bool(found),
+                children=[
+                    menu_item(
+                        f"device:{direction.value}:{device.name}",
+                        device.description,
+                        kind.icon,
+                        rich(f"`{breakable(device.name)}`"),
+                    )
                     for device in found
                 ],
-            }
+            )
         )
     pools = [
-        {"action": f"pool:{kind or ''}", "text": title, "icon": "format-list-bulleted", "detail": rich(tip)}
-        for kind, title, tip in ADD_POOLS
+        menu_item(f"pool:{kind or ''}", title, "format-list-bulleted", rich(tip)) for kind, title, tip in ADD_POOLS
     ]
     return [
         {"title": "Channel types", "items": types},

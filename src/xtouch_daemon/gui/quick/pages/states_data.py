@@ -9,6 +9,7 @@ from typing import Any
 
 from xtouch_daemon.gui.domain.slots_document import Validation
 from xtouch_daemon.gui.domain.states import OVERRIDES, live_state, ordered
+from xtouch_daemon.gui.quick.pages.menu_items import menu_item
 from xtouch_daemon.gui.quick.pages.slots_data import rich
 from xtouch_daemon.live.messages import Snapshot
 
@@ -154,21 +155,11 @@ def override_segments(mode: bool, name: str, state: Any, picked: str | None) -> 
 def add_menu() -> list[dict[str, Any]]:
     """What Add offers: a mode, a state, and the usual ones to start from."""
     kinds = [
-        {
-            "action": f"kind:{'mode' if mode else 'state'}",
-            "text": text,
-            "icon": MODE_ICON if mode else STATE_ICON,
-            "detail": rich(detail),
-        }
+        menu_item(f"kind:{'mode' if mode else 'state'}", text, MODE_ICON if mode else STATE_ICON, rich(detail))
         for text, mode, detail in KINDS
     ]
     templates = [
-        {
-            "action": f"template:{name}",
-            "text": text,
-            "icon": MODE_ICON if mode else STATE_ICON,
-            "detail": rich(detail),
-        }
+        menu_item(f"template:{name}", text, MODE_ICON if mode else STATE_ICON, rich(detail))
         for text, name, mode, _, detail in TEMPLATES
     ]
     return [{"title": "Kinds", "items": kinds}, {"title": "Starting points", "items": templates}]
@@ -180,7 +171,7 @@ def source_menu(shown: Sequence[str]) -> list[dict[str, Any]]:
         {
             "title": "Add source",
             "items": [
-                {"action": source, "text": text, "icon": SOURCE_ICONS[source], "detail": rich(SOURCE_DETAILS[source])}
+                menu_item(source, text, SOURCE_ICONS[source], rich(SOURCE_DETAILS[source]))
                 for source, text in SOURCES.items()
                 if source not in shown
             ],
