@@ -3,9 +3,9 @@ The log of the daemon in the window (`LogPanel.qml`): the records it sends over 
 panel shows, colored by level, with a filter for the level, a search that marks its matches and the end of the log in
 view while new records come in (Follow).
 
-The text lives in the `QTextDocument` of the `TextArea` of QML (`attach()`), which this backend fills as the widget
-`LogView` filled its text edit: the records are inserted with their colors, and a match of the search is a background
-in the same text, so the selection and Ctrl+C of the area work across lines.
+The text lives in the `QTextDocument` of the `TextArea` of QML (`attach()`), which this backend fills: the records
+are inserted with their colors, and a match of the search is a background in the same text, so the selection and
+Ctrl+C of the area work across lines.
 """
 
 from collections.abc import Callable, Mapping

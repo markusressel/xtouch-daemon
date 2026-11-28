@@ -1,5 +1,5 @@
 """
-What the status line of the footer says, the texts of the widgets. The pages say the ones about their lists with
+What the status line of the footer says, the texts of the entries. The pages say the ones about their lists with
 `Shell.tell()` after they copied, cut, pasted or removed an entry.
 """
 

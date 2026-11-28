@@ -11,7 +11,7 @@ from xtouch_daemon.hardware import protocol
 
 @dataclass(frozen=True)
 class Place:
-    """A page of the window (`MainWindow.show_page()`), with what to pick on it."""
+    """A page of the window, with what to pick on it."""
 
     page: str
     """A page of the rail ("slots", "channels", "states") or of the settings (a section, "aliases")."""

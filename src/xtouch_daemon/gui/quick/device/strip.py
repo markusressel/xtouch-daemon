@@ -2,7 +2,7 @@
 A strip of the drawing: what it shows (the look of a strip of the configuration, or what the device shows), painted
 with plain `QPainter` code, and the mouse and keys on it. An item of QML (`StripItem`, `PartItem`) holds a
 `StripPainter`, tells it the pixel ratio, the theme, whether it has the focus and whether the mouse is over it, paints
-it with its own painter and passes on the events it gets. No widget takes part.
+it with its own painter and passes on the events it gets.
 """
 
 import dataclasses

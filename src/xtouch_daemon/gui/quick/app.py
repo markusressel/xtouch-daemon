@@ -83,7 +83,7 @@ PAGES = (
 
 @dataclass
 class Dependencies:
-    """What the application reaches outside of itself; tests give fakes (see `MainWindow` of the widgets)."""
+    """What the application reaches outside of itself; tests give fakes."""
 
     document: SlotsDocument
     service: Service

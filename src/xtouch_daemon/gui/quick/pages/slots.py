@@ -242,7 +242,7 @@ class SlotsPage(PageBackend):
     # -- the document ---------------------------------------------------------------------------------------------
 
     def _changed(self, change: Change) -> None:
-        """The document changed: shows what it touches, as the widgets do."""
+        """The document changed: shows what it touches."""
         if change.scope is Scope.VALUE and change.path[:1] in (("slots",), ("controls",)):
             # an option of the place or of the controls, from a row of the inspector: it shows it already
             self._show_cards()

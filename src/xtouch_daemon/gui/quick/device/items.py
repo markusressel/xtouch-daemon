@@ -1,8 +1,8 @@
 """
 The items of QML that paint the device: `StripItem` (a strip), `PanelItem` (the panel behind the strips) and `PartItem`
 (a part of a strip, cut out). They are `QQuickPaintedItem`s: QML places and animates them, and the painting is that of
-the widgets (see `strips.py`). The input comes to the item and goes to the code of the widgets: the same clicks, drags,
-wheel steps and keys.
+`StripPainter` (see `strip.py`). The input comes to the item and goes to the strip: clicks, drags, wheel steps and
+keys.
 
 The types are registered once for the process (`register_types()`, `import XTouch.Device`).
 """
@@ -131,7 +131,7 @@ class StripItem(QQuickPaintedItem):
 
     @property
     def view(self):
-        """The strip of the widgets that it paints."""
+        """The strip that it paints."""
         drawing = self._drawing
         if drawing is None or not 0 <= self._index < len(drawing.strips):
             return None

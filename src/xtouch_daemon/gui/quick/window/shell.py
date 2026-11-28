@@ -2,8 +2,8 @@
 The window around the pages: what the menus, the footer, the dialogs, the panels and the log of `XTouch.Window` show
 and do. `Shell` is `app.shell` in QML.
 
-It decides what the widgets' `MainWindow` decided (see there for the why of each rule): what the footer says, when
-Save and apply is enabled, what closing asks, what happens to the file, the service, the daemon and the preview.
+It decides what the footer says, when Save and apply is enabled, what closing asks, and what happens to the file,
+the service, the daemon and the preview.
 The parts around it use these:
 
 - `live` (the `LiveView`, `changed` with each snapshot of the daemon), `live_preview`, `daemon` (the `Instance` found,
@@ -805,7 +805,7 @@ class Shell(QObject):
         self._show_pages(snapshot)
 
     def _show_pages(self, snapshot: Snapshot | None) -> None:
-        """Gives the pages what the daemon tells now (the widgets' `MainWindow.refresh_preview` did the same)."""
+        """Gives the pages what the daemon tells now."""
         if not self._started:
             return
         self.app.slots.show_place(self.placeText)  # pyright: ignore[reportAttributeAccessIssue]

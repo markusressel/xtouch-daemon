@@ -126,7 +126,7 @@ class Drawing(QObject):
     @property
     def mover(self) -> Mover | None:
         """In Select, dragging a strip moves its slot; in Play the mouse is a hand."""
-        # the drag of the widgets' strips calls `start_drag`, `drag_to`, `drop` and `dragging`, which are here
+        # the strips call `start_drag`, `drag_to`, `drop` and `dragging` for a drag, which are here
         return None if self.playing else cast("Mover", self)
 
     @property

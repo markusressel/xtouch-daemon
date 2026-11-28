@@ -52,7 +52,7 @@ def _entity(word: str) -> str:
 def rich(text: str) -> str:
     """
     Help text as rich text, with `code` in a monospace font and the words of states, channels and slots in their
-    colors, which it names as `@state`: see the module (`help_text` of the widgets, for QML).
+    colors, which it names as `@state`: see the module.
     """
     parts: list[str] = []
     for index, part in enumerate(html.escape(part) for part in text.split("`")):
@@ -87,7 +87,7 @@ def candidate_data(
     reason: str,
     member: tuple[str, str] | None,
 ) -> dict[str, Any]:
-    """What a row of a candidate shows (see `candidate_rule` of the widget cards), for QML."""
+    """What a row of a candidate shows for QML."""
     chips: list[dict[str, Any]] = []
     if candidate.chips == (ALWAYS,) and is_pool(values, candidate.show):
         lead = "when"

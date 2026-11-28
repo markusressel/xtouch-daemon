@@ -55,7 +55,7 @@ _RAIL_KEY = "rail_labels"
 
 
 def load_window_state() -> bytes | None:
-    """Where the docks of the window were (`QMainWindow.saveState()`), None at first."""
+    """Where the docks of the window were (a window state saved as bytes), None at first."""
     value = QSettings().value(_WINDOW_KEY)
     return bytes(value) if isinstance(value, bytes | bytearray) else None
 
