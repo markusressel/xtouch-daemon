@@ -13,8 +13,6 @@ EntryPage {
     removeTip: "Remove the channel or pool (Del)"
     objectName: "channels_page"
 
-    Component.onCompleted: entries.prebuild()
-
     trailing: Component {
         SoundBadge {
             property var row: ({})

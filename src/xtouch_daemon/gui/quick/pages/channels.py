@@ -10,7 +10,7 @@ The window hooks in with `show_live(snapshot)` (the sound of the channels), `sho
 
 from typing import TYPE_CHECKING, Any
 
-from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
+from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 
 from xtouch_daemon.gui.domain.changes import Change, Scope
 from xtouch_daemon.gui.domain.clipboard import Tables
@@ -40,16 +40,11 @@ if TYPE_CHECKING:
 class ChannelsPage(EntryPageBackend):
     """See the module. `selection` is `("channel", id)` or `("pool", id)`."""
 
-    PREBUILD_AFTER_MS: int | None = 1000
-    """Milliseconds after the page shows before the forms are made in the background (see `prebuild`); None: only when
-    they show."""
-
     PANE = "channels"
     HINT = "What a strip can control. Slots show them (see Slots), states can depend on them."
     HINT_PAGE = "channels"
     PASTE = ("channel", "pool")
 
-    prebuiltChanged = pyqtSignal(arguments=[])
     shownFormChanged = pyqtSignal(arguments=[])
 
     def __init__(self, app: App) -> None:
@@ -59,11 +54,6 @@ class ChannelsPage(EntryPageBackend):
         first = next(iter(self.values.get("channel", {})), None)
         if first is not None:
             self.selection = ("channel", first)
-        self._prebuilt: list[str] = []
-        self._queue: list[str] = []
-        self._timer = QTimer(self)
-        self._timer.setSingleShot(True)
-        self._timer.timeout.connect(self._prebuild_next)
         self.editor.changed.connect(self._changed)
         self._show()
 
@@ -73,11 +63,6 @@ class ChannelsPage(EntryPageBackend):
     def formKeys(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
         """The keys of all forms: one per type of channel and per kind of pool."""
         return list(FORM_KEYS)
-
-    @pyqtProperty("QStringList", notify=prebuiltChanged)
-    def prebuilt(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
-        """The keys of the forms made in the background so far."""
-        return self._prebuilt
 
     @pyqtSlot(str, result=QObject)  # pyright: ignore[reportArgumentType]
     def formOf(self, key: str) -> Form:
@@ -185,37 +170,12 @@ class ChannelsPage(EntryPageBackend):
             return
         self.select((section, name))
         if len(path) > 2:
-            form = self.forms.form(self.form_key)
-            QTimer.singleShot(0, lambda: form.reveal(str(path[2])))
+            # the form takes it when its view is ready (a form is built over several frames)
+            self.forms.form(self.form_key).reveal(str(path[2]))
 
     def show_live(self, snapshot: Snapshot | None) -> None:
         """The channels that have sound move in the list."""
         sounding().show(snapshot.sounding if snapshot is not None else ())
-
-    # -- the forms in the background ------------------------------------------------------------------------------
-
-    @pyqtSlot()
-    def prebuild(self) -> None:
-        """
-        Makes the forms in the background, one each time the window has nothing else to do: those of the types in
-        the file first. A form takes a moment to make; made before, it shows at once on the first click.
-        """
-        if self.PREBUILD_AFTER_MS is None or self._queue:
-            return
-        used = {str(channel.get("type", "apps")) for channel in self.channels.values() if isinstance(channel, dict)}
-        self._queue = sorted(FORM_KEYS, key=lambda key: key not in used)
-        self._timer.start(self.PREBUILD_AFTER_MS)
-
-    def _prebuild_next(self) -> None:
-        while self._queue and self._queue[0] in self._prebuilt:
-            self._queue.pop(0)
-        if not self._queue:
-            return
-        key = self._queue.pop(0)
-        self.forms.form(key)
-        self._prebuilt = [*self._prebuilt, key]
-        self.prebuiltChanged.emit()
-        self._timer.start(0)
 
     # -- adding and removing --------------------------------------------------------------------------------------
 

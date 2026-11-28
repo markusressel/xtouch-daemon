@@ -299,8 +299,7 @@ one is checked: the page decides, so a switch that asks first stays on the old v
 **Channels.** `ChannelsPage` has `entries` (the list), `selection` (`("channel", name)` or `("pool", kind)`), `inspector`,
 `add(action)`, `remove()`, `duplicate()`, `rename(new)` and the Edit protocol (`editable`, `edit(action)` with
 `cut`, `copy`, `paste`, `duplicate`, `remove` and `rename`, `reveal(path)`). `channels_list.py` makes the rows and the Add menu from the document and the sound
-server, `channels_inspector.py` what the right shows (`shownForm` is the form of the entry picked); `channels_forms.py` makes the form of a type the first time it shows (a background build makes the others after
-`PREBUILD_AFTER_MS`, the types of the file first). Add on a device of the sound server (`device:output:<name>`) makes a
+server, `channels_inspector.py` what the right shows (`shownForm` is the form of the entry picked); `channels_forms.py` makes the form of a type the first time it shows (the QML builds it over several frames). Add on a device of the sound server (`device:output:<name>`) makes a
 channel for it.
 
 **States.** `StatesPage` has the same shape: `entries`, `current`, `inspector`, `liveInfo` (what the daemon says, the
