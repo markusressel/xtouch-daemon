@@ -271,6 +271,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI, page States: the window gave the page no connection to the daemon, so the dots of the list, the live text, the
+  buttons of the override and the bars of the history stayed empty. They show what the daemon tells now.
 - GUI, Simulate: a click on a what-if no longer scrolls the cards when they are scrolled to the bottom, and the
   what-if keeps the focus. A fade ends when its widget changes its size, so a card that grows no longer shows its old
   rows over the new ones. The rows of a slot card that change fade through the card (the old ones out, then the new

@@ -11,7 +11,8 @@ from tests.support.gui import FakeLiveDaemon
 from xtouch_daemon.gui.domain.live_preview import Place
 from xtouch_daemon.gui.quick.forms.context import forms_of
 from xtouch_daemon.gui.quick.pages.settings import SettingsPage
-from xtouch_daemon.live.messages import SetMode
+from xtouch_daemon.gui.quick.pages.states import StatesPage
+from xtouch_daemon.live.messages import SetMode, SlotsState, StateView
 
 
 def test_the_drawing_and_the_window_share_one_live_view(make_ui: MakeUi) -> None:
@@ -75,3 +76,29 @@ def test_the_situation_of_simulate_reaches_the_preview(
     assert shell.live_preview.situation is not None
     page(ui).toggleSimulate(False)
     assert shell.live_preview.situation is None
+
+
+def test_the_page_states_shows_what_the_daemon_tells(
+    make_ui: MakeUi, live_daemon: FakeLiveDaemon, qtbot: object
+) -> None:
+    history = ((1_000.0, True), (2_000.0, False))
+    told = SlotsState(
+        "default",
+        None,
+        (),
+        (StateView("call", False, False, "2026-11-28T10:00:00", None, "auto", history),),
+        {},
+    )
+    ui = live_ui(make_ui, live_daemon, qtbot, slots=told)
+    shell = ui.app.shell
+    ui.app.showPage("states")
+    ui.settle()
+    states = ui.app.states
+    assert isinstance(states, StatesPage)
+
+    # the page reads and sends through the shell's live view
+    assert states.live.snapshot() is shell.live.snapshot
+    assert states.live.request == shell.live.send
+    assert states.selection == "call"
+    assert states.liveInfo["hasHistory"] is True
+    assert states.liveInfo["history"] == [[1_000.0, True], [2_000.0, False]]

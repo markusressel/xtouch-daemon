@@ -732,6 +732,7 @@ class Shell(QObject):
         """Tells the pages what they reach outside of themselves: the daemon, the twin, the sound server."""
         from xtouch_daemon.gui.quick.forms.context import forms_of
         from xtouch_daemon.gui.quick.pages.slots import Live
+        from xtouch_daemon.gui.quick.pages.states import StatesLive
 
         context = forms_of(self.app)
         context.snapshot = lambda: self.live.snapshot
@@ -748,6 +749,10 @@ class Shell(QObject):
                 simulate_unavailable=lambda: twin_unavailable(self.live.snapshot, self.live.owned),
                 shows_twin=lambda: self.live_preview.in_gui,
                 audio=lambda: self.sound.audio,
+            )
+        if not isinstance(self.app.deps.extra.get("states_live"), StatesLive):
+            self.app.states.live = StatesLive(  # pyright: ignore[reportAttributeAccessIssue]
+                snapshot=lambda: self.live.snapshot, request=self.live.send
             )
         self.app.slots.simulated.connect(self.situation_changed)  # pyright: ignore[reportAttributeAccessIssue]
         self.live.twin_changed.connect(lambda _view: self._twin_changed())
