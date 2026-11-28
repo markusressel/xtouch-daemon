@@ -1,9 +1,12 @@
 """The page Settings: its sections, the fields of Behavior, absent sections and the aliases."""
 
+import pytest
 from PyQt6.QtCore import Qt
 
+from tests.gui.quick.conftest import MakeUi
 from tests.gui.quick.forms_host import alias_rows, aliases, settings
 from tests.support.quick import Ui
+from xtouch_daemon.gui.domain.tokens import Motion
 from xtouch_daemon.gui.quick.pages.settings import SETTINGS_NAV
 
 
@@ -135,3 +138,26 @@ def test_an_entry_of_the_navigation_says_its_kind_and_sections(ui: Ui):
     assert entries["mqtt"]["sections"] == ["mqtt", "homeassistant"]
     assert entries["voip"]["kind"] == "plugins"
     assert entries["behavior"]["kind"] == "section"
+
+
+def test_a_page_that_opens_is_there_at_its_height_and_does_not_grow(make_ui: MakeUi, monkeypatch: pytest.MonkeyPatch):
+    # a part that is shown when it is made has its height at once: only what changes after the window drew it moves
+    monkeypatch.setattr(Motion, "enabled", True)
+    ui = make_ui()
+    show(ui, "device")
+    ui.grab()
+    ui.grab()
+    page = ui.item("settings_page_device")
+    inside = [
+        item
+        for item in ui.all_items()
+        if (meta := item.metaObject()) is not None
+        and (meta.className() or "").startswith("Reveal_")
+        and item.property("shown")
+        and item.isVisible()
+        and page.isAncestorOf(item)
+    ]
+    assert inside
+    for part in inside:
+        content = part.property("contentItem")
+        assert part.height() == content.height()
