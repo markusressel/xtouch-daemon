@@ -22,7 +22,7 @@ SettingsScroll {
         title: "Aliases"
         name: "aliases"
     }
-    HelpLabel { width: parent.width; text: pane.tools.help(pane.aliases.help, Theme.mode, pane.aliases.link, "") }
+    HelpLabel { width: parent.width; text: pane.tools.help(pane.aliases.help, Theme.mode, pane.aliases.link) }
 
     Card {
         width: parent.width

@@ -25,7 +25,7 @@ InspectorPane {
         RichFadeText {
             objectName: "states_empty"
             width: parent.width
-            markup: pane.backend.tools.help(pane.info.emptyText, Theme.mode, "", "")
+            markup: pane.backend.tools.help(pane.info.emptyText, Theme.mode)
         }
     }
 

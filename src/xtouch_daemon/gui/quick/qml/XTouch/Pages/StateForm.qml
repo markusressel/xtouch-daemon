@@ -123,7 +123,7 @@ Card {
                 labelWidth: card.labelWidth
                 HelpLabel {
                     width: parent.width
-                    text: card.backend.tools.help(card.info.whenHelp, Theme.mode, card.backend.conditionLink, "")
+                    text: card.backend.tools.help(card.info.whenHelp, Theme.mode, card.backend.conditionLink)
                 }
             }
         }

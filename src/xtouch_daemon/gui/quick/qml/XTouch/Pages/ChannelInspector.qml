@@ -37,7 +37,7 @@ InspectorPane {
     RichFadeText {
         objectName: "channel_about"
         width: parent.width
-        markup: pane.channels.tools.help(pane.info.about, Theme.mode, pane.info.link, "")
+        markup: pane.channels.tools.help(pane.info.about, Theme.mode, pane.info.link)
     }
 
     UsedBy {

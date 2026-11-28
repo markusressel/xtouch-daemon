@@ -32,7 +32,7 @@ Card {
     HelpLabel {
         objectName: "live_detail_" + box.section.name
         width: parent.width
-        text: box.tools.help(box.view.live.tip, Theme.mode, "", "")
+        text: box.tools.help(box.view.live.tip, Theme.mode)
     }
 
     Reveal {
@@ -51,7 +51,7 @@ Card {
             HelpLabel {
                 visible: !!box.view.test && box.view.test.tip !== ""
                 width: parent.width
-                text: box.view.test ? box.tools.help(box.view.test.tip, Theme.mode, "", "") : ""
+                text: box.view.test ? box.tools.help(box.view.test.tip, Theme.mode) : ""
             }
         }
     }
