@@ -93,6 +93,15 @@ reach it.
   `suggestionsChanged` of the context); the columns of a table or a binding are `NestedOptionRow`s. What a list of
   tables does with its entries (new, still empty ones, the open one) is in `forms/tables.py`; the texts of the
   fields come from `FormContext.words`.
+- **A form builds all of its rows.** `FormView` is a `Column` with a `Repeater`, not a `ListView`. A `ListView` would
+  build only the rows in view and a buffer, but it was measured and rejected. The form of `output` has 18 rows in a
+  column 2,300 px high; a row costs about 11 ms to build (the worst one 23 ms). Scrolling the form from top to bottom
+  in steps of three rows, as a fast flick does, took up to 29 to 54 ms for a step with a `cacheBuffer` of 600 px,
+  and 18 ms (95th percentile 13 ms) with 1,500 px: more than the 8 ms (half of a frame at 60 fps) that the build
+  of rows may take. The forms of the inspectors also scroll as a whole with the pane, which a `ListView` inside it would
+  have to give up. What makes the first open fast is to build less (see "Built when first shown" below), not to
+  build later. The forms of other types still take 40 to 150 ms to open the first time, so `ChannelsPage.prebuild`
+  stays.
 - **In the order of the device.** A channel's form lists its options from top to bottom like its strip: what it
   controls, the encoder and its ring, the LCD, the meter, the buttons, the fader and the range of the volume, the
   `id`. This is `STRIP_OPTION_ORDER` in `gui/domain/schema.py`, apart from the order of the fields in `config/`; a
