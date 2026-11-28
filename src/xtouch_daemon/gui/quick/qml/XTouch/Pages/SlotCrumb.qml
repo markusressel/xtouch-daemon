@@ -1,4 +1,5 @@
-// A candidate in the path of the inspector (`1  games`): the one picked is highlighted (`picked`), the one the slot
+// A candidate in the path of the inspector (`1  games`), outlined as a button: the one picked is highlighted and its
+// outline has the color of the channel (`picked`), the one the slot
 // shows has a dot (a ring where the slot came to it and has nothing left). Not checkable: a click only asks the
 // backend to pick it, and `picked` follows what the backend says. `tip` is the tooltip.
 import QtQuick
@@ -51,7 +52,10 @@ AbstractButton {
     }
 
     background: Rectangle {
-        radius: Theme.radius.small
+        radius: Theme.radius.medium
+        border.width: 1
+        border.color: crumb.picked ? crumb.hue : Theme.colors.control_border
+        Behavior on border.color { ColorFade {} }
         color: crumb.down ? Theme.tint(Theme.colors.text, Theme.layer.press)
             : crumb.picked ? Theme.colors.accent_tint
             : crumb.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"

@@ -114,6 +114,20 @@ def test_the_theme_and_the_rail_labels_are_remembered(make_ui: MakeUi, ui: Ui):
     assert load_mode() == ThemeMode.LIGHT
 
 
+def test_the_rail_is_narrower_without_the_names_of_the_pages_and_wide_again_with_them(ui: Ui):
+    rail = ui.item("rail")
+    ui.app.shell.setRailLabels(True)
+    ui.settle()
+    wide = rail.width()
+    ui.app.shell.setRailLabels(False)
+    ui.settle()
+    narrow = rail.width()
+    assert narrow < wide
+    ui.app.shell.setRailLabels(True)
+    ui.settle()
+    assert rail.width() == wide
+
+
 def test_the_status_line_shows_what_was_told_and_the_tip_under_the_mouse_on_top(ui: Ui):
     ui.app.shell.tell("Copied.")
     ui.settle()

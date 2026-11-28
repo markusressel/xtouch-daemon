@@ -10,9 +10,22 @@ Chrome {
     required property QtObject app
     property bool labels: app.shell.railLabels
 
+    // the widest button as it is on its own: all buttons take it. Not the width of the column, which is that of its
+    // widest button: the buttons would keep each other wide after the names are hidden.
+    readonly property real widest: {
+        let most = 0
+        for (let at = 0; at < buttons.count; at++) {
+            const button = buttons.itemAt(at)
+            if (button)
+                most = Math.max(most, button.implicitWidth)
+        }
+        return most
+    }
+
     objectName: "rail"
-    implicitWidth: column.implicitWidth + 2 * Theme.space.xs
+    implicitWidth: widest + 2 * Theme.space.xs
     width: implicitWidth
+    Behavior on width { ResizeAnimation {} }
     edge: "right"
 
     Rectangle {
@@ -39,7 +52,7 @@ Chrome {
                 required property var modelData
                 required property int index
                 objectName: "rail_" + modelData.name
-                width: Math.max(implicitWidth, column.width)
+                width: rail.widest
                 icon.source: "image://icon/" + modelData.icon
                 icon.width: Theme.iconSize.xlarge
                 icon.height: Theme.iconSize.xlarge
