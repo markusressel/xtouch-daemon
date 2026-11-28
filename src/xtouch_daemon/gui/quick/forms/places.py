@@ -15,7 +15,7 @@ from xtouch_daemon.gui.domain.places import Origin, inherited, inherited_part, p
 from xtouch_daemon.gui.domain.schema import Kind, look_options
 from xtouch_daemon.gui.quick.forms import meter
 from xtouch_daemon.gui.quick.forms.buttons import ButtonLogic
-from xtouch_daemon.gui.quick.forms.form import RowSpec
+from xtouch_daemon.gui.quick.forms.row_spec import RowSpec
 
 GROUP_TITLES = dict(GROUPS)
 GROUP_ORDER = {group: index for index, (group, _) in enumerate(GROUPS)}

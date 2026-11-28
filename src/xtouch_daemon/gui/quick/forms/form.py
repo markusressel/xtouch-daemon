@@ -12,7 +12,6 @@ For a page: `Form(forms_of(app), [RowSpec(option), ...], base=("behavior",))`, o
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from typing import Any, cast
 
 from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
@@ -24,7 +23,7 @@ from xtouch_daemon.gui.domain import sources
 from xtouch_daemon.gui.domain.changes import Change, Scope
 from xtouch_daemon.gui.domain.demos import Part, Strip, scene
 from xtouch_daemon.gui.domain.entities import attribute_suggestions
-from xtouch_daemon.gui.domain.schema import Kind, Option, describe
+from xtouch_daemon.gui.domain.schema import Kind, Option
 from xtouch_daemon.gui.domain.slots_document import OptionPath
 from xtouch_daemon.gui.domain.sources import Suggestion, preset_suggestions, preset_tip
 from xtouch_daemon.gui.quick.device.part import CAPTION_WIDTH, PartPreviewModel
@@ -32,65 +31,15 @@ from xtouch_daemon.gui.quick.forms import binding, entity_table, suggestions, ta
 from xtouch_daemon.gui.quick.forms.buttons import ButtonLogic
 from xtouch_daemon.gui.quick.forms.context import FormContext
 from xtouch_daemon.gui.quick.forms.help import colors_of
-from xtouch_daemon.gui.quick.forms.model import FormRowsModel, plain, spec_of
-from xtouch_daemon.gui.quick.forms.suggestions import NO_SUGGESTIONS, NO_SUGGESTIONS_OF, Suggest, TableSuggest
+from xtouch_daemon.gui.quick.forms.model import FormRowsModel, plain
+from xtouch_daemon.gui.quick.forms.row_spec import RowSpec
+from xtouch_daemon.gui.quick.forms.row_state import state_of, static_of
+from xtouch_daemon.gui.quick.forms.suggestions import NO_SUGGESTIONS, NO_SUGGESTIONS_OF, Suggest
 
 LABEL_WIDTH = 144
 """The width of the column of names of a form."""
 WIDEST_TITLE = LABEL_WIDTH + 2 * 16
 """The widest column of names `title_width` makes: a longer name wraps."""
-MATCHED = frozenset({"device", "card", "profile"})
-"""The options whose value names something of the sound server, with what it matches under the field."""
-TALL = (Kind.TABLES, Kind.BUTTON, Kind.CLAIM, Kind.BINDING)
-"""The kinds that are a list of entries: their name and reset button are at the top, not beside the middle."""
-
-
-@dataclass
-class RowSpec:
-    """One row of a form: its option, and where the option is and what it suggests, beyond what the model says."""
-
-    option: Option
-    path: OptionPath | None = None
-    """Where the option is in the document, by default the base of the form and its name."""
-    suggest: Suggest | TableSuggest | None = None
-    """What a text, a list or the columns of a table suggest."""
-    placeholder: Callable[[], str] | None = None
-    """What an unset option takes where that is no plain default, e.g. `none: the fader stays down`."""
-    link: str | None = None
-    """The page of the documentation "Learn more" opens."""
-    names: tuple[str, ...] = ()
-    """The options of the document the row edits (their problems are the row's), by default its own."""
-    inherited: str | None = None
-    """Where an unset value comes from when it is no default, e.g. "As on the channel" at a place."""
-    resettable: bool = True
-    group: str = ""
-    """The heading the row stands under, e.g. "Buttons"; rows with the same one are together."""
-    get: Callable[[], Any] | None = None
-    """Reads the value, for a row that is not one option (the devices, the meter); None: unset."""
-    put: Callable[[Any], None] | None = None
-    """Writes the value (None: unsets), for such a row."""
-    buttons: ButtonLogic | None = None
-    channels: Callable[[], list[str]] = list
-    """The `custom` channels a part of `[controls]` can set."""
-    nothing: str | None = None
-    """What the suggestions say without any."""
-    preview: str = ""
-    """The part of the strip (`encoder`, `display`, `buttons`, `fader`) a preview of this row's group shows."""
-    title: str = ""
-    """The name of the row where it is not the option's, e.g. "LCD line" for `lcd` in `[controls]`."""
-    reset_tip: str = ""
-    """What the reset button says, where "Back to the default" is not what it does."""
-
-    @property
-    def name(self) -> str:
-        return self.option.name
-
-
-def unset_text(inherited: str | None, value: object, before: str = "default: ") -> str:
-    """What a field shows while unset: `default: <value>`, or where it comes from with its value."""
-    if inherited is None:
-        return "" if value is None else f"{before}{value}"
-    return f"{inherited}: {value}" if value else inherited
 
 
 class Form(QObject):
@@ -185,7 +134,7 @@ class Form(QObject):
     def set_specs(self, specs: Sequence[RowSpec]) -> None:
         """The rows of the form (by the names of their options); the ones that stay change in place."""
         self._specs = {spec.name: spec for spec in specs}
-        self._statics = {spec.name: self._static(spec) for spec in specs}
+        self._statics = {spec.name: static_of(spec) for spec in specs}
         group = ""
         for index, spec in enumerate(specs):
             static = self._statics[spec.name]
@@ -207,40 +156,6 @@ class Form(QObject):
 
     def path_of(self, spec: RowSpec, name: str | None = None) -> OptionPath:
         return spec.path if spec.path is not None and name is None else (*self.base, name or spec.name)
-
-    def _static(self, spec: RowSpec) -> dict[str, Any]:
-        option = spec.option
-        static = spec_of(option)
-        static.update(
-            {
-                "titleText": (spec.title or option.title) + ("  *" if option.required else ""),
-                "titleTip": option.name + (", required" if option.required else ""),
-                "tall": option.kind in TALL,
-                "link": spec.link or "",
-                "group": spec.group,
-                "preview": spec.preview,
-                # the key of the suggestions of the row, and of each column of a table (see `suggestions`)
-                "suggestKey": spec.name if spec.suggest is not None or option.presets is not None else "",
-                "suggestKeys": {name: f"{spec.name}.{name}" for name in spec.suggest}
-                if isinstance(spec.suggest, Mapping)
-                else {},
-                "matched": option.name in MATCHED and callable(spec.suggest),
-                "modes": binding.modes_of(option) if option.kind == Kind.BINDING else [],
-                "columnPlaceholders": self._column_placeholders(option),
-                "nothing": spec.nothing or NO_SUGGESTIONS_OF.get(option.name, NO_SUGGESTIONS),
-            }
-        )
-        return static
-
-    @staticmethod
-    def _column_placeholders(option: Option) -> dict[str, str]:
-        if option.kind == Kind.BINDING:
-            return {
-                name: text
-                for name, text in binding.COLUMN_PLACEHOLDERS.items()
-                if any(column.name == name and not column.required for column in option.columns)
-            }
-        return dict(tables.TABLE_PLACEHOLDERS) if option.kind == Kind.TABLES else {}
 
     def _read(self, spec: RowSpec) -> Any:
         if spec.get is not None:
@@ -273,7 +188,7 @@ class Form(QObject):
                 path = self.path_of(spec, each)
                 claimed.add(path)
                 problems.extend(validation.at(*path))
-            rows.append((name, self._statics[name], self._state(spec, values, problems)))
+            rows.append((name, self._statics[name], self.row_state(spec, values, problems)))
         self._model.show(rows)
         resolved = plain(values)
         if resolved != self._resolved:
@@ -304,6 +219,10 @@ class Form(QObject):
         config = self.editor.validation.config
         behavior = config.behavior if config else BehaviorConfig()
         model.play(scene(cast(Part, part), Strip(self.strip, self._resolved, behavior)))
+
+    def row_state(self, spec: RowSpec, values: Mapping[str, Any], problems: list[Problem]) -> dict[str, Any]:
+        """What the row of `spec` shows now (see `row_state.state_of`); a form for a page adjusts it."""
+        return state_of(spec, self._read(spec), values, problems)
 
     def _show_rest(self, claimed: set[tuple[Any, ...]], validation: Any) -> None:
         """The problems of the place that no row shows: its whole (`[device]`) or an option the model doesn't know."""
@@ -336,153 +255,6 @@ class Form(QObject):
 
     def _audio_changed(self) -> None:
         self.refresh()
-
-    # -- what a row shows -------------------------------------------------------------------------------------------
-
-    def _state(self, spec: RowSpec, values: Mapping[str, Any], problems: list[Problem]) -> dict[str, Any]:
-        option = spec.option
-        value = self._read(spec)
-        shown = option.default if value is None else value
-        kind = option.kind
-        text, nested = self._problems(spec, problems)
-        state: dict[str, Any] = {
-            "value": plain(value),
-            "shown": plain(self._shown(spec, kind, value, shown)),
-            "set": value is not None,
-            "placeholder": self._placeholder(spec, value),
-            "problems": text,
-            "nested": nested,
-            "visible": option.shown(values),
-            "resettable": spec.resettable and value is not None and not option.required,
-            "resetTip": spec.reset_tip or f"Back to the default ({describe(option.default)})",
-            "meaning": self._meaning(spec, value),
-            "matches": self._matches(spec, value),
-            "helpDefault": option.default_text or (self._default_help(spec)),
-            "inherited": spec.inherited or "",
-        }
-        if kind == Kind.BINDING:
-            state.update(self._binding_state(spec, value))
-        return state
-
-    def _shown(self, spec: RowSpec, kind: Kind, value: Any, shown: Any) -> Any:
-        option = spec.option
-        if kind in (Kind.INTEGER, Kind.NUMBER):
-            return shown if isinstance(shown, int | float) and not isinstance(shown, bool) else option.default
-        if kind == Kind.SWITCH:
-            if value is None and spec.inherited is not None and spec.placeholder:
-                return spec.placeholder() == "on"
-            return bool(shown)
-        if kind == Kind.COLOR:
-            if value is None and spec.inherited is not None and spec.placeholder:
-                return spec.placeholder()
-            return str(shown)
-        if kind == Kind.LIST:
-            return [shown] if isinstance(shown, str) else [str(item) for item in shown or ()]
-        if kind == Kind.NUMBERS:
-            return list(shown) if isinstance(shown, list | tuple) else []
-        if kind == Kind.TABLES:
-            return (
-                [dict(table) for table in shown if isinstance(table, Mapping)]
-                if isinstance(shown, list | tuple)
-                else []
-            )
-        if kind == Kind.DATA:
-            return self.context.dataText(value)
-        if kind == Kind.CHOICE:
-            return shown if shown in option.choices else None
-        return value
-
-    def _placeholder(self, spec: RowSpec, value: object) -> str:
-        option = spec.option
-        ph = spec.placeholder() if spec.placeholder else None
-        match option.kind:
-            case Kind.TEXT | Kind.SECRET | Kind.PATH | Kind.ACTION:
-                return unset_text(spec.inherited, ph if spec.placeholder else option.default, "")
-            case Kind.DATA:
-                return unset_text(spec.inherited, ph)
-            case Kind.INTEGER | Kind.NUMBER:
-                # without a default of its own, what applies depends on something else: the help says what
-                return (unset_text(spec.inherited, ph) or "not set") if option.default is None else ""
-            case Kind.CHOICE:
-                return unset_text(spec.inherited, ph) if spec.placeholder else ""
-            case Kind.BINDING:
-                return (
-                    f"default: {binding.default_text(option, spec.placeholder)}" if option.base == Kind.CHOICE else ""
-                )
-            case _:
-                return ""
-
-    def _default_help(self, spec: RowSpec) -> str:
-        """What a part does unbound, under the help as every default (it may change with other options)."""
-        if spec.option.kind == Kind.BINDING and spec.placeholder is not None:
-            return spec.placeholder()
-        return ""
-
-    def _meaning(self, spec: RowSpec, value: Any) -> str:
-        """What the chosen value means; while none is chosen, what the default (the placeholder) means."""
-        option = spec.option
-        if option.kind == Kind.BINDING:
-            chosen = binding.word(option, value, spec.placeholder() if spec.placeholder else None)
-            if option.base != Kind.CHOICE and chosen != "homeassistant":
-                chosen = None
-        elif option.kind == Kind.CHOICE:
-            shown = option.default if value is None else value
-            chosen = shown if shown in option.choices else None
-            if chosen is None and spec.placeholder:
-                chosen = spec.placeholder()
-        else:
-            return ""
-        meaning = option.meaning(chosen)
-        return f"`{chosen}`: {meaning}" if meaning else ""
-
-    def _matches(self, spec: RowSpec, value: Any) -> dict[str, Any] | None:
-        """Under a name: which of the known ones it matches, or that it matches none (None while it is empty)."""
-        if spec.option.name not in MATCHED or not callable(spec.suggest) or not isinstance(value, str) or not value:
-            return None
-        text, found = sources.matches_text(value, spec.suggest())
-        return {"text": text, "found": found}
-
-    def _binding_state(self, spec: RowSpec, value: Any) -> dict[str, Any]:
-        option = spec.option
-        return {
-            "mode": binding.mode_of(value),
-            "inWords": binding.in_words(option, value),
-            "bindTip": binding.bind_tip(option, value),
-            "bindTitle": "" if binding.in_words(option, value) else binding.MODE_TITLES[binding.mode_of(value)],
-            "channels": spec.channels(),
-            # the word the field of the words shows: the value, or the default while it is not bound
-            "word": binding.word(option, value, spec.placeholder() if spec.placeholder else None),
-        }
-
-    def _problems(self, spec: RowSpec, problems: list[Problem]) -> tuple[list[str], dict[str, list[str]]]:
-        option = spec.option
-        names = spec.names or (spec.name,)
-
-        def below(problem: Problem) -> tuple[int | str, ...]:
-            """Where in the option the problem is, e.g. `(2, "label")` of the third table; `()` for itself."""
-            at = next((name for name in names if name in problem.path), None)
-            return () if at is None else problem.path[problem.path.index(at) + 1 :]
-
-        if option.kind == Kind.BINDING:
-            by_column, rest = binding.nested(
-                [(below(problem), problem.message) for problem in problems],
-                {column.name for column in (*option.columns, *self._table_columns(option))},
-            )
-            return rest, by_column
-        texts: list[str] = []
-        for problem in problems:
-            rest = below(problem)
-            if option.kind != Kind.TABLES or not rest or not isinstance(rest[0], int):
-                texts.append(problem.message)
-            else:
-                texts.append(f"{' '.join([f'{rest[0] + 1}.', *map(str, rest[1:])])}: {problem.message}")
-        return texts, {}
-
-    @staticmethod
-    def _table_columns(option: Option) -> tuple[Option, ...]:
-        from xtouch_daemon.gui.quick.forms.model import table_columns
-
-        return table_columns(option)
 
     # -- editing ----------------------------------------------------------------------------------------------------
 

@@ -17,7 +17,8 @@ from xtouch_daemon.gui.domain.schema import Option, options
 from xtouch_daemon.gui.domain.slots_document import OptionPath
 from xtouch_daemon.gui.quick.device.part import PartPreviewModel
 from xtouch_daemon.gui.quick.forms.context import FormContext
-from xtouch_daemon.gui.quick.forms.form import Form, RowSpec
+from xtouch_daemon.gui.quick.forms.form import Form
+from xtouch_daemon.gui.quick.forms.row_spec import RowSpec
 from xtouch_daemon.gui.quick.forms.strips import strip_rows
 from xtouch_daemon.gui.quick.pages.channels_list import (
     CUSTOM_APPS_POOL,
@@ -63,8 +64,8 @@ def _what_of(key: str) -> tuple[tuple[Option, ...], str]:
 class ChannelForm(Form):
     """A form of the page Channels: `profiles`, the older way to switch devices, shows only where the file has it."""
 
-    def _state(self, spec: RowSpec, values: Mapping[str, Any], problems: list[Any]) -> dict[str, Any]:
-        state = super()._state(spec, values, problems)
+    def row_state(self, spec: RowSpec, values: Mapping[str, Any], problems: list[Any]) -> dict[str, Any]:
+        state = super().row_state(spec, values, problems)
         if spec.name == "profiles":
             state["visible"] = bool(self.editor.document.get((*self.base, "profiles")))
         return state
