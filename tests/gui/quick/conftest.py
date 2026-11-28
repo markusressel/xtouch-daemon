@@ -111,6 +111,9 @@ def make_ui(
     qtbot: QtBot, path: Path, systemctl: FakeSystemctl, daemon: RecordingInstance, dialogs: FakeDialogs
 ) -> Iterator[MakeUi]:
     made: list[Ui] = []
+    # a mistake in a binding or a handler (a name that is not there, a property of undefined) is only a warning to
+    # QML: the item shows nothing and the test may still pass, so every such warning fails the test
+    mistakes: list[str] = []
 
     def make(file: Path = path, mode: ThemeMode = ThemeMode.DARK, **deps: Any) -> Ui:
         options: dict[str, Any] = {
@@ -126,6 +129,11 @@ def make_ui(
         app = App(Dependencies(document, Service(systemctl, wait=False), **options))
         engine = make_engine(Theme(mode))
         window = load_window(app, engine)
+        engine.warnings.connect(
+            lambda warnings: mistakes.extend(
+                text for text in (warning.toString() for warning in warnings) if "Error:" in text
+            )
+        )
         window.resize(1280, 900)
         window.show()
         qtbot.waitExposed(window)
@@ -135,6 +143,7 @@ def make_ui(
         return ui
 
     yield make
+    assert not mistakes, "QML failed while the test ran:\n" + "\n".join(dict.fromkeys(mistakes))
     for ui in made:
         # the QML goes before the backends it binds to (as in `run_quick`)
         close_window(ui.engine, ui.app)

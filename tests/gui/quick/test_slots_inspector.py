@@ -179,3 +179,12 @@ def test_the_chips_of_a_row_stay_the_same_items_while_their_content_does(ui: Ui)
     tell(ui, snapshot((1, 0, None)))
     polish(ui)
     assert ui.items("chip") == before
+
+
+def test_the_status_box_says_why_the_slot_shows_its_candidate(ui: Ui):
+    tell(ui, snapshot((0, 0, 0)))
+    page(ui).pickRow(1, 0)
+    polish(ui)
+    assert info(ui)["whyLive"] is True
+    assert ui.text("why_heading") == info(ui)["whyHeading"]
+    assert ui.item("why_steps").height() > 0

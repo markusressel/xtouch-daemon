@@ -123,6 +123,10 @@ They are copied from Qt's own styles on purpose and stay as they are.
 systemctl, a fake sound server and the configuration of `tests/support/gui.py`; `make_ui(**dependencies)` makes
 one with others. A test of a backend that needs no window builds the backend alone.
 
+A mistake in a binding or a handler, such as a property read from `undefined`, is only a warning to QML: the item
+shows nothing, and a test that doesn't look at it still passes. `make_ui` fails every test during which QML warns of
+an error (`TypeError`, `ReferenceError`, ...).
+
 The tests of the earlier widgets were ported part by part to the window in Qt Quick (the same behavior, checked
 through the window), and went with the widgets.
 

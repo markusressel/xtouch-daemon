@@ -4,7 +4,8 @@
 // The content is built the first time `shown` is true, and stays built after, so it can shrink and fade away. A row
 // with many details builds only the ones that ever show. As the content is a `Component`, an `id` in it is not
 // visible outside of it: what other parts need is a property of the content's own root, which `contentItem` gives.
-// Do not name an `id` in the content `item`: the `item` of its Loader hides it.
+// Names of the Loader hide the ids of the same name around the content: never call an `id` that the content uses
+// `item`, `status`, `source`, `active` or `progress`.
 import QtQuick
 import XTouch
 

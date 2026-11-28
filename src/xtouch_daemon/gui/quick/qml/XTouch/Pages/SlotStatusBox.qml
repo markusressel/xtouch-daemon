@@ -7,7 +7,7 @@ import XTouch
 import XTouch.Controls
 
 Rectangle {
-    id: status
+    id: box
     required property QtObject slots
     required property var info
     readonly property color hue: Theme.tone(info.whyTone)
@@ -23,10 +23,10 @@ Rectangle {
     Behavior on height { ResizeAnimation {} }
 
     Rectangle {
-        width: status.barWidth
+        width: box.barWidth
         height: parent.height
         radius: 1
-        color: status.hue
+        color: box.hue
         Behavior on color { ColorFade {} }
     }
 
@@ -39,38 +39,38 @@ Rectangle {
 
         Reveal {
             width: parent.width
-            shown: status.info.whyLive
+            shown: box.info.whyLive
             Column {
                 width: parent.width
                 spacing: Theme.space.xs
                 FadeText {
                     objectName: "why_heading"
-                    text: status.info.whyHeading
+                    text: box.info.whyHeading
                     color: Theme.colors.text_muted
                 }
                 RichFadeText {
                     objectName: "why_empty"
                     width: parent.width
-                    text: status.info.whyEmpty
+                    text: box.info.whyEmpty
                     visible: text !== ""
                 }
                 SlotWhySteps {
                     objectName: "why_steps"
                     width: parent.width
-                    slots: status.slots
+                    slots: box.slots
                 }
             }
         }
         RichFadeText {
             objectName: "channel_text"
             width: parent.width
-            markup: status.info.channel
+            markup: box.info.channel
             visible: markup !== ""
         }
         RichFadeText {
             objectName: "hint_text"
             width: parent.width
-            markup: status.info.hint
+            markup: box.info.hint
             visible: markup !== ""
         }
     }
