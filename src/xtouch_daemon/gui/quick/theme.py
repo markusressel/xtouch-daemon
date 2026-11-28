@@ -232,11 +232,10 @@ class Theme(QObject):
     @pyqtSlot(str, result=str)  # pyright: ignore[reportArgumentType]
     def resolveMarkup(self, markup: str) -> str:
         """
-        Rich text with the theme colors named as `@channel` in it as colors (`#61afef`), and its links in the accent.
-        A name that is no color stays as it is.
+        Styled text with the theme colors named as `@channel` in it as colors (`#61afef`). A name that is no color
+        stays as it is. Its links are in the `linkColor` of the text.
         """
         colors = self.colors
-        link = f'<a style="color: {colors["accent"].name()}" href='
 
         def color_of(match: re.Match[str]) -> str:
             color = colors.get(match.group(1))
@@ -244,7 +243,7 @@ class Theme(QObject):
                 return match.group(0)
             return color.name(QColor.NameFormat.HexArgb if color.alpha() < 255 else QColor.NameFormat.HexRgb)
 
-        return re.sub(r"@([a-z_]+)", color_of, markup.replace("<a href=", link))
+        return re.sub(r"@([a-z_]+)", color_of, markup)
 
     def values(self) -> dict[str, Any]:
         """Everything as plain values, for tests."""

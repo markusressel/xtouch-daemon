@@ -1,6 +1,8 @@
 """
 Texts with markup for QML: the help of the options (`code`, and the words for states, channels and slots in their
-colors) in the colors of the theme QML shows.
+colors) in the colors of the theme QML shows. The markup is what `Text.StyledText` knows (`<b>`, `<font color>`, `<a>`,
+`<br>`, lists): it builds no document, which rich text does for each text. Code is in the color of the text, as styled
+text has no monospace font.
 """
 
 import html
@@ -56,22 +58,22 @@ def _hex(colors: Colors, name: str) -> str:
     return QColor(colors[name]).name()
 
 
+def _font(color: str, text: str) -> str:
+    return f'<font color="{color}">{text}</font>'
+
+
 def help_html(text: str, colors: Colors) -> str:
-    """`text` with `code` in a monospace font and the words of the configuration in their colors."""
+    """`text` with `code` in the color of the text and the words of the configuration in their colors."""
     parts: list[str] = []
     for index, part in enumerate(html.escape(part) for part in text.split("`")):
         if not index % 2:
-            part = CONTROL_WORDS.sub(
-                lambda match: f'<span style="color: {_hex(colors, "text")}; font-weight: 600">{match[0]}</span>', part
-            )
-            part = ENTITY_WORDS.sub(
-                lambda match: f'<span style="color: {_hex(colors, entity(match[1]).value)}">{match[0]}</span>', part
-            )
+            part = CONTROL_WORDS.sub(lambda match: _font(_hex(colors, "text"), f"<b>{match[0]}</b>"), part)
+            part = ENTITY_WORDS.sub(lambda match: _font(_hex(colors, entity(match[1]).value), match[0]), part)
             parts.append(part)
         elif match := ENTITY_CODE.match(part):
-            parts.append(f'<code style="color: {_hex(colors, entity(match[1]).value)}">{part}</code>')
+            parts.append(_font(_hex(colors, entity(match[1]).value), part))
         else:
-            parts.append(f"<code>{part}</code>")
+            parts.append(_font(_hex(colors, "text"), part))
     return "".join(parts)
 
 

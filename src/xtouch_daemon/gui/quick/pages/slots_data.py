@@ -51,22 +51,18 @@ def _entity(word: str) -> str:
 
 def rich(text: str) -> str:
     """
-    Help text as rich text, with `code` in a monospace font and the words of states, channels and slots in their
-    colors, which it names as `@state`: see the module.
+    Help text as styled text, with `code` in the color of the text and the words of states, channels and slots in
+    their colors, which it names as `@state`: see the module.
     """
     parts: list[str] = []
     for index, part in enumerate(html.escape(part) for part in text.split("`")):
         if not index % 2:
-            part = CONTROL_WORDS.sub(
-                lambda match: f'<span style="color: @text; font-weight: 600">{match[0]}</span>', part
-            )
-            parts.append(
-                ENTITY_WORDS.sub(lambda match: f'<span style="color: @{_entity(match[1])}">{match[0]}</span>', part)
-            )
+            part = CONTROL_WORDS.sub(lambda match: f'<font color="@text"><b>{match[0]}</b></font>', part)
+            parts.append(ENTITY_WORDS.sub(lambda match: f'<font color="@{_entity(match[1])}">{match[0]}</font>', part))
         elif match := ENTITY_CODE.match(part):
-            parts.append(f'<code style="color: @{_entity(match[1])}">{part}</code>')
+            parts.append(f'<font color="@{_entity(match[1])}">{part}</font>')
         else:
-            parts.append(f"<code>{part}</code>")
+            parts.append(f'<font color="@text">{part}</font>')
     return "".join(parts)
 
 

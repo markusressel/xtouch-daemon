@@ -1,5 +1,5 @@
 // A title with a muted line of `detail` under it, for the entry of a menu. The detail is hidden while it is empty; it is
-// rich text that names theme colors as `@channel` (`rich`), or plain text.
+// styled text that names theme colors as `@channel` (`rich`), or plain text.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -26,7 +26,7 @@ ColumnLayout {
     Text {
         visible: block.detail !== ""
         text: block.rich ? Theme.rich(block.detail) : block.detail
-        textFormat: block.rich ? Text.RichText : Text.PlainText
+        textFormat: block.rich ? Text.StyledText : Text.PlainText
         wrapMode: Text.Wrap
         color: Theme.colors.text_muted
         font.pointSize: Theme.fontSize.caption
