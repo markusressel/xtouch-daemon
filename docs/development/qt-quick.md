@@ -93,6 +93,10 @@ one you meant, without an error at load time:
 
 ## Layout
 
+- **Items of a `Menu` come from an `Instantiator`, never a `Repeater`.** A `Menu` keeps a list of its items; the
+  items of a `Repeater` leave it in an order of their own when the window closes, and Qt warns that it can't stack
+  them. An `Instantiator` inserts and removes them with `insertItem` and `removeItem`.
+
 - **A `Flow` has no implicit width.** Its width is 0 unless you set one, and a `Column` leaves an item of width 0
   out. Give it a width from the outside, or add up its children for a natural width.
 - **Positioners skip items of size 0** (`Row`, `Column`, `Flow`): an item that is "there" but has no size takes no

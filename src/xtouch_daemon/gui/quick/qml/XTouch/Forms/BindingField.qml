@@ -95,9 +95,13 @@ FieldBase {
                 onClicked: menu.popup(0, bind.height)
                 Menu {
                     id: menu
-                    Repeater {
+                    // an Instantiator, not a Repeater: a Menu keeps a list of its items, which a Repeater's items
+                    // leave in an order of their own when the window closes (Qt warns that it can't stack them)
+                    Instantiator {
                         model: field.spec.modes
-                        MenuItem {
+                        onObjectAdded: (index, entry) => menu.insertItem(index, entry)
+                        onObjectRemoved: (index, entry) => menu.removeItem(entry)
+                        delegate: MenuItem {
                             required property var modelData
                             objectName: "bind_to_" + modelData.mode
                             text: modelData.title
