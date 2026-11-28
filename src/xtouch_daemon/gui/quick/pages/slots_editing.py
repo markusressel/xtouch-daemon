@@ -51,10 +51,11 @@ class CandidateEdits:
         self._write(slot, stack, candidate)
 
     def remove(self, slot: int) -> None:
-        """Removes the candidate picked in the slot (the last one when none is)."""
+        """Removes the candidate picked in the slot; nothing while none is (never one the user did not pick)."""
         stack = rows(self.page.values, slot)
-        if stack:
-            self._write(slot, *removed(stack, self._picked_in(slot)))
+        picked = self._picked_in(slot)
+        if picked is not None and picked < len(stack):
+            self._write(slot, *removed(stack, picked))
 
     def reorder(self, slot: int, source: int, target: int) -> None:
         """Moves the candidate `source` of a slot to `target` (dragged, or with Ctrl+Up/Down); it stays picked."""

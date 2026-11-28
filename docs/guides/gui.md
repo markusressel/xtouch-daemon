@@ -301,8 +301,8 @@ tiny dark LCD after it instead.
 **The sound:** a channel with sound has the animation of the page Channels after its chip (see
 [The window](#the-window)).
 
-**Editing:** + adds `auto` at the end; the bin (or ++del++) removes the candidate picked; drag a candidate, or move it
-with ++ctrl+up++ and ++ctrl+down++.
+**Editing:** + on a card adds `auto` at the end. Remove at the top of the inspector (or ++del++ in the card) removes
+the candidate picked, and only that one. Drag a candidate to move it, or move it with ++ctrl+up++ and ++ctrl+down++.
 
 ### Inspector
 

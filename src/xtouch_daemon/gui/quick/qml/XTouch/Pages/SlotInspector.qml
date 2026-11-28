@@ -54,10 +54,24 @@ SmoothScroll {
                 width: parent.width
                 spacing: Theme.space.s
 
-                SlotCrumbs {
+                // the path, and Remove for the candidate picked: the inspector of a candidate is where it goes (the cards
+                // only add; the Delete key removes the one picked too)
+                RowLayout {
                     width: parent.width
-                    slots: pane.slots
-                    title: pane.info.title
+                    spacing: Theme.space.s
+                    SlotCrumbs {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
+                        slots: pane.slots
+                        title: pane.info.title
+                    }
+                    RemoveButton {
+                        objectName: "remove_candidate"
+                        Layout.alignment: Qt.AlignTop
+                        visible: pane.info.hasCandidate
+                        tip: pane.info.removeTip
+                        onClicked: pane.slots.remove(pane.slots.slot)
+                    }
                 }
 
                 SlotStatusBox {

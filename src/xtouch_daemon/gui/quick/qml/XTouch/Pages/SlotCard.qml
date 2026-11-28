@@ -1,6 +1,7 @@
-// The card of a slot: its name with the buttons to add and remove a candidate, and its candidates on a rail. A press
-// beside the candidates picks the slot alone. A candidate is dragged by its row (`CandidateDrag` keeps the drag). Up and
-// Down pick the row above and under, Ctrl+Up and Ctrl+Down move the candidate picked.
+// The card of a slot: its name with the button to add a candidate, and its candidates on a rail (the inspector and the
+// Delete key remove the one picked). A press beside the candidates picks the slot alone. A candidate is dragged by its
+// row (`CandidateDrag` keeps the drag). Up and Down pick the row above and under, Ctrl+Up and Ctrl+Down move the
+// candidate picked.
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -67,21 +68,13 @@ Rectangle {
             font.bold: true
             font.pointSize: Theme.fontSize.body
         }
-        Row {
+        IconButton {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            IconButton {
-                objectName: "add_" + card.number
-                iconName: "plus"
-                tip: "Add a candidate (at the end; Ctrl+Up moves it up)"
-                onClicked: card.slots.add(card.number)
-            }
-            IconButton {
-                objectName: "remove_" + card.number
-                iconName: "delete-outline"
-                tip: "Remove the candidate picked (Del)"
-                onClicked: card.slots.remove(card.number)
-            }
+            objectName: "add_" + card.number
+            iconName: "plus"
+            tip: "Add a candidate (at the end; Ctrl+Up moves it up)"
+            onClicked: card.slots.add(card.number)
         }
     }
 

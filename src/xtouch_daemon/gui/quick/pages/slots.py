@@ -46,6 +46,7 @@ from xtouch_daemon.gui.quick.pages.slots_inspector import (
     finished,
     hint_info,
     problem_text,
+    remove_tip,
     why_info,
 )
 from xtouch_daemon.gui.quick.pages.slots_place import PlaceRows
@@ -366,6 +367,7 @@ class SlotsPage(PageBackend):
             "mode": "slot",
             "title": f"Slot {self.picked_slot}",
             "hasCandidate": self.picked_candidate is not None,
+            "removeTip": remove_tip(self.picked_candidate, stack),
             **self._why_info(),
             **self._hint_info(stack),
         }
@@ -562,7 +564,7 @@ class SlotsPage(PageBackend):
 
     @pyqtSlot(int)
     def remove(self, slot: int) -> None:
-        """Removes the candidate picked in the slot (the last one when none is)."""
+        """Removes the candidate picked in the slot; nothing while none is."""
         self.editing.remove(slot)
 
     @pyqtSlot(int, int, int)

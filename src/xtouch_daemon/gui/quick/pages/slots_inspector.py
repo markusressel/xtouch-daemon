@@ -56,6 +56,7 @@ BLANK: dict[str, Any] = {
     "mode": "overview",
     "title": "",
     "hasCandidate": False,
+    "removeTip": "",
     "whyLive": False,
     "whyHeading": "",
     "whyEmpty": "",
@@ -77,6 +78,13 @@ BLANK: dict[str, Any] = {
     "hasProblem": False,
 }
 """Every key of the inspector with the value it has while nothing says otherwise."""
+
+
+def remove_tip(picked: int | None, stack: list[Row]) -> str:
+    """The tooltip of Remove in the inspector: which candidate goes, as its crumb names it."""
+    if picked is None or picked >= len(stack):
+        return ""
+    return f"Remove candidate {picked + 1} ({stack[picked].show or '-'}) from the slot (Del)"
 
 
 def finished(info: dict[str, Any]) -> dict[str, Any]:

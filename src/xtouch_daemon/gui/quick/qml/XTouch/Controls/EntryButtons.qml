@@ -2,7 +2,6 @@
 // color). A page that cannot duplicate or remove the entry picked disables them.
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.impl
 import XTouch
 
 Row {
@@ -34,24 +33,10 @@ Row {
         ToolTip.visible: hovered
         ToolTip.text: buttons.duplicateTip
     }
-    Button {
-        id: remove
+    RemoveButton {
         objectName: "entry_remove"
-        text: "Remove"
-        icon.source: "image://icon/delete-outline"
         enabled: buttons.canRemove
+        tip: buttons.removeTip
         onClicked: buttons.removeClicked()
-        ToolTip.visible: hovered
-        ToolTip.text: buttons.removeTip
-        readonly property color danger: enabled ? Theme.colors.error : Theme.colors.text_muted
-        contentItem: IconLabel {
-            spacing: remove.spacing
-            display: remove.display
-            icon: remove.icon
-            text: remove.text
-            font: remove.font
-            color: remove.danger
-            defaultIconColor: remove.danger
-        }
     }
 }

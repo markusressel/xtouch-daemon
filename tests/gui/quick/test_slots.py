@@ -506,3 +506,23 @@ def test_the_rows_of_the_place_are_the_rows_of_the_forms(ui: Ui):
     ui.app.editor.edited()
     slots.pickRow(4, 0)
     assert "pick" not in place_rows(ui)["encoder"]["spec"]["choices"]
+
+
+def test_the_inspector_removes_the_candidate_picked_and_the_card_only_adds(ui: Ui):
+    slots = page(ui)
+    document = ui.app.editor.document
+    slots.add(3)
+    slots.add(3)
+    slots.setShows("out")
+    assert document.get(("slots", "3")) == ["auto", "out"]
+    assert not ui.find("remove_3")
+    assert info(ui)["removeTip"] == "Remove candidate 2 (out) from the slot (Del)"
+
+    ui.click("remove_candidate")
+    assert document.get(("slots", "3")) == "auto"
+    assert slots.candidate == 0
+    # the slot alone picked: nothing to remove, and nothing goes
+    slots.pickSlot(3)
+    assert not ui.shows("remove_candidate")
+    slots.remove(3)
+    assert document.get(("slots", "3")) == "auto"

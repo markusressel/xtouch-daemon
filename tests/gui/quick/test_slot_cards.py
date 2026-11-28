@@ -162,8 +162,8 @@ def test_the_operations_on_a_stack_give_the_new_stack_and_what_to_pick():
     stack = [Row("a"), Row("b"), Row("c")]
     assert added(stack) == ([*stack, Row(AUTO)], 3)
     assert removed(stack, 1) == ([Row("a"), Row("c")], 1)
-    # the last one goes when none is picked, and the pick stays in the stack
-    assert removed(stack, None) == ([Row("a"), Row("b")], 1)
+    # the last one goes, and the pick stays in the stack
+    assert removed(stack, 2) == ([Row("a"), Row("b")], 1)
     assert removed([Row("a")], 0) == ([], None)
     assert moved(stack, 0, 2) == [Row("b"), Row("c"), Row("a")]
     assert moved(stack, 1, 1) is None

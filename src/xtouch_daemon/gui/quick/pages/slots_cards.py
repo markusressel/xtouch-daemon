@@ -83,11 +83,10 @@ def added(stack: list[Row]) -> tuple[list[Row], int]:
     return [*stack, Row(AUTO)], len(stack)
 
 
-def removed(stack: list[Row], picked: int | None) -> tuple[list[Row], int | None]:
-    """The candidate `picked` gone (the last one for None); the next one takes its place."""
-    index = picked if picked is not None else len(stack) - 1
-    rest = [row for at, row in enumerate(stack) if at != index]
-    return rest, min(index, len(rest) - 1) if rest else None
+def removed(stack: list[Row], picked: int) -> tuple[list[Row], int | None]:
+    """The candidate `picked` gone; the next one takes its place."""
+    rest = [row for at, row in enumerate(stack) if at != picked]
+    return rest, min(picked, len(rest) - 1) if rest else None
 
 
 def moved(stack: list[Row], source: int, target: int) -> list[Row] | None:
