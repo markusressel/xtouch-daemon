@@ -205,6 +205,8 @@ def test_the_sound_server_popover_lists_what_was_read_and_reads_again(ui: Ui):
     details = ui.app.shell.sound.details
     assert details.heading == "Sound server"  # pyright: ignore[reportAttributeAccessIssue]
     assert details.headerActions == ["Read again"]  # pyright: ignore[reportAttributeAccessIssue]
+    title = next(item for item in ui.all_items() if item.objectName() == "popover_title" and item.isVisible())
+    assert title.isAncestorOf(ui.item("details_header_0"))
 
     loaded: list[int] = []
     ui.app.shell.sound.loader.load = lambda: loaded.append(1)  # type: ignore[method-assign]

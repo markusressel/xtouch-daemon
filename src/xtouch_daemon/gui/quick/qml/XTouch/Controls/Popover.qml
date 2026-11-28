@@ -12,6 +12,8 @@ Popup {
     property Item anchor: null
     property string title: ""
     default property alias body: column.data
+    // buttons at the right of the title, e.g. one that reads again what the popover shows
+    property alias titleActions: titleActions.data
     property real preferredWidth: 360
 
     // the window's layer of popups, which the place is worked out in
@@ -56,12 +58,21 @@ Popup {
         id: column
         width: popover.availableWidth
         spacing: Theme.space.s
-        Label {
-            visible: popover.title !== ""
-            text: popover.title
-            font.bold: true
-            font.pointSize: Theme.fontSize.section
+        RowLayout {
+            objectName: "popover_title"
+            visible: popover.title !== "" || titleActions.children.length > 0
             Layout.fillWidth: true
+            spacing: Theme.space.s
+            Label {
+                text: popover.title
+                font.bold: true
+                font.pointSize: Theme.fontSize.section
+                Layout.fillWidth: true
+            }
+            Row {
+                id: titleActions
+                spacing: Theme.space.xs
+            }
         }
     }
 }

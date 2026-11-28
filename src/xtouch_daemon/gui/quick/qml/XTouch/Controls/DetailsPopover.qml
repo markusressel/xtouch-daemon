@@ -17,19 +17,15 @@ Popover {
     onAboutToShow: { details.refresh(); details.isOpen = true }
     onClosed: details.isOpen = false
 
-    Row {
-        visible: root.details.headerActions.length > 0
-        spacing: Theme.space.xs
-        Repeater {
-            model: root.details.headerActions
-            Button {
-                required property string modelData
-                required property int index
-                objectName: "details_header_" + index
-                text: modelData
-                focusPolicy: Qt.TabFocus
-                onClicked: root.details.header(index)
-            }
+    titleActions: Repeater {
+        model: root.details.headerActions
+        Button {
+            required property string modelData
+            required property int index
+            objectName: "details_header_" + index
+            text: modelData
+            focusPolicy: Qt.TabFocus
+            onClicked: root.details.header(index)
         }
     }
 
