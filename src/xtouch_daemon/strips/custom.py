@@ -46,6 +46,7 @@ from xtouch_daemon.hardware.strip import Strip
 from xtouch_daemon.homeassistant.parts import LineKind
 from xtouch_daemon.mqtt import MqttBridge
 from xtouch_daemon.strips.base import NOTICE_TIME, Identity, Look, StripController, StripEnv
+from xtouch_daemon.strips.describe import button_text
 from xtouch_daemon.strips.entity import EntityValue, Line, call_service, line_source, open_line
 from xtouch_daemon.strips.homeassistant import (
     COLORS,
@@ -458,7 +459,29 @@ class CustomStrip(StripController):
     def update(self, state: AudioState) -> None:
         self.show()
 
+    def describe(self) -> dict[str, str]:
+        if self.absent:
+            return {}
+        programs, ha = self.current, self.ha
+        described: dict[str, str] = {}
+        if programs.fader is not None:
+            described["fader"] = "Sets a value with a program of your own."
+        elif ha is not None and ha.fader is not None:
+            described["fader"] = "Sets a number in Home Assistant."
+        if (knob := programs.knob()) is not None:
+            push = " Push: sets a value." if knob.binding.push is not None else ""
+            described["encoder"] = f"Turn: a value, with a program of your own.{push}"
+        elif ha is not None and ha.encoder is not None:
+            described["encoder"] = "Turn: a number in Home Assistant. Push: an event there."
+        elif ha is not None and ha.fader is not None:
+            described["encoder"] = "Turn: the number of the fader in Home Assistant, in fine steps."
+        for name in BUTTONS.values():
+            if (text := button_text(self.config.button(name))) is not None:
+                described[name] = text
+        return described
+
     def show(self) -> None:
+        self.show_controls()
         target = self.target
         self.strip.set_text(0, self.look.label or (target.name if target is not None else self.identity.name))
         if self.absent:

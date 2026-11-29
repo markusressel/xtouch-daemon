@@ -88,6 +88,8 @@ def strip_states(surface: Surface, now: float) -> tuple[StripState, ...]:
                 meter_at=strip.meter_at if strip.meter else None,
                 glide=glide,
                 ring_center=center,
+                # what the controllers of the strips say (the strips of the test have none of it)
+                controls=dict(surface.strips[index].controls),
             )
         )
     return tuple(states)

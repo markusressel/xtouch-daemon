@@ -85,6 +85,10 @@ class Knob:
         """Whether the two LEDs at the ends of the ring light too (the bit `center` of Mackie Control)."""
         return False
 
+    def describe(self, name: str) -> str | None:
+        """What turning and pushing do to `name` (what the strip controls), for the tooltip; None for nothing."""
+        return None
+
     def keeps_active(self) -> bool:
         """Whether the strip stays active without anything to control (see `MediaKnob`)."""
         return False
@@ -98,6 +102,9 @@ class Knob:
 
 class VolumeKnob(Knob):
     """Fine steps of the volume (`behavior.encoder_step`), a push sets `behavior.reset_volume`."""
+
+    def describe(self, name: str) -> str | None:
+        return f"Turn: the volume of {name}. Push: sets {self.owner.env.behavior.reset_volume}%."
 
     def turn(self, steps: int) -> None:
         self.owner.step_volume(steps)
@@ -126,6 +133,9 @@ class BalanceKnob(Knob):
         if self.wanted is not None:
             return self.wanted
         return None if self.owner.level is None else self.owner.level.balance
+
+    def describe(self, name: str) -> str | None:
+        return f"Turn: the balance of {name}. Push: centers it."
 
     def turn(self, steps: int) -> None:
         if (current := self.current) is not None:
@@ -178,6 +188,9 @@ class PickKnob(Knob):
         super().__init__(owner)
         self.auto = owner
 
+    def describe(self, name: str) -> str | None:
+        return "Turn: picks another application without a strip. Push: pins it, so it stays."
+
     def turn(self, steps: int) -> None:
         if self.auto.slot is not None:
             self.auto.slot.pick(steps)
@@ -227,6 +240,9 @@ class MediaKnob(Knob):
         self._poller: asyncio.Task[None] | None = None
         self._seek_steps = 0
         """Steps not sought yet: turns come faster than a player seeks."""
+
+    def describe(self, name: str) -> str | None:
+        return f"Turn: seeks in the track of {name}. Push: plays or pauses."
 
     def player(self) -> Player | None:
         players = self.apps.env.players
@@ -336,6 +352,9 @@ class HomeAssistantKnob(Knob):
         self.controls = owner.controls
         self.encoder = self.controls.encoder if self.controls is not None else None
 
+    def describe(self, name: str) -> str | None:
+        return "Turn: a number in Home Assistant. Push: an event there."
+
     def turn(self, steps: int) -> None:
         if self.encoder is not None and self.controls is not None and self.controls.connected:
             self.encoder.turn(steps)
@@ -362,6 +381,10 @@ class CommandKnob(Knob):
     def __init__(self, owner: VolumeStrip, value: BoundValue):
         super().__init__(owner)
         self.value = value
+
+    def describe(self, name: str) -> str | None:
+        push = " Push: sets a value." if self.value.binding.push is not None else ""
+        return f"Turn: a value, with a program of your own.{push}"
 
     def turn(self, steps: int) -> None:
         self.value.turn(steps)

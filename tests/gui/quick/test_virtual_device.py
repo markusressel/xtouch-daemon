@@ -27,7 +27,7 @@ from xtouch_daemon.gui.domain.looks import DARK, UNKNOWN, StripFace, StripLook
 from xtouch_daemon.gui.domain.slots_document import SlotsDocument
 from xtouch_daemon.gui.domain.tokens import Space
 from xtouch_daemon.gui.quick.device.geometry import ENCODER, SLOT, button_rect, fraction_at, part_at, travel_y
-from xtouch_daemon.gui.quick.device.strip import HOVER_TIPS
+from xtouch_daemon.gui.quick.device.strip import HOVER_TIPS, Hover, hover_tip
 from xtouch_daemon.gui.quick.device.virtual_device import HostedDevice
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
@@ -340,6 +340,48 @@ def test_in_play_what_the_mouse_can_take_glows(stage: Stage) -> None:
     # the LEDs at the ends: all the way
     stage.move(2, led_point(0))
     assert item.property("tip") == HOVER_TIPS["ends"]
+
+
+def test_the_tip_of_a_part_says_what_the_control_does_now(stage: Stage) -> None:
+    controls = {
+        "encoder": "Turn: the balance of Spotify. Push: centers it.",
+        "fader": "The volume of Spotify.",
+        "mute": "Mutes Spotify; again unmutes it.",
+    }
+    face = dataclasses.replace(UNKNOWN, state=dataclasses.replace(UNKNOWN.state, controls=controls))
+    faces = [UNKNOWN] * protocol.STRIPS
+    faces[2] = face
+    stage.drawing.show_faces(tuple(faces), None)
+    item = stage.strips[2]
+    play(stage, FakeHand())
+    # a control that does something: its line, then what the mouse does
+    for point, line, mouse in (
+        (ENCODER, controls["encoder"], HOVER_TIPS["knob"]),
+        (ENCODER + QPointF(0, -23), controls["encoder"], HOVER_TIPS["led"]),
+        (QPointF(SLOT.center().x(), travel_y(0.5)), controls["fader"], HOVER_TIPS["fader"]),
+        (button_rect(2).center(), controls["mute"], HOVER_TIPS["button"]),
+    ):
+        stage.move(2, point)
+        assert item.property("tip") == f"{line}\n{mouse}"
+    # one that does nothing (Rec), or a strip that says nothing: the mouse only
+    stage.move(2, button_rect(0).center())
+    assert item.property("tip") == HOVER_TIPS["button"]
+    stage.move(3, ENCODER)
+    assert stage.strips[3].property("tip") == HOVER_TIPS["knob"]
+    # what the daemon tells next shows at once, under the mouse
+    stage.move(2, ENCODER)
+    news = dataclasses.replace(face, state=dataclasses.replace(face.state, controls={"encoder": "Turn: seeks."}))
+    faces[2] = news
+    stage.drawing.show_faces(tuple(faces), None)
+    assert item.property("tip") == f"Turn: seeks.\n{HOVER_TIPS['knob']}"
+
+
+def test_the_buttons_of_a_strip_are_its_controls_by_row() -> None:
+    assert [
+        hover_tip(Hover("button", row), {name: name for name in ("rec", "solo", "mute", "select")}).split("\n")[0]
+        for row in range(4)
+    ] == ["rec", "solo", "mute", "select"]
+    assert hover_tip(Hover("led", 0), {"encoder": "Turn."}) == f"Turn.\n{HOVER_TIPS['ends']}"
 
 
 def test_a_drag_on_the_knob_shows_the_steps(stage: Stage) -> None:

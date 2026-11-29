@@ -116,6 +116,47 @@ def test_a_strip_is_described_as_the_device_shows_it(surface: RecordingSurface, 
     assert states[0].fader is None
 
 
+def test_a_strip_tells_what_its_controls_do(surface: RecordingSurface):
+    surface.strips[1].set_controls({"fader": "The volume of Spotify.", "mute": "Mutes Spotify."})
+    surface.strips[1].set_claimed({"select": "Toggles the state night."})
+
+    states = strip_states(surface, 0.0)
+
+    assert states[1].controls == {
+        "fader": "The volume of Spotify.",
+        "mute": "Mutes Spotify.",
+        "select": "Toggles the state night.",
+    }
+    assert states[0].controls == {}
+    snapshot = snapshot_of(surface)
+    assert decode(encode(snapshot)) == snapshot
+    # of a daemon that does not tell them
+    older = encode(snapshot).replace(b',"controls":{}', b"")
+    assert b'"controls":{}' not in older
+    assert decode(older).strips[0].controls == {}  # type: ignore[union-attr]
+
+
+async def test_a_change_of_what_the_controls_do_is_sent(surface: RecordingSurface, socket_dir: Path):
+    server = LiveServer(socket_dir / "live.sock", lambda: snapshot_of(surface))
+    surface.on_change = server.changed
+    task = await serve(server)
+    reader, writer = await asyncio.open_unix_connection(server.path)
+    first = decode(await reader.readline())
+    assert isinstance(first, Snapshot)
+    assert first.strips[0].controls == {}
+
+    surface.strips[0].set_controls({"fader": "The volume of Spotify."})
+
+    line = await asyncio.wait_for(reader.readline(), 5)
+    changed = decode(line)
+    assert isinstance(changed, Snapshot)
+    assert changed.strips[0].controls == {"fader": "The volume of Spotify."}
+    writer.close()
+    await writer.wait_closed()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+
+
 async def test_the_fader_is_where_a_hand_put_it(surface: RecordingSurface):
     surface._on_data(protocol.fader_moved(0, 4092))
 

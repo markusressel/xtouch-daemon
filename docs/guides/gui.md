@@ -191,11 +191,14 @@ A bar above the drawing switches what the mouse does on it:
     | ![Encoder](../images/controls/encoder.png){ .xt-icon } Encoder | The wheel turns it, and so does a drag on the knob or the ring (up or right is clockwise). A click on the knob pushes it; holding the knob still holds it down. |
     | ![Encoder](../images/controls/encoder.png){ .xt-icon } LED of the ring | A click turns the encoder step by step until the ring lights that LED. The LEDs at the two ends mean "all the way": it turns until they light, e.g. the balance at 100 %, or as far as it goes. Holding an LED still turns the encoder with the mouse; a drag that starts on an LED turns it like a drag on the knob. |
 
-    What the mouse can take glows under it, and its tooltip says what a click, a drag and a hold do. While a drag
-    turns the encoder, a pointer on the knob points at the LED where the lit part of the ring ends (the balance, the
-    volume): it goes where the value goes, at the top for a centered balance. At 100 % it points at an LED of the ends,
-    and the drag turns nothing further. On a ring that shows no value, ticks around the knob show the steps of the
-    encoder, and the pointer passes one per step.
+    What the mouse can take glows under it, and its tooltip says what a click, a drag and a hold do. With a running
+    daemon, the first line of the tooltip also says what the control does on that strip right now, e.g. "Turn: the
+    balance of Spotify. Push: centers it." or "Mutes Spotify; again unmutes it." The daemon writes it from the
+    configuration that runs on the strip, including the controls of its slot (`[controls]`); a control that does
+    nothing there has only the line about the mouse. While a drag turns the encoder, a pointer on the knob points at
+    the LED where the lit part of the ring ends (the balance, the volume): it goes where the value goes, at the top for
+    a centered balance. At 100 % it points at an LED of the ends, and the drag turns nothing further. On a ring that
+    shows no value, ticks around the knob show the steps of the encoder, and the pointer passes one per step.
 
 Play works on the [virtual device](#the-virtual-device) the window hosts, and on the control surface of a running daemon, which
 takes the mouse as if the control surface sent it. If the drawing shows a [preview in the GUI](#preview), the mouse acts on the

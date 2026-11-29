@@ -6,7 +6,7 @@ it with its own painter and passes on the events it gets.
 """
 
 import dataclasses
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from itertools import pairwise
 from math import cos, radians, sin
 from typing import Protocol
@@ -179,10 +179,28 @@ HOVER_TIPS = {
 """What the mouse does with the part under it in Play."""
 
 
-def hover_tip(hovered: Hover) -> str:
+def control_of(hovered: Hover) -> str:
+    """The control of `StripState.controls` the mouse is over: the knob and its ring are the encoder."""
+    match hovered.part:
+        case "knob" | "led":
+            return "encoder"
+        case "button":
+            return list(Button)[hovered.index].name.lower()
+        case part:
+            return part
+
+
+def hover_tip(hovered: Hover, controls: Mapping[str, str] | None = None) -> str:
+    """
+    The tooltip of a part in Play: what the control does now (`controls`, as the daemon tells it) on a first line,
+    then what the mouse does with it.
+    """
     if hovered.part == "led" and hovered.index in (0, RING_LEDS - 1):
-        return HOVER_TIPS["ends"]
-    return HOVER_TIPS[hovered.part]
+        mouse = HOVER_TIPS["ends"]
+    else:
+        mouse = HOVER_TIPS[hovered.part]
+    does = (controls or {}).get(control_of(hovered))
+    return mouse if not does else f"{does}\n{mouse}"
 
 
 def guide_led(state: StripState) -> int | None:
@@ -311,7 +329,7 @@ class StripPainter:
             lines.append("Live: what the device shows right now.")
         self.face_tip = "\n".join(lines)
         """The tooltip of the strip; in Play the part under the mouse has its own (see `HOVER_TIPS`)."""
-        self.set_tip(self.face_tip if self.hovered is None else hover_tip(self.hovered))
+        self.set_tip(self.face_tip if self.hovered is None else hover_tip(self.hovered, face.state.controls))
 
     # -- painting -------------------------------------------------------------------------------------------------
     # what the strip shows comes from its `face` (live or from the file); the `_paint_*` methods draw it like the device
@@ -846,7 +864,7 @@ class StripPainter:
         hovered = self._hover_at(point) if point is not None and self.preview.hand is not None else None
         if hovered != self.hovered:
             self.hovered = hovered
-            self.set_tip(self.face_tip if hovered is None else hover_tip(hovered))
+            self.set_tip(self.face_tip if hovered is None else hover_tip(hovered, self.face.state.controls))
             self.update()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:

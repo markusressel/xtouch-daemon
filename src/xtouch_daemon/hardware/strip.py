@@ -131,6 +131,29 @@ class Strip:
         """Moved without a touch, waiting for one (see TOUCH_GRACE): the motor keeps still like for a touch."""
         self.overlay: tuple[str, str] | None = None
         """What the LCD shows instead of `text` for a moment (see `Surface.banner()`), None for nothing."""
+        self._described: dict[str, str] = {}
+        self._claimed: dict[str, str] = {}
+
+    @property
+    def controls(self) -> dict[str, str]:
+        """
+        What each control does now ("encoder", "fader", "rec", "solo", "mute", "select"), in a line, for the tooltip of
+        the live view: what its controller says, and what the controls of its slot (`[controls]`) say of the parts
+        they take. Only controls that do something.
+        """
+        return {**self._described, **self._claimed}
+
+    def set_controls(self, controls: dict[str, str]) -> None:
+        """What the controller of the strip says its controls do."""
+        if controls != self._described:
+            self._described = dict(controls)
+            self._surface.on_change()
+
+    def set_claimed(self, controls: dict[str, str]) -> None:
+        """What the controls of the slot say the parts they take do: they replace what the controller says."""
+        if controls != self._claimed:
+            self._claimed = dict(controls)
+            self._surface.on_change()
 
     @property
     def shown_text(self) -> tuple[str, str]:
@@ -155,6 +178,7 @@ class Strip:
         for button in Button:
             self.set_led(button, Led.OFF)
         self.set_ring(0)
+        self.set_controls({})
         self.park()
 
     def park(self) -> None:
@@ -333,6 +357,7 @@ class Strip:
                 self.set_led(button, state)
         if "encoder" not in skip:
             self.set_ring(*other.ring, other.ring_center)
+        self.set_controls(other._described)
         if "fader" in skip:
             return
         if other.fader is None or other.fader == 0:
@@ -381,6 +406,11 @@ class VirtualStrip(Strip):
             self.target.set_text(1, self.text[1])
 
     # what it shows is kept as `Strip` keeps it, but sent to `target` only (its index may be beyond the device's)
+
+    def set_controls(self, controls: dict[str, str]) -> None:
+        self._described = dict(controls)
+        if self.target is not None:
+            self.target.set_controls(controls)
 
     def set_led(self, button: Button, state: Led) -> None:
         self.leds[button] = state

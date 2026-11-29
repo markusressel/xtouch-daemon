@@ -260,3 +260,25 @@ def test_the_volume_range_is_the_one_of_the_other_strips_by_default(
     assert config.max_volume is None
     (strip,) = make(surface, env, provider, config)
     assert strip.max_volume == env.behavior.max_volume
+
+
+async def test_a_person_says_what_the_fader_and_mute_do(
+    surface: RecordingSurface, env: StripEnv, provider: FakeProvider
+):
+    ann, carol = make(surface, env, provider, fixed("Annabelle"), fixed("Dave"))
+    ann.update(DISCONNECTED)
+    carol.update(DISCONNECTED)
+    assert surface.strips[0].controls == {
+        "fader": "The volume of Annabelle in the voice chat.",
+        "mute": "Mutes Annabelle in the voice chat; again unmutes them.",
+    }
+    # nobody is there: nothing to control
+    assert surface.strips[1].controls == {}
+
+
+async def test_a_person_of_a_provider_without_volume_says_only_mute(surface: RecordingSurface, env: StripEnv):
+    provider = FakeProvider(frozenset({Capability.MUTE}))
+    provider.update(PEOPLE)
+    (ann,) = make(surface, env, provider, fixed("Annabelle"))
+    ann.update(DISCONNECTED)
+    assert list(surface.strips[0].controls) == ["mute"]

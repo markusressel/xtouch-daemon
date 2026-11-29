@@ -742,3 +742,21 @@ def test_the_number_of_a_value_steps_by_its_step(
 ) -> None:
     binding = ValueBinding.model_validate({"set": "b {value}"} | options)
     assert value_step(name, binding, env) == step
+
+
+async def test_the_strip_says_what_its_controls_do_once_home_assistant_is_there(
+    strip: HomeAssistantStrip, bridge: MqttBridge, surface: RecordingSurface
+) -> None:
+    strip.update(AudioState())
+    assert surface.strips[0].controls == {}
+
+    await connect(strip, bridge)
+
+    assert surface.strips[0].controls == {
+        "fader": "Sets a number in Home Assistant.",
+        "encoder": "Turn: a number in Home Assistant. Push: an event there.",
+        "rec": "Sends an event to Home Assistant.",
+        "solo": "Sends an event to Home Assistant.",
+        "mute": "Sends an event to Home Assistant.",
+        "select": "Sends an event to Home Assistant.",
+    }
