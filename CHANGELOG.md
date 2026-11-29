@@ -279,6 +279,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI, Play: a drag on the encoder stops at the end of the balance (100 % left or right), and dragging back turns the
+  balance back at once. The pointer on the knob points at the LED where the lit part of the ring ends, so it lines up
+  with the ring and no longer drifts away from it on a fast drag (a centered balance is at the top).
+
 - GUI, page Slots: the cards no longer lose the dot of the candidate the device shows (and the dark strips) while the
   preview in the GUI starts, for example after you add a candidate. They keep the device's slots until the virtual
   twin tells its own.

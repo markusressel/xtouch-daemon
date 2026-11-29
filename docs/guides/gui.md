@@ -195,8 +195,10 @@ A bar above the drawing switches what the mouse does on it:
     daemon, the first line of the tooltip also says what the control does on that strip right now, e.g. "Turn: the
     balance of Spotify. Push: centers it." or "Mutes Spotify; again unmutes it." The daemon writes it from the
     configuration that runs on the strip, including the controls of its slot (`[controls]`); a control that does
-    nothing there has only the line about the mouse. While a drag turns the encoder, ticks around the knob show its
-    steps, and a pointer on the knob passes one tick per step.
+    nothing there has only the line about the mouse. While a drag turns the encoder, a pointer on the knob points at
+    the LED where the lit part of the ring ends (the balance, the volume): it goes where the value goes, at the top for
+    a centered balance. At 100 % it points at an LED of the ends, and the drag turns nothing further. On a ring that
+    shows no value, ticks around the knob show the steps of the encoder, and the pointer passes one per step.
 
 Play works on the [virtual device](#the-virtual-device) the window hosts, and on the control surface of a running daemon, which
 takes the mouse as if the control surface sent it. If the drawing shows a [preview in the GUI](#preview), the mouse acts on the
