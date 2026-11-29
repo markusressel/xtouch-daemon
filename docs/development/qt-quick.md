@@ -44,7 +44,8 @@ but the window never stands still for long: opening the page Channels took 190 m
 blocks of at most 20 ms.
 
 - **A placeholder while it builds.** A `KeptLoader` with a `placeholder` (a `Skeleton`: quiet bars in the shape of
-  what comes) shows it while the content builds. The placeholder only appears when the build takes longer than
+  what comes) shows it while the content builds, with a wave that runs down its rows (`Theme.pulse`), so it is plain
+  that something is on its way. The placeholder only appears when the build takes longer than
   `Theme.placeholderDelay` (100 ms), so a fast build never flashes it. Then it fades out and the content fades in.
 - **Wait for the item, never for a time.** Code that reaches into a page or form right after opening it (focus a
   field, scroll to a row) waits for the Loader's `loaded` signal, or keeps the request until the item asks for it

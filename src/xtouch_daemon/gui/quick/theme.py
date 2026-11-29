@@ -232,6 +232,11 @@ class Theme(QObject):
         """Ms of something that grows, shrinks or moves: a card, a row that comes or goes."""
         return Motion.RESIZE if self._motion else 0
 
+    @pyqtProperty(int, notify=motionChanged)
+    def pulse(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Ms of one wave of a placeholder while it waits; 0: it stands still."""
+        return Motion.PULSE if self._motion else 0
+
     @pyqtProperty(int, constant=True)
     def placeholderDelay(self) -> int:  # pyright: ignore[reportRedeclaration]
         """Ms a page or form may take to build before its placeholder shows (a faster build shows none)."""

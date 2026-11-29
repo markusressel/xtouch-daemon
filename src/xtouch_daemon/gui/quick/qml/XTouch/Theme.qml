@@ -28,6 +28,7 @@ QtObject {
     readonly property bool motion: backend.motion
     readonly property int fade: backend.fade
     readonly property int resize: backend.resize
+    readonly property int pulse: backend.pulse
 
     // The color of a tone: `good`, `warn`, `bad`, `neutral` or `accent`; anything else is `neutral`
     function tone(name) {

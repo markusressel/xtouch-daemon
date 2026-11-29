@@ -260,3 +260,40 @@ def test_sizes_take_no_time_while_a_page_builds_and_in_the_frames_it_first_shows
     assert kept.property("settling") is True
     hosted.wait_until(lambda: kept.property("settling") is False)
     assert kept.property("settleFrames") == 0
+
+
+SKELETON = b"""
+import QtQuick
+import XTouch.Controls
+Item { width: 400; height: 300; Skeleton { objectName: "skeleton"; rows: 3 } }
+"""
+
+
+def skeleton(ui: Ui) -> QQuickItem:
+    component = QQmlComponent(ui.engine)
+    component.setData(SKELETON, QUrl("file:///skeleton.qml"))
+    root = component.create()
+    assert root is not None, component.errors()
+    ui.keep = root  # pyright: ignore[reportAttributeAccessIssue]
+    item = root.findChild(QQuickItem, "skeleton")
+    assert item is not None
+    return item
+
+
+def test_a_wave_runs_down_the_rows_of_a_skeleton(make_ui: MakeUi, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(Motion, "enabled", True)
+    ui = make_ui()
+    item = skeleton(ui)
+    assert item.property("waving") is True
+    ui.wait_until(lambda: item.property("phase") > 0)
+    # each row is a little later in the wave than the one above
+    item.setProperty("phase", 0.25)
+    levels = [item.level(at) for at in range(3)]  # pyright: ignore[reportAttributeAccessIssue]
+    assert len(set(levels)) == 3
+    assert all(0 <= level <= 1 for level in levels)
+
+
+def test_without_motion_a_skeleton_stands_still(ui: Ui):
+    item = skeleton(ui)
+    assert item.property("waving") is False
+    assert item.level(1) == 0  # pyright: ignore[reportAttributeAccessIssue]
