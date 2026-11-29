@@ -133,6 +133,7 @@ def _strips(values: list[dict[str, Any]]) -> tuple[StripState, ...]:
             meter_at=strip["meter_at"],
             glide=None if strip["glide"] is None else Glide(**strip["glide"]),
             ring_center=bool(strip.get("ring_center", False)),
+            controls=dict(strip.get("controls", {})),
         )
         for strip in values
     )

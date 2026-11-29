@@ -247,3 +247,29 @@ async def test_a_virtual_strip_leaves_the_color_the_second_line_and_the_meter_to
     assert (device.color, device.text) == (Color.BLUE, ["Phones", "60%"])
     view.set_meter(5)
     assert surface.meters(0) == [5]
+
+
+async def test_a_strip_tells_what_its_controls_do_and_the_claims_win() -> None:
+    surface = RecordingSurface()
+    changes: list[None] = []
+    surface.on_change = lambda: changes.append(None)
+    device = surface.strips[0]
+    view = VirtualStrip(surface, 9)
+    view.set_controls({"fader": "The volume of Spotify.", "mute": "Mutes Spotify."})
+    assert device.controls == {}
+    # on the strip of the device it shows there, and again only when it changed
+    view.bind(device)
+    assert device.controls == view.controls == {"fader": "The volume of Spotify.", "mute": "Mutes Spotify."}
+    changes.clear()
+    view.set_controls({"fader": "The volume of Spotify.", "mute": "Mutes Spotify."})
+    assert changes == []
+    view.set_controls({"fader": "The volume of Spotify."})
+    assert changes == [None]
+    # the controls of the slot say what the parts they take do
+    device.set_claimed({"fader": "Sets a value.", "select": "Toggles night."})
+    assert device.controls == {"fader": "Sets a value.", "select": "Toggles night."}
+    device.set_claimed({})
+    assert device.controls == {"fader": "The volume of Spotify."}
+    # a strip that is reset says nothing
+    device.reset()
+    assert device.controls == {}

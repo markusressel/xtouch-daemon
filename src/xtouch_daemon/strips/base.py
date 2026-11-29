@@ -29,6 +29,7 @@ from xtouch_daemon.hardware.protocol import METER_MAX, Button, Color, Led, RingM
 from xtouch_daemon.hardware.strip import Claimable, Strip
 from xtouch_daemon.mqtt import MqttBridge
 from xtouch_daemon.strips.bound import BoundParts, Parts, led_key
+from xtouch_daemon.strips.describe import button_text
 from xtouch_daemon.strips.entity import call_service
 from xtouch_daemon.strips.knobs import BalanceKnob, CommandKnob, HomeAssistantKnob, Knob, VolumeKnob, ring_position
 from xtouch_daemon.strips.value import led_of_line, level_of_line, run_program, value_text
@@ -144,6 +145,20 @@ class StripController:
     def set_taken(self, taken: frozenset[Claimable]) -> None:
         """The controls of the slot claim these controls of the strip it is on (none when it leaves the slot)."""
         self.taken = taken
+        self.show_controls()
+
+    def describe(self) -> dict[str, str]:
+        """
+        What each of its controls does now, in a line for the tooltip of the virtual device ("encoder", "fader",
+        "rec", "solo", "mute", "select"): only those that do something, and not those the controls of the slot take
+        (their claim says what they do).
+        """
+        return {}
+
+    def show_controls(self) -> None:
+        """Tells its strip what its controls do (see `describe()`); the live view shows it when it changed."""
+        described = self.describe()
+        self.strip.set_controls({part: text for part, text in described.items() if part not in self.taken})
 
     @property
     def color(self) -> Color:
@@ -441,6 +456,7 @@ class VolumeStrip(StripController):
     def _make_knob(self) -> None:
         self.knob.close()
         self.knob = self._new_knob()
+        self.show_controls()
 
     # -- for the kinds of strips ----------------------------------------------------------------------------------
 
@@ -497,6 +513,27 @@ class VolumeStrip(StripController):
     def is_default(self, state: AudioState) -> bool:
         """Whether the strip controls the default device."""
         return False
+
+    # -- what the controls do -------------------------------------------------------------------------------------
+
+    def describe(self) -> dict[str, str]:
+        name = self.title or "this strip"
+        acts = self.accepts_input()
+        described: dict[str, str] = {}
+        if self.bound.fader is not None:
+            described["fader"] = "Sets a value with a program of your own."
+        elif self.fader_in_home_assistant:
+            described["fader"] = "Sets a number in Home Assistant."
+        elif acts:
+            described["fader"] = f"The volume of {name}."
+        if (knob := self.knob.describe(name)) is not None and (acts or self.knob.idle_too):
+            described["encoder"] = knob
+        if acts:
+            described["mute"] = f"Mutes {name}; again unmutes it."
+        for button, setup in self.look.buttons.items():
+            if (text := button_text(setup)) is not None:
+                described[button.name.lower()] = text
+        return described
 
     # -- showing --------------------------------------------------------------------------------------------------
 
@@ -616,6 +653,7 @@ class VolumeStrip(StripController):
         return None
 
     def show(self) -> None:
+        self.show_controls()
         self.strip.set_color(self.color if self.active or self.look.lit_when_idle else Color.BLACK)
         self.strip.set_text(0, self.label)
         if self.bound.fader is not None:

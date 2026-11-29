@@ -65,7 +65,20 @@ class VoipStrip(StripController):
     def title(self) -> str:
         return self.name
 
+    def describe(self) -> dict[str, str]:
+        if self.participant is None:
+            return {}
+        return {
+            **({"fader": f"The volume of {self.name} in the voice chat."} if self.can(Capability.VOLUME) else {}),
+            **(
+                {"mute": f"Mutes {self.name} in the voice chat; again unmutes them."}
+                if self.can(Capability.MUTE)
+                else {}
+            ),
+        }
+
     def show(self) -> None:
+        self.show_controls()
         person = self.participant
         self.strip.set_led(Button.SELECT, Led.OFF)
         self.strip.set_led(Button.REC, Led.OFF)

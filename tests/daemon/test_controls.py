@@ -28,6 +28,7 @@ from xtouch_daemon.daemon.desk import Desk
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.mqtt import MqttBridge
+from xtouch_daemon.slots.model import ChannelControl
 from xtouch_daemon.slots.states import Override
 from xtouch_daemon.strips import homeassistant as homeassistant_module
 from xtouch_daemon.strips.custom import CustomStrip
@@ -866,3 +867,42 @@ def test_the_led_of_a_solo_of_the_chord_can_be_claimed() -> None:
     assert config.slots.scene.controls[1][0].taken == ()
     with pytest.raises(ConfigError, match="the Solo buttons of the chord"):
         parse_config(BASE + '[controls]\n1 = { solo = { press = "toggle:call", led = "off" } }\n')
+
+
+async def test_the_controls_of_a_slot_say_what_the_parts_they_take_do(surface: RecordingSurface) -> None:
+    config = parse_config(
+        BASE
+        + '[controls]\n1 = { fader = { set = ["brightness", "{value}"] }, select = "mode:gaming" }\n'
+        + '3 = { rec = "toggle:gaming", solo = { run = ["true"] }, when = "gaming" }\n'
+    )
+    rig = Rig(surface, config)
+    rig.step(STATE)
+    first = surface.strips[0].controls
+    # the claim says what the fader and Select do; the speaker keeps the encoder (which sets the volume now) and Mute
+    assert first["fader"] == "Sets a value with a program of your own."
+    assert first["select"] == "Switches to the mode gaming."
+    assert first["encoder"] == "Turn: the volume of Speaker. Push: sets 100%."
+    assert first["mute"] == "Mutes Speaker; again unmutes it."
+    # a claim whose `when` does not hold says nothing
+    assert surface.strips[2].controls == {}
+
+    rig.engine.choose_mode("gaming")
+    rig.step(STATE)
+    assert surface.strips[2].controls == {
+        "rec": "Toggles the state gaming.",
+        "solo": "Runs a program of your own.",
+    }
+    rig.engine.choose_mode("default")
+    rig.step(STATE)
+    assert surface.strips[2].controls == {}
+    rig.mixer.close()
+    assert surface.strips[0].controls.get("fader") != "Sets a value with a program of your own."
+
+
+def test_the_claimed_controls_are_described_by_their_binding() -> None:
+    describe = SlotClaim._describe_knob  # type: ignore[reportPrivateUsage]
+    channel = ChannelControl(channel="screen")
+    assert describe("fader", channel) == "Sets the value of the channel screen."
+    assert describe("encoder", channel).startswith("Turn: the value of the channel screen.")
+    assert describe("fader", "homeassistant") == "Sets a number in Home Assistant."
+    assert describe("encoder", "homeassistant") == "Turn: a number in Home Assistant. Push: an event there."

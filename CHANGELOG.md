@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- GUI, Play: the tooltip of a control (the encoder and its ring, a button, the fader) tells what it does on that strip
+  right now, e.g. "Mutes Spotify; again unmutes it.", above what the mouse does with it. The daemon writes the line
+  (the code that acts describes itself) from the configuration that runs on the strip, with the controls of its slot
+  (`[controls]`), and tells it in the live view (`controls` of a strip state), for the control surface, Simulate and the
+  preview alike; a daemon of an older version tells none, and the tooltip stays as before.
 - GUI, page Slots: the handle between the cards and the inspector keeps its place for the next start, as on the pages
   Channels and States.
 - GUI, page States: a bar for each quarter of an hour of the last day shows how long the state or mode was on (in its

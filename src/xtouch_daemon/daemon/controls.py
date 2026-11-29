@@ -39,6 +39,7 @@ from xtouch_daemon.mqtt import MqttBridge
 from xtouch_daemon.slots.model import DEFAULT, ChannelControl, ControlsConfig, Launch, Scene
 from xtouch_daemon.strips.base import OFFLINE_TEXT, Identity, SlotActions
 from xtouch_daemon.strips.bound import kind_of
+from xtouch_daemon.strips.describe import action_text, sentence
 from xtouch_daemon.strips.entity import Line, call_service, open_line, open_value
 from xtouch_daemon.strips.homeassistant import COLORS, LEDS, EncoderLink, FaderLink, StripEntities, lit_of
 from xtouch_daemon.strips.value import (
@@ -269,6 +270,36 @@ class SlotClaim:
             and self.entities.bridge.ready
             and None not in [link.out.current for link in links]
         )
+
+    def describe(self) -> dict[str, str]:
+        """What each control it takes does, in a line for the tooltip of the virtual device."""
+        described: dict[str, str] = {}
+        config = self.config
+        for part in ("fader", "encoder"):
+            if part in self.taken:
+                described[part] = self._describe_knob(part, getattr(config, part))
+        for name in BUTTONS:
+            action = config.press(name) if name in self.taken else None
+            if action is not None and (text := action_text(action)) is not None:
+                described[name] = sentence(text)
+        return described
+
+    @staticmethod
+    def _describe_knob(part: str, binding: object) -> str:
+        """What a fader or an encoder of the controls does."""
+        if isinstance(binding, ChannelControl):
+            what = f"the value of the channel {binding.channel}"
+            return f"Sets {what}." if part == "fader" else f"Turn: {what}. Push: sets its push value, if it has one."
+        if binding == HOME_ASSISTANT:
+            return (
+                "Sets a number in Home Assistant."
+                if part == "fader"
+                else "Turn: a number in Home Assistant. Push: an event there."
+            )
+        if part == "fader":
+            return "Sets a value with a program of your own."
+        push = " Push: sets a value." if getattr(binding, "push", None) is not None else ""
+        return f"Turn: a value, with a program of your own.{push}"
 
     # -- showing --------------------------------------------------------------------------------------------------
 
@@ -584,7 +615,9 @@ class Controls:
         return claim.shown if claim is not None else frozenset()
 
     def show(self) -> None:
-        for claim in self.active.values():
+        for slot, claim in self.active.items():
+            strip = self.desk.surface.strips[slot - 1]
+            strip.set_claimed(claim.describe() if claim is not None else {})
             if claim is not None:
                 claim.show()
 
@@ -596,6 +629,7 @@ class Controls:
         for slot, claim in self.active.items():
             if claim is not None:
                 self.desk.claim(slot - 1, None)
+                self.desk.surface.strips[slot - 1].set_claimed({})
         for claims in self.claims.values():
             for claim in claims:
                 claim.close()

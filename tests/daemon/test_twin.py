@@ -52,6 +52,10 @@ async def test_a_twin_steps_and_shows_its_strips():
         assert view is not None
         assert view.strips[0].text[0] == "Out"
         assert view.strips[1].text[0] == "Firefox"
+        # and what its controls do now, as the controllers of the strips say it
+        assert view.strips[0].controls["mute"] == "Mutes Out; again unmutes it."
+        assert view.strips[0].controls["fader"] == "The volume of Out."
+        assert view.strips[1].controls["fader"] == "The volume of Firefox."
         # a hand on the fader moves the twin's sound server, nothing else
         twin.play(protocol.FaderTouched(0, True))
         twin.play(protocol.FaderMoved(0, protocol.fader_value(0.25)))

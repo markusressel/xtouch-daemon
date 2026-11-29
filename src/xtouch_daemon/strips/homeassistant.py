@@ -493,7 +493,17 @@ class HomeAssistantStrip(StripController):
         """
         return self.bridge.ready and None not in (self.fader_link.out.current, self.encoder_link.out.current)
 
+    def describe(self) -> dict[str, str]:
+        if not self.connected:
+            return {}
+        return {
+            "fader": "Sets a number in Home Assistant.",
+            "encoder": "Turn: a number in Home Assistant. Push: an event there.",
+            **dict.fromkeys(("rec", "solo", "mute", "select"), "Sends an event to Home Assistant."),
+        }
+
     def show(self) -> None:
+        self.show_controls()
         if not self.connected:
             # what Home Assistant wants is not known: what the configuration says, and that it is not connected
             self.strip.set_color(self.color)
