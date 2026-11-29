@@ -57,6 +57,7 @@ from xtouch_daemon.gui.quick.device.geometry import (
     fraction_at,
     meter_led,
     part_at,
+    ring_angle,
     ring_led,
     ring_led_at,
     travel_y,
@@ -81,7 +82,7 @@ from xtouch_daemon.gui.quick.device.painting import (
 )
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
-from xtouch_daemon.live.messages import fader_now, meter_now
+from xtouch_daemon.live.messages import StripState, fader_now, meter_now
 
 KIND_NAMES = {"homeassistant": "Home Assistant", "?": "no type"}
 
@@ -182,6 +183,19 @@ def hover_tip(hovered: Hover) -> str:
     if hovered.part == "led" and hovered.index in (0, RING_LEDS - 1):
         return HOVER_TIPS["ends"]
     return HOVER_TIPS[hovered.part]
+
+
+def guide_led(state: StripState) -> int | None:
+    """
+    The LED of the ring (0..12) the pointer of a drag points at: the one that ends what the ring lights (a dot, the arc
+    of a balance from the center, the arc of a volume from the first LED), or an LED at the end while both light (all
+    the way to that side). None while the ring shows no value to point at: dark, or a spread from the center.
+    """
+    if state.ring == 0 or state.ring_mode not in ("dot", "boost_cut", "wrap"):
+        return None
+    if state.ring_center and state.ring in (1, protocol.RING_MAX):
+        return 0 if state.ring == 1 else RING_LEDS - 1
+    return state.ring - 1 + (RING_LEDS - protocol.RING_MAX) // 2
 
 
 def paint_hover(painter: QPainter, hovered: Hover, accent: QColor) -> None:
@@ -415,15 +429,23 @@ class StripPainter:
             paint_hover(painter, self.hovered, glow)
 
     def _paint_turn_guide(self, painter: QPainter, accent: QColor) -> None:
-        """The knob turned with the drag: a tick for each step around it, and a pointer that passes one per step."""
-        tick = QColor(accent)
-        tick.setAlpha(110)
-        painter.setPen(QPen(tick, 1))
-        for step in range(TURN_TICKS):
-            angle = radians(90 - step * 360 / TURN_TICKS)
-            direction = QPointF(cos(angle), -sin(angle))
-            painter.drawLine(ENCODER + direction * (KNOB_RADIUS + 1), ENCODER + direction * (KNOB_RADIUS + 3.5))
-        angle = radians(90 - self.encoder.turned * 360 / TURN_TICKS)
+        """
+        The knob turned with the drag: a pointer on it. On a ring that shows a value (the balance, the volume) it points
+        at the LED that ends what the ring lights, so it goes where the value goes and stops at its ends. On a ring that
+        shows none (dark, or a spread) it turns with the drag instead, a tick for each step around it.
+        """
+        led = guide_led(self.face.state)
+        if led is not None:
+            angle = radians(ring_angle(led))
+        else:
+            tick = QColor(accent)
+            tick.setAlpha(110)
+            painter.setPen(QPen(tick, 1))
+            for step in range(TURN_TICKS):
+                angle = radians(90 - step * 360 / TURN_TICKS)
+                direction = QPointF(cos(angle), -sin(angle))
+                painter.drawLine(ENCODER + direction * (KNOB_RADIUS + 1), ENCODER + direction * (KNOB_RADIUS + 3.5))
+            angle = radians(90 - self.encoder.turned * 360 / TURN_TICKS)
         direction = QPointF(cos(angle), -sin(angle))
         painter.setPen(QPen(accent, 2, cap=Qt.PenCapStyle.RoundCap))
         painter.drawLine(ENCODER + direction * 4, ENCODER + direction * (KNOB_RADIUS + 3.5))

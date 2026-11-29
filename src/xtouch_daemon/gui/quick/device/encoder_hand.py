@@ -3,7 +3,8 @@ The mouse as a hand on the encoder of a strip of the device it plays (see `Hand`
 knob or the ring turns it (up or right is clockwise), a click on the knob pushes it and holding it holds it down, and a
 click on an LED of the ring turns the encoder until the ring lights that LED (holding it there turns it on with the
 mouse). The two LEDs at the ends stand for all the way: it turns until they light (the bit `center` of Mackie Control),
-or as far as it goes.
+or as far as it goes. A drag stops where they light (the balance all the way to one side): the encoder of the device
+turns on for ever, the value doesn't.
 """
 
 from collections.abc import Callable
@@ -174,12 +175,29 @@ class EncoderHand(QObject):
         # up and right turn it clockwise, as a thumb on the knob would
         offset = point - self._origin
         self._origin = point
-        self._travel += offset.x() - offset.y()
-        self.turned += (offset.x() - offset.y()) / DRAG_STEP
+        move = offset.x() - offset.y()
+        if move == 0 or self._at_end(move > 0):
+            # on at an end: nothing turns, and the pointer of the guide stays (back turns at once)
+            self._travel = 0.0
+            return
+        self._travel += move
+        self.turned += move / DRAG_STEP
         steps = int(self._travel / DRAG_STEP)
-        if steps:
-            self._travel -= steps * DRAG_STEP
-            self._turn(steps)
+        self._travel -= steps * DRAG_STEP
+        # a step at a time, up to an end
+        step = 1 if steps > 0 else -1
+        for done in range(abs(steps)):
+            if self._at_end(step > 0):
+                self.turned -= (abs(steps) - done) * step + self._travel / DRAG_STEP
+                self._travel = 0.0
+                return
+            self._turn(step)
+
+    def _at_end(self, clockwise: bool) -> bool:
+        """Whether the ring shows its end that way, with the LEDs at the ends lit: a step on changes nothing."""
+        if not self._ends():
+            return False
+        return self._position() == (protocol.RING_MAX if clockwise else 1)
 
     def _aim(self, led: int) -> None:
         target = min(protocol.RING_MAX, max(1, led - _OFFSET + 1))
