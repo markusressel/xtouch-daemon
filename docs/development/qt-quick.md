@@ -44,7 +44,8 @@ but the window never stands still for long: opening the page Channels took 190 m
 blocks of at most 20 ms.
 
 - **A placeholder while it builds.** A `KeptLoader` with a `placeholder` (a `Skeleton`: quiet bars in the shape of
-  what comes) shows it while the content builds. The placeholder only appears when the build takes longer than
+  what comes) shows it while the content builds, with a wave that runs down its rows (`Theme.pulse`), so it is plain
+  that something is on its way. The placeholder only appears when the build takes longer than
   `Theme.placeholderDelay` (100 ms), so a fast build never flashes it. Then it fades out and the content fades in.
 - **Wait for the item, never for a time.** Code that reaches into a page or form right after opening it (focus a
   field, scroll to a row) waits for the Loader's `loaded` signal, or keeps the request until the item asks for it
@@ -97,6 +98,12 @@ one you meant, without an error at load time:
   items of a `Repeater` leave it in an order of their own when the window closes, and Qt warns that it can't stack
   them. An `Instantiator` inserts and removes them with `insertItem` and `removeItem`.
 
+- **A page brings its own room.** The area of the pages adds no margin: a page starts its first thing (a button, a
+  heading, a card) `Theme.space.s` from the rail and from the top, as the first button of the rail. A column that scrolls
+  (`SmoothScroll`) ends with `endRoom` after its last thing, so scrolled to the end it doesn't end at the edge.
+- **A width from items built over several frames counts them as they come.** `Repeater.itemAt()` is null while the
+  item is still built, and a binding that got null never asks again: count `onItemAdded` and read the count in the
+  binding.
 - **A `Flow` has no implicit width.** Its width is 0 unless you set one, and a `Column` leaves an item of width 0
   out. Give it a width from the outside, or add up its children for a natural width.
 - **Positioners skip items of size 0** (`Row`, `Column`, `Flow`): an item that is "there" but has no size takes no

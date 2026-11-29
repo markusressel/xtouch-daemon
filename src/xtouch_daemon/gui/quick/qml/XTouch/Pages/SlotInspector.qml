@@ -18,7 +18,7 @@ SmoothScroll {
     // the room of the labels Shows and When, so the fields start at the same x
     readonly property real labelWidth: 48
     objectName: "inspector"
-    contentHeight: Math.max(height, content.height + Theme.space.s)
+    contentHeight: Math.max(height, content.y + content.height + endRoom)
 
     // both parts are there while they cross-fade
     Item {

@@ -1,5 +1,5 @@
 // The rail at the left: a button per page, its icon (and its name, while `labels`); the page shown is marked, and the
-// mark slides to the next one.
+// mark slides to the next one. The icon of a page has the color of what it edits (slots, channels, states).
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -56,6 +56,7 @@ Chrome {
                 icon.source: "image://icon/" + modelData.icon
                 icon.width: Theme.iconSize.xlarge
                 icon.height: Theme.iconSize.xlarge
+                icon.color: modelData.hue !== "" ? Theme.colors[modelData.hue] : checked ? Theme.colors.accent : Theme.colors.text
                 text: modelData.title
                 display: rail.labels ? AbstractButton.TextUnderIcon : AbstractButton.IconOnly
                 checked: rail.app.page === modelData.name

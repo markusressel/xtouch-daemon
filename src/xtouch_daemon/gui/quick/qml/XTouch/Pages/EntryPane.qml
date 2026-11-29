@@ -9,13 +9,12 @@ Item {
     id: pane
     default property alias content: column.data
     readonly property real padding: Theme.space.s
-    readonly property real minimumWidth: column.implicitWidth + 2 * padding + card.anchors.leftMargin
+    readonly property real minimumWidth: column.implicitWidth + 2 * padding
 
     Rectangle {
         id: card
         objectName: "entry_card"
         anchors.fill: parent
-        anchors.leftMargin: Theme.space.s
         anchors.bottomMargin: Theme.space.s
         radius: Theme.radius.large
         color: Theme.colors.raised

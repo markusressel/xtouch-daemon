@@ -61,6 +61,9 @@ class Motion:
     """A card that grows or shrinks, or a row that comes or goes, in ms."""
     FADE = 150
     """A change of the look that fades (a color, a text, a page), in ms."""
+    PULSE = 1400
+    """One wave of a placeholder while it waits (a row brightens and dims, the next a little later), in ms: what
+    moves says that something is coming."""
     PLACEHOLDER_DELAY = 100
     """How long a page or form may take to build before a placeholder shows for it, in ms: a faster build shows the
     content directly. A display rule, not a wait for work: it applies with the motion off too."""

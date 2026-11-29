@@ -21,8 +21,9 @@ The GUI has two panels, which it calls windows: **Configuration**, where you edi
 control surface (see [The window Device](#the-window-device)). Everything in the window moves: a pill that changes
 turns to its new color, a row that comes or goes grows or shrinks while the rows around it slide along, and a page
 fades into the next. Without hardware it draws the *virtual device*, a control surface made
-of software. The window Configuration has a rail of four pages on its left, icons only. » at its foot shows their
-names, « hides them again.
+of software. The window Configuration has a rail of four pages on its left, icons only. The icons of Slots, Channels and
+States have the colors of slots, channels and states, as everywhere in the window. » at its foot shows their names, «
+hides them again.
 
 === "Slots"
 
@@ -412,7 +413,7 @@ do in a few steps (‹ and › go through them), and follows the values in the f
 | On or off | A switch. |
 | A number | A number field with its range. |
 | A choice | A drop-down list; each value says what it does as a tooltip. |
-| A color, a list, a secret, a file | Swatches, chips, a masked field, a file picker. |
+| A color, a list, a secret, a file | Swatches, chips in a box you type the next one into (Backspace removes the last), a masked field, a file picker. |
 | `choices`, `profiles` | A list of entries (below). |
 | A part that can be [bound](../configuration/strip/bindings.md) | A bind button (below). |
 | An entity, an attribute | Suggestions from Home Assistant (below). |

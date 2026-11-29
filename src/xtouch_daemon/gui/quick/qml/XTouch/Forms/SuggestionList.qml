@@ -29,6 +29,8 @@ Popup {
     property bool fillsField: true
     // where the list starts, from the left edge of the field
     property real anchorX: 0
+    // how far below (or above) the field it opens: a field inside a bigger frame opens it past the frame
+    property real gap: 2
     // the text was typed, not only opened: with `followsValue`, the first line is current then
     property bool typed: false
     property var result: ({ rows: [], empty: "" })
@@ -45,7 +47,7 @@ Popup {
     readonly property real below: Overlay.overlay ? field.mapToItem(Overlay.overlay, 0, field.height).y : 0
     readonly property bool downward: !Overlay.overlay || below + height <= Overlay.overlay.height - Theme.space.s
     x: anchorX
-    y: downward ? field.height + 2 : -height - 2
+    y: downward ? field.height + gap : -height - gap
     height: Math.min(view.contentHeight, maxRows * (Theme.controlHeight + Theme.space.s)) + topPadding + bottomPadding
 
     function refresh(text) {

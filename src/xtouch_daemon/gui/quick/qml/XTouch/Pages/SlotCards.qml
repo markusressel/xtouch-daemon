@@ -9,7 +9,7 @@ SmoothScroll {
     id: cards
     required property QtObject slots
     objectName: "cards"
-    contentHeight: Math.max(height, column.height + 2 * Theme.space.s)
+    contentHeight: Math.max(height, column.y + column.height + endRoom)
 
     // below the cards
     MouseArea {

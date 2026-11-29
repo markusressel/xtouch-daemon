@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Any
 
+import pytest
 from PyQt6.QtCore import QObject, QPointF, QProcess, QSettings
 from PyQt6.QtTest import QTest
 
@@ -10,7 +11,7 @@ from tests.gui.quick.conftest import MakeUi
 from tests.support.dialogs import FakeDialogs
 from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.live_preview import Place
-from xtouch_daemon.gui.domain.tokens import ThemeMode
+from xtouch_daemon.gui.domain.tokens import THEMES, ThemeMode
 from xtouch_daemon.gui.quick import errors
 from xtouch_daemon.gui.quick.details import Entry
 from xtouch_daemon.gui.quick.theme import load_mode
@@ -405,3 +406,59 @@ def test_the_counts_of_the_sound_server_sit_in_the_middle_of_its_pill(ui: Ui):
     middle = content.height() / 2
     for row in content.childItems():
         assert abs(row.y() + row.height() / 2 - middle) <= 0.5  # anchors round to whole pixels
+
+
+def test_the_icon_of_a_page_has_the_color_of_what_it_edits(ui: Ui):
+    # Python names the color, the rail draws the icon in it; Settings edits no one thing and keeps the text's color
+    assert [page["hue"] for page in ui.app.pages] == ["slot", "channel", "state", ""]
+    colors = THEMES[load_mode()]
+    image = ui.grab()
+
+    def drawn(name: str) -> set[str]:
+        button = ui.item("rail_" + name)
+        corner = button.mapToScene(QPointF(0, 0))
+        return {
+            image.pixelColor(int(corner.x() + x), int(corner.y() + y)).name()
+            for x in range(int(button.width()))
+            for y in range(int(button.height()))
+        }
+
+    assert colors.slot in drawn("slots")
+    assert colors.channel in drawn("channels")
+    assert colors.state in drawn("states")
+    assert colors.slot not in drawn("settings")
+
+
+@pytest.mark.parametrize(
+    ("page", "name", "top"),
+    [
+        ("slots", "simulate", True),
+        ("slots", "card_1", False),
+        ("settings", "settings_nav_behavior", True),
+        ("channels", "channels_heading", True),
+        ("channels", "entry_card", False),
+    ],
+)
+def test_a_page_starts_where_the_first_button_of_the_rail_does(ui: Ui, page: str, name: str, top: bool):
+    # as far from the rail as the first button of the rail is from the top; the first thing as far below the top
+    ui.app.showPage(page)
+    ui.settle()
+    rail, button = ui.item("rail"), ui.item("rail_slots")
+    room = button.mapToScene(QPointF(0, 0)).y() - rail.mapToScene(QPointF(0, 0)).y()
+    corner = ui.item(name).mapToScene(QPointF(0, 0))
+    assert corner.x() - rail.mapToScene(QPointF(rail.width(), 0)).x() == room
+    if top:
+        assert corner.y() == button.mapToScene(QPointF(0, 0)).y()
+
+
+def test_a_pane_scrolled_to_its_end_leaves_room_after_its_last_card(ui: Ui):
+    ui.app.showPage("slots")
+    ui.settle()
+    cards = ui.item("cards")
+    assert cards.property("contentHeight") > cards.height()
+    cards.setProperty("contentY", cards.property("maxY"))
+    ui.settle()
+    last = ui.item("card_8")
+    bottom = last.mapToScene(QPointF(0, last.height())).y()
+    end = cards.mapToScene(QPointF(0, cards.height())).y()
+    assert end - bottom == cards.property("endRoom")

@@ -31,6 +31,7 @@ from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.gui.domain import broker
 from xtouch_daemon.gui.domain.entities import Fetch
 from xtouch_daemon.gui.domain.slots_document import SlotsDocument
+from xtouch_daemon.gui.domain.tokens import Entity
 from xtouch_daemon.gui.quick.editor import Editor
 from xtouch_daemon.gui.quick.engine import make_engine
 from xtouch_daemon.gui.quick.icons import app_icon
@@ -73,12 +74,15 @@ def scale_for(zoom: float, own: str | None) -> str:
 
 
 PAGES = (
-    ("slots", "Slots", "tune-vertical", "What each slot shows when"),
-    ("channels", "Channels", "format-list-bulleted", "What a strip can control"),
-    ("states", "States", "toggle-switch-outline", "The states and modes that decide what slots show"),
-    ("settings", "Settings", "cog-outline", "The device, behavior, aliases, Home Assistant, the voice chat"),
+    ("slots", "Slots", "tune-vertical", "What each slot shows when", Entity.SLOT),
+    ("channels", "Channels", "format-list-bulleted", "What a strip can control", Entity.CHANNEL),
+    ("states", "States", "toggle-switch-outline", "The states and modes that decide what slots show", Entity.STATE),
+    ("settings", "Settings", "cog-outline", "The device, behavior, aliases, Home Assistant, the voice chat", None),
 )
-"""The pages of the rail: name, title, icon, tip. Ctrl+1 shows the first one."""
+"""
+The pages of the rail: name, title, icon, tip, and the thing of the configuration it edits, whose color its icon has
+(none: the color of the text). Ctrl+1 shows the first one.
+"""
 
 
 @dataclass
@@ -149,8 +153,11 @@ class App(QObject):
 
     @pyqtProperty("QVariantList", constant=True)
     def pages(self) -> list[dict[str, str]]:  # pyright: ignore[reportRedeclaration]
-        """The pages of the rail: `name`, `title`, `icon`, `tip`."""
-        return [{"name": name, "title": title, "icon": icon, "tip": tip} for name, title, icon, tip in PAGES]
+        """The pages of the rail: `name`, `title`, `icon`, `tip`, and `hue`: a color of `Theme.colors`, or `""`."""
+        return [
+            {"name": name, "title": title, "icon": icon, "tip": tip, "hue": hue or ""}
+            for name, title, icon, tip, hue in PAGES
+        ]
 
     @pyqtProperty(str, notify=pageChanged)
     def page(self) -> str:  # pyright: ignore[reportRedeclaration]

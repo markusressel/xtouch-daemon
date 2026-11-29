@@ -18,7 +18,8 @@ FieldBase {
     onChosen: value => commit(value)
 
     implicitHeight: combo.implicitHeight
-    implicitWidth: combo.implicitWidth
+    // as wide as the box is drawn: at least `minWidth`, so a button beside it in a row starts after it
+    implicitWidth: combo.width
 
     ComboBox {
         id: combo

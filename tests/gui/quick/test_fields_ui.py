@@ -114,6 +114,12 @@ def test_a_part_is_bound_to_a_program(hosted: HostUi, ui: Ui):
     assert value(ui, "color") is None
 
 
+def test_the_bind_button_of_a_choice_sits_beside_its_box(hosted: HostUi):
+    # the box of a short choice is drawn wider than its words; the button starts after the box, not inside it
+    box, bind = hosted.item("choice_encoder"), hosted.item("bind_encoder")
+    assert bind.mapToScene(QPointF(0, 0)).x() >= box.mapToScene(QPointF(box.width(), 0)).x()
+
+
 def test_rows_show_a_problem_below_them(hosted: HostUi, ui: Ui):
     ui.app.editor.document.set((*OUT, "absent_after"), "soon")
     ui.app.editor.edited()
@@ -242,3 +248,62 @@ def test_a_chip_sits_in_the_middle_of_the_line_and_its_cross_inside_it(ui: Ui):
     assert middle(cross) == middle(edit)
     assert cross.mapToScene(QPointF(cross.width(), 0)).x() < chip.mapToScene(QPointF(chip.width(), 0)).x()
     assert cross.property("background").property("radius") == cross.height() / 2
+
+
+def chips_field(ui: Ui) -> tuple[HostUi, str]:
+    form = pool_form(forms_of(ui.app), "apps")
+    form.retarget(("pool", "apps"))
+    hosted = host(ui, form)
+    return hosted, next(name for name, row in rows(form).items() if row["spec"]["kind"] == "list")
+
+
+def add_chip(hosted: HostUi, name: str, text: str) -> None:
+    hosted.focus(f"add_{name}")
+    hosted.type(text)
+    hosted.key(Qt.Key.Key_Return)
+    hosted.settle()
+
+
+def test_the_chips_are_inside_one_box_that_keeps_its_place(ui: Ui):
+    # the box is drawn like a text field: chips added grow it by lines, they never move it or change its width
+    hosted, name = chips_field(ui)
+    box, edit = hosted.item(f"chips_{name}"), hosted.item(f"add_{name}")
+    place = (box.x(), box.y(), box.width(), box.height())
+    add_chip(hosted, name, "firefox")
+    assert (box.x(), box.y(), box.width(), box.height()) == place
+    chip = hosted.item("chip_firefox")
+    assert box.isAncestorOf(chip)
+    assert box.isAncestorOf(edit)
+
+    # the place to type fills the rest of the line after the chip
+    def right(item: QQuickItem) -> float:
+        return item.mapToScene(QPointF(item.width(), 0)).x()
+
+    assert edit.mapToScene(QPointF(0, 0)).x() > right(chip)
+    assert right(edit) == pytest.approx(right(box) - 3)
+
+
+def test_a_short_rest_of_the_line_puts_the_place_to_type_on_a_line_of_its_own(ui: Ui):
+    hosted, name = chips_field(ui)
+    box, edit = hosted.item(f"chips_{name}"), hosted.item(f"add_{name}")
+    one_line = box.height()
+    for at in range(12):
+        add_chip(hosted, name, f"application{at}")
+    assert box.height() > one_line
+    # the field either fills the rest of its line or the whole line; never a stub
+    assert edit.width() >= 140
+    last = hosted.item("chip_application11")
+    if edit.y() > last.y():
+        assert edit.width() == pytest.approx(box.width() - 2 * 3)
+
+
+def test_backspace_in_the_empty_field_removes_the_last_chip(ui: Ui):
+    hosted, name = chips_field(ui)
+    add_chip(hosted, name, "firefox")
+    add_chip(hosted, name, "mpv")
+    hosted.focus(f"add_{name}")
+    hosted.key(Qt.Key.Key_Backspace)
+    assert (ui.app.editor.document.get(("pool", "apps", name)) or [])[-1:] == ["firefox"]
+    hosted.type("x")
+    hosted.key(Qt.Key.Key_Backspace)
+    assert (ui.app.editor.document.get(("pool", "apps", name)) or [])[-1:] == ["firefox"]

@@ -176,3 +176,12 @@ def test_a_page_that_opens_is_there_at_its_height_and_does_not_grow(
         content = part.property("contentItem")
         assert part.height() == content.height()
     assert not building_of(ui.engine).busy
+
+
+def test_the_navigation_is_as_wide_as_its_widest_entry_whichever_is_picked(ui: Ui):
+    show(ui, "behavior")
+    nav = ui.item("settings_nav")
+    widest = max(ui.item("settings_nav_" + name).implicitWidth() for name in SETTINGS_NAV)
+    assert nav.width() == widest + 2 * 8
+    show(ui, "voip")
+    assert nav.width() == widest + 2 * 8
