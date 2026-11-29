@@ -10,7 +10,7 @@ from tests.gui.quick.conftest import MakeUi
 from tests.support.dialogs import FakeDialogs
 from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.live_preview import Place
-from xtouch_daemon.gui.domain.tokens import ThemeMode
+from xtouch_daemon.gui.domain.tokens import THEMES, ThemeMode
 from xtouch_daemon.gui.quick import errors
 from xtouch_daemon.gui.quick.details import Entry
 from xtouch_daemon.gui.quick.theme import load_mode
@@ -405,3 +405,24 @@ def test_the_counts_of_the_sound_server_sit_in_the_middle_of_its_pill(ui: Ui):
     middle = content.height() / 2
     for row in content.childItems():
         assert abs(row.y() + row.height() / 2 - middle) <= 0.5  # anchors round to whole pixels
+
+
+def test_the_icon_of_a_page_has_the_color_of_what_it_edits(ui: Ui):
+    # Python names the color, the rail draws the icon in it; Settings edits no one thing and keeps the text's color
+    assert [page["hue"] for page in ui.app.pages] == ["slot", "channel", "state", ""]
+    colors = THEMES[load_mode()]
+    image = ui.grab()
+
+    def drawn(name: str) -> set[str]:
+        button = ui.item("rail_" + name)
+        corner = button.mapToScene(QPointF(0, 0))
+        return {
+            image.pixelColor(int(corner.x() + x), int(corner.y() + y)).name()
+            for x in range(int(button.width()))
+            for y in range(int(button.height()))
+        }
+
+    assert colors.slot in drawn("slots")
+    assert colors.channel in drawn("channels")
+    assert colors.state in drawn("states")
+    assert colors.slot not in drawn("settings")

@@ -21,8 +21,9 @@ The GUI has two panels, which it calls windows: **Configuration**, where you edi
 control surface (see [The window Device](#the-window-device)). Everything in the window moves: a pill that changes
 turns to its new color, a row that comes or goes grows or shrinks while the rows around it slide along, and a page
 fades into the next. Without hardware it draws the *virtual device*, a control surface made
-of software. The window Configuration has a rail of four pages on its left, icons only. » at its foot shows their
-names, « hides them again.
+of software. The window Configuration has a rail of four pages on its left, icons only. The icons of Slots, Channels and
+States have the colors of slots, channels and states, as everywhere in the window. » at its foot shows their names, «
+hides them again.
 
 === "Slots"
 
