@@ -192,8 +192,10 @@ A bar above the drawing switches what the mouse does on it:
     | ![Encoder](../images/controls/encoder.png){ .xt-icon } LED of the ring | A click turns the encoder step by step until the ring lights that LED. The LEDs at the two ends mean "all the way": it turns until they light, e.g. the balance at 100 %, or as far as it goes. Holding an LED still turns the encoder with the mouse; a drag that starts on an LED turns it like a drag on the knob. |
 
     What the mouse can take glows under it, and its tooltip says what a click, a drag and a hold do. While a drag
-    turns the encoder, ticks around the knob show its steps, and a pointer on the knob passes one tick per step. The
-    pointer stops where the ring lights the LEDs at its ends (the balance at 100 %): the drag turns nothing further.
+    turns the encoder, a pointer on the knob points at the LED where the lit part of the ring ends (the balance, the
+    volume): it goes where the value goes, at the top for a centered balance. At 100 % it points at an LED of the ends,
+    and the drag turns nothing further. On a ring that shows no value, ticks around the knob show the steps of the
+    encoder, and the pointer passes one per step.
 
 Play works on the [virtual device](#the-virtual-device) the window hosts, and on the control surface of a running daemon, which
 takes the mouse as if the control surface sent it. If the drawing shows a [preview in the GUI](#preview), the mouse acts on the

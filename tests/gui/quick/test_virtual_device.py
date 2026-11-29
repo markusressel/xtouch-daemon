@@ -23,7 +23,7 @@ from tests.support.gui import FakeLiveDaemon, led_point
 from tests.support.instance import RecordingInstance
 from tests.support.quick import Ui
 from tests.support.systemd import FakeSystemctl
-from xtouch_daemon.gui.domain.looks import UNKNOWN
+from xtouch_daemon.gui.domain.looks import DARK, UNKNOWN, StripFace, StripLook
 from xtouch_daemon.gui.domain.slots_document import SlotsDocument
 from xtouch_daemon.gui.domain.tokens import Space
 from xtouch_daemon.gui.quick.device.geometry import ENCODER, SLOT, button_rect, fraction_at, part_at, travel_y
@@ -32,6 +32,7 @@ from xtouch_daemon.gui.quick.device.virtual_device import HostedDevice
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
 from xtouch_daemon.simulator.server import AlreadyServed
+from xtouch_daemon.strips.knobs import balance_ring
 from xtouch_daemon.system.systemd import UNIT_NAME
 
 
@@ -634,3 +635,19 @@ def test_a_trial_of_a_new_file_saves_it_first(make_ui: MakeUi, tmp_path: Path) -
     assert new.exists()
     assert started == [new]
     assert ui.app.shell.closeAllowed()
+
+
+def test_the_pointer_of_a_drag_on_a_balance_goes_where_its_ring_lights(stage: Stage) -> None:
+    # the same drag on two balances: the pointer is where each ring ends, not where the drag went
+    images = []
+    for value in (0.0, 0.5):
+        position, center = balance_ring(value)
+        state = dataclasses.replace(DARK, ring=position, ring_mode="boost_cut", ring_center=center)
+        stage.drawing.show_faces((StripFace(StripLook("slot", "x", "", "cyan"), state, True),) * protocol.STRIPS, None)
+        play(stage, FakeHand())
+        stage.move(2, ENCODER)
+        stage.press(2, ENCODER)
+        stage.move(2, ENCODER + QPointF(20, 0))
+        images.append(stage.image())
+        stage.release(2, ENCODER + QPointF(20, 0))
+    assert images[0] != images[1]
