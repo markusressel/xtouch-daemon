@@ -115,3 +115,37 @@ def test_holding_the_knob_holds_it_down(qtbot: QtBot) -> None:
     hand.release()
     assert balance.pushes == [True, False]
     assert balance.turns == []
+
+
+def test_a_drag_stops_at_the_end_of_the_balance(qtbot: QtBot) -> None:
+    # all the way to the right is 20 steps; the drag goes on for 30: the pointer stops where the balance does
+    balance = Balance()
+    hand = hand_on(balance)
+    start = QPointF(ENCODER)
+    hand.press(start)
+    hand.move(start + QPointF(DRAG, 0), DRAG)
+    far = start + QPointF(30 * encoder_hand.DRAG_STEP, 0)
+    hand.move(far, DRAG)
+    assert balance.value == 20
+    assert sum(balance.turns) == 20
+    assert hand.turned == 20
+    # on past the end, nothing turns and the pointer stays
+    hand.move(far + QPointF(10 * encoder_hand.DRAG_STEP, 0), DRAG)
+    assert sum(balance.turns) == 20
+    assert hand.turned == 20
+    # back turns back at once
+    hand.move(far + QPointF(9 * encoder_hand.DRAG_STEP, 0), DRAG)
+    assert balance.value == 19
+    assert hand.turned == 19
+
+
+def test_a_drag_on_a_ring_without_ends_turns_on(qtbot: QtBot) -> None:
+    balance = Balance(ends=False)
+    hand = hand_on(balance)
+    start = QPointF(ENCODER)
+    hand.press(start)
+    hand.move(start + QPointF(DRAG, 0), DRAG)
+    hand.move(start + QPointF(30 * encoder_hand.DRAG_STEP, 0), DRAG)
+    # it can't tell the end: every step goes to the device, which keeps the value at its end
+    assert sum(balance.turns) == 30
+    assert balance.value == 20
