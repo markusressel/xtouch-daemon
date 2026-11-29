@@ -29,22 +29,21 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         anchors.topMargin: Theme.space.s
+        anchors.leftMargin: Theme.space.s
         spacing: Theme.space.s
 
         SectionHeader {
+            objectName: page.entity + "s_heading"
             text: page.heading
-            Layout.leftMargin: Theme.space.m
         }
         RichFadeText {
             objectName: page.entity + "s_hint"
             markup: page.entries.tools.help(page.entries.hint, Theme.mode, page.entries.hintLink)
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.space.m
             Layout.rightMargin: Theme.space.l
         }
         Reveal {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.space.m
             Layout.rightMargin: Theme.space.l
             shown: page.entries.start !== ""
             RichFadeText {

@@ -20,9 +20,10 @@ Item {
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
     }
 
+    // a page starts at the rail and keeps the room it wants itself: `Theme.space.s` beside and above its first thing,
+    // as the first button of the rail
     ColumnLayout {
-        anchors { left: rail.right; right: parent.right; top: parent.top; bottom: parent.bottom
-                  topMargin: Theme.space.l; leftMargin: Theme.space.m }
+        anchors { left: rail.right; right: parent.right; top: parent.top; bottom: parent.bottom }
         spacing: Theme.space.s
 
         BannerReveal {
@@ -31,6 +32,9 @@ Item {
             shown: config.shell.bar.message !== ""
             text: config.shell.bar.message
             Layout.fillWidth: true
+            // a banner keeps room from the edge; the pages start where the first button of the rail does
+            Layout.topMargin: Theme.space.s
+            Layout.leftMargin: Theme.space.s
             Layout.rightMargin: config.bannerMargin
         }
         BannerReveal {
@@ -39,6 +43,8 @@ Item {
             shown: config.shell.diskMessage !== ""
             text: config.shell.diskMessage
             Layout.fillWidth: true
+            Layout.topMargin: config.shell.bar.message !== "" ? 0 : Theme.space.s
+            Layout.leftMargin: Theme.space.s
             Layout.rightMargin: config.bannerMargin
             Row {
                 spacing: Theme.space.xs

@@ -17,7 +17,7 @@ SmoothScroll {
     // the entry shows the slot `slot`
     signal slotPicked(int slot)
 
-    contentHeight: Math.max(height, content.height + Theme.space.s)
+    contentHeight: Math.max(height, content.y + content.height + endRoom)
 
     Dip { item: column; key: pane.dipKey }
 

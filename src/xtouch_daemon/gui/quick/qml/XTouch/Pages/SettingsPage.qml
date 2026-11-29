@@ -11,8 +11,18 @@ Item {
     required property QtObject app
     readonly property QtObject settings: app.settings
     readonly property alias nav: nav
-    // the width of the navigation
-    readonly property real navWidth: 200
+    // the width of the navigation: its widest entry, with the room of the mark at both sides
+    readonly property real navWidth: {
+        // built over several frames, a button is there after the count says so: each one added counts again
+        void buttons.added
+        let most = 0
+        for (let at = 0; at < buttons.count; at++) {
+            const button = buttons.itemAt(at)
+            if (button)
+                most = Math.max(most, button.implicitWidth)
+        }
+        return most + 2 * Theme.space.s
+    }
     objectName: "page_settings"
 
     Item {
@@ -37,11 +47,14 @@ Item {
         Column {
             id: column
             x: Theme.space.s
-            y: Theme.space.m
+            y: Theme.space.s
             width: parent.width - 2 * Theme.space.s
             spacing: Theme.space.xs
             Repeater {
+                id: buttons
+                property int added: 0
                 model: page.settings.entries
+                onItemAdded: added++
                 ToolButton {
                     id: button
                     required property var modelData
@@ -50,6 +63,9 @@ Item {
                     width: column.width
                     text: modelData.title
                     horizontalPadding: Theme.space.m
+                    // as wide as its title in bold, as it is when picked: picking another one changes no width
+                    implicitWidth: Math.ceil(bold.advanceWidth) + leftPadding + rightPadding
+                    TextMetrics { id: bold; font.bold: true; text: button.text }
                     contentItem: Label {
                         text: parent.text
                         color: button.current ? Theme.colors.text : Theme.colors.text_muted

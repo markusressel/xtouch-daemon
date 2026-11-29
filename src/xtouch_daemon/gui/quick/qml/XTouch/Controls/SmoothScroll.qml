@@ -12,6 +12,8 @@ Flickable {
     readonly property real maxY: Math.max(0, contentHeight - height)
     // where the scroll is going: while it glides, the next step adds to it
     readonly property real goal: glide.running ? glide.to : contentY
+    // the room after the last thing in it: scrolled to the end, it never ends at the edge
+    readonly property real endRoom: Theme.space.l
 
     interactive: false
     clip: true
