@@ -1,7 +1,7 @@
 // A text field with a list of suggestions under it (`SuggestionList`): the list opens while the field has the focus or
 // is clicked, follows what is typed, takes the keys it needs and refreshes when what it suggests changes. `provider(text)`
 // gives the lines (see `SuggestionList`); a pick is `picked(value)`, the Delete key on a line the form can forget is
-// `forgotten(value)`. Without `suggesting` it is a plain text field.
+// `forgotten(value)`; Backspace in the empty field is `backedOut()`. Without `suggesting` it is a plain text field.
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -16,10 +16,12 @@ TextField {
     // the object whose `suggestionsChanged` signal refreshes an open list (the `tools` of the form); none: it never does
     property QtObject changes: null
     readonly property alias suggestionList: list
+    property alias listGap: list.gap
     // Down opens a closed list, as in a choice
     property bool opensWithDown: false
     signal picked(string value)
     signal forgotten(string value)
+    signal backedOut()
 
     // the list is made again for what is in the field
     function refresh() {
@@ -30,6 +32,7 @@ TextField {
     onActiveFocusChanged: if (activeFocus && suggesting) list.opening(text)
     onPressed: { forceActiveFocus(); if (suggesting) list.opening(text) }
     Keys.onPressed: event => {
+        if (event.key === Qt.Key_Backspace && length === 0 && !preeditText) { edit.backedOut(); event.accepted = true; return }
         if (!suggesting) return
         if (opensWithDown && event.key === Qt.Key_Down && !list.opened) { edit.refresh(); event.accepted = true }
         else if (list.handleKey(event)) event.accepted = true

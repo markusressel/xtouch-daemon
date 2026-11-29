@@ -412,7 +412,7 @@ do in a few steps (‹ and › go through them), and follows the values in the f
 | On or off | A switch. |
 | A number | A number field with its range. |
 | A choice | A drop-down list; each value says what it does as a tooltip. |
-| A color, a list, a secret, a file | Swatches, chips, a masked field, a file picker. |
+| A color, a list, a secret, a file | Swatches, chips in a box you type the next one into (Backspace removes the last), a masked field, a file picker. |
 | `choices`, `profiles` | A list of entries (below). |
 | A part that can be [bound](../configuration/strip/bindings.md) | A bind button (below). |
 | An entity, an attribute | Suggestions from Home Assistant (below). |
