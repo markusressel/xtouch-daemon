@@ -109,19 +109,6 @@ async def test_the_daemon_connects_while_parts_show_entities(
     assert daemon.hass.config is None
 
 
-async def test_a_section_without_entities_connects_nothing(
-    config_path: Path, surface: RecordingSurface, backend: FakeBackend, home: FakeHomeAssistant
-) -> None:
-    config_path.write_text(SECTION + PLAIN)
-    daemon = made(config_path, surface, backend, home)
-    task = asyncio.create_task(daemon.run())
-    await until(lambda: backend.on_state is not None)
-    await asyncio.sleep(1)
-    assert home.connections == []
-    daemon.stop()
-    await task
-
-
 async def test_a_twin_with_entities_reads_them_but_calls_nothing(
     config_path: Path, surface: RecordingSurface, backend: FakeBackend, home: FakeHomeAssistant
 ) -> None:

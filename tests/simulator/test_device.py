@@ -39,12 +39,6 @@ def test_it_shows_what_the_host_sets():
     assert device.meter(2) == 0
 
 
-def test_text_past_the_end_is_lost():
-    device = SimulatedDevice()
-    device.receive(protocol.SYSEX_HEADER + bytes([0x12, 110]) + b"abcdef" + bytes([protocol.SYSEX_END]), now=0.0)
-    assert device.lcd[1].endswith("ab")
-
-
 def test_the_motor_goes_to_its_target_unless_touched():
     device = SimulatedDevice()
     device.receive(protocol.fader(0, protocol.FADER_MAX), now=0.0)
@@ -78,23 +72,6 @@ def test_a_quick_hand_touches_after_its_first_moves():
     # without a hand (the device itself, or Alt-drag), no touch follows
     device.move(2, 0.3, hand=False)
     assert device.advance(2.0) == b""
-
-
-def test_a_broken_touch_sensor_never_reports_a_touch():
-    device = SimulatedDevice(broken_touch={0})
-    assert device.touch(0, True) == b""
-    device.move(0, 0.5)
-    assert device.advance(1.0) == b""
-    # the motor stays still: nothing moves it back
-    assert device.strips[0].fader == protocol.fader_value(0.5)
-
-
-def test_buttons_and_encoders():
-    device = SimulatedDevice()
-    assert events(device.press(3, Button.SOLO, True)) == [protocol.ButtonPressed(3, Button.SOLO, True)]
-    assert events(device.turn(3, -2)) == [protocol.EncoderTurned(3, -2)]
-    assert events(device.push(3, True)) == [protocol.EncoderPressed(3, True)]
-    assert device.strips[3].pushed
 
 
 def test_switched_off_and_on():

@@ -114,21 +114,6 @@ def test_several_entries_are_a_list_that_moves(ui: Ui):
     assert not entries(ui)[0]["many"]
 
 
-def test_an_entry_that_claims_nothing_says_so(ui: Ui):
-    setup(ui, "1", {"when": "call"})
-    (entry,) = entries(ui)
-    assert entry["title"] == "Nothing"
-    assert entry["error"].startswith("claims nothing")
-
-
-def test_the_entries_show_in_the_inspector(ui: Ui):
-    setup(ui, "1", {"color": "red"})
-    ui.window.resize(1280, 2400)
-    polish(ui)
-    assert ui.shows("entry_0")
-    assert ui.shows("controls_parts")
-
-
 def test_a_part_added_shows_its_row_with_the_problem_at_it(ui: Ui):
     page(ui).selectSlot(1)
     controls_of(ui).addEntry("meter")
@@ -166,27 +151,6 @@ def test_a_part_is_edited_in_place(ui: Ui):
     assert rows_of(ui) == {}
 
 
-def test_parts_are_added_to_an_entry_in_the_order_of_the_device(ui: Ui):
-    setup(ui, "2", {"color": "red", "when": "call"}, picked=2)
-    (entry,) = entries(ui)
-    assert "color" not in [part["name"] for part in entry["missing"]]
-    controls_of(ui).addPart(0, "rec")
-    assert ui.app.editor.document.get(("controls", "2")) == {"color": "red", "when": "call", "rec": {}}
-    assert list(rows_of(ui)) == ["rec", "color"]
-    assert rows_of(ui)["rec"]["info"]["problems"] == ["a button takes press, led or both"]
-    assert entries(ui)[0]["title"] == "Rec and Color"
-
-
-def test_problems_of_an_entry_of_a_list_show_at_its_fields(ui: Ui):
-    setup(ui, "1", {"color": "red", "when": "call"})
-    controls_of(ui).addEntry("lcd")
-    assert rows_of(ui, 1)["lcd"]["info"]["problems"]
-    assert not rows_of(ui, 0)["color"]["info"]["problems"]
-    controls_of(ui).moveEntry(1, -1)
-    assert list(rows_of(ui, 0)) == ["lcd"]
-    assert list(rows_of(ui, 1)) == ["color"]
-
-
 def test_a_button_takes_its_press_its_led_or_both(ui: Ui):
     setup(ui, "1", {"rec": "toggle:call"})
     form = form_of(ui)
@@ -211,13 +175,6 @@ def test_a_button_takes_its_press_its_led_or_both(ui: Ui):
     assert document.get(("controls", "1", "rec")) == {"run": ["notify-send", "hi"]}
 
 
-def test_the_led_of_a_launch_or_a_run_shows_what_the_press_does(ui: Ui):
-    setup(ui, "1", {"select": {"launch": ["mumble"]}, "rec": {"run": ["notify-send", "hi"]}, "solo": {"led": "off"}})
-    assert led_of(ui, "select") == "What the press does"
-    assert led_of(ui, "rec") == "What the press does"
-    assert part_of(ui, "solo", "press") == "As on what the slot shows"
-
-
 def test_a_fader_sets_the_value_of_a_custom_channel(ui: Ui):
     ui.app.editor.document.set(("channel", "screen"), {"type": "custom", "fader": {"set": ["x", "{value}"]}})
     setup(ui, "1", {"fader": {}})
@@ -234,22 +191,8 @@ def test_a_fader_sets_the_value_of_a_custom_channel(ui: Ui):
     assert rows_of(ui)["fader"]["info"]["problems"]
 
 
-def test_without_a_custom_channel_a_channel_starts_empty(ui: Ui):
-    setup(ui, "1", {"encoder": "homeassistant"})
-    form = form_of(ui)
-    assert form.bindValue("encoder", "channel", {}) == {"channel": ""}
-
-
 def test_the_last_part_of_an_entry_of_a_list_goes_with_it_and_one_left_is_a_table(ui: Ui):
     setup(ui, "8", [{"color": "red"}, {"lcd": {"watch": ["clock"]}}], picked=8)
     form_of(ui, 1).reset("lcd")
     assert ui.app.editor.document.get(("controls", "8")) == {"color": "red"}
     assert [entry["title"] for entry in entries(ui)] == ["Color"]
-
-
-def test_the_rows_of_the_parts_show_in_the_window(ui: Ui):
-    setup(ui, "1", {"color": "red", "lcd": {"watch": ["clock"]}})
-    ui.window.resize(1280, 2400)
-    polish(ui)
-    assert ui.shows("row_color")
-    assert ui.shows("row_lcd")

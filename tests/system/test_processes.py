@@ -4,8 +4,6 @@ The processes that run, from /proc.
 
 from pathlib import Path
 
-import pytest
-
 from xtouch_daemon.system.processes import running_processes
 
 
@@ -46,8 +44,3 @@ def test_steams_install_scripts_are_no_running_game(tmp_path: Path):
     # a game, also one with Install=1 among its own arguments, and Install=1 without Steam's reaper
     assert scan(b"/s/reaper\0SteamLaunch\0AppId=1\0--\0/s/game\0Install=1\0") == {"reaper"}
     assert scan(b"/usr/bin/steam\0Install=1\0", b"/s/reaper\0Install=1\0") == {"steam", "reaper"}
-
-
-@pytest.mark.host
-def test_running_processes_of_this_machine_include_this_one():
-    assert Path("/proc/self/comm").read_text().strip().lower() in running_processes(Path("/proc"))

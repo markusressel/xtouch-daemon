@@ -18,8 +18,8 @@ from xtouch_daemon.gui.domain.voip import CLIENTS, NO_PLUGIN
 from xtouch_daemon.gui.quick.device.geometry import ENCODER, RING_RADII, ring_angle
 from xtouch_daemon.gui.quick.pages.settings_support import PluginInstaller
 from xtouch_daemon.homeassistant.client import Fetched, HomeAssistantError
-from xtouch_daemon.live.codec import decode_request, encode, encode_log, encode_twin
-from xtouch_daemon.live.messages import LogLines, Request, Snapshot, StripState, TwinView
+from xtouch_daemon.live.codec import decode_request, encode, encode_log
+from xtouch_daemon.live.messages import LogLines, Request, Snapshot, StripState
 from xtouch_daemon.voip import mumble
 
 CONFIG = """\
@@ -129,9 +129,6 @@ class FakeLiveDaemon:
 
     def send(self, snapshot: Snapshot) -> None:
         self.send_line(encode(snapshot))
-
-    def send_twin(self, view: TwinView) -> None:
-        self.send_line(encode_twin(view))
 
     def send_log(self, lines: LogLines) -> None:
         self.send_line(encode_log(lines))

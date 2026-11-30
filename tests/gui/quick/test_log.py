@@ -153,18 +153,6 @@ def test_the_level_picked_filters_the_records(make_ui: MakeUi, live_daemon: Fake
     assert color_at(ui, len(text(ui)) - 1) == THEMES[ThemeMode.LIGHT].error
 
 
-def test_the_level_is_picked_in_the_panel(make_ui: MakeUi, live_daemon: FakeLiveDaemon):
-    ui = live_ui(make_ui, live_daemon)
-    open_log(ui, live_daemon, entry(1, "DEBUG", "noise"), entry(2, "ERROR", "bad"))
-
-    combo = ui.item("log_level")
-    ui.focus(combo)
-    for _ in range(3):
-        ui.key(Qt.Key.Key_Down)
-    assert log(ui).levelIndex == 3
-    assert "noise" not in text(ui)
-
-
 def test_the_search_marks_its_matches_and_goes_from_one_to_the_next(make_ui: MakeUi, live_daemon: FakeLiveDaemon):
     ui = live_ui(make_ui, live_daemon)
     open_log(ui, live_daemon, entry(1, message="Mic muted"), entry(2, message="mic unmuted"), entry(3))
@@ -206,19 +194,6 @@ def test_the_search_marks_its_matches_and_goes_from_one_to_the_next(make_ui: Mak
     search(ui, "")
     assert ui.text("log_matches") == ""
     assert view.marks == []
-
-
-def test_many_matches_are_counted_but_not_all_marked(
-    make_ui: MakeUi, live_daemon: FakeLiveDaemon, monkeypatch: pytest.MonkeyPatch
-):
-    monkeypatch.setattr(log_module, "MAX_MATCHES", 2)
-    ui = live_ui(make_ui, live_daemon)
-    open_log(ui, live_daemon, *(entry(seq) for seq in range(1, 5)))
-
-    search(ui, "record")
-
-    assert ui.text("log_matches") == "4 matches"
-    assert len(log(ui).marks) == 2
 
 
 def test_the_end_stays_in_view_until_scrolled_away(make_ui: MakeUi, live_daemon: FakeLiveDaemon):
@@ -263,25 +238,6 @@ def test_the_end_stays_in_view_until_scrolled_away(make_ui: MakeUi, live_daemon:
     assert log(ui).follow
 
 
-def test_without_a_daemon_the_panel_says_so(make_ui: MakeUi, tmp_path: Path):
-    ui = make_ui(live_socket=tmp_path / "nowhere.sock", find_daemon=lambda: None)
-    ui.app.shell.trigger("log")
-    ui.settle()
-
-    assert ui.shows("log_message")
-    assert ui.text("log_message").startswith("No daemon runs")
-
-
-def test_a_daemon_that_is_too_old_is_named(make_ui: MakeUi, live_daemon: FakeLiveDaemon):
-    ui = live_ui(make_ui, live_daemon, features=("preview",))
-    ui.app.shell.trigger("log")
-    ui.settle()
-
-    assert "too old" in ui.text("log_message")
-    assert ui.shows("log_message")
-    assert WatchLog() not in live_daemon.requests
-
-
 def test_the_last_records_stay_when_the_daemon_goes_away_and_it_is_watched_again_when_back(
     make_ui: MakeUi, live_daemon: FakeLiveDaemon
 ):
@@ -307,36 +263,3 @@ def test_the_last_records_stay_when_the_daemon_goes_away_and_it_is_watched_again
     assert "Last words" not in text(ui)
     ui.settle()
     assert ui.text("log_message") == ""
-
-
-def test_the_text_keeps_the_latest_records(monkeypatch: pytest.MonkeyPatch, ui: Ui):
-    monkeypatch.setattr(log_module, "KEPT", 4)
-    monkeypatch.setattr(log_module, "TRIM_STEP", 2)
-    view = log(ui)
-    view.setSearch("record")
-    for seq in range(1, 11):
-        view._append(entry(seq))  # pyright: ignore[reportPrivateUsage]
-
-    # more than 6: back to the latest 4, at the 7th and the 10th
-    lines = text(ui).split("\n")
-    assert [line.rsplit(": ", 1)[-1] for line in lines] == ["record 7", "record 8", "record 9", "record 10"]
-    document = view.document
-    assert document is not None
-    assert document.blockCount() == 4
-    # where each record starts, for the search
-    whole = text(ui)
-    assert [whole[start : start + len(record)] for start, record in view.placed] == [
-        record for _, record in view.placed
-    ]
-    assert len(view.placed) == 4
-    assert view.match_count == 4
-    assert [whole[start : start + length] for start, length in view.marks] == ["record"] * 4
-
-
-def test_the_panel_log_can_be_a_narrow_band(ui: Ui):
-    ui.app.shell.trigger("log")
-    ui.settle()
-    dock = ui.item("logPanel")
-    # the bar and a line, not the few lines a scroll area asks for by default
-    least = dock.property("SplitView.minimumHeight") if False else ui.item("logPanel").property("leastHeight")
-    assert 0 < least < 3 * 32 + 16

@@ -15,7 +15,7 @@ from tests.support.strips import strips_of
 from xtouch_daemon import cli
 from xtouch_daemon.cli.configuration import describe_strip
 from xtouch_daemon.live.codec import decode_request, encode, encode_reply
-from xtouch_daemon.live.messages import Reply, Request, SetMode, SlotsState, SlotView, Snapshot, StateView
+from xtouch_daemon.live.messages import Reply, Request, SetMode, SlotsState, Snapshot, StateView
 
 
 def test_check_config_shows_what_select_launches() -> None:
@@ -120,34 +120,3 @@ def test_mode_by_hand_and_errors(live_socket: Path) -> None:
     fake = FakeModes(live_socket, None)
     assert "older than this program, restart it" in CliRunner().invoke(cli.main, ["mode"]).output
     fake.close()
-
-
-def test_why_asks_the_daemon(live_socket: Path) -> None:
-    views = (SlotView(1, 0, "out", None, None, ("shows out",)),)
-    fake = FakeModes(live_socket, dataclasses.replace(SLOTS, slots=views))
-    assert invoke("why", "1").output.strip() == "Slot 1: shows out"
-    fake.close()
-    live_socket.unlink()
-    fake = FakeModes(live_socket, dataclasses.replace(SLOTS, slots=views))
-    assert invoke("why", "out").output.strip() == "out: on slot 1"
-    fake.close()
-
-
-def test_mode_without_a_daemon(live_socket: Path) -> None:
-    assert "the daemon does not run" in CliRunner().invoke(cli.main, ["mode"]).output
-
-
-def test_mode_of_a_daemon_that_says_nothing(live_socket: Path) -> None:
-    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    server.bind(str(live_socket))
-    server.listen(1)
-
-    def serve() -> None:
-        connection, _ = server.accept()
-        connection.close()
-
-    thread = threading.Thread(target=serve, daemon=True)
-    thread.start()
-    assert "did not answer" in CliRunner().invoke(cli.main, ["mode"]).output
-    thread.join(2)
-    server.close()

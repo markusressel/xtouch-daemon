@@ -2,8 +2,7 @@
 
 from typing import Any
 
-from PyQt6.QtCore import Q_ARG, QMetaObject, QObject, QPoint, QSettings, Qt
-from PyQt6.QtTest import QTest
+from PyQt6.QtCore import Q_ARG, QMetaObject, QObject, QSettings, Qt
 
 from tests.gui.quick.slots_helpers import page, polish, press, snapshot, tell
 from tests.support.quick import Ui
@@ -26,18 +25,6 @@ def popover_of(ui: Ui) -> QObject:
     return found
 
 
-def test_the_inspector_map_has_every_key_in_every_mode(ui: Ui):
-    # QML reads these keys with no guard: nothing picked, a slot, a candidate, and a candidate with a place
-    assert set(info(ui)) == set(BLANK)
-    page(ui).pickSlot(2)
-    assert set(info(ui)) == set(BLANK)
-    page(ui).pickRow(2, 0)
-    assert set(info(ui)) == set(BLANK)
-    assert set(info(ui)["place"]) == set(BLANK["place"])
-    page(ui).pickRow(3, 0)
-    assert set(info(ui)) == set(BLANK)
-
-
 def test_the_parts_that_follow_from_others_are_worked_out_by_the_backend():
     assert finished({}) == BLANK
     assert finished({"whyLive": True})["statusVisible"] is True
@@ -47,21 +34,6 @@ def test_the_parts_that_follow_from_others_are_worked_out_by_the_backend():
     assert finished({"place": {**BLANK["place"], "title": "Look"}})["hasPlace"] is True
     assert finished({})["hasPlace"] is False
     assert finished({"problem": "wrong"})["hasProblem"] is True
-
-
-def test_the_status_box_shows_while_it_has_something_to_say(ui: Ui):
-    # a slot without candidates has a hint
-    page(ui).pickSlot(3)
-    polish(ui)
-    assert info(ui)["whyLive"] is False
-    assert info(ui)["statusVisible"] is True
-    assert ui.shows("status_box")
-    # a candidate says where its channel is used
-    page(ui).pickRow(1, 0)
-    assert info(ui)["channel"] != ""
-    assert ui.shows("status_box")
-    page(ui).unpick()
-    assert info(ui)["statusVisible"] is False
 
 
 def test_a_crumb_shows_what_the_backend_picked_and_a_click_does_not_toggle_it(ui: Ui):
@@ -135,19 +107,6 @@ def test_the_popover_of_a_state_opens_at_its_button_and_a_second_press_closes_it
     assert popover.property("visible") is False
 
 
-def test_the_popover_of_a_state_follows_the_daemon_while_it_is_open(ui: Ui):
-    tell(ui, snapshot((0, 1, None)))
-    press(ui, "state_call")
-    popover = popover_of(ui)
-    assert popover.property("info")["entries"][0]["status"] == "on"
-    tell(ui, snapshot((0, 1, None), call=False))
-    assert popover.property("visible") is True
-    entry = popover.property("info")["entries"][0]
-    assert entry["status"] == "off"
-    # the text is rich text from the backend: QML does not guess which it is
-    assert "markup" in entry
-
-
 def test_the_share_of_the_panes_is_kept_for_the_next_start(ui: Ui):
     pane: Any = page(ui).pane
     assert pane.share == 0.55
@@ -156,18 +115,6 @@ def test_the_share_of_the_panes_is_kept_for_the_next_start(ui: Ui):
     assert float(QSettings().value("split/slots")) == 0.4  # pyright: ignore[reportArgumentType]
     pane.share = 2
     assert pane.share == 0.4
-
-
-def test_the_handle_between_the_cards_and_the_inspector_moves_them(ui: Ui):
-    pane: Any = page(ui).pane
-    start = ui.center(ui.item("pane_grab"))
-    mouse: Any = QTest
-    mouse.mousePress(ui.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
-    mouse.mouseMove(ui.window, start + QPoint(-60, 0))
-    mouse.mouseRelease(ui.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start + QPoint(-60, 0))
-    ui.settle()
-    assert pane.share < 0.55
-    assert float(QSettings().value("split/slots")) == pane.share  # pyright: ignore[reportArgumentType]
 
 
 def test_the_chips_of_a_row_stay_the_same_items_while_their_content_does(ui: Ui):

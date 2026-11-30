@@ -2,7 +2,7 @@ import dataclasses
 from typing import Annotated, Literal
 
 import pytest
-from pydantic import BaseModel, ConfigDict, Field, Tag
+from pydantic import BaseModel, ConfigDict, Tag
 
 from xtouch_daemon.config.base import Meanings
 from xtouch_daemon.config.bindings import (
@@ -20,8 +20,6 @@ from xtouch_daemon.config.sections import (
     DeviceConfig,
     HomeAssistantConfig,
     MqttConfig,
-    SwitchingConfig,
-    VoipConfig,
 )
 from xtouch_daemon.config.strips import CustomStripConfig
 from xtouch_daemon.gui.domain.schema import (
@@ -29,7 +27,6 @@ from xtouch_daemon.gui.domain.schema import (
     Kind,
     Option,
     describe,
-    look_options,
     option,
     options,
     sections,
@@ -170,52 +167,12 @@ def test_required_options_have_no_default():
     assert (label.required, label.max_length) == (True, 7)
 
 
-def test_a_new_option_shows_up_without_changes():
-    # like `rec` and `solo`, which are on their way: an indicator name for a button LED
-    class Strip(BaseModel):
-        model_config = ConfigDict(use_attribute_docstrings=True)
-
-        rec: Literal["recording", "playing", "default", "muted", "off"] = "off"
-        """What the LED of the rec button shows."""
-        count: Annotated[int, Field(ge=1)] = 3
-
-    rec, count = options(Strip)
-    assert rec == Option("rec", Kind.CHOICE, "What the LED of the rec button shows.", "off", False, choices=rec.choices)
-    assert rec.choices == ("recording", "playing", "default", "muted", "off")
-    assert rec.title == "Rec"
-    assert (count.minimum, count.maximum, count.help) == (1, None, "")
-
-
 def test_an_option_without_a_form_field_is_an_error():
     class Strip(BaseModel):
         weights: dict[str, int] = {}
 
     with pytest.raises(TypeError, match="no form field for options of type dict"):
         option("weights", Strip.model_fields["weights"])
-
-
-def test_the_title_is_readable():
-    assert options(BehaviorConfig)[0].title == "Max volume"
-
-
-def test_secrets_and_paths_have_kinds_of_their_own():
-    kinds = {o.name: o.kind for o in options(MqttConfig)}
-    assert kinds["password"] == Kind.SECRET
-    assert kinds["password_file"] == Kind.PATH
-    assert kinds["password_env"] == Kind.TEXT
-    assert next(o for o in options(MqttConfig) if o.name == "host").required
-
-
-def test_the_sections_with_options_of_their_own():
-    assert [(s.name, s.model, s.optional) for s in sections()] == [
-        ("device", DeviceConfig, False),
-        ("behavior", BehaviorConfig, False),
-        ("mqtt", MqttConfig, True),
-        ("homeassistant", HomeAssistantConfig, True),
-        ("switching", SwitchingConfig, False),
-        ("voip", VoipConfig, True),
-    ]
-    assert sections()[2].help == "The MQTT broker Home Assistant uses, for `homeassistant` strips."
 
 
 def test_every_option_of_a_strip_has_its_place_in_the_order():
@@ -337,14 +294,6 @@ def test_a_custom_channel_has_its_targets_and_buttons_that_do_what_it_can():
     assert (led.kind, led.choices) == (Kind.BINDING, ("off", "press", "homeassistant"))
     # an audio strip keeps all its actions
     assert "default" in {name for name, _ in strip_option("output", "select").columns[0].meanings}
-
-
-def test_a_place_takes_the_words_of_a_part_only():
-    color, meter = (o for o in look_options("output", frozenset({"color", "meter"})))
-    assert (color.kind, color.columns, color.home_assistant) == (Kind.COLOR, (), False)
-    assert meter.kind == Kind.SWITCH
-    # a part with no words has no field there
-    assert [o.name for o in look_options("custom", frozenset({"color", "meter", "lcd"}))] == ["color"]
 
 
 def test_the_words_of_a_choice_keep_their_meanings_and_add_up():

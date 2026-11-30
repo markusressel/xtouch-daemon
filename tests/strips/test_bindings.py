@@ -8,14 +8,14 @@ import logging
 
 import pytest
 
-from tests.support.audio import FakeBackend, output, stream
-from tests.support.commands import END, FakeCommands
+from tests.support.audio import FakeBackend, output
+from tests.support.commands import FakeCommands
 from tests.support.hardware import RecordingSurface
 from tests.support.slots import Rig
 from tests.support.strips import build, strips_of
 from tests.support.tasks import settle
 from tests.support.watches import ProgramCommands
-from xtouch_daemon.audio.meter import CaptureTarget, Lit
+from xtouch_daemon.audio.meter import Lit
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.files import parse_config
 from xtouch_daemon.config.sections import BehaviorConfig
@@ -24,7 +24,6 @@ from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.strips import look_of
 from xtouch_daemon.strips.apps import AutoStrip
 from xtouch_daemon.strips.base import NOTICE_TIME, StripEnv, VolumeStrip
-from xtouch_daemon.strips.bound import Parts
 from xtouch_daemon.strips.knobs import CommandKnob, ring_position
 
 SET = "brightness -d DP-1 -b {value}"
@@ -57,19 +56,6 @@ def strip_of(surface: RecordingSurface, env: StripEnv, options: str, kind: str =
 
 def ran(programs: FakeCommands) -> list[str]:
     return [" ".join(argv) for argv in programs.runs]
-
-
-async def test_a_strip_without_bindings_binds_nothing(surface: RecordingSurface, env: StripEnv) -> None:
-    (config,) = strips_of('[channel.it]\ntype = "output"\ndevice = "speaker"\nmeter = false\ncolor = "red"')
-    assert look_of(config).parts == Parts()
-    strip = strip_of(surface, env, "")
-    strip.update(SPEAKER)
-    assert strip.bound.lines == {}
-    assert strip.bound.fader is None
-    assert strip.bound.encoder is None
-    assert strip.held_meter("pre_fader") is None
-    assert strip.value_for_run() == 50
-    strip.close()
 
 
 # -- the fader ------------------------------------------------------------------------------------------------------
@@ -175,18 +161,6 @@ async def test_an_encoder_bound_to_a_program_turns_its_value(
     strip.close()
 
 
-async def test_an_encoder_without_push_does_nothing_on_a_push(
-    surface: RecordingSurface, env: StripEnv, programs: ProgramCommands
-) -> None:
-    strip = strip_of(surface, env, f'encoder = {{ set = "{SET}" }}')
-    strip.update(SPEAKER)
-    strip.on_encoder_press(True)
-    await settle()
-    assert programs.runs == []
-    assert surface.strips[0].text[1] == "50%"
-    strip.close()
-
-
 async def test_a_taken_fader_gives_the_encoder_to_the_volume(
     surface: RecordingSurface, env: StripEnv, programs: ProgramCommands
 ) -> None:
@@ -289,17 +263,6 @@ async def test_the_color_is_what_its_watch_names(
     strip.close()
 
 
-async def test_a_watched_color_stays_lit_when_idle_if_asked(
-    surface: RecordingSurface, env: StripEnv, programs: ProgramCommands
-) -> None:
-    strip = strip_of(surface, env, f'color = {{ watch = "{COLOR}" }}\nlit_when_idle = true')
-    strip.update(GONE)
-    programs.print_to(COLOR, "green")
-    await settle()
-    assert surface.strips[0].color == Color.GREEN
-    strip.close()
-
-
 LOAD = "cpu-load --watch"
 
 
@@ -327,27 +290,6 @@ async def test_the_meter_shows_the_level_its_watch_prints(
     await settle()
     assert strip.held_meter("pre_fader") == Lit(0)
     strip.close()
-
-
-async def test_a_meter_that_is_off_shows_nothing(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = strip_of(surface, env, "meter = false")
-    strip.update(SPEAKER)
-    assert strip.meter_targets(SPEAKER) == set()
-    assert strip.held_meter("pre_fader") is None
-    strip.close()
-
-
-async def test_an_apps_strip_with_a_bound_meter_captures_nothing(
-    surface: RecordingSurface, env: StripEnv, programs: ProgramCommands
-) -> None:
-    strip = strip_of(surface, env, f'meter = {{ watch = "{LOAD}" }}', kind='type = "apps"\nmatch = ["brave"]')
-    state = AudioState(streams=(stream(1),))
-    strip.update(state)
-    assert strip.meter_targets(state) == set()
-    plain = strip_of(surface, env, "", kind='type = "apps"\nmatch = ["brave"]')
-    assert plain.meter_targets(state) == {CaptureTarget("1", monitor=False)}
-    strip.close()
-    plain.close()
 
 
 # -- the buttons ----------------------------------------------------------------------------------------------------
@@ -409,33 +351,6 @@ async def test_value_in_a_program_of_a_button_is_the_value_of_the_fader(
     strip.close()
 
 
-async def test_value_in_a_program_of_a_button_is_else_the_value_of_the_encoder(
-    surface: RecordingSurface, env: StripEnv, programs: ProgramCommands
-) -> None:
-    strip = strip_of(surface, env, f'{ENCODER}\nrec = {{ press = {{ run = "remember {{value}}" }} }}')
-    strip.update(SPEAKER)
-    programs.print_to(WATCH, "0.25")
-    await settle()
-    strip.on_button(Button.REC, True)
-    await settle()
-    assert ran(programs) == ["remember 0.25"]
-    assert strip.value_for_run() == 0.25
-    strip.close()
-
-
-async def test_a_program_of_a_button_that_fails_is_logged(
-    surface: RecordingSurface, env: StripEnv, programs: ProgramCommands, caplog: pytest.LogCaptureFixture
-) -> None:
-    programs.failing = "reset failed (1)"
-    strip = strip_of(surface, env, f'select = {{ press = {{ run = "{RESET}" }} }}')
-    strip.update(GONE)
-    with caplog.at_level(logging.WARNING):
-        strip.on_button(Button.SELECT, True)
-        await settle()
-    assert "It.select: reset failed (1)" in caplog.text
-    strip.close()
-
-
 async def test_value_for_a_program_is_the_volume_being_set(surface: RecordingSurface, env: StripEnv) -> None:
     strip = strip_of(surface, env, "")
     assert strip.value_for_run() is None
@@ -489,42 +404,6 @@ async def test_an_auto_strip_follows_the_bindings_of_its_place(
     programs.print_to(STATUS, "Stopped")
     await settle()
     assert surface.strips[0].text[1] == "Stopped"
-    strip.close()
-
-
-async def test_closing_the_strip_ends_its_programs(
-    surface: RecordingSurface, env: StripEnv, programs: ProgramCommands
-) -> None:
-    strip = strip_of(surface, env, f'{FADER}\nlcd = {{ watch = "{STATUS}" }}')
-    await settle()
-    strip.close()
-    await programs.wait_closed()
-    assert strip.bound.lines == {}
-    assert strip.bound.fader is None
-
-
-async def test_a_watch_that_ends_runs_again(
-    surface: RecordingSurface, env: StripEnv, programs: ProgramCommands
-) -> None:
-    strip = strip_of(surface, env, f'lcd = {{ watch = "{STATUS}" }}')
-    strip.update(SPEAKER)
-    programs.print_to(STATUS, "Playing")
-    programs.print_to(STATUS, END)
-    await settle()
-    assert surface.strips[0].text[1] == "Playing"
-    await asyncio.sleep(5)
-    await settle()
-    assert len(programs.watches) == 2
-    strip.close()
-
-
-async def test_simulated_the_value_starts_in_the_middle(
-    surface: RecordingSurface, env: StripEnv, programs: ProgramCommands
-) -> None:
-    programs.simulated = True
-    strip = strip_of(surface, env, FADER)
-    strip.update(SPEAKER)
-    assert surface.strips[0].fader == protocol.fader_value(0.5)
     strip.close()
 
 

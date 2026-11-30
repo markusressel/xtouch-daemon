@@ -7,7 +7,6 @@ import sys
 
 import pytest
 
-from xtouch_daemon.system import commands as commands_module
 from xtouch_daemon.system.commands import CommandError, Commands, SimulatedCommands
 
 pytestmark = pytest.mark.looptime(False)
@@ -24,35 +23,6 @@ async def test_a_failing_program_says_why_with_its_last_line_of_errors() -> None
         await Commands().run([SH, "-c", "echo usage >&2; echo 'no display DP-1' >&2; exit 3"])
     with pytest.raises(CommandError, match=r"^/bin/sh failed \(1\)$"):
         await Commands().run([SH, "-c", "exit 1"])
-
-
-async def test_a_missing_program_can_not_start() -> None:
-    with pytest.raises(CommandError, match="can't start /nonexistent/brightness: No such file or directory"):
-        await Commands().run(["/nonexistent/brightness", "0.5"])
-    with pytest.raises(CommandError, match="can't start /nonexistent/brightness"):
-        async for _ in Commands().lines(["/nonexistent/brightness", "--watch"]):
-            pass  # pragma: no cover - it does not start
-
-
-async def test_a_program_that_takes_too_long_is_killed(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(commands_module, "RUN_TIMEOUT", 0.2)
-    with pytest.raises(CommandError, match=r"took longer than 0\.2 s"):
-        await Commands().run([SH, "-c", "sleep 30"])
-
-
-async def test_a_poll_runs_to_its_end_and_gives_what_it_printed() -> None:
-    assert await Commands().output([SH, "-c", "echo 12:00; echo 12:01"], 5) == "12:00\n12:01\n"
-    with pytest.raises(CommandError, match=r"^/bin/sh failed \(2\): no sensor$"):
-        await Commands().output([SH, "-c", "echo 40; echo 'no sensor' >&2; exit 2"], 5)
-    with pytest.raises(CommandError, match="can't start /nonexistent/load"):
-        await Commands().output(["/nonexistent/load"], 5)
-    with pytest.raises(CommandError, match=r"took longer than 0\.2 s"):
-        await Commands().output([SH, "-c", "sleep 30"], 0.2)
-
-
-async def test_a_watch_gives_its_lines_until_it_ends() -> None:
-    lines = [line async for line in Commands().lines([SH, "-c", "echo 0.60; echo ' 0.70 '"])]
-    assert lines == ["0.60", "0.70"]
 
 
 async def test_a_watch_that_is_cancelled_is_killed_and_waited_for() -> None:

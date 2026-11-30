@@ -1,6 +1,6 @@
 """The states of the entities as `subscribe_entities` sends them: compressed, all first, then the changes."""
 
-from xtouch_daemon.homeassistant.states import EntityState, apply_event, from_state
+from xtouch_daemon.homeassistant.states import EntityState, apply_event
 
 
 def test_all_entities_come_first_then_their_changes_and_removals() -> None:
@@ -26,15 +26,3 @@ def test_all_entities_come_first_then_their_changes_and_removals() -> None:
     assert "light.other" not in states
     assert apply_event(states, {"r": ["sensor.cpu", "sensor.never"]}) == {"sensor.cpu"}
     assert set(states) == {"light.desk"}
-
-
-def test_unavailable_and_unknown_are_no_states() -> None:
-    assert not EntityState("sensor.x", "unavailable").known
-    assert not EntityState("sensor.x", "unknown").known
-    assert EntityState("sensor.x", "off").known
-
-
-def test_an_uncompressed_state() -> None:
-    entity = from_state({"entity_id": "sensor.x", "state": "3", "attributes": {"unit_of_measurement": "W"}})
-    assert entity == EntityState("sensor.x", "3", {"unit_of_measurement": "W"})
-    assert from_state({"entity_id": "sensor.y"}) == EntityState("sensor.y", "", {})

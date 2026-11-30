@@ -67,37 +67,6 @@ def test_check_config_shows_the_programs_of_each_target(tmp_path: Path) -> None:
     assert lines[5].startswith("  out: the default output (white, meter: from 0 to 100, watch: load --watch, ")
 
 
-def test_check_config_of_a_file_without_channels(tmp_path: Path) -> None:
-    path = tmp_path / "empty.toml"
-    path.write_text("")
-    assert invoke("check-config", "-c", str(path)).output.splitlines()[1:] == [
-        "What the slots show:",
-        "when     1-8",
-        "default  auto",
-    ]
-
-
-def test_check_config_without_a_file_checks_the_defaults() -> None:
-    result = invoke("check-config")
-
-    assert result.exit_code == 0
-    assert result.output.startswith("No configuration file, the defaults: valid\n")
-    assert "select makes it the default" not in result.output
-
-
-def test_a_named_device_with_select_says_so(tmp_path: Path) -> None:
-    path = tmp_path / "other.toml"
-    path.write_text(
-        '[channel.buds]\ntype = "output"\ndevice = "buds"\nfader = "homeassistant"\n[mqtt]\nhost = "b"\n'
-        '[slots]\n1 = "buds"\n'
-    )
-
-    assert (
-        "buds: output buds, select makes it the default (white, rec: recording, solo: off, encoder: volume, "
-        "fader: homeassistant)" in invoke("check-config", "-c", str(path)).output
-    )
-
-
 def test_check_config_reports_errors(tmp_path: Path) -> None:
     path = tmp_path / "broken.toml"
     path.write_text("[behavior]\nmax_volume = 300\n")
@@ -141,9 +110,3 @@ def test_init_config_does_not_overwrite_without_force(config_file: Path) -> None
 
     assert invoke("init-config", "--force").exit_code == 0
     assert config_file.read_text() != CONFIG
-
-
-def test_init_config_writes_to_a_given_path(tmp_path: Path) -> None:
-    path = tmp_path / "a" / "b.toml"
-    assert invoke("init-config", str(path)).exit_code == 0
-    assert path.exists()

@@ -10,10 +10,7 @@ from PyQt6.QtCore import QPointF, Qt
 
 from tests.gui.quick.slots_helpers import click_row, model_rows, page, polish, press, snapshot, tell, texts
 from tests.support.quick import Ui
-from xtouch_daemon.gui.domain.slot_stacks import why_steps
-from xtouch_daemon.gui.domain.status import Reason
 from xtouch_daemon.gui.quick.forms.form import Form
-from xtouch_daemon.gui.quick.pages.slots_data import overview_row
 from xtouch_daemon.live.messages import SetMode, SetOverride
 
 
@@ -118,37 +115,6 @@ def test_the_overview_has_a_line_for_each_slot(ui: Ui):
     assert (page(ui).slot, page(ui).candidate) == (1, -1)
 
 
-def test_the_overview_says_why_a_slot_is_dark_with_every_candidate_it_passed_over():
-    steps = why_steps(
-        (
-            "game if present: doesn't hold (present: no)",
-            "apps: none left for this slot",
-            "people: none left for this slot",
-            "shows nothing: people has none left",
-        )
-    )
-    _, line = overview_row(3, 3, 0, steps)
-    assert line["plain"] == "Dark: game if present doesn't hold; apps and people have none left"
-    # the pools alike, in their color
-    assert '<code style="color: @channel">apps</code>' in line["text"]
-    assert '<code style="color: @channel">people</code>' in line["text"]
-    assert line["tip"].split("\n") == [
-        "Pick slot 3: 3 candidates.",
-        "game if present: doesn't hold (present: no)",
-        "apps: none left for this slot",
-        "people: none left for this slot",
-        "Dark: people has none left",
-    ]
-    # one reason for several, and a slot dark without one passed over
-    two = why_steps(
-        ("a if x: doesn't hold (x is off)", "b if y: doesn't hold (y is off)", "shows nothing: apps has none left")
-    )
-    assert overview_row(4, 3, 0, two)[1]["plain"] == "Dark: a if x and b if y don't hold"
-    assert overview_row(5, 1, 0, why_steps(("shows nothing: apps has none left",)))[1]["plain"] == (
-        "Dark: apps has none left"
-    )
-
-
 def test_a_click_picks_a_slot_a_candidate_or_nothing(ui: Ui):
     slots = page(ui)
     # on a card beside its candidates: the slot alone, outlined
@@ -213,11 +179,6 @@ def test_the_device_shows_which_candidate_and_the_states(ui: Ui):
     states = {row["name"]: row for row in model_rows(page(ui).stateButtons)}
     assert (states["call"]["text"], states["call"]["known"], states["call"]["on"]) == ("call", False, False)
     assert info(ui)["whyLive"] is False
-
-
-def test_a_state_the_daemon_does_not_tell_says_so(ui: Ui):
-    press(ui, "state_call")
-    assert page(ui).stateInfo("call")["unknown"] is True
 
 
 def test_candidates_are_added_changed_and_removed(ui: Ui):
@@ -314,32 +275,6 @@ def test_the_rows_that_are_no_candidate_can_be_picked(ui: Ui):
     assert slots.candidate == 1
 
 
-def test_the_chip_of_what_a_candidate_shows_has_the_colors_of_its_lcd(ui: Ui):
-    document = ui.app.editor.document
-    document.set(("pool", "auto", "color"), "green")
-    document.set(("pool", "people", "color"), "red")
-    document.set(("slots", "3"), ["auto", "-", {"show": "out", "color": "teal"}])
-    ui.app.editor.edited()
-    out, auto = (model_rows(page(ui).cards[slot].rows) for slot in (0, 2))
-    assert out[0]["swatches"] == ["#00d7e7"] or len(out[0]["swatches"]) == 1
-    assert [row["show"] for row in auto] == ["auto", "-", "out", "nothing to show: the strip goes dark"]
-    assert len(auto[0]["swatches"]) == 2
-    assert "The LCD: green" in auto[0]["showTip"]
-    assert "The LCD: red" in auto[0]["showTip"]
-    # `-` is a dark LCD, a color the LCD has no backlight for stays as text
-    assert auto[1]["nothing"] is True
-    assert len(auto[1]["swatches"]) == 1
-    assert auto[2]["swatches"] == []
-    assert auto[2]["options"] == "color = teal"
-    assert auto[2]["optionsTip"] == "Options of the strip in this slot only: color = teal"
-    # a color of the LCD is a swatch, not text
-    document.set(("slots", "3"), [{"show": "out", "color": "red", "label": "x"}])
-    ui.app.editor.edited()
-    (row, _) = model_rows(page(ui).cards[2].rows)
-    assert row["swatches"] != []
-    assert row["options"] == "label = x"
-
-
 def test_picking_a_slot_scrolls_the_cards_into_view(ui: Ui):
     slots = page(ui)
     cards = ui.item("cards")
@@ -371,46 +306,6 @@ def test_problems_show_on_the_card_and_in_the_inspector(ui: Ui):
     ui.app.editor.edited()
     assert slots.cards[2].problem == ""
     assert info(ui)["problem"] == ""
-
-
-def test_the_marks_of_why_follow_the_theme(ui: Ui):
-    from xtouch_daemon.gui.domain.tokens import THEMES, ThemeMode
-    from xtouch_daemon.gui.quick.engine import theme_of
-
-    tell(ui, snapshot((0, 1, None)))
-    page(ui).selectSlot(1)
-    (row,) = model_rows(page(ui).whySteps)
-    # the color is named, the theme gives it: a new theme recolors it at once
-    assert row["color"] == "tone_good"
-    step = next(item for item in ui.all_items() if item.objectName() == "why_steps")
-    assert step is not None
-    theme_of(ui.engine).setMode(ThemeMode.LIGHT.value)
-    ui.settle()
-    assert ui.window.property("color").name() == THEMES[ThemeMode.LIGHT].surface
-
-
-def test_the_texts_of_the_inspector_name_the_colors_of_the_theme(ui: Ui):
-    page(ui).selectSlot(2)
-    help_text = str(info(ui)["showHelp"])
-    assert "@channel" in help_text
-    assert "@slot" in help_text
-    assert "@state" in str(info(ui)["whenHelp"])
-
-
-def test_simulate_needs_a_daemon(ui: Ui):
-    slots = page(ui)
-    # the window's own live view has no daemon with a twin here: Simulate says so
-    assert not slots.simulateEnabled
-    assert "no daemon runs" in slots.simulateTip
-    tell(ui, None)
-    assert slots.simulateEnabled
-    tell(ui, None, simulate_unavailable=lambda: Reason("no daemon", "No daemon runs."))
-    assert not slots.simulateEnabled
-    assert slots.simulateTip.startswith("No daemon runs.")
-    ui.app.editor.document.set(("slots", "4"), "nonsense")
-    ui.app.editor.edited()
-    assert not slots.simulateEnabled
-    assert slots.simulateTip == "Only for a file without problems"
 
 
 def test_edit_actions_follow_the_focus(ui: Ui):

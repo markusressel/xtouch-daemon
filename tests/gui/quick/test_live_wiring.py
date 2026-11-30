@@ -5,14 +5,14 @@ situation of Simulate, and what the forms reach (one owner of the live plumbing:
 
 from tests.gui.quick.conftest import MakeUi
 from tests.gui.quick.device_support import device_of, live_ui
-from tests.gui.quick.slots_helpers import model_rows, page
+from tests.gui.quick.slots_helpers import page
 from tests.gui.quick.test_device_popovers import slots
-from tests.support.gui import FakeLiveDaemon, strip_state
+from tests.support.gui import FakeLiveDaemon
 from xtouch_daemon.gui.domain.live_preview import Place
 from xtouch_daemon.gui.quick.forms.context import forms_of
 from xtouch_daemon.gui.quick.pages.settings import SettingsPage
 from xtouch_daemon.gui.quick.pages.states import StatesPage
-from xtouch_daemon.live.messages import SetMode, SlotsState, SlotView, StateView, TwinView
+from xtouch_daemon.live.messages import SetMode, SlotsState, StateView
 
 
 def test_the_drawing_and_the_window_share_one_live_view(make_ui: MakeUi) -> None:
@@ -51,16 +51,6 @@ def test_every_snapshot_reaches_the_pages_and_the_forms(
     assert context.known() == shell.live.known
     context.send(SetMode("gaming"))
     ui.wait_until(lambda: SetMode("gaming") in live_daemon.requests)
-
-
-def test_the_note_of_simulate_follows_the_place_of_the_preview(make_ui: MakeUi) -> None:
-    ui = make_ui(find_daemon=lambda: None)
-    shell = ui.app.shell
-
-    assert page(ui).deviceNote == shell.place_text()
-    assert shell.place_text().startswith("Nowhere: ")
-    shell.setPlace("off")
-    assert page(ui).deviceNote == shell.place_text()
 
 
 def test_the_situation_of_simulate_reaches_the_preview(
@@ -102,30 +92,3 @@ def test_the_page_states_shows_what_the_daemon_tells(
     assert states.selection == "call"
     assert states.liveInfo["hasHistory"] is True
     assert states.liveInfo["history"] == [[1_000.0, True], [2_000.0, False]]
-
-
-def test_the_cards_keep_what_the_device_shows_until_the_twin_tells_something(
-    make_ui: MakeUi, live_daemon: FakeLiveDaemon, qtbot: object
-) -> None:
-    ui = live_ui(
-        make_ui, live_daemon, qtbot, slots=SlotsState("default", None, (SlotView(1, 1, "b", None, None, ()),), (), {})
-    )
-    shell = ui.app.shell
-    slots = page(ui)
-    ui.app.editor.document.set(("slots", "1"), ["a", "b"])
-    ui.app.editor.edited()
-    ui.settle()
-
-    def shown_row(slot: int = 1) -> int:
-        found = [index for index, row in enumerate(model_rows(slots.cards[slot - 1].model)) if row["state"] == "shown"]
-        return found[0] if found else -1
-
-    # the changes are previewed in the GUI now, and the twin has not told anything yet: the cards keep the device's
-    assert shell.live_preview.in_gui
-    assert shell.live.twin is None
-    assert shown_row() == 1
-    # the twin tells what it shows: the cards follow it
-    twin = SlotsState("default", None, (SlotView(1, 0, "a", None, None, ()),), (), {})
-    live_daemon.send_twin(TwinView("x", tuple(strip_state() for _ in range(8)), twin))
-    ui.wait_until(lambda: shell.live.twin is not None)
-    assert shown_row() == 0

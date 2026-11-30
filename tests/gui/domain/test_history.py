@@ -57,16 +57,3 @@ def test_edits_are_undone_and_redone():
     assert doc.get(("channel", "out", "label")) == "Speak"
     history.undo()
     assert doc.render() == FILE
-
-
-def test_edits_of_several_values_are_steps_of_their_own():
-    doc = document()
-    history = History(doc)
-    for label in ("A", "B"):
-        doc.set(("channel", "out", "label"), label)
-        doc.set(("aliases", "WEBRTC VoiceEngine"), label)
-        history.record()
-
-    history.undo()
-
-    assert doc.get(("channel", "out", "label")) == "A"

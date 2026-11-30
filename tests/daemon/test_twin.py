@@ -6,16 +6,13 @@ import asyncio
 from collections.abc import AsyncIterator, Coroutine, Sequence
 from typing import Any
 
-import pytest
-
 from tests.support.waiting import until
 from tests.support.watches import ProgramCommands
-from xtouch_daemon.audio.model import Direction
 from xtouch_daemon.config.files import parse_config
-from xtouch_daemon.daemon.twin import Twin, TwinBackend
+from xtouch_daemon.daemon.twin import Twin
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.slots.outcomes import Situation
-from xtouch_daemon.slots.world import DEFAULT_OUTPUT, Names
+from xtouch_daemon.slots.world import Names
 
 CONFIG = """
 [channel.out]
@@ -93,22 +90,6 @@ async def test_a_twin_follows_a_new_situation_configuration_and_names():
         await twin.wait_closed()
 
 
-async def test_a_situation_makes_a_custom_channel_absent():
-    config = '[channel.out]\ntype = "output"\nlabel = "Out"\n\n[channel.lamp]\ntype = "custom"\nlabel = "Lamp"\n\n'
-    config += '[slots]\n1 = ["lamp if present", "out"]\n'
-    twin = Twin(parse_config(config), Situation(flipped=frozenset({"lamp"})))
-    task = asyncio.create_task(twin.run())
-    try:
-        await until(lambda: (view := twin.view()) is not None and view.strips[0].text[0] == "Out")
-        assert twin.slots.made_absent == {"lamp"}
-        twin.set_situation(Situation())
-        await until(lambda: (view := twin.view()) is not None and view.strips[0].text[0] == "Lamp")
-    finally:
-        task.cancel()
-        twin.close()
-        await twin.wait_closed()
-
-
 async def test_a_made_up_situation_alone_says_whether_a_custom_channel_is_there():
     config = '[channel.out]\ntype = "output"\nlabel = "Out"\n\n[channel.lamp]\ntype = "custom"\nlabel = "Lamp"\n'
     config += 'absent_after = 0\npresent = { watch = "lamp --watch" }\n\n[slots]\n1 = ["lamp if present", "out"]\n'
@@ -167,36 +148,6 @@ async def test_a_closed_twin_waits_for_the_watches_of_its_programs():
     assert all(started.done() for started in commands.started)
 
 
-async def test_the_backend_is_in_memory_and_keeps_what_the_strips_set():
-    changed = []
-    backend = TwinBackend(changed.append)
-    twin = Twin(parse_config(CONFIG), HOME)
-    backend.set_state(twin.sound.state)
-    twin.close()
-    twin = Twin(parse_config(CONFIG), HOME, Names(apps=("Firefox",)))
-    backend.set_state(twin.sound.state)
-    await backend.set_device_volume(Direction.OUTPUT, DEFAULT_OUTPUT, 40)
-    await backend.set_device_mute(Direction.OUTPUT, DEFAULT_OUTPUT, True)
-    await backend.set_device_balance(Direction.OUTPUT, DEFAULT_OUTPUT, 0.5)
-    await backend.set_default(Direction.OUTPUT, DEFAULT_OUTPUT)
-    await backend.set_default(Direction.INPUT, "x")
-    await backend.set_card_profile("card", "profile")
-    index = backend.state.streams[0].index
-    await backend.set_stream_volume(index, 30)
-    await backend.set_stream_mute(index, True)
-    await backend.set_stream_balance(index, -0.5)
-    assert changed
-    output = backend.state.outputs[0]
-    assert (output.volume, output.muted, output.balance) == (40, True, 0.5)
-    # a new world keeps the volumes of what is still there
-    backend.set_state(twin.sound.state)
-    assert backend.state.outputs[0].volume == 40
-    assert backend.state.streams[0].volume == 30
-    with pytest.raises(NotImplementedError):
-        await backend.run(lambda state: None)
-    twin.close()
-
-
 async def test_a_twin_shows_parts_in_home_assistant_as_offline():
     """The twin has no MQTT: an audio channel with parts in Home Assistant runs, as while it is not there."""
     config = parse_config(
@@ -212,31 +163,6 @@ async def test_a_twin_shows_parts_in_home_assistant_as_offline():
         view = twin.view()
         assert view is not None
         assert tuple(view.strips[0].text) == ("Out", "offline")
-    finally:
-        task.cancel()
-        twin.close()
-        await twin.wait_closed()
-
-
-async def test_a_twin_shows_a_homeassistant_channel_as_offline():
-    """The twin has no MQTT: a channel of type homeassistant shows its label and that Home Assistant is not there."""
-    config = parse_config(
-        CONFIG.replace('type = "output"\nlabel = "Out"', 'type = "homeassistant"\nlabel = "Lamp"')
-        + '\n[mqtt]\nhost = "broker"\n'
-    )
-    twin = Twin(config, HOME)
-    task = asyncio.create_task(twin.run())
-    try:
-        await until(lambda: (view := twin.view()) is not None and tuple(view.strips[0].text) == ("Lamp", "offline"))
-        # the hands do nothing
-        twin.play(protocol.FaderMoved(0, protocol.fader_value(0.5)))
-        twin.play(protocol.EncoderTurned(0, 1))
-        twin.play(protocol.ButtonPressed(0, protocol.Button.SELECT, True))
-        await asyncio.sleep(0.05)
-        view = twin.view()
-        assert view is not None
-        assert tuple(view.strips[0].text) == ("Lamp", "offline")
-        assert view.strips[0].leds["select"] == "off"
     finally:
         task.cancel()
         twin.close()

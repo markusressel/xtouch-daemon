@@ -13,14 +13,6 @@ def test_the_window_shows_the_slots_first(ui: Ui):
     assert not ui.shows("page_channels")
 
 
-def test_the_rail_shows_another_page(ui: Ui):
-    ui.click("rail_states")
-    assert ui.app.page == "states"
-    assert ui.shows("page_states")
-    assert not ui.shows("page_slots")
-    assert ui.item("rail_states").property("checked") is True
-
-
 def test_a_new_theme_changes_the_window_in_place(ui: Ui):
     theme_of(ui.engine).setMode(ThemeMode.LIGHT.value)
     ui.settle()

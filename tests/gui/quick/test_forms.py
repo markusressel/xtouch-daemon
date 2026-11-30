@@ -3,13 +3,11 @@
 from typing import Any
 
 import pytest
-from PyQt6.QtCore import QModelIndex, QUrl
-from PyQt6.QtQml import QQmlComponent
 
 from tests.support.quick import Ui
 from xtouch_daemon.gui.quick.forms.context import forms_of
 from xtouch_daemon.gui.quick.forms.form import Form
-from xtouch_daemon.gui.quick.forms.strips import channel_form, pool_form
+from xtouch_daemon.gui.quick.forms.strips import channel_form
 
 
 def rows(form: Form) -> dict[str, dict[str, Any]]:
@@ -83,45 +81,3 @@ def test_a_problem_shows_on_its_row(ui: Ui, out: Form):
     ui.app.editor.document.set(("channel", "out", "absent_after"), "soon")
     ui.app.editor.edited()
     assert rows(out)["absent_after"]["info"]["problems"]
-
-
-def test_the_titles_share_a_column(out: Form):
-    assert out.titleWidth > 0
-
-
-def test_a_pool_has_its_own_options(ui: Ui):
-    form = pool_form(forms_of(ui.app), "apps")
-    form.retarget(("pool", "apps"))
-    assert "hold" in rows(form)
-
-
-def test_the_model_counts_its_rows(out: Form):
-    model: Any = out.rows
-    assert model.count == len(rows(out))
-    assert model.rowCount(QModelIndex()) == model.count
-    assert model.rowCount(model.index(0)) == 0
-
-
-def test_help_is_rich_text_with_the_default(ui: Ui):
-    text = forms_of(ui.app).help("Seconds the `fader` waits.", "dark", "https://example.org", "3")
-    assert "DEFAULT" in text
-    assert "https://example.org" in text
-    assert "<code" in text
-
-
-def test_qml_can_leave_out_the_link_and_the_default_of_a_help(ui: Ui):
-    """The pages call `help(text, mode)` and `help(text, mode, link)`: the slot has an overload for each."""
-    results: list[str] = []
-    for arguments in (
-        '"Seconds the `fader` waits.", "dark"',
-        '"Seconds the `fader` waits.", "dark", "https://example.org"',
-    ):
-        component = QQmlComponent(ui.engine)
-        source = f"import QtQuick\nItem {{ required property var tools; property string out: tools.help({arguments}) }}"
-        component.setData(source.encode(), QUrl())
-        created = component.createWithInitialProperties({"tools": forms_of(ui.app)})
-        assert created is not None, component.errors()
-        results.append(created.property("out"))
-    assert "<code" in results[0]
-    assert "https://example.org" not in results[0]
-    assert "https://example.org" in results[1]

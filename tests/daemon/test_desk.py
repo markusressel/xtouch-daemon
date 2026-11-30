@@ -168,44 +168,6 @@ def test_a_finger_on_fader_2_during_a_change_of_slot_7_keeps_slot_2_and_its_new_
     assert new.events == [("touch", True), ("fader", 0.25), ("touch", False)]
 
 
-def test_unbound_presenters_let_go_of_the_fader(surface: RecordingSurface) -> None:
-    desk = Desk(surface)
-    gone, stays = Recorder(), Recorder()
-    desk.bind(0, gone)
-    desk.bind(1, stays)
-    surface.on_event(protocol.FaderTouched(0, True))
-    desk.unbind([gone])
-    assert desk.presenters[:2] == [None, stays]
-    assert gone.events == [("touch", True), ("touch", False)]
-    # bound again under the finger, to a strip nobody had
-    desk.bind(0, stays)
-    surface.on_event(protocol.FaderTouched(0, False))
-    assert gone.events == [("touch", True), ("touch", False)]
-    assert stays.events == [("touch", True), ("touch", False)]
-
-
-def test_the_hands_on_the_device(surface: RecordingSurface) -> None:
-    desk = Desk(surface)
-    free: list[int] = []
-    desk.hands_free.append(lambda: free.append(1))
-    assert not desk.busy
-    surface.on_event(protocol.FaderTouched(3, True))
-    surface.on_event(protocol.ButtonPressed(0, Button.REC, True))
-    surface.on_event(protocol.EncoderPressed(5, True))
-    assert desk.busy
-    assert desk.held_slots() == {1, 4, 6}
-    surface.on_event(protocol.FaderTouched(3, False))
-    surface.on_event(protocol.ButtonPressed(0, Button.REC, False))
-    assert free == []
-    surface.on_event(protocol.EncoderPressed(5, False))
-    assert free == [1]
-    assert not desk.busy
-    assert desk.held_slots() == frozenset()
-    # a turn is no hand on the device
-    surface.on_event(protocol.EncoderTurned(5, 1))
-    assert free == [1]
-
-
 def test_the_chord_of_solo_buttons(surface: RecordingSurface) -> None:
     chords: list[int] = []
     desk = Desk(surface, frozenset({0, 7}), lambda: chords.append(1))

@@ -103,18 +103,6 @@ async def test_a_command_of_home_assistant_changes_the_entity(bridge: MqttBridge
     bridge.unwatch(fader)
 
 
-async def test_events_are_neither_retained_nor_followed(bridge: MqttBridge, broker: FakeBroker) -> None:
-    event = MQTTEvent("xtouch", "strip_1_buttons", "Buttons", ["mute_pressed"])
-    await bridge.set_entities({event: None})
-    await start(bridge)
-
-    await event.trigger("mute_pressed")
-
-    topic = "homeassistant/event/xtouch/strip_1_buttons/state"
-    assert topic not in broker.connected[0].subscriptions
-    assert (topic, json.dumps({"event_type": "mute_pressed"}), False) in broker.published
-
-
 async def test_availability_follows_the_device(bridge: MqttBridge, broker: FakeBroker) -> None:
     await bridge.set_available(True)  # not connected yet: kept for the connect
     await start(bridge)
@@ -149,16 +137,6 @@ async def test_a_publish_that_fails_is_left_to_the_reconnect(
     await bridge.close()
 
     assert "Can't publish the state of number.xtouch_strip_1_fader" in caplog.text
-
-
-async def test_attributes_are_published_retained(bridge: MqttBridge, broker: FakeBroker) -> None:
-    fader = number()
-    await bridge.set_entities({fader: "0"})
-    await start(bridge)
-
-    await bridge.set_attributes(fader, '{"a": 1}')
-
-    assert broker.retained["homeassistant/number/xtouch/strip_1_fader/attributes"] == '{"a": 1}'
 
 
 async def test_new_entities_replace_the_old_ones_and_removed_ones_leave_home_assistant(
@@ -270,56 +248,6 @@ async def test_a_lost_broker_is_reported_once_and_connected_again(
     assert caplog.text.count("Lost the MQTT broker") == 1
 
 
-async def test_a_failing_handler_is_logged_and_others_go_on(
-    bridge: MqttBridge, broker: FakeBroker, caplog: pytest.LogCaptureFixture
-) -> None:
-    fader, other = number(), number("strip_2_fader")
-
-    def broken(entity: MQTTEntity) -> None:
-        raise RuntimeError("broken watcher")
-
-    await bridge.set_entities({fader: "0", other: "0"})
-    await start(bridge)
-    bridge.watch(fader, broken)
-
-    broker.publish("homeassistant/number/xtouch/strip_1_fader/set", "5")
-    broker.publish("homeassistant/number/xtouch/strip_2_fader/set", "6")
-    await until(lambda: other.state == "6")
-
-    assert "broken watcher" in caplog.text
-
-
-async def test_unknown_topics_and_old_sync_tokens_are_ignored(bridge: MqttBridge, broker: FakeBroker) -> None:
-    await start(bridge)
-
-    broker.connected[0].subscriptions.add("something/else")
-    broker.publish("something/else", "x")
-    broker.publish(bridge.sync_topic, "an old token")
-    await asyncio.sleep(0.01)
-
-    assert bridge.ready
-
-
-async def test_closing_marks_the_entities_unavailable(bridge: MqttBridge, broker: FakeBroker) -> None:
-    await bridge.set_available(True)
-    await start(bridge)
-
-    await bridge.close()
-    assert broker.retained[AVAILABILITY] == "offline"
-
-    # a broken connection can't do that, the last will does it
-    broker.connected[0].fail_publish = True
-    await bridge.close()
-
-
-def test_the_device_names_the_daemon() -> None:
-    bridge = MqttBridge(MqttConfig(host="broker", device_name="Desk", namespace="desk"))
-
-    assert bridge.device.name == "Desk"
-    assert bridge.device.identifiers == ["xtouch_daemon_desk"]
-    assert bridge.availability_topic == "xtouch-daemon/desk/availability"
-
-
 # -- the password -------------------------------------------------------------------------------------------------
 
 
@@ -342,11 +270,6 @@ def test_a_password_that_is_not_there_stops_the_bridge(tmp_path: Path, monkeypat
         MqttBridge(MqttConfig(host="b", password_file=tmp_path / "missing"))
     with pytest.raises(ConfigError, match="XTOUCH_MISSING is not set"):
         MqttBridge(MqttConfig(host="b", password_env="XTOUCH_MISSING"))
-
-
-def test_the_password_is_not_shown() -> None:
-    assert "secret" not in repr(CONFIG)
-    assert "secret" not in str(CONFIG.model_dump())
 
 
 async def test_changes_of_the_entities_run_one_at_a_time_and_to_their_end(

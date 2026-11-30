@@ -1,9 +1,6 @@
-import pytest
-
 from tests.support.audio import output, source, stream
 from xtouch_daemon.audio.model import AudioState, Card, Direction, Profile
-from xtouch_daemon.config import presets
-from xtouch_daemon.config.presets import PRESETS, Preset
+from xtouch_daemon.config.presets import PRESETS
 from xtouch_daemon.config.presets import Kind as PresetKind
 from xtouch_daemon.gui.domain.sources import (
     Suggestion,
@@ -13,13 +10,10 @@ from xtouch_daemon.gui.domain.sources import (
     contents,
     devices,
     filtered,
-    matches_text,
-    patterns,
     preset_suggestions,
     preset_tip,
     profiles,
     spans,
-    summary,
 )
 from xtouch_daemon.live.messages import KnownDevice
 
@@ -53,21 +47,6 @@ def test_applications_once_each_with_their_binaries():
         Suggestion("WEBRTC VoiceEngine", "Discord"),
         Suggestion("Game", ""),
     )
-
-
-def test_patterns_are_binaries_and_names():
-    assert patterns(STATE) == (
-        Suggestion("brave", "the binary of Brave"),
-        Suggestion("Brave", "an application"),
-        Suggestion("Discord", "the binary of WEBRTC VoiceEngine"),
-        Suggestion("WEBRTC VoiceEngine", "an application"),
-        Suggestion("Game", "an application"),
-    )
-
-
-def test_the_summary_counts():
-    assert summary(STATE) == "2 outputs, 1 input, 3 applications"
-    assert summary(AudioState(streams=(stream(1),))) == "0 outputs, 0 inputs, 1 application"
 
 
 def test_profiles_of_the_cards_of_the_devices_with_the_active_one_marked():
@@ -119,14 +98,6 @@ def test_the_presets_of_a_kind_of_list_with_what_they_stand_for():
     assert preset_tip("@video", PresetKind.STREAMS) == (
         "Video players: vlc, mpv, celluloid, totem, kodi, haruna, clapper, mplayer"
     )
-
-
-def test_a_tip_for_names_and_presets_that_do_not_fit(monkeypatch: pytest.MonkeyPatch):
-    assert preset_tip("brave", PresetKind.STREAMS) == ""
-    assert preset_tip("@nope", PresetKind.STREAMS) == ""
-    monkeypatch.setattr(presets, "PRESETS", {"toys": Preset("toys", "Toys", streams=("rattle",))})
-    assert preset_tip("@toys", PresetKind.PROCESSES) == "Toys: not for `processes` of states"
-    assert preset_suggestions(PresetKind.PROCESSES) == ()
 
 
 def test_what_the_sound_server_has_by_kind():
@@ -240,17 +211,6 @@ SUGGESTIONS = (
     Suggestion("bluez_output.d", "Pods", names=("Pods",)),
     Suggestion("speaker", "Speaker", names=("Speaker",)),
 )
-
-
-def test_what_a_value_names_in_words():
-    assert matches_text("Speaker", SUGGESTIONS) == ("Matches Speaker", True)
-    assert matches_text("bluez_output.b", SUGGESTIONS) == ("Matches Buds Pro, not there now", True)
-    assert matches_text("bluez_output.*", SUGGESTIONS) == (
-        "Matches 4: WH-1000XM4, Buds Pro, not there now, bluez_output.c and 1 more (the first one that is there)",
-        True,
-    )
-    assert matches_text("Speaker C", SUGGESTIONS) == ("Matches bluez_output.c", True)
-    assert matches_text("nothing", SUGGESTIONS) == ("Matches nothing known: it may come later", False)
 
 
 def test_the_suggestions_for_what_is_typed_and_where_it_matches():

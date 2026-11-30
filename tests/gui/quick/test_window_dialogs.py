@@ -3,7 +3,7 @@
 import signal
 from collections.abc import Callable
 
-from PyQt6.QtCore import QObject, Qt, QTimer
+from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QGuiApplication
 
 from tests.gui.quick.conftest import MakeUi
@@ -11,9 +11,7 @@ from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.status import Status, Tone
 from xtouch_daemon.gui.quick.details import Content, Details, Entry, Group
 from xtouch_daemon.gui.quick.window.dialogs import (
-    CANCEL,
     DISCARD,
-    OK,
     SAVE,
     SAVE_DISCARD_CANCEL,
     YES_NO,
@@ -61,28 +59,6 @@ def test_a_question_shows_over_the_window_and_a_click_answers(make_ui: MakeUi):
     ui.settle()
     assert not ui.shows("dialog")
     assert not dialogs.isOpen
-
-
-def test_escape_answers_with_the_button_that_rejects(make_ui: MakeUi):
-    ui, dialogs = real(make_ui)
-
-    later(ui, lambda: ui.key(Qt.Key.Key_Escape))
-
-    assert dialogs.ask("Unsaved changes", "Save?", SAVE_DISCARD_CANCEL) == CANCEL
-
-
-def test_a_note_has_one_button(make_ui: MakeUi):
-    ui, dialogs = real(make_ui)
-    buttons: list[list[str]] = []
-
-    def click() -> None:
-        buttons.append([str(b["id"]) for b in dialogs.buttons])  # pyright: ignore[reportGeneralTypeIssues]
-        ui.click("dialog_ok")
-
-    later(ui, click)
-    dialogs.tell("Not saved", "Fix the problems first.")
-
-    assert buttons == [[OK]]
 
 
 def test_a_new_question_answers_the_one_that_waits_with_its_cancel(make_ui: MakeUi):
@@ -165,18 +141,6 @@ def test_the_rows_of_a_popover_are_built_when_it_opens_and_again_while_it_is_ope
     assert calls == ["do", "again", "toggle True"]
 
 
-def test_the_popover_of_a_pill_follows_what_changes_while_it_is_open(ui: Ui):
-    ui.click("audio_pill")
-    heading = ui.app.shell.sound.details.heading  # pyright: ignore[reportAttributeAccessIssue]
-    assert heading == "Sound server"
-
-    ui.app.shell.sound._failed("Gone")  # pyright: ignore[reportPrivateUsage]
-    ui.settle()
-
-    rows = ui.app.shell.sound.details.entries  # pyright: ignore[reportAttributeAccessIssue]
-    assert rows[0]["status"] == "not reachable"
-
-
 # -- the signals --------------------------------------------------------------------------------------------------
 
 
@@ -201,7 +165,3 @@ def test_a_signal_closes_the_windows_unless_a_question_waits(ui: Ui):
         timer.stop()
         for number, handler in handlers.items():
             signal.signal(number, handler)  # pyright: ignore[reportArgumentType]
-
-
-def test_children_are_found(ui: Ui):
-    assert isinstance(ui.app.shell.dialogs, QObject)

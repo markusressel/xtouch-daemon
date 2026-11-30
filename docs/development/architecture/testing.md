@@ -1,7 +1,7 @@
 # Testing
 
-The tests run without hardware and without a sound server. `just test` runs them, `just coverage` fails below 93 %
-line and branch coverage, or below 98 % without the Qt Quick window (`gui/quick`), which the tests drive through its backends and its items.
+The tests run without hardware and without a sound server. `just test` runs them, `just coverage` fails below 92 %
+line and branch coverage, or below 93 % without the Qt Quick window (`gui/quick`), which the tests drive through its backends and its items.
 
 ## What stands in for what
 

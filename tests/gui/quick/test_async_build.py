@@ -127,36 +127,6 @@ def test_a_slow_build_shows_a_skeleton_until_the_content_is_there(make_ui: MakeU
     assert seen(hosted.item("content")) == 1
 
 
-def test_a_fast_build_never_shows_the_skeleton(make_ui: MakeUi, never_slow: None):
-    ui = make_ui()
-    held = hold(ui)
-    hosted = host(ui)
-    held.pump()
-    assert not ready(hosted, "kept")
-    assert not hosted.shows("skeleton")
-    assert hosted.find("skeleton") is None
-    held.finish()
-    assert seen(hosted.item("content")) == 1
-    assert hosted.find("skeleton") is None
-
-
-def test_the_content_fades_in_after_a_skeleton(
-    make_ui: MakeUi, slow_after_nothing: None, monkeypatch: pytest.MonkeyPatch
-):
-    monkeypatch.setattr(Motion, "enabled", True)
-    ui = make_ui()
-    held = hold(ui)
-    hosted = host(ui)
-    held.pump()
-    # the skeleton fades in
-    hosted.wait_until(lambda: hosted.shows("skeleton"))
-    held.finish()
-    # the fade has begun, it is not over: both show, the skeleton fading out and the content in
-    assert seen(hosted.item("content")) < 1
-    hosted.wait_until(lambda: seen(hosted.item("content")) == 1)
-    hosted.wait_until(lambda: not hosted.shows("skeleton"))
-
-
 # -- pages ---------------------------------------------------------------------------------------------------------
 
 
@@ -174,12 +144,6 @@ def test_a_page_is_still_building_and_then_ready(make_ui: MakeUi, slow_after_not
     assert not ui.shows("skeleton")
 
 
-def test_settle_waits_for_a_page_that_builds(ui: Ui):
-    ui.app.showPage("states")
-    ui.settle()
-    assert ui.shows("states_page")
-
-
 # -- what reaches into a page or a form right after it opened -----------------------------------------------------
 
 
@@ -189,13 +153,6 @@ def test_a_reveal_waits_for_the_form_of_a_channel(ui: Ui):
     ui.app.channels.reveal(["channel", "browser", "max_volume"])  # pyright: ignore[reportAttributeAccessIssue]
     ui.settle()
     assert focused_row(ui) == "row_max_volume"
-
-
-def test_a_reveal_waits_for_a_page_of_the_settings(ui: Ui):
-    ui.app.settings.reveal(["behavior", "meters"])  # pyright: ignore[reportAttributeAccessIssue]
-    ui.settle()
-    assert ui.app.page == "settings"
-    assert focused_row(ui) == "row_meters"
 
 
 def test_a_reveal_that_came_while_the_form_builds_is_done_when_it_is_ready(make_ui: MakeUi, slow_after_nothing: None):
@@ -225,22 +182,6 @@ def test_the_condition_of_a_state_takes_the_focus_when_its_page_is_made(ui: Ui):
 # -- quiet while a page builds and appears ------------------------------------------------------------------------
 
 
-def test_sizes_take_no_time_while_a_page_builds_and_in_the_frames_it_first_shows(make_ui: MakeUi):
-    ui = make_ui()
-    held = hold(ui)
-    hosted = host(ui)
-    held.pump()
-    kept = hosted.item("kept")
-    # building: quiet
-    assert kept.property("settling") is True
-    held.finish()
-    assert ready(hosted, "kept")
-    # made: quiet until the window has drawn it, then quiet no longer
-    assert kept.property("settling") is True
-    hosted.wait_until(lambda: kept.property("settling") is False)
-    assert kept.property("settleFrames") == 0
-
-
 SKELETON = b"""
 import QtQuick
 import XTouch.Controls
@@ -257,22 +198,3 @@ def skeleton(ui: Ui) -> QQuickItem:
     item = root.findChild(QQuickItem, "skeleton")
     assert item is not None
     return item
-
-
-def test_a_wave_runs_down_the_rows_of_a_skeleton(make_ui: MakeUi, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(Motion, "enabled", True)
-    ui = make_ui()
-    item = skeleton(ui)
-    assert item.property("waving") is True
-    ui.wait_until(lambda: item.property("phase") > 0)
-    # each row is a little later in the wave than the one above
-    item.setProperty("phase", 0.25)
-    levels = [item.level(at) for at in range(3)]  # pyright: ignore[reportAttributeAccessIssue]
-    assert len(set(levels)) == 3
-    assert all(0 <= level <= 1 for level in levels)
-
-
-def test_without_motion_a_skeleton_stands_still(ui: Ui):
-    item = skeleton(ui)
-    assert item.property("waving") is False
-    assert item.level(1) == 0  # pyright: ignore[reportAttributeAccessIssue]

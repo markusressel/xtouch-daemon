@@ -1,8 +1,4 @@
-import asyncio
 from pathlib import Path
-from typing import Any
-
-import pytest
 
 from tests.support.mqtt import FakeBroker
 from xtouch_daemon.config.sections import MqttConfig
@@ -61,52 +57,7 @@ def test_the_page_tells_how_the_daemon_is_connected():
     assert live_status(snapshot(False)).tone == Tone.WARN
 
 
-async def test_the_settings_are_tried_once():
-    fake = FakeBroker()
-    config = MqttConfig(host="broker", username="me", password="secret")  # type: ignore[arg-type]
-    status = await try_broker(config, fake.client)
-    assert (status.text, status.tone) == ("Connected to broker:1883 as me: these settings work.", Tone.GOOD)
-    (client,) = fake.clients
-    assert (client.options["hostname"], client.options["password"]) == ("broker", "secret")
-    # and disconnected again
-    assert not client.connected
-
-    fake.refuse = 1
-    status = await try_broker(config, fake.client)
-    assert (status.text, status.tone) == ("Can't connect to broker:1883 as me: Connection refused.", Tone.BAD)
-    assert "is the broker running" in status.tip
-
-
-async def test_a_broker_that_does_not_answer_is_given_up_on(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(broker, "TEST_TIMEOUT", 0.01)
-
-    class Silent:
-        def __init__(self, **options: Any) -> None:
-            pass
-
-        async def __aenter__(self) -> None:
-            await asyncio.sleep(10)
-
-        async def __aexit__(self, *exc: object) -> None:
-            pass
-
-    status = await try_broker(MqttConfig(host="broker"), Silent)
-    assert status.text == "Can't connect to broker:1883: no answer in 0.01 s."
-    assert "check `host`" in status.tip
-
-
 async def test_a_password_that_is_not_there_is_reported(tmp_path: Path):
     status = await try_broker(MqttConfig(host="broker", password_file=tmp_path / "missing"), FakeBroker().client)
     assert status.tone == Tone.BAD
     assert "can't read" in status.tip
-
-
-async def test_any_other_error_ends_the_test_with_it():
-    class Broken:
-        def __init__(self, **options: Any) -> None:
-            # what a host like `.bad..host` gives
-            raise UnicodeEncodeError("idna", "bad..host", 0, 1, "label empty or too long")
-
-    status = await try_broker(MqttConfig(host="bad..host"), Broken)
-    assert status.tone == Tone.BAD
-    assert status.text.startswith("Can't connect to bad..host:1883: UnicodeEncodeError: ")

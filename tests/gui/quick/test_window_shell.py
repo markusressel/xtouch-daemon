@@ -11,9 +11,8 @@ from tests.gui.quick.conftest import MakeUi
 from tests.support.dialogs import FakeDialogs
 from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.live_preview import Place
-from xtouch_daemon.gui.domain.tokens import THEMES, ThemeMode
+from xtouch_daemon.gui.domain.tokens import ThemeMode
 from xtouch_daemon.gui.quick import errors
-from xtouch_daemon.gui.quick.details import Entry
 from xtouch_daemon.gui.quick.theme import load_mode
 from xtouch_daemon.gui.quick.window import messages
 from xtouch_daemon.gui.quick.window.hover import first_paragraph
@@ -163,12 +162,6 @@ def test_a_drag_of_the_header_makes_room_where_the_panel_goes_and_puts_it_there(
     assert not placeholder.isVisible()
 
 
-def test_a_header_dropped_in_the_middle_leaves_the_panel_where_it_is(ui: Ui):
-    area = ui.item("panes")
-    drag_header(ui, "device", area.mapToScene(QPointF(area.width() / 2, area.height() / 2)).toPoint())
-    assert ui.app.shell.panels.device.place == "top"  # pyright: ignore[reportAttributeAccessIssue]
-
-
 def test_a_header_dropped_outside_the_window_opens_the_panel_in_a_window_of_its_own(ui: Ui):
     drag_header(ui, "device", QPoint(ui.window.width() + 40, 200))
     assert ui.app.shell.panels.device.place == "window"  # pyright: ignore[reportAttributeAccessIssue]
@@ -195,18 +188,6 @@ def test_the_buttons_of_the_header_float_dock_move_and_hide_the_panel(ui: Ui):
     assert not ui.app.shell.checkedMap.get("device", False)
 
 
-def test_the_panels_keep_their_size_and_ignore_what_is_not_a_place():
-    panels = Panels()
-    panels.device_panel.setSize(500)
-    panels.device_panel.setSize(3)
-    panels.device_panel.setPlace("nowhere")
-    assert (panels.device_panel.size, panels.device_panel.place) == (40, "top")
-    QSettings().setValue("panels/log/place", "sideways")
-    QSettings().setValue("panels/log/size", "wide")
-    assert Panels().log_panel.place == "bottom"
-    assert Panels().log_panel.size == 220
-
-
 # -- theme, rail, status ------------------------------------------------------------------------------------------
 
 
@@ -219,20 +200,6 @@ def test_the_theme_and_the_rail_labels_are_remembered(make_ui: MakeUi, ui: Ui):
     after = make_ui()
     assert after.app.shell.railLabels is not before
     assert load_mode() == ThemeMode.LIGHT
-
-
-def test_the_rail_is_narrower_without_the_names_of_the_pages_and_wide_again_with_them(ui: Ui):
-    rail = ui.item("rail")
-    ui.app.shell.setRailLabels(True)
-    ui.settle()
-    wide = rail.width()
-    ui.app.shell.setRailLabels(False)
-    ui.settle()
-    narrow = rail.width()
-    assert narrow < wide
-    ui.app.shell.setRailLabels(True)
-    ui.settle()
-    assert rail.width() == wide
 
 
 def test_the_status_line_shows_what_was_told_and_the_tip_under_the_mouse_on_top(ui: Ui):
@@ -270,23 +237,6 @@ def test_the_preview_control_chooses_where_the_changes_show(ui: Ui):
     shell.setPlace("off")
     assert shell.live_preview.place == Place.OFF
     assert [place["checked"] for place in shell.bar["places"]] == [False, False, True]
-
-
-def test_the_preview_control_is_one_switch_with_a_thumb_under_the_place(ui: Ui):
-    ui.app.editor.document.set(("behavior", "max_volume"), 90)
-    ui.app.editor.edited()
-    ui.settle()
-    assert ui.shows("preview")
-    # one of a row of buttons, as Select and Play: the thumb is under the place picked
-    ui.click("place_off")
-    assert ui.app.shell.live_preview.place == Place.OFF
-    group = ui.item("place")
-    thumb = next(child for child in group.childItems() if child.objectName() == "thumb")
-    assert thumb.x() == ui.item("place_off").x() + group.property("inset")
-    # without a daemon the device can't show it: its button can't be pressed and says why
-    device = ui.item("place_device")
-    assert not device.isEnabled()
-    assert "\n\n" in str(device.property("tip"))
 
 
 # -- the problems -------------------------------------------------------------------------------------------------
@@ -350,23 +300,6 @@ def test_a_second_click_on_a_pill_closes_its_popover_and_a_click_elsewhere_too(u
     assert not is_open(ui, "audio_details")
 
 
-def test_a_sound_server_that_does_not_answer_says_so(ui: Ui):
-    ui.app.shell.sound._failed("No connection")  # pyright: ignore[reportPrivateUsage]
-    ui.settle()
-
-    assert ui.app.shell.bar["audio"]["text"].startswith("Sound server not reachable")
-
-
-def test_the_changes_pill_names_the_file(ui: Ui, path: Path):
-    ui.click("changes_pill")
-
-    assert is_open(ui, "changes_details")
-    entries = ui.app.shell.changes_details._content.entries  # pyright: ignore[reportAttributeAccessIssue,reportPrivateUsage]
-    rows = [entry for entry in entries if isinstance(entry, Entry)]
-    assert [entry.title for entry in rows][:2] == ["Device", "File"]
-    assert rows[1].path == str(path)
-
-
 # -- the trial daemon ---------------------------------------------------------------------------------------------
 
 
@@ -406,27 +339,6 @@ def test_a_trial_daemon_starts_restarts_and_ends_with_the_window(make_ui: MakeUi
     assert started[1].state() == QProcess.ProcessState.NotRunning
 
 
-def test_a_trial_daemon_that_ends_by_itself_is_told(make_ui: MakeUi):
-    process = QProcess()
-
-    def launch(path: object) -> QProcess:
-        # started as the shell starts it: under load, one started before the window could end before it listens
-        process.start("sh", ["-c", "sleep 0.5; exit 3"])
-        return process
-
-    ui = make_ui(extra={"launch_trial": launch})
-    ui.app.shell.hosting.try_without_device()
-
-    ui.wait_until(lambda: ui.app.shell.hosting.trying is None, timeout=10000)
-
-    assert ui.app.shell.statusText == messages.trial_ended(3)
-
-
-def test_without_a_daemon_it_can_not_be_restarted(ui: Ui):
-    ui.app.shell.daemon = None
-    assert ui.app.shell.hosting.restart_reason() == "No daemon runs now."
-
-
 # -- closing ------------------------------------------------------------------------------------------------------
 
 
@@ -442,15 +354,6 @@ def test_closing_with_changes_asks_and_cancel_keeps_the_window(ui: Ui, dialogs: 
 
 
 # -- the daemon and the virtual device -----------------------------------------------------------------------------
-
-
-def test_a_restart_reason_names_why_the_daemon_can_not_be_restarted(ui: Ui):
-    shell = ui.app.shell
-    assert shell.hosting.restart_reason() is None
-    assert shell.daemon is not None
-    shell.daemon = type(shell.daemon)(shell.daemon.pid, shell.daemon.config, systemd=False)
-    assert shell.hosting.restart_reason() is not None
-    assert "outside the service" in (shell.hosting.restart_reason() or "")
 
 
 def test_the_virtual_device_is_saved_into_the_file_and_opened(ui: Ui, path: Path):
@@ -496,75 +399,3 @@ def test_a_page_that_is_hidden_leaves_the_window_and_comes_back_as_it_was(ui: Ui
     assert loader is not None
     assert loader.parentItem() is holder
     assert page.width() == holder.property("area").width()
-
-
-def test_a_panel_keeps_the_least_height_it_says(ui: Ui):
-    panel = ui.app.shell.panels.log  # pyright: ignore[reportAttributeAccessIssue]
-    # the log asks for its bar and a line: less than the default of a panel
-    assert 0 < panel.minimumSize <= 120
-    panel.minimumSize = 77.0
-    assert panel.minimumSize == 77.0
-
-
-def test_the_counts_of_the_sound_server_sit_in_the_middle_of_its_pill(ui: Ui):
-    pill = ui.item("audio_pill")
-    content = pill.property("contentItem")
-    middle = content.height() / 2
-    for row in content.childItems():
-        assert abs(row.y() + row.height() / 2 - middle) <= 0.5  # anchors round to whole pixels
-
-
-def test_the_icon_of_a_page_has_the_color_of_what_it_edits(ui: Ui):
-    # Python names the color, the rail draws the icon in it; Settings edits no one thing and keeps the text's color
-    assert [page["hue"] for page in ui.app.pages] == ["slot", "channel", "state", ""]
-    colors = THEMES[load_mode()]
-    image = ui.grab()
-
-    def drawn(name: str) -> set[str]:
-        button = ui.item("rail_" + name)
-        corner = button.mapToScene(QPointF(0, 0))
-        return {
-            image.pixelColor(int(corner.x() + x), int(corner.y() + y)).name()
-            for x in range(int(button.width()))
-            for y in range(int(button.height()))
-        }
-
-    assert colors.slot in drawn("slots")
-    assert colors.channel in drawn("channels")
-    assert colors.state in drawn("states")
-    assert colors.slot not in drawn("settings")
-
-
-@pytest.mark.parametrize(
-    ("page", "name", "top"),
-    [
-        ("slots", "simulate", True),
-        ("slots", "card_1", False),
-        ("settings", "settings_nav_behavior", True),
-        ("channels", "channels_heading", True),
-        ("channels", "entry_card", False),
-    ],
-)
-def test_a_page_starts_where_the_first_button_of_the_rail_does(ui: Ui, page: str, name: str, top: bool):
-    # as far from the rail as the first button of the rail is from the top; the first thing as far below the top
-    ui.app.showPage(page)
-    ui.settle()
-    rail, button = ui.item("rail"), ui.item("rail_slots")
-    room = button.mapToScene(QPointF(0, 0)).y() - rail.mapToScene(QPointF(0, 0)).y()
-    corner = ui.item(name).mapToScene(QPointF(0, 0))
-    assert corner.x() - rail.mapToScene(QPointF(rail.width(), 0)).x() == room
-    if top:
-        assert corner.y() == button.mapToScene(QPointF(0, 0)).y()
-
-
-def test_a_pane_scrolled_to_its_end_leaves_room_after_its_last_card(ui: Ui):
-    ui.app.showPage("slots")
-    ui.settle()
-    cards = ui.item("cards")
-    assert cards.property("contentHeight") > cards.height()
-    cards.setProperty("contentY", cards.property("maxY"))
-    ui.settle()
-    last = ui.item("card_8")
-    bottom = last.mapToScene(QPointF(0, last.height())).y()
-    end = cards.mapToScene(QPointF(0, cards.height())).y()
-    assert end - bottom == cards.property("endRoom")

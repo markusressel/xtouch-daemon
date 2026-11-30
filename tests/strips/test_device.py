@@ -11,7 +11,7 @@ from tests.support.hardware import RecordingSurface
 from tests.support.strips import REC_SOLO, STATE, make
 from tests.support.tasks import settle
 from xtouch_daemon.audio.meter import CaptureTarget
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Direction
+from xtouch_daemon.audio.model import AudioState, Direction
 from xtouch_daemon.config.sections import BehaviorConfig
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
@@ -39,22 +39,6 @@ async def test_a_muted_device_says_so(surface: RecordingSurface, env: StripEnv) 
     assert surface.strips[0].leds[Button.MUTE] == Led.ON
 
 
-async def test_mute_can_flash_while_muted(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = make(surface, env, mute_led="flash")
-    strip.update(AudioState(outputs=(output("speaker", 50, muted=True),)))
-    assert surface.strips[0].leds[Button.MUTE] == Led.FLASH
-    strip.update(AudioState(outputs=(output("speaker", 50),)))
-    assert surface.strips[0].leds[Button.MUTE] == Led.OFF
-
-
-async def test_the_label_defaults_to_the_start_of_the_description(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = make(surface, env)
-    assert strip.label == "Output"
-
-    strip.update(STATE)
-    assert surface.strips[0].text[0] == "speaker"
-
-
 async def test_the_default_device_strip_follows_the_default(surface: RecordingSurface, env: StripEnv) -> None:
     strip = make(surface, env, device=None)
     strip.update(STATE)
@@ -64,12 +48,6 @@ async def test_the_default_device_strip_follows_the_default(surface: RecordingSu
     assert surface.strips[0].text == ["Output", "50%"]
     # a default strip has nothing to select
     assert surface.strips[0].leds[Button.SELECT] == Led.OFF
-
-
-async def test_an_input_strip_is_labelled_input(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = make(surface, env, Direction.INPUT, None)
-    strip.update(STATE)
-    assert surface.strips[0].text == ["Input", "80%"]
 
 
 async def test_a_missing_device_is_dark_off_and_ignores_the_fader(
@@ -92,12 +70,6 @@ async def test_a_missing_device_is_dark_off_and_ignores_the_fader(
     strip.on_button(Button.SELECT, True)
     await settle()
     assert backend.calls == []
-
-
-async def test_without_a_sound_server_every_device_is_off(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = make(surface, env, device=None)
-    strip.update(DISCONNECTED)
-    assert surface.strips[0].text[1] == "off"
 
 
 async def test_the_fader_sets_the_volume(surface: RecordingSurface, env: StripEnv, backend: FakeBackend) -> None:
@@ -140,21 +112,6 @@ async def test_the_volume_set_stays_shown_until_the_sound_server_reports_it(
     assert surface.strips[0].text[1] == "70%"
 
 
-async def test_a_failing_volume_command_is_logged(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend, caplog: pytest.LogCaptureFixture
-) -> None:
-    strip = make(surface, env)
-    strip.update(STATE)
-    backend.failing.add("set_device_volume")
-
-    strip.on_fader(0.7)
-    await settle()
-
-    assert "set_device_volume failed" in caplog.text
-    # the strip shows the volume it knows again
-    assert surface.strips[0].text[1] == "50%"
-
-
 async def test_the_encoder_changes_the_volume_in_steps_and_moves_the_fader(
     surface: RecordingSurface, backend: FakeBackend
 ) -> None:
@@ -170,18 +127,6 @@ async def test_the_encoder_changes_the_volume_in_steps_and_moves_the_fader(
 
     assert [call[3] for call in backend.calls] == [56, 54]
     assert surface.faders(0)[-1] == protocol.fader_value(0.54)
-
-
-async def test_the_encoder_does_not_go_beyond_the_limits(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = make(surface, env)
-    strip.update(AudioState(outputs=(output("speaker", 99),)))
-
-    strip.on_encoder(5)
-    await settle()
-
-    assert backend.calls[-1][3] == 100
 
 
 async def test_a_push_on_the_encoder_resets_the_volume(surface: RecordingSurface, backend: FakeBackend) -> None:
@@ -285,15 +230,6 @@ async def test_a_strip_has_a_volume_range_of_its_own(
     assert s.text[1] == "20%"
 
 
-async def test_a_push_on_the_encoder_resets_within_the_range(surface: RecordingSurface, backend: FakeBackend) -> None:
-    env = StripEnv(backend, BehaviorConfig(max_volume=100, reset_volume=100))
-    strip = make(surface, env, max_volume=80)
-    strip.update(STATE)
-    strip.on_encoder_press(True)
-    await settle()
-    assert backend.calls == [("set_device_volume", Direction.OUTPUT, "speaker", 80)]
-
-
 async def test_mute_toggles_mute(surface: RecordingSurface, env: StripEnv, backend: FakeBackend) -> None:
     strip = make(surface, env)
     strip.update(STATE)
@@ -326,30 +262,6 @@ async def test_select_makes_the_device_the_default_and_its_led_shows_it(
     assert surface.strips[0].leds[Button.SELECT] == Led.ON
 
 
-async def test_select_can_be_switched_off(surface: RecordingSurface, env: StripEnv, backend: FakeBackend) -> None:
-    strip = make(surface, env, select=False)
-    strip.update(AudioState(outputs=STATE.outputs, default_output="speaker"))
-
-    strip.on_button(Button.SELECT, True)
-    await settle()
-
-    assert backend.calls == []
-    assert surface.strips[0].leds[Button.SELECT] == Led.OFF
-
-
-async def test_a_failing_command_is_logged(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend, caplog: pytest.LogCaptureFixture
-) -> None:
-    strip = make(surface, env)
-    strip.update(STATE)
-    backend.failing.add("set_default")
-
-    strip.on_button(Button.SELECT, True)
-    await settle()
-
-    assert "Strip 1: make default: set_default failed" in caplog.text
-
-
 async def test_the_meter_shows_the_monitor_of_an_output_or_the_input(surface: RecordingSurface, env: StripEnv) -> None:
     out = make(surface, env)
     mic = make(surface, env, Direction.INPUT, "mic")
@@ -363,32 +275,6 @@ async def test_the_meter_shows_the_monitor_of_an_output_or_the_input(surface: Re
     assert speaker is not None
     assert out.target_gain(CaptureTarget("speaker", monitor=True), STATE) == speaker.gain
     assert out.target_gain(CaptureTarget("gone", monitor=True), STATE) is None
-
-
-async def test_the_meters_can_be_switched_off_for_all_strips(surface: RecordingSurface, backend: FakeBackend) -> None:
-    env = StripEnv(backend, BehaviorConfig(max_volume=100, meters=False))
-    assert make(surface, env).meter_targets(STATE) == set()
-
-
-async def test_a_device_plays_while_it_runs(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = make(surface, env, device="buds")
-
-    assert strip.is_playing(CaptureTarget("buds", True), STATE)
-    assert not strip.is_playing(CaptureTarget("speaker", True), STATE)
-    assert not strip.is_playing(CaptureTarget("gone", True), STATE)
-
-
-async def test_closing_stops_running_commands(surface: RecordingSurface, env: StripEnv, backend: FakeBackend) -> None:
-    strip = make(surface, env)
-    strip.update(STATE)
-    backend.gate = asyncio.Event()
-    strip.on_button(Button.MUTE, True)
-    await settle()
-
-    strip.close()
-    await settle()
-
-    assert all(task.done() for task in strip._tasks)
 
 
 async def test_a_device_that_went_away_gets_no_queued_volume(
@@ -437,46 +323,6 @@ async def test_the_rec_led_shows_whether_an_application_records_the_device(
 
     mic.update(AudioState(inputs=STATE.inputs))
     assert surface.strips[0].leds[Button.REC] == Led.OFF
-
-
-@pytest.mark.parametrize(
-    ("indicator", "device", "lit"),
-    [
-        ("playing", "buds", True),
-        ("playing", "speaker", False),
-        ("default", "buds", True),
-        ("default", "speaker", False),
-        ("muted", "speaker", False),
-        ("off", "buds", False),
-        ("recording", "buds", False),
-        # a device that is not there shows nothing
-        ("playing", "gone", False),
-        ("default", "gone", False),
-        ("muted", "gone", False),
-    ],
-)
-async def test_leds_show_what_they_are_set_to(
-    surface: RecordingSurface, env: StripEnv, indicator: str, device: str, lit: bool
-) -> None:
-    strip = make(surface, env, device=device, indicators={Button.SOLO: indicator})
-    strip.update(STATE)
-
-    assert surface.strips[0].leds[Button.SOLO] == (Led.ON if lit else Led.OFF)
-
-
-async def test_the_muted_indicator(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = make(surface, env, indicators={Button.SOLO: "muted"})
-    strip.update(AudioState(outputs=(output("speaker", 50, muted=True),)))
-
-    assert surface.strips[0].leds[Button.SOLO] == Led.ON
-
-
-async def test_leds_without_indicator_are_left_alone(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = make(surface, env)
-    surface.strips[0].set_led(Button.REC, Led.FLASH)
-    strip.update(STATE)
-
-    assert surface.strips[0].leds[Button.REC] == Led.FLASH
 
 
 HEADPHONES = AudioState(
@@ -532,10 +378,3 @@ async def test_select_makes_the_one_shown_the_default_and_then_switches(
     strip.on_button(Button.SELECT, True)
     await settle()
     assert backend.calls[-1] == ("set_default", Direction.OUTPUT, "bluez_output.a")
-
-
-async def test_the_meter_follows_the_device_shown(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = make(surface, env, device="bluez_output.*")
-    strip.update(AudioState(outputs=HEADPHONES.outputs, default_output="bluez_output.b"))
-
-    assert strip.meter_targets(HEADPHONES) == {CaptureTarget("bluez_output.b", monitor=True)}

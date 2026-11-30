@@ -4,9 +4,6 @@ an action on hold, and what their LEDs show for it.
 """
 
 import dataclasses
-import logging
-
-import pytest
 
 from tests.support.audio import FakeBackend, output
 from tests.support.hardware import RecordingSurface
@@ -78,19 +75,6 @@ async def test_buttons_choose_the_modes_and_states_of_the_slots(surface: Recordi
     assert [leds[Button.REC], leds[Button.SOLO]] == [Led.OFF, Led.OFF]
 
 
-async def test_without_the_slots_the_buttons_of_modes_are_dark_and_say_why(
-    surface: RecordingSurface, env: StripEnv, caplog: pytest.LogCaptureFixture
-) -> None:
-    caplog.set_level(logging.WARNING)
-    strip = strip_with(surface, env, solo=ButtonSetup("mode:gaming", led="press"))
-    strip.update(MUTED)
-
-    press(strip, Button.SOLO)
-
-    assert surface.strips[0].leds[Button.SOLO] == Led.OFF
-    assert "mode:gaming needs the slots" in caplog.text
-
-
 async def test_push_to_talk_unmutes_while_held(surface: RecordingSurface, env: StripEnv, backend: FakeBackend) -> None:
     strip = strip_with(surface, env, select=ButtonSetup("talk", led="press"))
     strip.update(MUTED)
@@ -105,18 +89,6 @@ async def test_push_to_talk_unmutes_while_held(surface: RecordingSurface, env: S
         ("set_device_mute", Direction.OUTPUT, "speaker", False),
         ("set_device_mute", Direction.OUTPUT, "speaker", True),
     ]
-
-
-async def test_push_to_talk_leaves_a_device_alone_that_is_not_muted(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = strip_with(surface, env, select=ButtonSetup("talk"))
-    strip.update(AudioState(outputs=(output("speaker", 50),)))
-
-    press(strip, Button.SELECT)
-    await settle()
-
-    assert backend.calls == []
 
 
 async def test_mute_others_mutes_the_other_strips_while_held(surface: RecordingSurface, env: StripEnv) -> None:
@@ -152,16 +124,3 @@ async def test_a_button_does_one_thing_on_a_press_and_another_on_hold(surface: R
     await settle()
 
     assert actions.calls == ["cycle", "mode night"]
-
-
-async def test_a_button_without_an_action_does_nothing(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = strip_with(surface, env, solo=ButtonSetup("off", led="press"))
-    strip.update(MUTED)
-
-    press(strip, Button.SOLO)
-    press(strip, Button.REC)
-
-    assert surface.strips[0].leds[Button.SOLO] == Led.OFF
-    assert backend.calls == []

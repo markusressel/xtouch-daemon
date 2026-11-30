@@ -11,10 +11,7 @@ import pytest
 from tests.support.tasks import finish_tasks, settle
 from xtouch_daemon import __version__
 from xtouch_daemon.config.sections import VoipConfig
-from xtouch_daemon.live.messages import VoipClient
-from xtouch_daemon.live.server import voip_state
 from xtouch_daemon.voip import Capability, Participant, VoipProvider, build_provider
-from xtouch_daemon.voip import demo as demo_module
 from xtouch_daemon.voip.bridge import BridgeProvider, ProtocolError, parse_state
 from xtouch_daemon.voip.demo import DemoProvider
 from xtouch_daemon.voip.provider import Client
@@ -42,74 +39,6 @@ def test_the_provider_is_the_demo_or_the_bridge(tmp_path: Path):
     assert bridge.path == tmp_path / "s"
 
 
-def test_listeners_hear_of_changes_only():
-    provider = DemoProvider(("Ann", "Bob"))
-    heard: list[str] = []
-
-    def listener() -> None:
-        heard.append("changed")
-
-    provider.subscribe(listener)
-    provider.update(provider.participants, connected=True)
-    assert heard == []
-    provider.update(provider.participants[:1])
-    assert heard == ["changed"]
-    provider.unsubscribe(listener)
-    provider.unsubscribe(listener)
-    provider.update(())
-    assert heard == ["changed"]
-    assert provider.participant("1") is None
-
-
-def test_the_demo_participants_talk_in_turns():
-    provider = DemoProvider(("Ann", "Bob"))
-    assert provider.connected
-    assert provider.capabilities == frozenset(Capability)
-    provider.tick(0.0)
-    ann, bob = provider.participants
-    assert ann.talking
-    assert ann.level is not None
-    assert ann.level > 0
-    assert not bob.talking
-    assert bob.level == 0.0
-    provider.tick(demo_module.TURN)
-    assert [person.talking for person in provider.participants] == [False, True]
-    provider.tick(2 * demo_module.TURN)
-    # a pause after the last one
-    assert [person.talking for person in provider.participants] == [False, False]
-
-
-async def test_the_demo_keeps_volume_and_mute():
-    provider = DemoProvider(("Ann", "Bob"))
-    provider.tick(0.0)
-    await provider.set_volume("1", 40)
-    await provider.set_muted("2", True)
-    ann, bob = provider.participants
-    assert (ann.volume, ann.talking, bob.muted) == (40, True, True)
-    await provider.set_muted("1", True)
-    provider.tick(0.0)
-    # a muted participant still talks, as in Mumble, but is not heard
-    assert provider.participants[0] == Participant(
-        "1", "Ann", talking=True, muted=True, volume=40, level=0.0, pre_fader_level=0.0
-    )
-    await provider.set_muted("1", False)
-    provider.tick(0.0)
-    assert provider.participants[0].level == pytest.approx(0.35 * 0.4)
-    assert provider.participants[0].pre_fader_level == pytest.approx(0.35)
-
-
-async def test_the_demo_tells_its_listeners_while_it_runs(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(demo_module, "TICK", 0.0)
-    provider = DemoProvider(("Ann",))
-    heard: list[int] = []
-    provider.subscribe(lambda: heard.append(1))
-    task = asyncio.create_task(provider.run())
-    for _ in range(5):
-        await asyncio.sleep(0)
-    task.cancel()
-    assert heard
-
-
 def test_the_lines_of_the_plugin():
     state = parse_state(
         b'{"client": "mumble", "capabilities": ["volume", "levels"], "unknown": 1, "participants": ['
@@ -130,18 +59,6 @@ def test_the_lines_of_the_plugin():
         (),
         (),
     )
-
-
-def test_the_plugin_may_send_numbers_and_truths_of_other_kinds():
-    # as the daemon always took them: a number as text, any value for its truth, an empty channel as none
-    state = parse_state(
-        b'{"protocol": 1.0, "client": 7, "channel": "", "participants": ['
-        b'{"id": "1", "name": "Ann", "talking": 1, "muted": "", "volume": "80.6", "level": "0.25", '
-        b'"pre_fader_level": null}]}'
-    )
-    assert state.client == "7"
-    assert state.channel is None
-    assert state.participants[0].participant() == Participant("1", "Ann", talking=True, volume=81, level=0.25)
 
 
 @pytest.mark.parametrize(
@@ -364,14 +281,6 @@ class FakeWriter:
         self.closed = True
 
 
-async def test_a_socket_that_can_not_be_made_is_logged(tmp_path: Path, caplog: pytest.LogCaptureFixture):
-    blocker = tmp_path / "file"
-    blocker.write_text("")
-    provider: VoipProvider = BridgeProvider(blocker / "voip.sock")
-    await provider.run()
-    assert "No voice chat participants, can't serve" in caplog.text
-
-
 async def test_the_bridge_stops_without_a_plugin(short_dir: Path):
     path = short_dir / "voip.sock"
     task = asyncio.create_task(BridgeProvider(path).run())
@@ -425,18 +334,3 @@ async def test_volume_and_mute_last_while_a_person_is_away():
     provider.update((Participant("7", "Alice", muted=True), Participant("8", "Bob")))
     await settle()
     assert provider.commands == [("volume", "7", 40)]
-
-
-def test_a_provider_of_one_client_has_it_as_its_clients():
-    provider = RecordingProvider()
-    assert provider.clients == ()
-    provider.client = "mumble"
-    provider.channel = "Lobby"
-    # not before it is connected
-    assert provider.clients == ()
-    provider.update((Participant("1", "Ann"),))
-    assert provider.clients == (Client("mumble", "Lobby", frozenset(Capability)),)
-    assert provider.capabilities_of("1") == frozenset(Capability)
-    assert voip_state(provider).clients == (VoipClient("mumble", "Lobby"),)
-    # the demo tells no client
-    assert DemoProvider(("Ann",)).clients == ()

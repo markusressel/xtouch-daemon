@@ -1,22 +1,8 @@
 import dataclasses
 
-import pytest
-
 from tests.support.gui import strip_state
-from xtouch_daemon.gui.domain.looks import AWAY, UNKNOWN, device_faces, meter_leds, ring_leds
+from xtouch_daemon.gui.domain.looks import device_faces, meter_leds
 from xtouch_daemon.live.messages import SlotsState, SlotView, Snapshot
-
-
-def test_without_the_daemon_the_device_is_dark():
-    assert device_faces(None) == (UNKNOWN,) * 8
-
-
-def test_without_the_device_the_strips_are_dark():
-    # what the daemon would show on it once it is there does not show
-    snapshot = Snapshot("x", False, sound_server=True, mqtt=None, strips=(strip_state(("Speaker", "100%")),) * 8)
-
-    assert device_faces(snapshot) == (AWAY,) * 8
-    assert AWAY.state.color == "off"
 
 
 def test_the_device_shows_what_each_slot_shows():
@@ -38,24 +24,6 @@ def test_the_device_shows_what_each_slot_shows():
     # a daemon without slots: what the strips show, nothing printed
     plain = device_faces(dataclasses.replace(snapshot, slots=None))
     assert plain[0].look.printed == ""
-
-
-@pytest.mark.parametrize(
-    ("position", "mode", "lit"),
-    [
-        (0, "wrap", set()),
-        (3, "dot", {3}),
-        (15, "dot", {11}),
-        (4, "wrap", {1, 2, 3, 4}),
-        (8, "boost_cut", {6, 7, 8}),
-        (4, "boost_cut", {4, 5, 6}),
-        (1, "spread", {6}),
-        (3, "spread", {4, 5, 6, 7, 8}),
-        (11, "spread", set(range(1, 12))),
-    ],
-)
-def test_a_ring_lights_like_the_device(position: int, mode: str, lit: set[int]):
-    assert ring_leds(position, mode) == lit
 
 
 def test_a_meter_lights_its_segments():

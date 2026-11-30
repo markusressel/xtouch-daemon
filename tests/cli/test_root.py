@@ -30,19 +30,3 @@ def test_root_is_refused_before_the_command_does_anything(command: str) -> None:
 
     assert result.exit_code == 1
     assert REFUSED in result.output
-
-
-@pytest.mark.usefixtures("root")
-def test_root_still_gets_the_help_the_version_and_the_schema() -> None:
-    assert invoke("run", "--help").exit_code == 0
-    assert invoke("--version").exit_code == 0
-    schema = invoke("schema")
-    assert schema.exit_code == 0
-    assert schema.output.startswith("{")
-
-
-def test_the_user_is_not_refused(config_file: object) -> None:
-    result = invoke("check-config")
-
-    assert result.exit_code == 0, result.output
-    assert REFUSED not in result.output

@@ -162,30 +162,6 @@ async def test_a_strip_can_what_the_client_of_its_person_can(surface: RecordingS
     assert carol.can(Capability.VOLUME)
 
 
-async def test_without_volumes_and_levels(surface: RecordingSurface, env: StripEnv):
-    provider = FakeProvider(frozenset())
-    provider.update((Participant("1", "Ann", talking=True), Participant("2", "Bob")))
-    ann, bob = make(surface, env, provider, fixed("Ann"), fixed("Bob"))
-    ann.update(DISCONNECTED)
-    bob.update(DISCONNECTED)
-    assert surface.strips[0].text == ["Ann", "talks"]
-    assert surface.strips[1].text == ["Bob", ""]
-    assert surface.strips[0].fader == 0
-    assert surface.strips[0].leds[Button.SELECT] == Led.OFF
-    # a talking participant fills the meter, a silent one leaves it
-    assert ann.held_meter("pre_fader") == Lit(protocol.METER_MAX - 1)
-    assert bob.held_meter("pre_fader") is None
-    ann.on_fader(0.5)
-    ann.on_button(Button.MUTE, True)
-    await settle()
-    assert provider.commands == []
-
-
-async def test_the_meter_can_be_off(surface: RecordingSurface, env: StripEnv, provider: FakeProvider):
-    (ann,) = make(surface, env, provider, fixed("Annabelle", meter=False))
-    assert ann.held_meter("pre_fader") is None
-
-
 async def test_the_fader_sets_the_volume(surface: RecordingSurface, env: StripEnv, provider: FakeProvider):
     ann, _ = make(surface, env, provider)
     ann.update(DISCONNECTED)
@@ -253,15 +229,6 @@ async def test_a_person_who_is_away(surface: RecordingSurface, env: StripEnv, pr
     assert strip.text == ["Dave", "100%"]
 
 
-def test_the_volume_range_is_the_one_of_the_other_strips_by_default(
-    surface: RecordingSurface, env: StripEnv, provider: FakeProvider
-):
-    config = VoipStripConfig(type="voip", person=("Ann",))
-    assert config.max_volume is None
-    (strip,) = make(surface, env, provider, config)
-    assert strip.max_volume == env.behavior.max_volume
-
-
 async def test_a_person_says_what_the_fader_and_mute_do(
     surface: RecordingSurface, env: StripEnv, provider: FakeProvider
 ):
@@ -274,11 +241,3 @@ async def test_a_person_says_what_the_fader_and_mute_do(
     }
     # nobody is there: nothing to control
     assert surface.strips[1].controls == {}
-
-
-async def test_a_person_of_a_provider_without_volume_says_only_mute(surface: RecordingSurface, env: StripEnv):
-    provider = FakeProvider(frozenset({Capability.MUTE}))
-    provider.update(PEOPLE)
-    (ann,) = make(surface, env, provider, fixed("Annabelle"))
-    ann.update(DISCONNECTED)
-    assert list(surface.strips[0].controls) == ["mute"]

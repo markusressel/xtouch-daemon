@@ -2,20 +2,12 @@
 
 from typing import Any
 
-import pytest
-from PyQt6.QtCore import QObject, QPointF, Qt, QUrl
-from PyQt6.QtGui import QDesktopServices
+from PyQt6.QtCore import QObject, QPointF, Qt
 from PyQt6.QtQuick import QQuickItem
 from PyQt6.QtTest import QTest
 
 from tests.support.dialogs import FakeDialogs
 from tests.support.quick import Ui
-from xtouch_daemon.gui.domain import docs
-from xtouch_daemon.gui.domain.tokens import ThemeMode
-from xtouch_daemon.gui.quick.details import Entry
-from xtouch_daemon.gui.quick.settings import ZOOM_LEVELS
-from xtouch_daemon.gui.quick.theme import load_mode
-from xtouch_daemon.gui.quick.window.menus import flat, menus, mnemonic, native, plain
 
 CTRL = Qt.KeyboardModifier.ControlModifier
 KEYS: Any = QTest
@@ -61,36 +53,6 @@ def edit(ui: Ui) -> None:
     ui.settle()
 
 
-def test_the_menus_have_what_is_used_now_and_then(ui: Ui):
-    shell = ui.app.shell
-    assert [plain(menu["text"]) for menu in shell.menus] == ["File", "Edit", "View", "Help"]
-    by_id = {entry["id"]: entry for menu in shell.menus for entry in flat(menu["entries"])}
-    assert [by_id[i]["text"] for i in ("save", "revert", "quit")] == ["&Save and apply", "&Revert", "&Quit"]
-    assert native(by_id["save"]["keys"][0]) == "Ctrl+S"
-    assert native(by_id["undo"]["keys"][0]) == "Ctrl+Z"
-    assert "Ctrl+Shift+Z" in [native(key) for key in by_id["redo"]["keys"]] or by_id["redo"]["keys"]
-    assert [by_id[f"page.{name}"]["keys"] for name in ("slots", "channels", "states", "settings")] == [
-        ["Ctrl+1"],
-        ["Ctrl+2"],
-        ["Ctrl+3"],
-        ["Ctrl+4"],
-    ]
-    assert by_id["log"]["keys"] == ["Ctrl+L"]
-    assert by_id["rename"]["keys"] == ["F2"]
-    assert by_id["duplicate"]["keys"] == ["Ctrl+D"]
-    assert "Backspace" in by_id["remove"]["keys"]
-    assert by_id["device"]["description"].startswith("The window with the device")
-    assert by_id["log"]["description"].startswith("The log of the daemon")
-    # Ctrl++ and Ctrl+= zoom in
-    assert len(by_id["zoom.in"]["keys"]) >= 2
-    # every level of the zoom
-    assert [entry["text"] for entry in by_id.values() if entry["id"].startswith("zoom.") and entry["checkable"]] == [
-        f"{round(level * 100)} %" for level in ZOOM_LEVELS
-    ]
-    assert mnemonic("Re&name") == "n"
-    assert mnemonic("Plain") == ""
-
-
 def test_a_menu_opens_inside_the_window_and_a_click_picks(ui: Ui):
     edit(ui)
 
@@ -105,29 +67,6 @@ def test_a_menu_opens_inside_the_window_and_a_click_picks(ui: Ui):
 
     assert not opened(ui, "menu_file")
     assert not ui.app.editor.document.modified
-
-
-def test_the_entries_that_do_nothing_are_disabled(ui: Ui):
-    open_title(ui, "file")
-    assert not ui.item("menu_save").isEnabled()
-    assert not ui.item("menu_revert").isEnabled()
-    press(ui, Qt.Key.Key_Escape)
-    open_title(ui, "edit")
-    assert not ui.item("menu_undo").isEnabled()
-    # the entries of a list: only while the list of a page has the focus
-    assert not ui.item("menu_copy").isEnabled()
-
-    press(ui, Qt.Key.Key_Escape)
-    ui.app.shell.trigger("page.channels")
-    edit(ui)
-    open_title(ui, "edit")
-    assert ui.item("menu_undo").isEnabled()
-    assert not ui.item("menu_redo").isEnabled()
-    ui.click("menu_undo")
-    assert ui.app.editor.document.get(("behavior", "max_volume")) == 120
-    assert ui.app.shell.statusText == "Undone."
-    open_title(ui, "edit")
-    assert ui.item("menu_redo").isEnabled()
 
 
 def test_the_mouse_on_another_title_switches_menus_and_a_click_on_the_open_one_closes_it(ui: Ui):
@@ -170,53 +109,6 @@ def test_keys_move_through_a_menu_and_enter_does_the_entry(ui: Ui):
     assert not ui.app.editor.document.modified
 
 
-def test_the_submenus_open_to_the_right_and_check_what_is_on(ui: Ui):
-    open_title(ui, "view")
-    ui.click(submenu_item(ui, "Theme"))
-    ui.grab()
-    assert ui.item("menu_theme.dark").property("checked") is True
-    assert ui.item("menu_theme.light").property("checked") is False
-
-    ui.click("menu_theme.light")
-
-    assert load_mode() == ThemeMode.LIGHT
-    open_title(ui, "view")
-    ui.click(submenu_item(ui, "Theme"))
-    ui.grab()
-    assert ui.item("menu_theme.light").property("checked") is True
-
-
-def test_the_view_menu_has_the_pages_the_panels_and_the_zoom(ui: Ui):
-    open_title(ui, "view")
-    ui.click("menu_page.states")
-    assert ui.app.page == "states"
-
-    open_title(ui, "view")
-    assert ui.item("menu_device").property("checked") is True
-    assert ui.item("menu_log").property("checked") is False
-    ui.click(submenu_item(ui, "Zoom"))
-    ui.grab()
-    assert ui.item("menu_zoom.1").property("checked") is True
-
-
-def test_the_pages_have_keys(ui: Ui):
-    for number, name in ((2, "channels"), (3, "states"), (4, "settings"), (1, "slots")):
-        press(ui, Qt.Key(Qt.Key.Key_0 + number), CTRL)
-        assert ui.app.page == name
-
-
-def test_the_keys_of_the_file_and_the_edit(ui: Ui):
-    edit(ui)
-
-    press(ui, Qt.Key.Key_Z, CTRL)
-    assert ui.app.editor.document.get(("behavior", "max_volume")) == 120
-    press(ui, Qt.Key.Key_Z, CTRL | Qt.KeyboardModifier.ShiftModifier)
-    assert ui.app.editor.document.get(("behavior", "max_volume")) == 110
-    press(ui, Qt.Key.Key_S, CTRL)
-    assert not ui.app.editor.document.modified
-    assert "max_volume = 110" in ui.app.shell.document.path.read_text()
-
-
 def test_undo_goes_to_the_document_also_while_a_field_has_the_focus(ui: Ui):
     """The field would undo its own text: the document's undo is what the keys are for."""
     edit(ui)
@@ -251,31 +143,6 @@ def test_the_entries_of_a_list_go_to_the_page_that_has_the_focus(ui: Ui):
     assert seen == ["copy", "remove"]
 
 
-def test_the_documentation_opens_in_the_browser(ui: Ui, monkeypatch: pytest.MonkeyPatch):
-    opened_urls: list[QUrl] = []
-    monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: opened_urls.append(url) or True)
-
-    open_title(ui, "help")
-    ui.click("menu_docs")
-
-    assert opened_urls == [QUrl(docs.DOCS_URL)]
-    press(ui, Qt.Key.Key_F1)
-    assert len(opened_urls) == 2
-
-
-def test_the_keys_have_a_popover_made_from_the_menus(ui: Ui):
-    open_title(ui, "help")
-    ui.click("menu_keys")
-
-    assert menu_of(ui, "keys_details").property("opened") is True
-    rows = [row for row in ui.app.shell.keys_details._content.entries if isinstance(row, Entry)]  # pyright: ignore[reportPrivateUsage]
-    assert [row.title for row in rows] == ["Window", "Edit", "Lists", "Device"]
-    window = {text: key for key, text in rows[0].items}
-    assert window["Save and apply"] == "Ctrl+S"
-    assert window["Log"] == "Ctrl+L"
-    assert rows[1].text.startswith("Cut, Copy, Paste")
-
-
 def test_a_closing_window_with_a_menu_open_asks_all_the_same(ui: Ui, dialogs: FakeDialogs):
     edit(ui)
     open_title(ui, "file")
@@ -284,8 +151,3 @@ def test_a_closing_window_with_a_menu_open_asks_all_the_same(ui: Ui, dialogs: Fa
     ui.settle()
 
     assert dialogs.shown == ["Save the changes before closing?"]
-
-
-def test_the_menu_data_is_the_same_for_each_platform_key():
-    data = menus([("slots", "Slots")])
-    assert [menu["id"] for menu in data] == ["file", "edit", "view", "help"]

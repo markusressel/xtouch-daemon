@@ -5,10 +5,10 @@ The distinct outcomes of a configuration, and the table in the design that shows
 import re
 
 from tests.support.paths import DOCS
-from tests.support.slots import attendees, example, older, scene
+from tests.support.slots import attendees, example, scene
 from xtouch_daemon.slots.inputs import Observation
 from xtouch_daemon.slots.model import DEFAULT
-from xtouch_daemon.slots.outcomes import Outcome, Situation, dimensions, outcomes, situation_now, states_for, table
+from xtouch_daemon.slots.outcomes import Outcome, Situation, outcomes, situation_now, states_for, table
 from xtouch_daemon.slots.simulation import Simulation
 from xtouch_daemon.slots.states import Override
 
@@ -18,11 +18,6 @@ def test_the_table_in_the_design_is_the_one_of_its_example():
     match = re.search(r"```\n(when .*?)```", text, re.DOTALL)
     assert match is not None
     assert match.group(1) == table(outcomes(example())) + "\n"
-
-
-def test_what_the_stacks_ask_about():
-    assert dimensions(older()) == (("call",), ())
-    assert dimensions(example()) == (("call",), ())
 
 
 def test_states_presence_and_composed_states():

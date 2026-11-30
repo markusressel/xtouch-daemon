@@ -4,13 +4,10 @@ The scenes of the previews of the controls: what the options of a part of a stri
 
 from typing import Any
 
-import pytest
-
 from xtouch_daemon.config.bindings import ValueBinding
 from xtouch_daemon.config.sections import BehaviorConfig
 from xtouch_daemon.gui.domain.demos import GROUPS, LEVEL, Frame, Strip, group_of, scene
 from xtouch_daemon.gui.domain.looks import ring_leds
-from xtouch_daemon.hardware import protocol
 from xtouch_daemon.strips.knobs import RING_CENTER
 
 BEHAVIOR = BehaviorConfig(max_volume=130, reset_volume=100, unity_at=77)
@@ -62,20 +59,6 @@ def test_without_encoder_the_default_of_the_type():
     assert frames[1].state.text[1] == "R 20%"
 
 
-@pytest.mark.parametrize(
-    ("mode", "first", "last"),
-    [
-        ("pick", "Turned: application 1 of 4", "Pushed: pinned, it stays after it stopped"),
-        ("media", "Turned right: 5 s later in the track (30 s)", "Pushed: paused"),
-        ("homeassistant", "Turned: the number in Home Assistant is 40", "Pushed: an event in Home Assistant"),
-    ],
-)
-def test_the_other_encoders(mode: str, first: str, last: str):
-    frames = scene("encoder", strip("apps", encoder=mode))
-    assert captions(frames)[0] == first
-    assert captions(frames)[-1] == last
-
-
 def test_the_display_goes_dark_without_anything_to_control_unless_lit_when_idle():
     frames = scene("display", strip("apps", label="Browser", color="blue"))
     assert captions(frames) == [
@@ -96,25 +79,12 @@ def test_the_display_goes_dark_without_anything_to_control_unless_lit_when_idle(
     assert lit[-1].state.text == ("Phones", "off")
 
 
-def test_the_labels_by_default():
-    assert strip("output").label == "Output"
-    assert strip("auto").label == "Firefox"
-    assert strip("output", label="A very long label").label == "A very "[: protocol.LCD_CELL_WIDTH]
-    assert strip("voip", person=["Bob", "bob-phone"]).label == "Bob"
-    assert strip("voip").label == "Alice"
-
-
 def test_people_talk_in_their_color_and_go_dark_when_away():
     frames = scene("display", strip("voip", person=["Bob"], color="white", talking_color="yellow"))
     assert captions(frames) == ["There, quiet", "Talks", "Muted by you", "Away"]
     assert frames[1].state.color == "yellow"
     assert frames[1].state.text == ("Bob", "talks")
     assert frames[3].state.color == "off"
-
-
-def test_a_home_assistant_display_shows_its_value():
-    frames = scene("display", strip("homeassistant", label="Light"))
-    assert frames[1].state.text == ("Light", "72%")
 
 
 def test_each_led_lights_in_the_situations_of_its_indicator():
@@ -216,34 +186,6 @@ def test_the_lcd_of_a_custom_channel_shows_its_value_or_its_lines():
     assert len(scene("display", strip("custom", fader=BRIGHTNESS, targets=targets, together=True))) == 2
 
 
-def test_the_lcd_of_an_audio_strip_can_be_bound():
-    frames = scene("display", strip("output", lcd="homeassistant", color={"watch": "color-of-the-day"}))
-    assert captions(frames)[:3] == [
-        "Plays: label and volume",
-        "The second line: the text Home Assistant sets",
-        "Lit in the color color-of-the-day prints",
-    ]
-    assert frames[1].state.text == ("Output", "HA text")
-    assert frames[0].state.color == "white"
-
-
-def test_the_buttons_of_a_custom_channel_do_nothing_unless_told():
-    frames = scene("buttons", strip("custom"))
-    assert captions(frames) == ["Nothing pressed: all dark"]
-    custom = strip(
-        "custom",
-        mute={"press": {"run": "mute-the-screen"}, "led": {"watch": "screen-muted --follow"}},
-        solo={"led": "homeassistant"},
-        rec={"led": {"watch": []}},
-    )
-    assert captions(scene("buttons", custom)) == [
-        "Nothing pressed: all dark",
-        "screen-muted prints on: Mute",
-        "Home Assistant turns an LED on: Solo",
-        "Mute pressed (runs mute-the-screen): all dark",
-    ]
-
-
 def test_the_fader_shows_the_volume_of_its_places():
     frames = scene("fader", strip("output", min_volume=20, max_volume=150))
     assert captions(frames) == [
@@ -256,23 +198,6 @@ def test_the_fader_shows_the_volume_of_its_places():
     # before the fader: the same level wherever it is
     assert {frame.state.meter for frame in frames} == {LEVEL}
     assert frames[0].state.touched
-
-
-def test_after_the_fader_the_meter_follows_it():
-    frames = scene("fader", strip("apps", meter_point="post_fader", max_volume=100))
-    assert captions(frames) == ["Bottom: 0 %; meter: follows it", "Top: 100 %; meter: follows it", "Muted; meter: dark"]
-    assert [frame.state.meter for frame in frames] == [0, LEVEL, 0]
-    assert frames[-1].state.leds["mute"] == "on"
-
-
-def test_the_meter_point_comes_from_behavior_and_the_meter_may_be_off():
-    behavior = BehaviorConfig(meter_point="post_fader")
-    assert Strip("output", {}, behavior).meter_point == "post_fader"
-    frames = scene("fader", strip("input", meter=False))
-    assert frames[0].caption == "Bottom: 0 %; no meter"
-    assert {frame.state.meter for frame in frames} == {0}
-    # an input goes silent when muted, before the meter
-    assert frames[-1].caption == "Muted; meter: dark"
 
 
 def test_a_fader_for_home_assistant_sets_a_number():

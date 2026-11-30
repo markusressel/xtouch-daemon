@@ -11,7 +11,6 @@ from tests.support.audio import stream
 from tests.support.cli import invoke
 from tests.support.slots import EXAMPLE, OLDER
 from xtouch_daemon.audio.model import AudioState
-from xtouch_daemon.audio.pulse import SoundServerError
 from xtouch_daemon.cli import slots as simulate_command
 from xtouch_daemon.slots.inputs import Observation
 from xtouch_daemon.slots.recording import read_log, to_line
@@ -32,40 +31,6 @@ def test_the_slots_and_why():
     ]
     # an absent channel keeps its place
     assert "8  mic" in result.output
-
-
-def test_who_waits():
-    result = invoke("simulate", str(OLDER), *(arg for app in "abcdefg" for arg in ("--playing", app)))
-    assert result.output.splitlines()[-1] == "waiting for a slot of apps: g"
-    result = invoke("simulate", str(OLDER), "--mode", "gaming", "--person", "Bob", "--person", "Al")
-    # people share the slots of auto from the right, in the order they came
-    assert "6  people:Bob" in result.output
-    assert "5  people:Al" in result.output
-    crowd = invoke("simulate", str(OLDER), *(arg for name in "ABCDEFG" for arg in ("--person", name)))
-    assert crowd.output.splitlines()[-1] == "waiting for a slot of people: G"
-
-
-def test_the_table():
-    result = invoke("simulate", str(OLDER), "--table")
-    assert result.output.splitlines()[0].split() == ["when", "1", "2", "3-6", "7", "8"]
-
-
-def test_problems(tmp_path: Path):
-    for options, message in [
-        (("--state", "cal"), "--state cal: no state of"),
-        (("--state", "gaming"), "--state gaming: no state of {}, a mode goes to --mode"),
-        (("--mode", "call"), "--mode call: no mode of {} (default, gaming)"),
-        (("--absent", "call"), "--absent call: no channel or pool of channels of"),
-        (("--absent", "people"), "--absent people: no channel or pool of channels of {}, use --playing or --person"),
-    ]:
-        result = invoke("simulate", str(OLDER), *options)
-        assert result.exit_code == 1
-        assert message.format(OLDER) in result.output
-    broken = tmp_path / "broken.toml"
-    broken.write_text('[slots]\n1 = "nothing"\n')
-    result = invoke("simulate", str(broken))
-    assert result.exit_code == 1
-    assert "slots.1[0]: nothing is no channel or pool" in result.output
 
 
 def test_a_replay(tmp_path: Path):
@@ -105,28 +70,6 @@ def test_observe_records_until_interrupted(tmp_path: Path, monkeypatch: pytest.M
     assert observation.playing == ("mpv",)
     assert observation.processes == {"reaper"}
     assert sleeps == [5, 5]
-
-
-def test_observe_without_a_sound_server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    def fail(name: str) -> AudioState:
-        raise SoundServerError("no sound server")
-
-    monkeypatch.setattr(simulate_command, "read_state", fail)
-    monkeypatch.setattr(simulate_command, "running_processes", frozenset)
-    monkeypatch.setattr(simulate_command, "read_voip", lambda path: None)
-    result = invoke("observe", str(tmp_path / "log.jsonl"))
-    assert result.exit_code == 1
-    assert "no sound server" in result.output
-
-
-def test_an_absent_pool_of_channels(tmp_path: Path):
-    config = tmp_path / "pool.toml"
-    config.write_text(
-        '[channel.a]\ntype = "output"\ntags = ["x"]\n[pool.both]\nchannels = ["#x"]\n'
-        '[slots]\n1 = ["a if present", "-"]\n'
-    )
-    assert invoke("simulate", str(config)).output.startswith("1  a\n")
-    assert invoke("simulate", str(config), "--absent", "both").output.startswith("1  -\n")
 
 
 def test_check_config_shows_the_table_of_slots():

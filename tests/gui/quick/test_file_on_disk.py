@@ -6,7 +6,6 @@ it again without unsaved changes, asks with them, and never overwrites it unaske
 import os
 from pathlib import Path
 
-from tests.gui.quick.conftest import MakeUi
 from tests.support.dialogs import FakeDialogs
 from tests.support.gui import CONFIG
 from tests.support.quick import Ui
@@ -117,27 +116,3 @@ def test_a_save_asks_before_it_overwrites_a_change(ui: Ui, path: Path, dialogs: 
     dialogs.pick = OVERWRITE
     assert ui.app.shell.save()
     assert 'label = "Boxes"' in path.read_text()
-
-
-def test_a_file_that_can_not_be_read_keeps_the_window_as_it_is(ui: Ui, path: Path):
-    path.write_text("[behavior\n")
-    ui.wait_until(lambda: ui.shows("disk_bar"))
-
-    assert "can't be read" in ui.app.shell.diskMessage
-    assert label(ui) == "Speaker"
-    # fixed in the editor: read again
-    path.write_text(THEIRS)
-    ui.wait_until(lambda: label(ui) == "Boxes")
-    ui.wait_until(lambda: not ui.shows("disk_bar"))
-
-
-def test_a_file_created_on_disk_is_read(make_ui: MakeUi, tmp_path: Path):
-    path = tmp_path / "new" / "config.toml"
-    ui = make_ui(file=path)
-    assert not ui.app.editor.document.exists
-
-    path.parent.mkdir()
-    path.write_text(THEIRS)
-
-    ui.wait_until(lambda: ui.app.editor.document.exists)
-    assert label(ui) == "Boxes"

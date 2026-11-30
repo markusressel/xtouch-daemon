@@ -148,11 +148,6 @@ class Ui:
                 self.settle()
             parent = parent.parentItem()
 
-    def double_click(self, target: str | QQuickItem) -> None:
-        item = self.item(target) if isinstance(target, str) else target
-        MOUSE.mouseDClick(self.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, self.center(item))
-        self.settle()
-
     def key(self, key: Qt.Key, modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier) -> None:
         """Presses a key in the window, at the item with the focus."""
         for kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):

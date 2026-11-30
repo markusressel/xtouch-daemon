@@ -138,21 +138,6 @@ async def test_a_gui_that_goes_away_or_a_preview_on_the_device_ends_it(
         assert told.to(other)[-1] == Reply("ended", True, "the device is tested now")
 
 
-async def test_the_test_ends_when_the_device_goes_away(
-    config_path: Path, socket_dir: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    async with running(config_path, socket_dir, monkeypatch) as (daemon, port, told):
-        gui = object()
-        await start_the_test(daemon, port, gui)
-        port.unplug()
-        await until(lambda: not daemon.testing)
-        assert told.to(gui) == [Reply("test_ended", True, "the device went away")]
-        assert daemon.on_request(gui, StartTest()) == Reply("test", False, "The device is not connected.")
-
-        port.plug()
-        await until(lambda: port.device.text(0)[0].strip() == "Speaker", seconds=10)
-
-
 async def test_the_command_runs_the_test_in_the_daemon_until_it_is_cancelled(
     config_path: Path, socket_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

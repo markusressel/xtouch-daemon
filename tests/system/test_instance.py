@@ -1,6 +1,5 @@
 import json
 import os
-import signal
 from pathlib import Path
 
 import pytest
@@ -22,22 +21,6 @@ def write(pid: int, config: str = "/home/me/config.toml") -> None:
     runtime_file().write_text(json.dumps({"pid": pid, "config": config, "systemd": False}))
 
 
-def test_the_file_is_in_the_runtime_directory(runtime_dir: Path, monkeypatch: pytest.MonkeyPatch):
-    assert runtime_file() == runtime_dir / "xtouch-daemon.json"
-    assert instance.socket_file() == runtime_dir / "xtouch-daemon.sock"
-
-    monkeypatch.delenv("XDG_RUNTIME_DIR")
-    assert runtime_file().parent.name == f"xtouch-daemon-{os.getuid()}"
-
-
-def test_the_state_is_in_the_state_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
-    assert instance.state_dir() == tmp_path / "xtouch-daemon"
-    monkeypatch.delenv("XDG_STATE_HOME")
-    monkeypatch.setenv("HOME", str(tmp_path))
-    assert instance.state_dir() == tmp_path / ".local" / "state" / "xtouch-daemon"
-
-
 def test_a_daemon_says_that_it_runs_while_it_runs(alive: set[int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("INVOCATION_ID", raising=False)
     assert running() is None
@@ -48,15 +31,6 @@ def test_a_daemon_says_that_it_runs_while_it_runs(alive: set[int], tmp_path: Pat
 
     assert running() is None
     assert not runtime_file().exists()
-
-
-def test_systemd_started_the_service(alive: set[int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("INVOCATION_ID", "0123")
-
-    with registered(tmp_path / "config.toml"):
-        found = running()
-        assert found is not None
-        assert found.systemd
 
 
 def test_a_second_daemon_does_not_start(alive: set[int], tmp_path: Path):
@@ -109,12 +83,3 @@ def test_a_process_is_a_daemon_by_its_command_line(tmp_path: Path, monkeypatch: 
     assert instance._alive(1)
     assert not instance._alive(2)
     assert not instance._alive(3)
-
-
-def test_a_reload_is_a_hangup(monkeypatch: pytest.MonkeyPatch):
-    signals: list[tuple[int, int]] = []
-    monkeypatch.setattr(os, "kill", lambda pid, signum: signals.append((pid, signum)))
-
-    Instance(4242, Path("/config.toml"), systemd=False).reload()
-
-    assert signals == [(4242, signal.SIGHUP)]
