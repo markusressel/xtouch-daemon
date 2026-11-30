@@ -288,6 +288,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI: the thumb of a row of buttons (Select and Play, the place of the preview) and its gray under the mouse fill the
+  frame evenly: a pixel inside its border, with corners as round as the frame's.
 - GUI, Play: a drag on the encoder stops at the end of the balance (100 % left or right), and dragging back turns the
   balance back at once. The pointer on the knob points at the LED where the lit part of the ring ends, so it lines up
   with the ring and no longer drifts away from it on a fast drag (a centered balance is at the top).

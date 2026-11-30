@@ -103,8 +103,11 @@ class Size:
     STEP_WIDTH = 24
     """The buttons of a spin box."""
     PILL_HEIGHT = 24
-    SEGMENT_INSET = 3
-    """The gap between the frame of a segmented control and its buttons."""
+    SEGMENT_INSET = 2
+    """
+    The gap between the frame of a segmented control and its buttons: the border and a pixel. The buttons are as
+    round as the frame there (`Radius.MEDIUM - SEGMENT_INSET`), so the thumb follows its outline.
+    """
     MENU_TEXT_WIDTH = 320
     """The widest line of the description of a menu item."""
     ACTION_MENU_WIDTH = 380
