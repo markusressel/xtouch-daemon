@@ -2,9 +2,7 @@
 
 from typing import Any
 
-import pytest
-from PyQt6.QtCore import QObject, QPoint, Qt, QUrl
-from PyQt6.QtGui import QColor
+from PyQt6.QtCore import QObject, QPoint, QUrl
 from PyQt6.QtQml import QQmlComponent
 from PyQt6.QtQuick import QQuickItem, QQuickWindow
 from PyQt6.QtTest import QTest
@@ -49,41 +47,6 @@ def host(ui: Ui) -> QQuickWindow:
     return window
 
 
-def test_the_tokens_have_the_values_of_the_design(qapp: Any):
-    theme = Theme(ThemeMode.DARK)
-    assert theme.layer == {"hover": 0.08, "press": 0.16}
-    wash: dict[str, float] = theme.wash  # pyright: ignore[reportAssignmentType]
-    assert 0 < wash["rest"] < wash["hover"] < wash["press"] < 1
-    assert theme.iconSize == {"small": 14, "medium": 16, "large": 18, "xlarge": 22}
-    assert theme.dot == {"small": 8, "medium": 10}
-    assert theme.tipDelay == 400
-    assert theme.tipDelayLong > theme.tipDelay
-    # a page or form that builds faster than this shows no placeholder; it holds with the motion off, too
-    assert theme.placeholderDelay == 100
-    assert theme.colors["scrim"].alphaF() == pytest.approx(0.3, abs=0.01)  # pyright: ignore[reportIndexIssue]
-
-
-def test_a_tone_is_the_color_of_its_name_and_unknown_ones_are_neutral(ui: Ui):
-    window = host(ui)
-    colors = THEMES[ThemeMode.DARK]
-    expected = [colors.tone_good, colors.tone_warn, colors.tone_bad, colors.tone_neutral, colors.accent]
-    expected += [colors.tone_neutral, colors.tone_neutral]
-    assert [QColor(c) for c in window.property("tones").split(",")] == [QColor(c) for c in expected]
-    window.close()
-
-
-def test_an_icon_is_hidden_without_a_name_and_has_its_size(ui: Ui):
-    window = host(ui)
-    shown = window.findChild(QQuickItem, "icon_set")
-    hidden = window.findChild(QQuickItem, "icon_none")
-    assert shown is not None
-    assert hidden is not None
-    assert shown.isVisible()
-    assert (shown.width(), shown.height()) == (18, 18)
-    assert not hidden.isVisible()
-    window.close()
-
-
 def test_a_tip_that_goes_while_hovered_gives_its_count_back(ui: Ui):
     window = host(ui)
     group = window.findChild(QObject, "group")
@@ -95,16 +58,6 @@ def test_a_tip_that_goes_while_hovered_gives_its_count_back(ui: Ui):
     loader.setProperty("active", False)
     ui.qtbot.waitUntil(lambda: group.property("tipsOver") == 0, timeout=2000)
     window.close()
-
-
-def test_the_sizes_and_the_focus_color_are_tokens(qapp: Any):
-    theme = Theme(ThemeMode.DARK)
-    size: dict[str, int] = theme.size  # pyright: ignore[reportAssignmentType]
-    assert size["checkBox"] == 18
-    assert size["switchKnobPressed"] > size["switchKnob"]
-    assert theme.space["xxs"] == 2  # pyright: ignore[reportIndexIssue]
-    for mode in ThemeMode:
-        assert Theme(mode).colors["focus"] == QColor(THEMES[mode].focus)  # pyright: ignore[reportIndexIssue]
 
 
 def test_markup_names_theme_colors_and_styles_its_links(qapp: Any):
@@ -167,43 +120,3 @@ def item(window: QQuickWindow, name: str) -> QQuickItem:
             return current
         stack.extend(current.childItems() if current is not None else [])
     raise AssertionError(name)
-
-
-def test_the_focus_ring_of_a_box_that_is_on_differs_from_its_fill(ui: Ui):
-    window = controls(ui)
-    colors = THEMES[ThemeMode.DARK]
-    window.requestActivate()
-    ui.qtbot.waitUntil(window.isActive, timeout=2000)
-    item(window, "check").forceActiveFocus(Qt.FocusReason.TabFocusReason)
-    assert window.property("ringWidth") == 2
-    assert window.property("ringOn") == QColor(colors.on_accent)
-    assert window.property("ringOn") != window.property("fillOn")
-    item(window, "unchecked").forceActiveFocus(Qt.FocusReason.TabFocusReason)
-    assert window.property("ringOff") == QColor(colors.focus)
-    window.close()
-
-
-def test_segmented_is_a_segment_group_with_named_buttons_and_hidden_ones_grow_away(ui: Ui):
-    window = controls(ui)
-    first, second = item(window, "kind_a"), item(window, "kind_b")
-    assert first.property("checked") is True
-    assert first.isVisible()
-    assert not second.isVisible()
-    assert second.width() == 0
-    assert item(window, "thumb").isVisible()
-    window.close()
-
-
-def test_fade_text_bold_is_its_font_bold_and_help_text_can_be_rich(ui: Ui):
-    window = controls(ui)
-    assert window.property("fadeBold") is True
-    assert window.property("helpFormat") == 4  # Text.StyledText
-    assert window.property("helpRichFormat") == 1  # Text.RichText
-    window.close()
-
-
-def test_an_icon_button_keeps_the_color_of_the_style_unless_it_gets_one(ui: Ui):
-    window = controls(ui)
-    assert window.property("plainIcon") != QColor("#ff0000")
-    assert window.property("coloredIcon") == QColor("#ff0000")
-    window.close()

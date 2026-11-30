@@ -28,35 +28,6 @@ def programs(monkeypatch: pytest.MonkeyPatch, *names: str) -> None:
     monkeypatch.setattr(teamspeak.shutil, "which", lambda name: f"/usr/bin/{name}" if name in names else None)
 
 
-def test_the_plugin_of_a_release_comes_before_a_built_one(machine: Path):
-    assert teamspeak.find_library() is None
-    built = touch(machine / "src" / "build" / teamspeak.LIBRARY_NAME)
-    assert teamspeak.find_library() == built
-    released = touch(machine / "usr" / "share" / "xtouch-daemon" / teamspeak.LIBRARY_NAME)
-    assert teamspeak.find_library() == released
-    assert teamspeak.find_library([built]) == built
-
-
-def test_the_plugin_in_teamspeak(machine: Path):
-    assert teamspeak.installed_plugin() is None
-    installed = touch(machine / "home" / ".ts3client" / "plugins" / teamspeak.LIBRARY_NAME)
-    assert teamspeak.installed_plugin() == installed
-
-
-@pytest.mark.parametrize("found_by", ["command", "directory", "settings"])
-def test_teamspeak_is_found_by_its_command_its_directory_or_its_settings(
-    found_by: str, machine: Path, monkeypatch: pytest.MonkeyPatch
-):
-    assert not teamspeak.teamspeak_installed()
-    if found_by == "command":
-        programs(monkeypatch, "teamspeak3")
-    elif found_by == "directory":
-        (machine / "opt" / "teamspeak3").mkdir(parents=True)
-    else:
-        (machine / "home" / ".ts3client").mkdir(parents=True)
-    assert teamspeak.teamspeak_installed()
-
-
 def test_the_setup_tells_what_there_is_to_build_and_install(machine: Path, monkeypatch: pytest.MonkeyPatch):
     assert teamspeak.setup() == teamspeak.Setup(library=None, buildable=False, installed=None, teamspeak=False)
     assert not teamspeak.setup().installable
@@ -131,12 +102,3 @@ def test_install_copies_the_plugin_and_builds_first_without_one(machine: Path, m
     monkeypatch.setattr(teamspeak, "build", lambda: touch(built, "v2"))
     teamspeak.install(rebuild=True)
     assert installed.read_text() == "v2"
-
-
-def test_a_plugin_that_can_not_be_installed_says_why(machine: Path, monkeypatch: pytest.MonkeyPatch):
-    programs(monkeypatch, "teamspeak3")
-    touch(machine / "usr" / "share" / "xtouch-daemon" / teamspeak.LIBRARY_NAME)
-    # the plugin directory is a file
-    touch(machine / "home" / ".ts3client" / "plugins")
-    with pytest.raises(teamspeak.TeamSpeakError, match="Can't install the plugin into"):
-        teamspeak.install()

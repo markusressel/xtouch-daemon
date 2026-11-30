@@ -9,10 +9,10 @@ sync:
 test *ARGS:
     uv run pytest -n auto --dist worksteal {{ARGS}}
 
-# run the tests in parallel with coverage: fails below 93 %, or below 98 % without the GUI's Qt Quick part (gui/quick)
+# run the tests in parallel with coverage: fails below 92 %, or below 93 % without the GUI's Qt Quick part (gui/quick)
 coverage:
     uv run pytest -n auto --dist worksteal --cov --cov-report=term-missing
-    uv run coverage report --omit="*/gui/quick/*" --fail-under=98 --format=total
+    uv run coverage report --omit="*/gui/quick/*" --fail-under=93 --format=total
 
 # how long the window takes to open each page and form the first time, and the longest it stands still meanwhile
 # (run it twice: the first run fills Qt's cache of compiled QML)

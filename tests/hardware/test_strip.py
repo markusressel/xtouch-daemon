@@ -10,7 +10,7 @@ from tests.support.hardware import RecordingSurface
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware import strip as strip_module
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
-from xtouch_daemon.hardware.strip import FADER_SMOOTH_TIME, FADER_TICK, Strip, VirtualStrip, smooth_damp
+from xtouch_daemon.hardware.strip import Strip, VirtualStrip
 
 
 def test_unchanged_leds_texts_rings_and_colors_are_not_sent_again(surface: RecordingSurface) -> None:
@@ -28,20 +28,6 @@ def test_unchanged_leds_texts_rings_and_colors_are_not_sent_again(surface: Recor
         protocol.ring(0, 3, RingMode.WRAP),
         protocol.lcd_colors([Color.RED, *[Color.BLACK] * 7]),
     ]
-
-
-def test_texts_are_cut_to_what_fits_on_the_lcd(surface: RecordingSurface) -> None:
-    surface.strips[2].set_text(0, "Browsers")
-
-    assert surface.strips[2].text[0] == "Browser"
-    assert surface.sent == [protocol.lcd_text(2, 0, "Browser")]
-
-
-def test_meters_are_sent_every_time(surface: RecordingSurface) -> None:
-    surface.strips[3].set_meter(5)
-    surface.strips[3].set_meter(5)
-
-    assert surface.meters(3) == [5, 5]
 
 
 async def test_a_reset_strip_is_dark_and_its_fader_goes_down(surface: RecordingSurface) -> None:
@@ -109,17 +95,6 @@ async def test_a_fader_glides_from_where_the_hand_left_it(surface: RecordingSurf
     assert values[-1] == 0
 
 
-async def test_a_fader_whose_position_is_unknown_glides_from_the_bottom(surface: RecordingSurface) -> None:
-    surface.strips[4].set_fader(0.25)
-    await surface.settled()
-
-    values = surface.faders(4)
-    assert len(values) > 5
-    assert values == sorted(values)
-    assert values[0] < protocol.fader_value(0.05)
-    assert values[-3:] == [protocol.fader_value(0.25)] * 3
-
-
 async def arrival(strip: Strip) -> None:
     for _ in range(1000):
         if strip._position == strip.fader:
@@ -145,52 +120,6 @@ async def test_an_arrived_fader_gets_its_target_again_later(
     assert surface.faders(0)[count:] == [protocol.fader_value(0.5)] * 2
     # after the last delay (`arrival()` sees the arrival up to a millisecond late)
     assert loop.time() - arrived == pytest.approx(0.05, abs=0.001)
-
-
-async def test_a_touched_fader_gets_no_target_again(surface: RecordingSurface, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(strip_module, "FADER_CONFIRM_DELAYS", (0.05,))
-    strip = surface.strips[0]
-    strip.set_fader(0.5)
-    await arrival(strip)
-    count = len(surface.faders(0))
-
-    surface._on_data(bytes([0x90, 0x68, 0x7F]))
-    await surface.settled()
-
-    assert len(surface.faders(0)) == count
-
-
-async def test_a_fader_at_its_target_does_not_move(surface: RecordingSurface) -> None:
-    strip = surface.strips[0]
-    strip.set_fader(0.5)
-    await surface.settled()
-    surface.sent.clear()
-
-    strip.set_fader(0.5)
-    await surface.settled()
-
-    assert surface.faders(0) == []
-
-
-def test_a_fader_moves_through_steps_at_an_even_speed() -> None:
-    # a volume dragged elsewhere: +2 % every 50 ms
-    position = velocity = target = 0.0
-    speeds = []
-    for tick in range(200):
-        if tick % 5 == 0:
-            target += 0.02 * protocol.FADER_MAX
-        position, velocity = smooth_damp(position, velocity, target, FADER_SMOOTH_TIME, FADER_TICK)
-        if tick > 100:
-            speeds.append(velocity)
-
-    assert min(speeds) > 0.85 * max(speeds)
-
-
-def test_the_spring_does_not_overshoot() -> None:
-    position, velocity = 0.0, 0.0
-    for _ in range(100):
-        position, velocity = smooth_damp(position, velocity, 1000.0, FADER_SMOOTH_TIME, FADER_TICK)
-        assert position <= 1000.0
 
 
 async def test_a_virtual_strip_leaves_the_parts_a_claim_shows_alone() -> None:

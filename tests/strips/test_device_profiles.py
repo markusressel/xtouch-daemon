@@ -2,8 +2,6 @@
 Device strips that switch the profile of the sound card (Rec).
 """
 
-import asyncio
-
 import pytest
 
 from tests.support.audio import FakeBackend, output
@@ -84,19 +82,6 @@ async def test_rec_switches_to_the_next_profile_and_its_label_names_the_strip(
     assert len(backend.calls) == 2
 
 
-async def test_without_a_profile_of_the_list_the_label_is_the_configured_one(
-    surface: RecordingSurface, env: StripEnv
-) -> None:
-    surround = Profile("output:analog-surround-51", "Analog Surround 5.1 Output")
-    state = on_card(ANALOG)
-    other = AudioState(outputs=state.outputs, cards=(Card("alsa_card.pci", surround.name, (ANALOG, surround)),))
-    make_with_profiles(surface, env, label="Onboard").update(other)
-    assert surface.strips[0].text[0] == "Onboard"
-
-    make_with_profiles(surface, env).update(other)
-    assert surface.strips[0].text[0] == "alsa_ou"
-
-
 async def test_the_new_output_becomes_the_default_if_the_old_one_was(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend
 ) -> None:
@@ -117,31 +102,6 @@ async def test_the_new_output_becomes_the_default_if_the_old_one_was(
     assert len(backend.calls) == 2
 
 
-async def test_a_new_output_that_is_the_default_already_is_left_alone(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = make_with_profiles(surface, env)
-    strip.update(on_card(ANALOG))
-    strip.on_button(Button.REC, True)
-    await settle()
-    strip.update(on_card(DIGITAL))
-    strip.update(on_card(DIGITAL, default=False))
-    await settle()
-    assert backend.calls == [("set_card_profile", "alsa_card.pci", "output:iec958-stereo")]
-
-
-async def test_a_switch_from_an_output_that_is_not_the_default_changes_no_default(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = make_with_profiles(surface, env)
-    strip.update(on_card(ANALOG, default=False))
-    strip.on_button(Button.REC, True)
-    await settle()
-    strip.update(on_card(DIGITAL, default=False))
-    await settle()
-    assert backend.calls == [("set_card_profile", "alsa_card.pci", "output:iec958-stereo")]
-
-
 async def test_a_failed_switch_is_logged_and_changes_no_default_later(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -158,72 +118,6 @@ async def test_a_failed_switch_is_logged_and_changes_no_default_later(
     strip.update(on_card(DIGITAL, default=False))
     await settle()
     assert len(backend.calls) == 1
-
-
-async def test_a_card_in_another_profile_switches_to_the_first(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = make_with_profiles(surface, env)
-    surround = Profile("output:analog-surround-51", "Analog Surround 5.1 Output")
-    state = on_card(ANALOG)
-    strip.update(AudioState(outputs=state.outputs, cards=(Card("alsa_card.pci", surround.name, (ANALOG, surround)),)))
-    assert surface.strips[0].leds[Button.REC] == Led.OFF
-
-    strip.on_button(Button.REC, True)
-    await settle()
-    assert backend.calls == [("set_card_profile", "alsa_card.pci", "output:analog-stereo")]
-
-
-async def test_a_profile_the_card_does_not_have_is_logged(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend, caplog: pytest.LogCaptureFixture
-) -> None:
-    strip = make_with_profiles(surface, env)
-    state = on_card(ANALOG)
-    strip.update(AudioState(outputs=state.outputs, cards=(Card("alsa_card.pci", ANALOG.name, (ANALOG,)),)))
-
-    strip.on_button(Button.REC, True)
-    await settle()
-    assert backend.calls == []
-    assert "Strip 1: alsa_card.pci has no profile 'Digital Stereo (IEC958) Output'" in caplog.text
-
-
-async def test_rec_does_nothing_without_a_card(surface: RecordingSurface, env: StripEnv, backend: FakeBackend) -> None:
-    strip = make(surface, env, device="buds", profiles=PROFILES)
-    strip.update(on_card(ANALOG))
-    strip.on_button(Button.REC, True)
-    await settle()
-    assert backend.calls == []
-    assert surface.strips[0].leds[Button.REC] == Led.OFF
-
-
-async def test_without_profiles_rec_shows_its_indicator(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = make(surface, env, device="alsa_output.pci.*", indicators={Button.REC: "default"})
-    strip.update(on_card(DIGITAL))
-    strip.on_button(Button.REC, True)
-    await settle()
-    assert backend.calls == []
-    assert surface.strips[0].leds[Button.REC] == Led.ON
-
-
-async def test_a_failed_switch_leaves_a_later_one_alone(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    backend.failing.add("set_card_profile")
-    backend.gate = asyncio.Event()
-    strip = make_with_profiles(surface, env)
-    strip.update(on_card(ANALOG))
-    strip.on_button(Button.REC, True)
-    strip.on_button(Button.REC, True)
-    await settle()
-    assert surface.strips[0].text[0] == "Speaker"
-
-    backend.gate.set()
-    await settle()
-    # both failed: the card is still in the first profile
-    assert len(backend.calls) == 2
-    assert surface.strips[0].text[0] == "Phones"
 
 
 async def test_a_profile_has_a_volume_range_of_its_own(

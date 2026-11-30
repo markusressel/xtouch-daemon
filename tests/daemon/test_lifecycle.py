@@ -17,11 +17,11 @@ from tests.support.hardware import RecordingSurface
 from tests.support.simulator import MemoryPort
 from tests.support.tasks import settle
 from tests.support.waiting import until
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.files import parse_config
 from xtouch_daemon.config.values import Pace
 from xtouch_daemon.daemon import lifecycle as daemon_module
-from xtouch_daemon.daemon.lifecycle import Daemon, device_surface
+from xtouch_daemon.daemon.lifecycle import Daemon
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware import strip as strip_module
 from xtouch_daemon.hardware import surface as surface_module
@@ -31,15 +31,8 @@ from xtouch_daemon.hardware.transport import AlsaPort, SocketPort
 from xtouch_daemon.live.codec import decode, decode_message, encode_request
 from xtouch_daemon.live.log import LogBuffer
 from xtouch_daemon.live.messages import (
-    DaemonRequest,
-    KeepPreview,
     LogLines,
-    Reply,
-    SetMode,
-    SetOverride,
     Snapshot,
-    StartPreview,
-    StartTest,
     WatchLog,
 )
 
@@ -305,23 +298,6 @@ async def test_a_part_that_ends_ends_the_daemon_with_its_error(
     assert notifications[-1] == ("STOPPING=1",)
 
 
-async def test_the_status_follows_the_connections(
-    config_path: Path, surface: RecordingSurface, backend: FakeBackend, notifications: Notifications
-) -> None:
-    daemon = make(config_path, surface, backend)
-
-    daemon._on_state(STATE)
-    daemon._on_state(STATE)  # nothing changed: no notification
-    daemon._on_state(DISCONNECTED)
-    surface.on_connection(True)
-
-    assert notifications == [
-        ("STATUS=waiting for X-Touch-Ext, sound server connected",),
-        ("STATUS=waiting for X-Touch-Ext, waiting for the sound server",),
-        ("STATUS=waiting for X-Touch-Ext, waiting for the sound server",),
-    ]
-
-
 async def test_events_of_the_surface_go_to_the_current_mixer(
     config_path: Path, surface: RecordingSurface, backend: FakeBackend, notifications: Notifications
 ) -> None:
@@ -415,17 +391,6 @@ async def test_the_media_players_follow_while_the_daemon_runs_and_go_to_every_mi
     await task
 
 
-def test_the_live_view_tells_whether_the_device_is_the_virtual_one(config_path: Path) -> None:
-    config = parse_config(config_path.read_text())
-    real = Daemon(config, FakeBackend(), RecordingSurface(), config_path, capture_command=QUIET)
-    virtual = Daemon(
-        config, FakeBackend(), device_surface("X-Touch-Ext", virtual=True), config_path, capture_command=QUIET
-    )
-
-    assert not real.snapshot().virtual
-    assert virtual.snapshot().virtual
-
-
 async def test_the_live_view_shows_the_shutdown_sequence_and_ends_after_it(
     config_path: Path, socket_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -461,27 +426,6 @@ async def test_the_live_view_shows_the_shutdown_sequence_and_ends_after_it(
     assert dark.device
     assert snapshots[-1].strips[0].fader == 0.0
     assert not socket.exists()
-
-
-@pytest.mark.parametrize(
-    ("request_", "reply"),
-    [
-        (StartPreview(None, on_device=True), Reply("preview", False, "The daemon stops.")),
-        (StartTest(), Reply("test", False, "The daemon stops.")),
-        (SetMode("auto"), Reply("mode", False, "The daemon stops.")),
-        (SetOverride("x", "on"), Reply("override", False, "The daemon stops.")),
-        (KeepPreview(), None),
-    ],
-)
-def test_while_the_daemon_stops_the_live_view_starts_nothing(
-    config_path: Path, request_: DaemonRequest, reply: Reply | None
-) -> None:
-    daemon = make(config_path, RecordingSurface(), FakeBackend())
-    daemon._stopping = True
-
-    assert daemon.on_request(object(), request_) == reply
-    assert not daemon.previewing
-    assert not daemon.testing
 
 
 async def test_the_daemon_tells_when_the_device_is_plugged_in_while_it_drives_the_virtual_one(

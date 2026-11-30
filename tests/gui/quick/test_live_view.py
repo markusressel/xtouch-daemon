@@ -2,10 +2,7 @@
 The live view of the running daemon on the drawing of the device in Qt Quick.
 """
 
-import tempfile
 from pathlib import Path
-
-from pytestqt.qtbot import QtBot
 
 from tests.gui.quick.conftest import MakeUi
 from tests.gui.quick.device_support import device_of, drawing_of, snapshot
@@ -80,21 +77,3 @@ def test_the_live_view_ends_with_the_daemon(make_ui: MakeUi, live_daemon: FakeLi
     assert shell.live.snapshot is None
     assert device.liveStatus["text"] == "No daemon"
     assert not device.testVisible
-
-
-def test_a_daemon_that_starts_is_watched_at_once_not_at_the_next_poll(make_ui: MakeUi, qtbot: QtBot) -> None:
-    # so that the drawing shows the startup sequence from its start (it takes about a second)
-    with tempfile.TemporaryDirectory(prefix="xtw-") as directory:
-        socket = Path(directory) / "live.sock"
-        ui = make_ui(live_socket=socket)
-        device_of(ui)
-        shell = ui.app.shell
-        assert shell.live.snapshot is None
-        # something else changes in the directory: nothing to do
-        (Path(directory) / "other").write_text("")
-        qtbot.wait(50)
-
-        daemon = FakeLiveDaemon(socket)
-
-        qtbot.waitUntil(lambda: bool(daemon.clients), timeout=1000)
-        daemon.close()

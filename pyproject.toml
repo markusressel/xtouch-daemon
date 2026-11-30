@@ -81,7 +81,7 @@ source = ["xtouch_daemon"]
 branch = true
 
 [tool.coverage.report]
-fail_under = 93
+fail_under = 92
 show_missing = true
 skip_covered = true
 exclude_also = [

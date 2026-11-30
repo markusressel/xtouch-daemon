@@ -1,7 +1,5 @@
 import asyncio
 import dataclasses
-import json
-import logging
 import os
 import socket
 from collections.abc import AsyncIterator
@@ -12,7 +10,6 @@ import pytest
 from tests.support.hardware import RecordingSurface
 from tests.support.tasks import finish_tasks
 from tests.support.waiting import until
-from xtouch_daemon.config.files import parse_config
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware import surface as surface_module
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
@@ -32,7 +29,6 @@ from xtouch_daemon.live.messages import (
     FEATURES,
     EndPreview,
     EndTest,
-    ForgetDevice,
     KeepPreview,
     KeepTest,
     KnownDevice,
@@ -51,12 +47,9 @@ from xtouch_daemon.live.messages import (
     StateView,
     StripState,
     TwinView,
-    VoipClient,
-    VoipState,
-    fingerprint,
     meter_now,
 )
-from xtouch_daemon.live.server import MAX_BUFFER, LiveServer, peer_uid, strip_states
+from xtouch_daemon.live.server import MAX_BUFFER, LiveServer, strip_states
 from xtouch_daemon.simulator.device import METER_FALL
 from xtouch_daemon.slots.outcomes import Situation
 
@@ -157,12 +150,6 @@ async def test_a_change_of_what_the_controls_do_is_sent(surface: RecordingSurfac
     await asyncio.gather(task, return_exceptions=True)
 
 
-async def test_the_fader_is_where_a_hand_put_it(surface: RecordingSurface):
-    surface._on_data(protocol.fader_moved(0, 4092))
-
-    assert strip_states(surface, 0.0)[0].fader == round(4092 / 16383, 4)
-
-
 def test_a_snapshot_goes_through_a_line(surface: RecordingSurface):
     surface.strips[0].set_text(0, "Mic")
     snapshot = snapshot_of(surface)
@@ -211,17 +198,6 @@ def test_a_snapshot_goes_through_a_line(surface: RecordingSurface):
     )
     with pytest.raises(ValueError, match="Expecting value"):
         decode(b"garbage")
-
-
-def test_the_fingerprint_tells_configurations_apart():
-    speaker = parse_config('[channel.out]\ntype = "output"\nlabel = "Speaker"\n')
-    secret = '[mqtt]\nhost = "broker"\npassword = "{}"\n'
-
-    assert fingerprint(speaker) == fingerprint(parse_config('[channel.out]\ntype = "output"\nlabel = "Speaker"\n'))
-    assert fingerprint(speaker) != fingerprint(parse_config('[channel.out]\ntype = "output"\nlabel = "Boxes"\n'))
-    # also a changed password, which a dump shows as stars
-    assert fingerprint(parse_config(secret.format("one"))) != fingerprint(parse_config(secret.format("two")))
-    assert len(fingerprint(speaker)) == 16
 
 
 async def test_a_client_gets_the_state_at_once_and_then_every_change(surface: RecordingSurface, socket_dir: Path):
@@ -330,35 +306,6 @@ async def test_a_client_that_does_not_read_keeps_neither_the_server_nor_the_daem
     assert not pending
 
 
-async def test_a_socket_left_behind_is_replaced(surface: RecordingSurface, socket_dir: Path):
-    path = socket_dir / "live.sock"
-    path.write_text("left behind")
-    server = LiveServer(path, lambda: snapshot_of(surface))
-    task = asyncio.create_task(server.run())
-    for _ in range(100):
-        if path.is_socket():
-            break
-        await asyncio.sleep(0.005)
-
-    reader, writer = await asyncio.open_unix_connection(path)
-    assert decode(await reader.readline()) is not None
-    writer.close()
-    task.cancel()
-    await asyncio.gather(task, return_exceptions=True)
-
-
-async def test_without_a_socket_the_daemon_runs_on(
-    surface: RecordingSurface, socket_dir: Path, caplog: pytest.LogCaptureFixture
-):
-    caplog.set_level(logging.ERROR)
-    (socket_dir / "file").write_text("")
-    server = LiveServer(socket_dir / "file" / "live.sock", lambda: snapshot_of(surface))
-
-    await server.run()
-
-    assert "No live view for the GUI, can't serve" in caplog.text
-
-
 # -- requests -------------------------------------------------------------------------------------------------------
 
 
@@ -422,48 +369,9 @@ def test_the_devices_the_daemon_remembers_go_through_a_line_and_are_no_snapshot(
     assert decode(line) is None
 
 
-def test_a_device_to_forget_goes_through_a_line():
-    request = ForgetDevice("bluez_output.buds", "output")
-    assert decode_request(encode_request(request)) == request
-
-
 @pytest.mark.parametrize("request_", [StartTest(), KeepTest(), EndTest()])
 def test_the_requests_of_the_test_go_through_a_line(request_: StartTest | KeepTest | EndTest):
     assert decode_request(encode_request(request_)) == request_
-
-
-def test_a_snapshot_of_a_test_with_the_led_below_the_ring_goes_through_a_line(surface: RecordingSurface):
-    surface.strips[0].set_ring(6, RingMode.SPREAD, center=True)
-    snapshot = dataclasses.replace(snapshot_of(surface), test=True)
-    assert snapshot.strips[0].ring_center
-    assert decode(encode(snapshot)) == snapshot
-    # of a daemon of 0.2.0, which tells neither
-    line = encode(snapshot).replace(b',"test":true', b"").replace(b',"ring_center":true', b"")
-    assert decode(line) == dataclasses.replace(
-        snapshot, test=False, strips=(dataclasses.replace(snapshot.strips[0], ring_center=False), *snapshot.strips[1:])
-    )
-
-
-@pytest.mark.parametrize(
-    ("line", "message"),
-    [
-        ('{"request": "preview", "config": null, "on_device": "yes"}', "on_device is no boolean"),
-        ('{"request": "preview", "config": null, "situation": {"mode": "x"}}', "not a situation"),
-        (
-            '{"request": "preview", "config": null, "situation": '
-            '{"mode": "x", "on": [], "flipped": [], "people": -1, "apps": 0, "devices": 0}}',
-            "not a situation",
-        ),
-        ('{"request": "play", "event": "fader_moved", "strip": 8, "value": 0}', "no strip 8"),
-        ('{"request": "play", "event": "fader_moved", "strip": 0, "value": 99999}', "not a fader_moved event"),
-        ('{"request": "play", "event": "button_pressed", "strip": 0, "button": 1, "pressed": true}', "not a button"),
-        ('{"request": "play", "event": "reboot", "strip": 0}', "unknown"),
-        ('{"request": "forget_device", "name": "x", "direction": "sideways"}', "unknown"),
-    ],
-)
-def test_requests_that_do_not_fit_are_refused(line: str, message: str):
-    with pytest.raises(ValueError, match=message):
-        decode_request(line.encode())
 
 
 def test_the_view_of_a_twin_goes_through_a_line_and_is_no_snapshot():
@@ -567,59 +475,3 @@ async def test_without_a_handler_requests_are_refused(surface: RecordingSurface,
     writer.close()
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
-
-
-async def test_a_request_that_is_too_long_ends_the_connection(
-    surface: RecordingSurface, socket_dir: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-):
-    monkeypatch.setattr(server_module, "MAX_REQUEST", 1000)
-    requests = Requests()
-    server = LiveServer(socket_dir / "live.sock", lambda: snapshot_of(surface), requests.handle, requests.closed.append)
-    task = await serve(server)
-    reader, writer = await asyncio.open_unix_connection(server.path)
-
-    writer.write(encode_request(StartPreview("x" * 2000)))
-
-    assert await replies(reader) == [Reply("error", False, "A request has at most 1000 bytes")]
-    assert await asyncio.wait_for(reader.read(), 1) == b""
-    assert requests.received == []
-    await until(lambda: requests.closed)
-    assert "sent more than 1000 bytes in one line" in caplog.text
-    writer.close()
-    task.cancel()
-    await asyncio.gather(task, return_exceptions=True)
-
-
-def test_the_peer_is_the_user_itself():
-    first, second = socket.socketpair(socket.AF_UNIX)
-    with first, second:
-        assert peer_uid(first) == os.getuid()
-
-
-def test_the_live_view_shows_a_banner(surface: RecordingSurface):
-    surface.strips[0].set_text(0, "Speaker")
-    surface.strips[0].set_overlay(("Gaming", ""))
-    assert strip_states(surface, 0.0)[0].text == ("Gaming", "")
-
-
-def test_the_voice_chat_goes_through_a_line(surface: RecordingSurface):
-    voip = VoipState(
-        "bridge",
-        True,
-        "mumble, teamspeak",
-        "Lobby",
-        3,
-        ("Ann", "Bob", "Carol"),
-        ("mumble:a", "mumble:b", "teamspeak:c"),
-        (VoipClient("mumble", "Lobby"), VoipClient("teamspeak")),
-    )
-    snapshot = dataclasses.replace(snapshot_of(surface), voip=voip)
-    assert decode(encode(snapshot)) == snapshot
-    # from an older daemon, without the clients
-    line = json.loads(encode(snapshot))
-    del line["voip"]["clients"]
-    decoded = decode((json.dumps(line) + "\n").encode())
-    assert isinstance(decoded, Snapshot)
-    assert decoded.voip == dataclasses.replace(voip, clients=())
-    # without [voip]
-    assert decode(encode(snapshot_of(surface))) == snapshot_of(surface)

@@ -15,12 +15,11 @@ from tests.support.hardware import RecordingSurface
 from tests.support.media import FakePlayers
 from tests.support.strips import ID
 from tests.support.tasks import settle
-from xtouch_daemon.audio import media
-from xtouch_daemon.audio.media import MediaCommandError, MprisPlayers, Player, ancestors, parent_pid, player_of
+from xtouch_daemon.audio.media import MediaCommandError, MprisPlayers, Player, player_of
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.hardware.protocol import Color, RingMode
 from xtouch_daemon.strips import knobs
-from xtouch_daemon.strips.apps import AppGroupStrip, AutoStrip
+from xtouch_daemon.strips.apps import AppGroupStrip
 from xtouch_daemon.strips.base import Look, StripEnv
 
 # -- which player plays the streams ---------------------------------------------------------------------------------
@@ -28,20 +27,6 @@ from xtouch_daemon.strips.base import Look, StripEnv
 
 def parents(tree: dict[int, int]) -> Callable[[int], int | None]:
     return tree.get
-
-
-def test_a_process_has_its_parents():
-    assert ancestors(30, parents({30: 20, 20: 10, 10: 1})) == [30, 20, 10]
-    # a loop ends
-    assert ancestors(30, parents({30: 20, 20: 30})) == [30, 20]
-    assert ancestors(30, parents({})) == [30]
-
-
-@pytest.mark.host
-def test_the_parent_of_a_real_process():
-    assert parent_pid(os.getpid()) == os.getppid()
-    assert ancestors(os.getpid())[:2] == [os.getpid(), os.getppid()]
-    assert parent_pid(2**22 + 1) is None
 
 
 def test_a_player_is_found_by_the_process_or_the_name():
@@ -165,80 +150,6 @@ async def test_players_come_and_go_and_take_commands(bus_address: str, players: 
     await wait_for(lambda: not players.players)
     with pytest.raises(MediaCommandError, match=r"PlayPause: org\.freedesktop\.DBus\.Error\.ServiceUnknown"):
         await players.play_pause(player)
-
-
-@BUS_TIME
-async def test_the_paused_players_are_known_and_a_change_is_told(bus_address: str, players: MprisPlayers) -> None:
-    changes: list[int] = []
-    players.on_change = lambda: changes.append(1)
-    bus, service = await serve(bus_address, "org.mpris.MediaPlayer2.brave.instance1", None)
-    other, silent = await serve(bus_address, "org.mpris.MediaPlayer2.mpv", None)
-    silent.status = None
-    await wait_for(lambda: len(players.players) == 2)
-    assert players.paused == frozenset()
-    service.status = "Paused"
-    await wait_for(lambda: bool(players.paused))
-    assert [player.name for player in players.paused] == ["brave"]
-    assert len(changes) >= 2
-    # told once per change, not at every listing
-    told = len(changes)
-    await asyncio.sleep(0.05)
-    assert len(changes) == told
-    bus.disconnect()
-    other.disconnect()
-    await wait_for(lambda: not players.players)
-    assert players.paused == frozenset()
-
-
-@BUS_TIME
-async def test_a_track_without_a_length_has_no_progress(bus_address: str, players: MprisPlayers) -> None:
-    bus, _ = await serve(bus_address, "org.mpris.MediaPlayer2.radio", None, position=None)
-    await wait_for(lambda: bool(players.players))
-    assert await players.progress(players.players[0]) is None
-    # nor a position, for a player that has none
-    assert await players.position(players.players[0]) is None
-    bus.disconnect()
-
-
-async def test_without_a_session_bus_there_are_no_players(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    monkeypatch.setattr(media, "RECONNECT_DELAY", 0.01)
-    attempts: list[int] = []
-
-    async def unreachable() -> MessageBus:
-        attempts.append(1)
-        raise FileNotFoundError("no socket")
-
-    players = MprisPlayers(unreachable)
-    task = asyncio.create_task(players.run())
-    await wait_for(lambda: len(attempts) >= 3)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
-    # once
-    assert caplog.text.count("No media players: the session bus is not reachable (no socket)") == 1
-    assert players.players == ()
-    with pytest.raises(MediaCommandError, match="not connected"):
-        await players.play_pause(Player("org.mpris.MediaPlayer2.x", None))
-
-
-@BUS_TIME
-async def test_a_player_whose_process_is_unknown(bus_address: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    players = MprisPlayers(lambda: MessageBus(bus_address=bus_address).connect())
-    players._bus = await MessageBus(bus_address=bus_address).connect()
-    bus, _ = await serve(bus_address, "org.mpris.MediaPlayer2.mpv", None)
-    real_call = players._call
-
-    async def no_pid(**message: object) -> list[object]:
-        if message["member"] == "GetConnectionUnixProcessID":
-            raise MediaCommandError("unknown")
-        return await real_call(**message)
-
-    monkeypatch.setattr(players, "_call", no_pid)
-    assert await players._list() == (Player("org.mpris.MediaPlayer2.mpv", None),)
-    bus.disconnect()
-    players._bus.disconnect()
 
 
 # -- the knob ---------------------------------------------------------------------------------------------------
@@ -368,59 +279,3 @@ async def test_a_paused_player_keeps_the_strip_active_until_it_is_stopped_or_clo
     assert strip.active
     await settle()
     strip.close()
-
-
-async def test_an_auto_strip_forgets_the_paused_player_of_its_application(
-    surface: RecordingSurface, env: StripEnv, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(knobs, "PROGRESS_INTERVAL", 0.01)
-    players = FakePlayers(SPOTIFY)
-    players.playback = "Paused"
-    strip = AutoStrip(
-        surface.strips[0], StripEnv(env.backend, env.behavior, players=players), ID, {}, Look(), encoder="media"
-    )
-    strip.assign("Spotify")
-    strip.update(AudioState(streams=(stream(1, "Spotify", "spotify"),)))
-    await wait_for(lambda: strip.knob.status == "Paused")  # type: ignore[attr-defined]
-    strip.update(AudioState())
-    assert strip.active
-
-    strip.assign(None)
-    strip.update(AudioState())
-    assert not strip.active
-    strip.close()
-
-
-async def test_without_a_player_the_encoder_does_nothing(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(knobs, "PROGRESS_INTERVAL", 0.01)
-    players = FakePlayers()
-    strip = browser(surface, env, players)
-    strip.update(AudioState(streams=(stream(1, "Spotify", "spotify"),)))
-    strip.on_encoder(1)
-    strip.on_encoder_press(True)
-    await asyncio.sleep(0.03)
-    assert players.calls == []
-    assert surface.strips[0].ring == (0, RingMode.DOT)
-    # idle: no progress is asked for
-    strip.update(AudioState())
-    await asyncio.sleep(0.03)
-    strip.close()
-
-    # without media players at all
-    strip = browser(surface, env, None)
-    strip.update(AudioState(streams=(stream(1, "Spotify", "spotify"),)))
-    strip.on_encoder(1)
-    strip.on_encoder_press(True)
-    await settle()
-    assert backend.calls == []
-    strip.close()
-
-
-@BUS_TIME
-async def test_the_session_bus_is_the_one_of_the_environment(bus_address: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", bus_address)
-    bus = await media._session_bus()
-    assert bus.connected
-    bus.disconnect()

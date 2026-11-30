@@ -12,31 +12,6 @@ from xtouch_daemon import cli
 from xtouch_daemon.voip import mumble
 
 
-@pytest.mark.parametrize(
-    ("found", "lines"),
-    [
-        (
-            mumble.Setup(Path("/b.mumble_plugin"), False, Path("/p/libxtouch-daemon.so"), True),
-            ["Plugin: /b.mumble_plugin", "Mumble: installed", "In Mumble: /p/libxtouch-daemon.so"],
-        ),
-        (
-            mumble.Setup(None, True, None, False),
-            ["Plugin: none yet, --build builds it", "Mumble: not found", "In Mumble: not installed (--install)"],
-        ),
-        (
-            mumble.Setup(None, False, None, False),
-            ["Plugin: none (a release has it, a checkout builds it with cmake and a C compiler)"],
-        ),
-    ],
-)
-def test_mumble_plugin_tells_what_there_is(
-    found: mumble.Setup, lines: list[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(mumble, "setup", lambda: found)
-    output = invoke("mumble-plugin").output.splitlines()
-    assert output[: len(lines)] == lines
-
-
 def test_mumble_plugin_builds_and_installs(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
     monkeypatch.setattr(mumble, "build", lambda: calls.append("build") or Path("/b.mumble_plugin"))

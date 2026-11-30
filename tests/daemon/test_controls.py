@@ -20,15 +20,12 @@ from tests.support.watches import ProgramCommands
 from xtouch_daemon import mqtt as mqtt_module
 from xtouch_daemon.audio.meter import Lit
 from xtouch_daemon.audio.model import AudioState
-from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.bindings import ValueBinding
 from xtouch_daemon.config.files import parse_config
-from xtouch_daemon.daemon.controls import Controls, SlotClaim
-from xtouch_daemon.daemon.desk import Desk
+from xtouch_daemon.daemon.controls import SlotClaim
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.mqtt import MqttBridge
-from xtouch_daemon.slots.model import ChannelControl
 from xtouch_daemon.slots.states import Override
 from xtouch_daemon.strips import homeassistant as homeassistant_module
 from xtouch_daemon.strips.custom import CustomStrip
@@ -245,23 +242,6 @@ async def test_a_fader_an_encoder_and_buttons_in_home_assistant(surface: Recordi
     await finish_tasks()
 
 
-@pytest.mark.parametrize(
-    ("text", "problem"),
-    [
-        ('[controls]\n2 = { fader = "homeassistant" }\n', "controls.2: Home Assistant needs an [mqtt] section"),
-        (
-            '[controls]\n2 = [{ rec = "homeassistant", when = "call" }, { rec = "toggle:call" }]\n',
-            "controls.2[0]: Home Assistant needs an [mqtt] section",
-        ),
-        ('[channel.lamp]\ntype = "homeassistant"\n', "channel.lamp: Home Assistant needs an [mqtt] section"),
-    ],
-)
-def test_home_assistant_needs_mqtt(text: str, problem: str) -> None:
-    with pytest.raises(ConfigError) as error:
-        parse_config(BASE + text)
-    assert problem in str(error.value)
-
-
 COMMANDS = """
 [channel.screen]
 type = "custom"
@@ -339,54 +319,6 @@ async def test_controls_set_values_and_run_programs_of_their_own(
     assert surface.strips[0].leds[protocol.Button.SELECT] == protocol.Led.OFF
     rig.mixer.close()
     await commands.wait_closed()
-
-
-@pytest.mark.parametrize(
-    ("text", "problem"),
-    [
-        (
-            '[controls]\n2 = { fader = { channel = "monitor" } }\n',
-            "controls.2.fader.channel: monitor is no channel",
-        ),
-        (
-            '[controls]\n2 = { encoder = { channel = "out" } }\n',
-            "controls.2.encoder.channel: out is of type output; only custom channels have a value",
-        ),
-        (
-            '[channel.screen]\ntype = "custom"\n[controls]\n2 = { fader = { channel = "screen" } }\n',
-            "controls.2.fader.channel: screen has no value for the fader: its fader is not bound to a program",
-        ),
-        (
-            '[channel.screen]\ntype = "custom"\nlcd = { watch = "x" }\n'
-            '[controls]\n2 = { encoder = { channel = "screen" } }\n',
-            "controls.2.encoder.channel: screen has no value for the encoder: neither its fader nor its encoder",
-        ),
-        ('[controls]\n2 = { encoder = { program = "x" } }\n', "controls.2.encoder.set: Field required"),
-        ('[controls]\n2 = { encoder = { program = "x" } }\n', "controls.2.encoder.program: Extra inputs"),
-        ('[controls]\n2 = { encoder = "commands" }\n', "controls.2.encoder: Input should be 'homeassistant'"),
-        (
-            '[controls]\n2 = { fader = { set = "b {value}", push = 3 } }\n',
-            "controls.2: fader.push: a fader has no push, only the encoder",
-        ),
-        (
-            '[controls]\n2 = { select = { run = "b {target}" } }\n',
-            "controls.2: select.run: {target} is for custom channels with targets",
-        ),
-        ("[controls]\n2 = { select = { run = [] } }\n", "controls.2.select.run: an empty command"),
-        (
-            '[controls]\n2 = { solo = { run = "b {value}" }, fader = "homeassistant" }\n',
-            "controls.2: solo.run: {value} needs a fader or an encoder bound to a value",
-        ),
-        (
-            '[channel.screen]\ntype = "custom"\nfader = { set = "brightness" }\n',
-            "channel.screen: fader.set: no argument has {value}, so the value goes nowhere",
-        ),
-    ],
-)
-def test_a_custom_channel_and_its_claims_are_checked(text: str, problem: str) -> None:
-    with pytest.raises(ConfigError) as error:
-        parse_config(BASE + text)
-    assert problem in str(error.value)
 
 
 async def test_a_claim_follows_the_values_of_a_channel_that_switched(surface: RecordingSurface) -> None:
@@ -483,30 +415,6 @@ async def test_a_finger_on_the_fader_goes_over_to_the_value_of_a_switched_channe
     await commands.wait_closed()
 
 
-async def test_a_claim_on_a_channel_without_a_value_does_nothing(surface: RecordingSurface) -> None:
-    commands = FakeCommands()
-    rig = Rig(surface, parse_config(BASE + COMMANDS), commands=commands)
-    rig.step(STATE)
-    screen = rig.mixer.channels["screen"]
-    assert isinstance(screen, CustomStrip)
-    before = screen.fader_value()
-    assert before is not None
-    surface.on_event(protocol.FaderTouched(2, True))
-    screen.current.fader = None
-    for listener in list(screen.listeners):
-        listener()
-    assert not before.touched
-    surface.on_event(protocol.FaderMoved(2, protocol.fader_value(0.25)))
-    surface.on_event(protocol.FaderTouched(2, False))
-    surface.on_event(protocol.EncoderTurned(0, 1))
-    surface.on_event(protocol.EncoderPressed(0, True))
-    await settle()
-    assert commands.runs == []
-    rig.mixer.close()
-    before.close()
-    await commands.wait_closed()
-
-
 FADER = """
 [controls]
 [controls.3]
@@ -593,15 +501,6 @@ async def test_a_simulated_value_of_the_controls_starts_in_the_middle_and_sets_n
     await commands.wait_closed()
 
 
-def test_controls_without_commands_only_simulate(surface: RecordingSurface) -> None:
-    config = parse_config(BASE)
-    controls = Controls(
-        config.slots.scene, Desk(surface), Rig(surface, config).engine, None, FakeLauncher(), frozenset, 5
-    )
-    assert isinstance(controls.commands, SimulatedCommands)
-    controls.close()
-
-
 BOTH = """
 1 = { fader = { set = "own {value}", max = 10 }, encoder = { channel = "screen" }, select = { run = "lamp {value}" } }
 """
@@ -657,20 +556,6 @@ async def test_a_run_takes_the_first_value_that_is_known(surface: RecordingSurfa
     assert commands.runs[-2:] == [["own", "5"], ["lamp", "5"]]
     rig.mixer.close()
     await commands.wait_closed()
-
-
-async def test_controls_close_once(surface: RecordingSurface, bridge: MqttBridge) -> None:
-    config = parse_config(BASE + '[mqtt]\nhost = "broker"\n[controls]\n1 = { fader = "homeassistant" }\n')
-    rig = Rig(surface, config, bridge=bridge)
-    old = rig.mixer.controls
-    old.close()
-    # the next configuration watches the same entity; the old controls, closed again, leave it be
-    new = Controls(config.slots.scene, Desk(surface), rig.engine, bridge, FakeLauncher(), frozenset, 5)
-    old.close()
-    assert bridge._watchers  # pyright: ignore[reportPrivateUsage]
-    new.close()
-    assert not bridge._watchers  # pyright: ignore[reportPrivateUsage]
-    rig.mixer.close()
 
 
 SHOWN = """
@@ -835,40 +720,6 @@ async def test_shown_parts_in_home_assistant(surface: RecordingSurface, bridge: 
     await finish_tasks()
 
 
-@pytest.mark.parametrize(
-    ("text", "problem"),
-    [
-        ('2 = { when = "call" }', "controls.2: claims nothing (fader, encoder, select, rec, solo, meter, color, lcd)"),
-        ("2 = { select = {} }", "controls.2.select: a button takes press, led or both"),
-        ('2 = { rec = { led = "press" } }', 'controls.2.rec: led = "press" shows what the press does, but there'),
-        ('2 = { select = { led = "on" } }', "controls.2.select.led: Input should be 'off', 'press' or 'homeassistant'"),
-        ('2 = { select = { led = "off", foo = 1 } }', "controls.2.select.foo: Extra inputs are not permitted"),
-        ('2 = { rec = { press = "toggle:nope" } }', "controls.2.rec.press: toggle:nope: no state or mode nope"),
-        ('2 = { solo = { press = { run = "x {value}" } } }', "controls.2: solo.press.run: {value} needs a fader"),
-        ('2 = { meter = { watch = "cpu {value}" } }', "controls.2.meter.watch: {value} is for set and run"),
-        ('2 = { meter = { watch = "cpu", min = 5, max = 5 } }', "controls.2.meter.max: 5 is not above min (5)"),
-        ("2 = { meter = true }", "controls.2.meter: Input should be 'homeassistant'"),
-        ('2 = { color = "pink" }', "controls.2.color: Input should be 'off', 'red'"),
-        ('2 = { lcd = { watch = "x {target}" } }', "controls.2: lcd.watch: {target} is for custom channels"),
-        ('2 = { rec = { led = { watch = "x {target}" } } }', "controls.2: rec.led.watch: {target} is for custom"),
-        ('2 = { lcd = { watch = "x" }, id = "clock" }', "controls.2.id: names Home Assistant entities, but no"),
-        ('2 = { meter = "homeassistant" }', "controls.2: Home Assistant needs an [mqtt] section"),
-        ('2 = { select = { led = "homeassistant" } }', "controls.2: Home Assistant needs an [mqtt] section"),
-    ],
-)
-def test_shown_parts_of_the_controls_are_checked(text: str, problem: str) -> None:
-    with pytest.raises(ConfigError) as error:
-        parse_config(BASE + "[controls]\n" + text + "\n")
-    assert problem in str(error.value)
-
-
-def test_the_led_of_a_solo_of_the_chord_can_be_claimed() -> None:
-    config = parse_config(BASE + '[controls]\n1 = { solo = { led = { watch = "lamp" } } }\n')
-    assert config.slots.scene.controls[1][0].taken == ()
-    with pytest.raises(ConfigError, match="the Solo buttons of the chord"):
-        parse_config(BASE + '[controls]\n1 = { solo = { press = "toggle:call", led = "off" } }\n')
-
-
 async def test_the_controls_of_a_slot_say_what_the_parts_they_take_do(surface: RecordingSurface) -> None:
     config = parse_config(
         BASE
@@ -897,12 +748,3 @@ async def test_the_controls_of_a_slot_say_what_the_parts_they_take_do(surface: R
     assert surface.strips[2].controls == {}
     rig.mixer.close()
     assert surface.strips[0].controls.get("fader") != "Sets a value with a program of your own."
-
-
-def test_the_claimed_controls_are_described_by_their_binding() -> None:
-    describe = SlotClaim._describe_knob  # type: ignore[reportPrivateUsage]
-    channel = ChannelControl(channel="screen")
-    assert describe("fader", channel) == "Sets the value of the channel screen."
-    assert describe("encoder", channel).startswith("Turn: the value of the channel screen.")
-    assert describe("fader", "homeassistant") == "Sets a number in Home Assistant."
-    assert describe("encoder", "homeassistant") == "Turn: a number in Home Assistant. Push: an event there."

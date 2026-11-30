@@ -4,8 +4,6 @@ What a place takes for the options it leaves unset: those of its channel or pool
 
 from typing import Any
 
-import pytest
-
 from xtouch_daemon.gui.domain.places import (
     Origin,
     Source,
@@ -13,8 +11,6 @@ from xtouch_daemon.gui.domain.places import (
     inherited_part,
     origin,
     place_help,
-    program_text,
-    value_text,
 )
 
 VALUES: dict[str, Any] = {
@@ -61,24 +57,11 @@ def test_a_channel_gives_its_options_and_the_rest_comes_from_its_type():
     assert inherited_part(place, "select", "press") == "default"
 
 
-def test_a_label_the_strip_makes_itself_is_not_known():
-    place = at("mic")
-    assert inherited(place, "label") is None
-    assert inherited(place, "meter") == "off"
-    assert inherited_part(place, "solo", "led") == "watch: busy -q"
-    assert inherited_part(place, "rec", "led") == "recording"
-
-
 def test_a_custom_channel_and_its_bindings():
     place = at("lamp")
     assert inherited(place, "color") == "homeassistant"
     # its buttons do nothing unless it says so
     assert inherited_part(place, "rec", "led") == "off"
-
-
-@pytest.mark.parametrize("show", ["-", "nothing", "broken"])
-def test_nothing_or_an_unknown_name_has_no_origin(show: str):
-    assert origin(VALUES, show) is None
 
 
 def test_a_pool_gives_its_look_and_the_rest_comes_from_its_type():
@@ -128,13 +111,6 @@ def test_a_pool_of_channels_leaves_it_to_its_channels():
     assert inherited_part(place, "rec", "led") is None
 
 
-def test_a_launch_of_select_on_a_channel():
-    place = at("app", {"channel": {"app": {"type": "apps", "launch": ["firefox"]}}})
-    assert inherited_part(place, "select", "press") == "launch"
-    place = at("app", {"channel": {"app": {"type": "apps", "select": {"press": {"launch": "firefox -P"}}}}})
-    assert inherited_part(place, "select", "press") == "launch: firefox -P"
-
-
 def test_the_help_of_a_place():
     out = at("out")
     assert place_help(out, "rec", 3) == "What the LED of Rec shows while slot 3 shows `out`. Unset: as on the channel."
@@ -146,11 +122,3 @@ def test_the_help_of_a_place():
         "What the encoder does while slot 1 shows a device of `devices`. Unset: as in `[pool.devices]`."
     )
     assert place_help(devices, "unknown", 1) == "Unset: as in `[pool.devices]`."
-
-
-def test_values_for_people():
-    assert value_text(True) == "on"
-    assert value_text({"watch": ["cpu", "--load"]}) == "watch: cpu --load"
-    assert program_text({"run": "notify-send hi"}) == "run: notify-send hi"
-    assert program_text({"poll": ["date", "+%H:%M"], "every": 10}) == "poll: date +%H:%M"
-    assert program_text({}) == "launch: "

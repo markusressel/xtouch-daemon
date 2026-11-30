@@ -1,14 +1,11 @@
 """The logic behind the fields: lists of tables, buttons, bindings, used-by and history bars, in words and as data."""
 
-from datetime import datetime, timedelta
 from typing import Any
-
-import pytest
 
 from tests.gui.quick.test_forms import out, rows  # noqa: F401  (the fixture)
 from xtouch_daemon.gui.quick.forms import tables
 from xtouch_daemon.gui.quick.forms.form import Form
-from xtouch_daemon.gui.quick.pages.usage import history_bars, used_by
+from xtouch_daemon.gui.quick.pages.usage import used_by
 
 # -- lists of tables ------------------------------------------------------------------------------------------------
 
@@ -17,21 +14,6 @@ def test_put_adds_entries_up_to_the_index_and_removes_a_none():
     entries = tables.put([], 1, "device", "speaker")
     assert entries == [{}, {"device": "speaker"}]
     assert tables.put(entries, 1, "device", None) == [{}, {}]
-
-
-def test_an_entry_moves_but_not_past_the_ends():
-    entries = [{"device": "a"}, {"device": "b"}, {"device": "c"}]
-    assert tables.move(entries, 0, 1) == ([{"device": "b"}, {"device": "a"}, {"device": "c"}], 1)
-    assert tables.move(entries, 0, -1) == (entries, 0)
-    assert tables.move(entries, 2, 5) == (entries, 2)
-    assert tables.move([], 0, 1) == ([], 0)
-
-
-def test_an_entry_dropped_before_another_lands_there():
-    entries = [{"device": "a"}, {"device": "b"}, {"device": "c"}]
-    assert tables.move_before(entries, 0, 3) == ([{"device": "b"}, {"device": "c"}, {"device": "a"}], 2)
-    assert tables.move_before(entries, 2, 0) == ([{"device": "c"}, {"device": "a"}, {"device": "b"}], 0)
-    assert tables.move_before(entries, 9, 0) == (entries, 9)
 
 
 def test_removing_and_committing_entries():
@@ -69,11 +51,6 @@ def test_an_entry_says_what_it_is():
     assert tables.summary({"device": "d", "min_volume": 5}, lambda *_: "")[1] == ["Volume from 5 %"]
 
 
-def test_a_description_loses_what_the_sound_server_adds():
-    assert tables.trim("Analog Stereo Output (active)") == "Analog Stereo Output"
-    assert tables.trim("HDMI, 5.1") == "HDMI"
-
-
 # -- used by and history --------------------------------------------------------------------------------------------
 
 
@@ -92,16 +69,6 @@ def test_used_by_nothing_says_so():
     assert result["rest"] == "Nothing uses it"
     assert result["title"] is False
     assert result["anyStrip"] is False
-
-
-def test_history_bars_cover_the_last_day():
-    now = datetime(2025, 1, 2, 12, 0).timestamp()
-    on = now - timedelta(hours=3).total_seconds()
-    bars = history_bars([(on, True)], now)
-    assert len(bars) == 96
-    assert any(bar["on"] > 0 for bar in bars)
-    assert any(bar["label"] for bar in bars)
-    assert all(0 <= bar["on"] <= 1 for bar in bars)
 
 
 # -- buttons and bindings, through a form ---------------------------------------------------------------------------
@@ -138,20 +105,3 @@ def test_the_parts_of_a_button_have_items_and_meanings(out: Form):  # noqa: F811
     press = view["parts"][0]
     assert press["items"]
     assert press["placeholder"].startswith("default")
-
-
-@pytest.mark.parametrize("text", ["run: a b", "launch: a", "watch: a", "poll: a"])
-def test_every_program_kind_is_recognised(text: str):
-    from xtouch_daemon.gui.quick.forms.buttons import program_table
-
-    table = program_table(text)
-    assert table is not None
-    assert next(iter(table)) == text.split(":")[0]
-
-
-def test_other_texts_are_no_programs():
-    from xtouch_daemon.gui.quick.forms.buttons import program_table
-
-    assert program_table("muted") is None
-    assert program_table("nonsense: x") is None
-    assert program_table('run: a "b') == {"run": ["a", '"b']}

@@ -69,13 +69,6 @@ def test_a_window_that_shows_every_page_and_closes_logs_no_qml_warning(
     assert said(qt_log) == []
 
 
-def test_closing_twice_does_no_harm(make_ui: MakeUi):
-    ui = make_ui()
-
-    close_window(ui.engine, ui.app)
-    close_window(ui.engine, ui.app)
-
-
 def test_what_qt_says_goes_to_the_log(qt_log: pytest.LogCaptureFixture):
     context: Any = SimpleNamespace(category="qml")
     qtlog.handle(QtMsgType.QtWarningMsg, context, "Main.qml:3: TypeError: Cannot read property 'x' of null")

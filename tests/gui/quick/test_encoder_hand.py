@@ -13,9 +13,7 @@ from tests.support.gui import led_point
 from xtouch_daemon.gui.domain.looks import DARK
 from xtouch_daemon.gui.quick.device import encoder_hand
 from xtouch_daemon.gui.quick.device.encoder_hand import EXTRA_TURNS, HOLD_MS, EncoderHand
-from xtouch_daemon.gui.quick.device.geometry import ENCODER, RING_LEDS
-from xtouch_daemon.gui.quick.device.strip import guide_led
-from xtouch_daemon.hardware import protocol
+from xtouch_daemon.gui.quick.device.geometry import ENCODER
 from xtouch_daemon.live.messages import StripState
 from xtouch_daemon.strips.knobs import balance_ring
 
@@ -113,16 +111,6 @@ def test_holding_an_led_turns_on_after_a_moment(qtbot: QtBot) -> None:
     assert len(balance.turns) == turned
 
 
-def test_holding_the_knob_holds_it_down(qtbot: QtBot) -> None:
-    balance = Balance()
-    hand = hand_on(balance)
-    hand.press(ENCODER)
-    qtbot.waitUntil(lambda: balance.pushes == [True])
-    hand.release()
-    assert balance.pushes == [True, False]
-    assert balance.turns == []
-
-
 def test_a_drag_stops_at_the_end_of_the_balance(qtbot: QtBot) -> None:
     # all the way to the right is 20 steps; the drag goes on for 30: the pointer stops where the balance does
     balance = Balance()
@@ -159,24 +147,3 @@ def test_a_drag_on_a_ring_without_ends_turns_on(qtbot: QtBot) -> None:
 
 def ring(position: int, mode: str, center: bool = False) -> StripState:
     return replace(DARK, ring=position, ring_mode=mode, ring_center=center)
-
-
-@pytest.mark.parametrize(
-    ("value", "led"),
-    [(0, 6), (1, 7), (19, 10), (20, 12), (-1, 5), (-19, 2), (-20, 0)],
-)
-def test_the_pointer_of_a_drag_points_at_the_led_that_ends_the_balance(value: int, led: int) -> None:
-    # the center at the top, the LEDs of the ends at 100 %: where the ring lights, never somewhere in between
-    position, center = balance_ring(value / 20)
-    assert guide_led(ring(position, "boost_cut", center)) == led
-
-
-def test_the_pointer_of_a_drag_points_at_the_end_of_a_volume_and_at_a_dot() -> None:
-    assert guide_led(ring(1, "wrap")) == 1
-    assert guide_led(ring(protocol.RING_MAX, "wrap")) == RING_LEDS - 2
-    assert guide_led(ring(4, "dot")) == 4
-
-
-def test_a_ring_without_a_value_lets_the_pointer_turn_with_the_drag() -> None:
-    assert guide_led(ring(0, "wrap")) is None
-    assert guide_led(ring(5, "spread")) is None

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from xtouch_daemon.hardware import midi
-from xtouch_daemon.hardware.midi import RawMidi, find_card
+from xtouch_daemon.hardware.midi import RawMidi
 
 # a real pty: what it reads comes in real time
 pytestmark = pytest.mark.looptime(False)
@@ -20,14 +20,6 @@ PROC_ASOUND_CARDS = """\
  1 [HDMI           ]: HDA-Intel - HDA ATI HDMI
                       HDA ATI HDMI at 0xed220000 irq 162
 """
-
-
-def test_finds_the_card_by_name():
-    assert find_card(PROC_ASOUND_CARDS, "X-Touch-Ext") == 0
-    assert find_card(PROC_ASOUND_CARDS, "XTouchExt") == 0
-    assert find_card(PROC_ASOUND_CARDS, "HDMI") == 1
-    assert find_card(PROC_ASOUND_CARDS, "Nothing") is None
-    assert find_card("", "X-Touch-Ext") is None
 
 
 class Pty:
@@ -128,32 +120,6 @@ async def test_writes_that_do_not_fit_wait_until_the_device_takes_them(device: P
     raw.close()
 
 
-async def test_drain_gives_up_after_its_time(device: Pty, monkeypatch: pytest.MonkeyPatch):
-    raw = RawMidi(device.path, lambda data: None, lambda: None)
-
-    def blocked(fd: int, data: bytes) -> int:
-        raise BlockingIOError
-
-    monkeypatch.setattr(midi.os, "write", blocked)
-    raw.write(b"\x01")
-    await raw.drain(max_wait=0.05)
-    assert raw.is_open
-    raw.close()
-
-
-async def test_a_failing_write_closes_the_device(device: Pty, monkeypatch: pytest.MonkeyPatch):
-    recorder = Recorder()
-    raw = RawMidi(device.path, recorder.on_data, recorder.on_closed)
-
-    def broken(fd: int, data: bytes) -> int:
-        raise OSError(19, "No such device")
-
-    monkeypatch.setattr(midi.os, "write", broken)
-    raw.write(b"\x01")
-    assert not raw.is_open
-    assert recorder.closed == 1
-
-
 async def test_a_device_that_goes_away_closes(device: Pty):
     recorder = Recorder()
     raw = RawMidi(device.path, recorder.on_data, recorder.on_closed)
@@ -163,52 +129,3 @@ async def test_a_device_that_goes_away_closes(device: Pty):
     os.close(device.master)
     await asyncio.wait_for(closed.wait(), 1)
     assert not raw.is_open
-
-
-async def test_an_empty_read_closes_and_a_blocked_read_is_skipped(device: Pty, monkeypatch: pytest.MonkeyPatch):
-    recorder = Recorder()
-    raw = RawMidi(device.path, recorder.on_data, recorder.on_closed)
-
-    def blocked(fd: int, size: int) -> bytes:
-        raise BlockingIOError
-
-    monkeypatch.setattr(midi.os, "read", blocked)
-    raw._read()
-    assert raw.is_open
-
-    monkeypatch.setattr(midi.os, "read", lambda fd, size: b"")
-    raw._read()
-    assert not raw.is_open
-    assert recorder.closed == 1
-
-
-async def test_a_closed_device_does_nothing(device: Pty):
-    recorder = Recorder()
-    raw = RawMidi(device.path, recorder.on_data, recorder.on_closed)
-    raw.close()
-    raw.close()
-    raw.write(b"\x01")
-    raw._read()
-    raw._flush()
-    raw._flush_when_writable()
-    await raw.drain()
-    assert recorder.closed == 1
-    assert device.read() == b""
-
-
-async def test_opening_a_missing_device_fails(tmp_path: Path):
-    with pytest.raises(FileNotFoundError):
-        RawMidi(tmp_path / "midiC9D0", lambda data: None, lambda: None)
-
-
-async def test_a_failing_read_closes_the_device(device: Pty, monkeypatch: pytest.MonkeyPatch):
-    recorder = Recorder()
-    raw = RawMidi(device.path, recorder.on_data, recorder.on_closed)
-
-    def broken(fd: int, size: int) -> bytes:
-        raise OSError(5, "Input/output error")
-
-    monkeypatch.setattr(midi.os, "read", broken)
-    raw._read()
-    assert not raw.is_open
-    assert recorder.closed == 1

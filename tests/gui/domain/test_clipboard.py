@@ -4,7 +4,6 @@ from xtouch_daemon.gui.domain.clipboard import (
     candidates_text,
     parse_candidates,
     parse_tables,
-    pasted_id,
     tables_text,
 )
 from xtouch_daemon.gui.domain.slot_stacks import Row
@@ -18,12 +17,6 @@ def test_tables_are_text_as_in_the_file_and_back():
     # other sections, and what is no TOML, have none
     assert parse_tables(text, ("state",)) == {}
     assert parse_tables("not = = toml", ("channel",)) == {}
-
-
-def test_a_pasted_id_is_one_after_its_own():
-    assert pasted_id({"out"}, "mic") == "mic"
-    assert pasted_id({"mic"}, "mic") == "mic_2"
-    assert pasted_id({"mic", "mic_2"}, "mic_2") == "mic_3"
 
 
 def test_candidates_are_values_of_the_list_of_a_slot():

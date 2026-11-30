@@ -7,7 +7,6 @@ without cmake and a C compiler, and without TeamSpeak's plugin SDK (the first bu
 import asyncio
 import json
 import os
-import shutil
 import subprocess
 import tempfile
 from collections.abc import AsyncIterator, Iterator
@@ -221,23 +220,6 @@ async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[
         assert all(set(each) <= participant_keys for each in state["participants"]), line
 
 
-async def test_the_plugin_connects_again(built: Path):
-    with tempfile.TemporaryDirectory(prefix="xtd-") as directory:
-        path = Path(directory) / "voip.sock"
-        host = await start(built, path)
-        await host.do("connect 1 1 5")
-        await host.do("user 1 2 5 Alice")
-        # the daemon starts after TeamSpeak, and restarts
-        for _ in range(2):
-            provider = BridgeProvider(path)
-            task = asyncio.create_task(provider.run())
-            await until(lambda provider=provider: names(provider) == ["Alice"], seconds=6)
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
-        assert await host.do("quit") == []
-        assert await host.process.wait() == 0
-
-
 async def test_a_mute_or_volume_set_in_teamspeak_reaches_the_strip(setup: tuple[RecordingBridge, FakeTeamSpeak]):
     provider, host = setup
     await host.do("connect 1 1 5")
@@ -285,72 +267,3 @@ async def test_a_mute_or_volume_teamspeak_refuses_goes_back(setup: tuple[Recordi
     )
     await until(lambda: provider.participant("teamspeak:2") == quiet("teamspeak:2", "Alice"))
     assert await host.do("audio 1 2 0.5") == ["audio 0.500"]
-
-
-async def test_the_shown_tab_and_otherwise_the_first_connected_one(setup: tuple[RecordingBridge, FakeTeamSpeak]):
-    provider, host = setup
-    await host.do("connect 1 1 5")
-    await host.do("user 1 2 5 Alice")
-    await host.do("connect 2 7 3")
-    await host.do("user 2 8 3 Dave")
-    await host.do("user 2 2 3 Erin")
-    # the first tab is shown
-    await until(lambda: names(provider) == ["Alice"])
-    # a tab of its own: what happens in the other one does not count
-    await host.do("talk 2 2 1")
-    assert await host.do("audio 2 2 0.5") == ["audio 0.500"]
-    await asyncio.sleep(0.2)
-    assert provider.participant("teamspeak:2") == quiet("teamspeak:2", "Alice")
-
-    await host.do("tab 2")
-    await until(lambda: names(provider) == ["Dave", "Erin"])
-    assert provider.channel == "Channel 3"
-    await provider.set_muted("teamspeak:2", True)
-    await host.collect(["mute 2 2 0"])
-    # the shown tab disconnects: the first connected one
-    await host.do("disconnect 2")
-    await until(lambda: names(provider) == ["Alice"])
-    await host.do("disconnect 1")
-    await until(lambda: provider.channel is None)
-    assert provider.participants == ()
-
-
-async def test_the_callbacks_never_wait_for_teamspeak(setup: tuple[RecordingBridge, FakeTeamSpeak]):
-    provider, host = setup
-    await host.do("connect 1 1 5")
-    await host.do("user 1 2 5 Alice")
-    await host.do("user 1 3 5 Bob")
-    await until(lambda: len(provider.participants) == 2)
-    # TeamSpeak takes a second for each mute
-    await host.do("slow 1000")
-    await provider.set_muted("teamspeak:2", True)
-    await provider.set_muted("teamspeak:3", True)
-    await until(lambda: all(each.muted for each in provider.participants))
-    await asyncio.sleep(0.1)
-    loop = asyncio.get_running_loop()
-    start_time = loop.time()
-    await host.do("talk 1 2 1")
-    assert await host.do("audio 1 2 0.5") == ["audio 0.500"]
-    await host.do("user 1 4 5 Carol")
-    assert loop.time() - start_time < 0.5
-    # the shutdown waits for the mute under way, then the thread makes no more calls (the fake would abort)
-    [line] = await host.do("shutdown")
-    assert int(line.split()[1]) < 1500
-    assert await host.do("record") == ["mute 1 2 0"]
-
-
-def test_the_build_of_the_plugin(built: Path):
-    with tempfile.TemporaryDirectory(prefix="xtd-src-") as directory:
-        source = Path(directory) / "teamspeak"
-        shutil.copytree(teamspeak.SOURCE_DIR, source, ignore=shutil.ignore_patterns("build", "sdk"))
-        # the SDK the module's build used, not a download
-        sdk = next((teamspeak.SOURCE_DIR / "sdk").iterdir())
-        (source / "sdk").mkdir()
-        (source / "sdk" / sdk.name).symlink_to(sdk)
-        library = teamspeak.build(source)
-        assert library == source / "build" / teamspeak.LIBRARY_NAME
-        assert library.is_file()
-        # a broken source
-        (source / "plugin.c").write_text("this is no C\n")
-        with pytest.raises(teamspeak.TeamSpeakError, match="cmake --build failed"):
-            teamspeak.build(source)

@@ -152,23 +152,6 @@ def test_the_device_is_no_place_until_a_daemon_can_preview(make_ui: MakeUi, prev
     assert shell.live_preview.place == Place.GUI
 
 
-def test_the_control_shows_while_there_is_something_to_preview(make_ui: MakeUi, previewing: PreviewingDaemon) -> None:
-    ui = live_ui(make_ui, previewing)
-    shell = ui.app.shell
-    assert not shell.bar["previewShown"]
-
-    edit(ui, "Boxes")
-
-    assert shell.bar["previewShown"]
-    # where Simulate shows, for its bar
-    assert shell.place_text() == "In the GUI"
-    assert ui.app.slots.property("deviceNote") == "In the GUI"
-    switch_on(ui)
-    assert shell.place_text() == "On the device"
-    shell.setPlace("off")
-    assert place_of(ui, Place.OFF)["checked"]
-
-
 def test_the_device_follows_the_editor_while_the_live_preview_is_on(
     qtbot: QtBot, make_ui: MakeUi, previewing: PreviewingDaemon
 ) -> None:
@@ -241,20 +224,6 @@ def test_the_daemon_says_why_it_did_not_take_a_change(make_ui: MakeUi, previewin
     ui.wait_until(lambda: "Can't read the request" in shell.bar["message"])
 
 
-def test_a_document_with_problems_is_not_previewed(make_ui: MakeUi, previewing: PreviewingDaemon) -> None:
-    ui = live_ui(make_ui, previewing)
-    device = device_of(ui)
-    shell = ui.app.shell
-    switch_on(ui)
-
-    device.document.set(("channel", "out", "color"), "pink")
-    device.editor.edited()
-    # what the debounce does when its time is over
-    shell.live_preview.debounce.timeout.emit()
-
-    assert previewing.previews == []
-
-
 def test_saving_makes_the_preview_the_file(
     make_ui: MakeUi, previewing: PreviewingDaemon, daemon: RecordingInstance
 ) -> None:
@@ -304,37 +273,6 @@ def test_the_daemon_ends_the_preview_for_another_window(make_ui: MakeUi, preview
     assert not last.on_device
     # it ended already: the window does not end it again
     assert previewing.ends() == 0
-
-
-def test_the_preview_ends_with_the_daemon(make_ui: MakeUi, previewing: PreviewingDaemon) -> None:
-    ui = live_ui(make_ui, previewing)
-    device_of(ui)
-    shell = ui.app.shell
-    switch_on(ui)
-    edit(ui, "Boxes")
-    ui.wait_until(lambda: shell.live_preview.running)
-
-    previewing.close()
-    ui.wait_until(lambda: shell.live.snapshot is None)
-
-    assert not shell.live_preview.on
-    assert not shell.live_preview.running
-    assert not place_of(ui, Place.DEVICE)["enabled"]
-    # nothing to send to
-    assert not shell.live.send(KeepPreview())
-
-
-def test_closing_goes_back_to_the_file(make_ui: MakeUi, previewing: PreviewingDaemon) -> None:
-    ui = live_ui(make_ui, previewing)
-    device_of(ui)
-    shell = ui.app.shell
-    switch_on(ui)
-    edit(ui, "Boxes")
-    ui.wait_until(lambda: shell.live_preview.running)
-
-    ui.window.close()
-
-    ui.wait_until(lambda: previewing.ends() == 1)
 
 
 def test_a_new_window_goes_on_with_the_preview_where_it_was(

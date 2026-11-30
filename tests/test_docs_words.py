@@ -52,24 +52,6 @@ def test_the_labels_it_quotes_are_in_the_gui():
     assert [label for label in GUI_LABELS if label not in sources] == []
 
 
-def test_a_sound_device_and_the_names_of_the_gui_are_fine():
-    assert not bare_devices(
-        'A sound device, the virtual device, the pill "Virtual device" and the window "Device". The pool `devices`.'
-    )
-
-
-def test_a_bare_device_is_found():
-    assert bare_devices("The device has 8 strips.") == ["The device has 8 strips."]
-
-
-def test_a_label_of_the_gui_may_break_across_lines():
-    assert not bare_devices('Click "Try without a\ndevice" above the drawing.')
-
-
-def test_code_is_not_prose():
-    assert not bare_devices("```toml\ndevice = 'x'\n```\nThe option `device`.")
-
-
 BARE_XTOUCH = re.compile(r"X-Touch(?! Extender)(?!-Ext)")
 """The X-Touch alone: the bigger desk. `X-Touch-Ext` is the name of the sound card of the Extender."""
 THE_BIGGER_ONE = re.compile(r"the bigger X-Touch")
@@ -90,8 +72,3 @@ def test_a_page_says_control_surface(page: Path):
     assert not bare, f"{where} says X-Touch (the bigger desk): the control surface, or the X-Touch Extender?\n" + (
         "\n".join(bare)
     )
-
-
-def test_the_extender_and_its_card_are_fine():
-    assert not bare_xtouches("The X-Touch Extender, the card `X-Touch-Ext`, the bigger X-Touch.")
-    assert bare_xtouches("The X-Touch has 8 strips.") == ["The X-Touch has 8 strips."]

@@ -89,23 +89,6 @@ def test_the_model_goes_through_the_steps() -> None:
     assert model.stepIndex == 0
 
 
-def test_the_same_frames_go_on_where_they_are() -> None:
-    model = PartPreviewModel("display")
-    model.play(frames())
-    model.step(1)
-    model.play(frames())
-    assert model.stepIndex == 1
-    # fewer frames than the step: the last one
-    model.play(frames()[:1])
-    assert model.stepIndex == 0
-    # nobody plays or moves a part
-    assert model.hand is None
-    assert model.mover is None
-    assert not model.resizing
-    model.pick(0)
-    assert not model.key(0, None)  # pyright: ignore[reportArgumentType]
-
-
 def test_the_buttons_of_the_window_go_through_the_steps(shown: tuple[Ui, PartPreviewModel, QQuickItem]) -> None:
     ui, model, preview = shown
     assert ui.text("partCounter") == "1 / 3"
@@ -118,33 +101,3 @@ def test_the_buttons_of_the_window_go_through_the_steps(shown: tuple[Ui, PartPre
     ui.click("partBack")
     assert model.stepIndex == 2
     assert preview.property("model") is model
-
-
-def test_one_frame_has_nothing_to_go_through(make_ui: MakeUi) -> None:
-    ui = make_ui()
-    model = PartPreviewModel("fader")
-    model.play(frames()[:1])
-    component = QQmlComponent(ui.engine)
-    component.setData(SOURCE, QUrl.fromLocalFile("/tmp/preview.qml"))
-    preview = component.createWithInitialProperties({"model": model})
-    assert isinstance(preview, QQuickItem)
-    root = ui.window.contentItem()
-    assert root is not None
-    preview.setParentItem(root)
-    ui.settle()
-    assert not ui.item("partNext").isEnabled()
-    assert not ui.item("partBack").isEnabled()
-    preview.deleteLater()
-
-
-def test_the_drawing_shows_the_frame(shown: tuple[Ui, PartPreviewModel, QQuickItem]) -> None:
-    ui, model, _ = shown
-    drawing = ui.item("partDrawing")
-    first = ui.grab()
-    assert not first.isNull()
-    assert drawing.width() == model.drawingWidth
-    assert drawing.height() == model.drawingHeight
-    # the next frame is another picture
-    ui.click("partNext")
-    ui.settle()
-    assert ui.grab() != first

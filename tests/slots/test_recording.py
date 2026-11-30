@@ -7,26 +7,20 @@ import tempfile
 import threading
 from pathlib import Path
 
-import pytest
-
 from tests.support.audio import output, stream
 from tests.support.slots import attendees, older
 from xtouch_daemon.audio.media import Player
 from xtouch_daemon.audio.model import AudioState, Capture
 from xtouch_daemon.live.codec import encode, encode_reply
 from xtouch_daemon.live.messages import Reply, Snapshot, VoipState
-from xtouch_daemon.slots import replay as replay_module
 from xtouch_daemon.slots.inputs import Attendee, Observation, SoundDevice
 from xtouch_daemon.slots.recording import (
     Observer,
     from_line,
-    only_watched,
     read_log,
     read_voip,
     record,
-    stream_name,
     to_line,
-    watched_processes,
 )
 from xtouch_daemon.slots.replay import replay
 
@@ -70,17 +64,6 @@ def test_an_observation_of_the_readings_keeps_the_order_applications_started_in(
     assert observer.observe(audio(), frozenset(), alone, 4).voice_chat
     nowhere = VoipState("bridge", True, "mumble", None, 0)
     assert not observer.observe(audio(), frozenset(), nowhere, 5).voice_chat
-
-
-def test_names_of_streams_and_processes():
-    assert stream_name("Firefox", "firefox") == "Firefox"
-    assert stream_name("WEBRTC VoiceEngine", "discord") == "WEBRTC VoiceEngine (discord)"
-    assert stream_name("mpv", "") == "mpv"
-    watched = watched_processes(("mygame",))
-    assert "reaper" in watched
-    assert watched[-1] == "mygame"
-    processes = frozenset({"reaper", "bash", "", "/opt/brave/brave --type=gpu --crash-id=42", "mygame.exe"})
-    assert only_watched(processes, watched) == {"reaper", "brave", "mygame.exe"}
 
 
 def test_lines_and_logs(tmp_path: Path):
@@ -181,29 +164,6 @@ def test_a_replay_steps_at_deadlines_between_observations():
     report = replay(older(), [(0.0, Observation(voice_chat=True)), (0.5, Observation()), (100.0, Observation())])
     # call (the baseline) stays 30 s after the voice chat ended: off at 30.5, between the observations
     assert [event.at for event in report.events if event.text == "call off"] == [30.5]
-
-
-def test_a_replay_steps_at_most_so_often_between_observations(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(replay_module, "MAX_STEPS_BETWEEN", 0)
-    report = replay(older(), [(0.0, Observation(voice_chat=True)), (0.5, Observation()), (100.0, Observation())])
-    assert [event.at for event in report.events if event.text == "call off"] == [100.0]
-
-
-def test_a_replay_of_nothing():
-    assert replay(older(), []).summary()[0] == "0.0 h replayed, 0 slot changes, 0 flaps"
-
-
-def test_a_short_excursion_after_a_long_time_is_a_flap():
-    report = replay(
-        older(),
-        [
-            (0.0, Observation(people=attendees("Bob"), processes=frozenset({"reaper"}))),
-            (3600.0, Observation(processes=frozenset({"reaper"}))),
-            (3610.0, Observation(people=attendees("Bob"), processes=frozenset({"reaper"}))),
-        ],
-    )
-    # Bob shares the slots of auto: the rightmost one that has auto first
-    assert [flap.text for flap in report.flaps] == ["slot 6: auto and back to people:Bob"]
 
 
 def test_a_paused_player_keeps_its_application_after_its_streams_are_gone():

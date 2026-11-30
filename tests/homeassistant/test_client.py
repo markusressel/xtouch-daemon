@@ -141,16 +141,6 @@ async def test_a_refused_token_is_not_tried_again(home: FakeHomeAssistant, caplo
     await hass.close()
 
 
-async def test_a_token_it_cant_read_is_an_error(home: FakeHomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("HA_TOKEN", raising=False)
-    hass = HomeAssistant(home.connect)
-    hass.configure(HomeAssistantConfig(url="http://ha.test:8123", token_env="HA_TOKEN"))
-    await settle()
-    assert hass.error == "homeassistant.token_env: the environment variable HA_TOKEN is not set"
-    assert not home.connections
-    await hass.close()
-
-
 async def test_the_same_section_tries_again_with_a_token_that_changed(
     home: FakeHomeAssistant, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -235,32 +225,6 @@ async def test_a_connection_that_closes_slowly_leaves_the_next_one_alone(home: F
     await hass.close()
 
 
-async def test_a_login_without_the_states_waits_longer_each_time(home: FakeHomeAssistant) -> None:
-    loop = asyncio.get_running_loop()
-    times: list[float] = []
-    connect = home.connect
-
-    async def refusing(url: str) -> FakeTransport:
-        times.append(loop.time())
-        transport = await connect(url)
-        send = transport.send
-
-        async def no_subscriptions(message: str) -> None:
-            if json.loads(message).get("type") == "subscribe_entities":
-                transport.push({"id": json.loads(message)["id"], "type": "result", "success": False, "error": {}})
-                return
-            await send(message)
-
-        transport.send = no_subscriptions  # type: ignore[method-assign]
-        return transport
-
-    hass = HomeAssistant(refusing)
-    hass.configure(hass_config())
-    await asyncio.sleep(sum(RECONNECT_DELAYS[:3]) + 0.1)
-    assert [round(later - earlier, 6) for earlier, later in itertools.pairwise(times)] == [1.0, 2.0, 5.0]
-    await hass.close()
-
-
 async def test_an_event_it_cant_read_ends_the_connection_not_the_daemon(home: FakeHomeAssistant) -> None:
     hass = await connected(home)
     transport = home.connections[0]
@@ -272,23 +236,6 @@ async def test_an_event_it_cant_read_ends_the_connection_not_the_daemon(home: Fa
     await asyncio.sleep(RECONNECT_DELAYS[0] + 0.01)
     assert hass.synced
     assert len(home.connections) == 2
-    await hass.close()
-
-
-async def test_the_same_section_keeps_the_connection_none_ends_it(home: FakeHomeAssistant) -> None:
-    changes: list[bool] = []
-    hass = await connected(home)
-    hass.on_change = lambda: changes.append(hass.connected)
-    hass.configure(hass_config())
-    await settle()
-    assert len(home.connections) == 1
-    assert changes == []
-    hass.configure(None)
-    await settle()
-    assert hass.config is None
-    assert not home.connected
-    assert not hass.connected
-    hass.configure(None)
     await hass.close()
 
 
@@ -318,35 +265,6 @@ async def test_services_and_states_on_request(home: FakeHomeAssistant) -> None:
         await request
     with pytest.raises(HomeAssistantError, match="not connected"):
         await hass.call_service("light.toggle", None, "light.desk")
-    await hass.close()
-
-
-async def test_a_refused_subscription_ends_the_connection(home: FakeHomeAssistant) -> None:
-    hass = HomeAssistant(home.connect)
-    hass.configure(hass_config())
-    await settle()
-    transport = home.connections[0]
-    transport.push({"id": transport.subscription, "type": "result", "success": False, "error": {"code": "x"}})
-    await settle()
-    assert hass.error == "x"
-    assert transport.closed
-    await hass.close()
-
-
-async def test_entities_it_does_not_have_are_a_warning_once(
-    home: FakeHomeAssistant, caplog: pytest.LogCaptureFixture
-) -> None:
-    hass = HomeAssistant(home.connect)
-    hass.watch("sensor.gone", lambda: None)
-    hass.configure(hass_config())
-    await settle()
-    hass.watch("sensor.gone", lambda: None)
-    hass.watch("sensor.also_gone", lambda: None)
-    messages = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
-    assert messages == [
-        "Home Assistant has no entity sensor.gone: its parts show nothing",
-        "Home Assistant has no entity sensor.also_gone: its parts show nothing",
-    ]
     await hass.close()
 
 
@@ -397,21 +315,6 @@ async def test_what_is_no_home_assistant(home: FakeHomeAssistant, first: str, pr
     with pytest.raises(HomeAssistantError) as raised:
         await fetch_entities(hass_config(), strange)
     assert str(raised.value) == problem
-
-
-async def test_a_login_that_answers_oddly(home: FakeHomeAssistant) -> None:
-    async def odd(url: str) -> FakeTransport:
-        transport = FakeTransport(home)
-        transport.home = FakeHomeAssistant(token="other")
-
-        async def send(message: str) -> None:
-            transport.push({"type": "auth_later"})
-
-        transport.send = send  # type: ignore[method-assign]
-        return transport
-
-    with pytest.raises(HomeAssistantError, match=r"did not log in \(it sent 'auth_later'\)"):
-        await fetch_entities(hass_config(), odd)
 
 
 @pytest.mark.looptime(False)

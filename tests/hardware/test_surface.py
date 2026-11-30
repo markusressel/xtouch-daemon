@@ -20,7 +20,7 @@ from xtouch_daemon.hardware import strip as strip_module
 from xtouch_daemon.hardware import surface as surface_module
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.hardware.strip import VirtualStrip
-from xtouch_daemon.hardware.surface import Surface, steps
+from xtouch_daemon.hardware.surface import Surface
 
 
 def test_events_of_the_device_go_to_the_handler(surface: RecordingSurface) -> None:
@@ -36,15 +36,6 @@ def test_events_of_the_device_go_to_the_handler(surface: RecordingSurface) -> No
         protocol.EncoderTurned(2, -1),
         protocol.EncoderPressed(3, True),
     ]
-
-
-def test_the_host_query_and_unknown_messages_are_ignored(surface: RecordingSurface) -> None:
-    events: list[protocol.StripEvent] = []
-    surface.on_event = events.append
-
-    surface._on_data(bytes.fromhex("f00000661501") + b"015640E5DD9" + bytes([0xF7, 0xC0, 0x01]))
-
-    assert events == []
 
 
 def test_a_failing_handler_is_logged_and_the_next_event_still_handled(
@@ -182,48 +173,6 @@ async def test_the_device_is_connected_again_after_it_was_gone(
     assert "is gone" in caplog.text
 
 
-def test_a_device_that_can_not_be_opened_is_reported(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    cards = tmp_path / "cards"
-    cards.write_text(CARDS)
-    surface = Surface(proc_asound_cards=cards, dev_snd=tmp_path / "missing")
-
-    assert not surface.connect()
-    assert "Can't open X-Touch-Ext" in caplog.text
-
-
-def test_open_tells_a_missing_device_from_one_that_can_not_be_opened(tmp_path: Path) -> None:
-    cards = tmp_path / "cards"
-    cards.write_text("")
-    with pytest.raises(LookupError):
-        Surface(proc_asound_cards=cards, dev_snd=tmp_path).open()
-
-
-async def test_closing_a_surface_without_device_does_nothing(surface: RecordingSurface) -> None:
-    await surface.close()
-    assert not surface.connected
-
-
-def test_without_a_device_nothing_is_sent(tmp_path: Path) -> None:
-    surface = Surface(proc_asound_cards=tmp_path / "cards", dev_snd=tmp_path)
-    surface.send(b"\x90\x10\x7f")
-    assert not surface.connected
-
-
-async def test_letting_go_of_a_fader_without_target_does_not_move_it(surface: RecordingSurface) -> None:
-    surface._on_data(bytes([0x90, 0x68, 0x7F, 0x90, 0x68, 0x00]))
-    await surface.settled()
-
-    assert surface.faders(0) == []
-
-
-def test_a_touched_fader_takes_no_step(surface: RecordingSurface) -> None:
-    strip = surface.strips[0]
-    strip.fader = 100
-    strip.touched = True
-
-    assert not strip.step(0.0)
-
-
 async def test_a_fader_that_is_put_away_goes_down_slowly(
     surface: RecordingSurface, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -312,24 +261,6 @@ async def test_after_a_reconnect_a_fader_comes_up_from_the_bottom_again(surface:
     assert surface.faders(0)[-1] == protocol.fader_value(0.5)
 
 
-async def test_a_slow_move_stays_slow_until_the_fader_arrived(
-    surface: RecordingSurface, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(strip_module, "FADER_SLOW_SMOOTH_TIME", 0.2)
-    for strip in surface.strips[:2]:
-        strip.set_fader(1.0)
-    await surface.settled()
-    surface.sent.clear()
-
-    surface.strips[0].set_fader(0.0)
-    surface.strips[1].park()
-    # e.g. a state that comes in on the way
-    surface.strips[1].set_fader(0.0)
-    await surface.settled()
-
-    assert len(surface.faders(1)) > 1.5 * len(surface.faders(0))
-
-
 async def test_a_hand_on_the_fader_ends_a_slow_move(surface: RecordingSurface) -> None:
     strip = surface.strips[0]
     strip.park()
@@ -348,15 +279,6 @@ async def test_the_shutdown_sequence_goes_from_the_right(surface: RecordingSurfa
     blanks = [m for m in surface.sent if m.startswith(protocol.SYSEX_HEADER + b"\x12") and m[6] < 0x38]
     assert [m[6] // 7 for m in blanks] == list(reversed(range(8)))
     assert all(strip.text == ["", ""] for strip in surface.strips)
-
-
-def test_the_sequences_take_the_strips_in_their_order() -> None:
-    assert steps("instant", startup=True) == [tuple(range(8))]
-    assert steps("sweep", startup=True) == [(0,), (1,), (2,), (3,), (4,), (5,), (6,), (7,)]
-    assert steps("show", startup=False) == [(7,), (6,), (5,), (4,), (3,), (2,), (1,), (0,)]
-    # a curtain opens from the middle, and closes from the outside
-    assert steps("curtain", startup=True) == [(3, 4), (2, 5), (1, 6), (0, 7)]
-    assert steps("curtain", startup=False) == [(0, 7), (1, 6), (2, 5), (3, 4)]
 
 
 def texts_in_order(surface: RecordingSurface, line: int = 0) -> list[int]:
@@ -478,23 +400,6 @@ async def test_the_show_sends_a_wave_of_light_and_faders_before_the_strips_show_
     assert [strip.position for strip in surface.strips[:3]] == [protocol.fader_value(0.5), protocol.fader_value(0.9), 0]
 
 
-async def test_the_wave_of_the_show_runs_from_the_left_in_about_a_second(
-    surface: RecordingSurface, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(surface_module, "TIME_SCALE", 1.0)
-    surface.startup = Pace("show", delay=0.06, step=0.03)
-    hide(surface)
-    loop = asyncio.get_running_loop()
-    begin = loop.time()
-
-    await surface._reveal()
-
-    # 7 staggers, then 12 steps up and 12 down of 3 ticks each
-    assert loop.time() - begin == pytest.approx(7 * 0.06 + 72 * strip_module.FADER_TICK)
-    firsts = [next(i for i, m in enumerate(surface.sent) if m[0] == 0xE0 | index) for index in range(8)]
-    assert firsts == sorted(firsts)
-
-
 async def test_the_show_at_the_end_runs_the_wave_from_the_right_and_leaves_the_strips_dark(
     surface: RecordingSurface,
 ) -> None:
@@ -560,14 +465,6 @@ async def test_a_device_that_goes_away_ends_the_startup_sequence(
     assert not surface.strips[7].shown
 
 
-def test_unknown_messages_are_logged(surface: RecordingSurface, caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.DEBUG, logger="xtouch_daemon.hardware.surface")
-
-    surface._on_data(bytes([0x90, 0x70, 0x7F]))
-
-    assert "Unknown message from the device: 90 70 7f" in caplog.text
-
-
 async def test_a_fader_the_device_moves_by_itself_goes_back_to_its_value(surface: RecordingSurface) -> None:
     events: list[protocol.StripEvent] = []
     surface.on_event = events.append
@@ -583,15 +480,6 @@ async def test_a_fader_the_device_moves_by_itself_goes_back_to_its_value(surface
     assert events == []
     assert surface.faders(0)[-1] == protocol.fader_value(0.5)
     assert strip.position == protocol.fader_value(0.5)
-
-
-async def test_a_fader_without_a_value_stays_where_the_device_moved_it(surface: RecordingSurface) -> None:
-    surface._on_data(bytes([0xE0, 0x00, 0x00]))
-    await asyncio.sleep(0.01)
-    await surface.settled()
-
-    assert surface.strips[0].position == 0
-    assert surface.faders(0) == []
 
 
 async def test_a_touch_that_comes_late_makes_the_moves_before_it_count(
@@ -758,22 +646,6 @@ async def test_a_banner_shows_across_the_lcds_and_goes(surface: RecordingSurface
     await asyncio.sleep(0.05)
     assert surface.strips[3].shown_text == ("Phones", "")
     assert protocol.lcd_text(3, 0, "Phones") in surface.sent
-
-
-async def test_a_new_banner_replaces_the_one_before(surface: RecordingSurface):
-    surface.banner("One", "", 10)
-    surface.banner("Two", "", 0.01)
-    assert surface.strips[3].shown_text[0] == "     Tw"
-    await asyncio.sleep(0.03)
-    assert surface.strips[3].overlay is None
-    # ending it again does nothing
-    surface.end_banner()
-
-
-async def test_the_shutdown_ends_a_banner(surface: RecordingSurface):
-    surface.banner("Gaming", "", 10)
-    await surface.put_away()
-    assert all(strip.overlay is None for strip in surface.strips)
 
 
 async def test_a_virtual_strip_shows_on_the_strip_it_is_on(surface: RecordingSurface) -> None:

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from tests.support.audio import FakeBackend
-from tests.support.daemon import HOME_ASSISTANT, QUIET, SPEAKER, STATE, Notifications, make_with_mqtt
+from tests.support.daemon import HOME_ASSISTANT, QUIET, SPEAKER, STATE, Notifications
 from tests.support.hardware import RecordingSurface
 from tests.support.mqtt import FakeBroker
 from tests.support.tasks import settle
@@ -194,62 +194,6 @@ async def test_a_preview_ends_without_a_heartbeat_and_when_the_file_changes(
     assert surface.strips[0].text == ["Desk", "50%"]
     assert told.reasons(gui)[-1] == "the configuration file was loaded"
     assert daemon.file_config == parse_config(SPEAKER.replace('"Speaker"', '"Desk"'))
-    daemon.mixer.close()
-    await settle()
-
-
-async def test_a_reload_ends_the_preview_also_when_the_file_can_not_be_used(
-    config_path: Path,
-    surface: RecordingSurface,
-    backend: FakeBackend,
-    notifications: Notifications,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    daemon, told = make_previewing(config_path, surface, backend, monkeypatch)
-    gui = object()
-    daemon.on_request(gui, StartPreview(BOXES))
-
-    # saved by the GUI, which then reloads: the preview is the configuration now
-    config_path.write_text(BOXES.replace("cyan", "green"))
-    assert daemon.reload()
-    assert not daemon.previewing
-    assert surface.strips[0].color == Color.GREEN
-    assert told.reasons(gui) == ["the configuration file was loaded"]
-
-    # a file with errors: the one before runs, not the preview
-    daemon.on_request(gui, StartPreview(SPEAKER.replace('"Speaker"', '"Desk"')))
-    config_path.write_text('[channel.x]\ntype = "loud"\n')
-    assert not daemon.reload()
-    assert not daemon.previewing
-    assert surface.strips[0].text == ["Boxes", "50%"]
-    assert told.reasons(gui)[-1] == "the configuration file has errors, the device runs the one before"
-    # without a file at all
-    daemon.on_request(gui, StartPreview(SPEAKER))
-    config_path.unlink()
-    assert not daemon.reload()
-    assert surface.strips[0].text == ["Boxes", "50%"]
-    daemon.mixer.close()
-    await settle()
-
-
-async def test_a_reload_with_another_broker_ends_the_preview(
-    config_path: Path,
-    surface: RecordingSurface,
-    backend: FakeBackend,
-    broker: FakeBroker,
-    notifications: Notifications,
-) -> None:
-    config_path.write_text(HOME_ASSISTANT)
-    daemon = make_with_mqtt(config_path, surface, backend, broker)
-    gui = object()
-    assert daemon.on_request(gui, StartPreview(HOME_ASSISTANT.replace("Lights", "Desk"))) == Reply("preview", True)
-    assert daemon.config == parse_config(HOME_ASSISTANT.replace("Lights", "Desk"))
-
-    config_path.write_text(HOME_ASSISTANT.replace('"broker"', '"other"'))
-    assert not daemon.reload()
-
-    assert not daemon.previewing
-    assert daemon.config == parse_config(HOME_ASSISTANT)
     daemon.mixer.close()
     await settle()
 

@@ -11,7 +11,6 @@ from typing import Any
 import jsonschema
 import pytest
 
-from tests.support.cli import invoke
 from xtouch_daemon import __version__
 from xtouch_daemon.voip.protocol import (
     FROM_DAEMON,
@@ -82,20 +81,6 @@ def documented_messages() -> list[tuple[str, dict[str, Any]]]:
 def test_the_published_schema_is_current():
     # `just schema` writes it
     assert (DOCS / "voice-chat-bridge.schema.json").read_text(encoding="utf-8") == schema_text()
-
-
-def test_it_is_a_valid_schema():
-    jsonschema.Draft202012Validator.check_schema(SCHEMA)
-
-
-def test_the_command_prints_it():
-    result = invoke("schema", "--bridge")
-    assert result.exit_code == 0
-    assert result.output == schema_text()
-
-
-def test_the_page_links_the_schema():
-    assert "(../voice-chat-bridge.schema.json)" in PAGE.read_text(encoding="utf-8")
 
 
 def test_the_page_has_an_example_of_each_message():

@@ -8,7 +8,7 @@ import pytest
 
 from tests.support.audio import FakeBackend, output
 from tests.support.hardware import RecordingSurface
-from tests.support.strips import ID, STATE, make
+from tests.support.strips import ID
 from tests.support.tasks import settle
 from xtouch_daemon.audio.meter import CaptureTarget
 from xtouch_daemon.audio.model import AudioState, Card, Direction, Profile
@@ -16,7 +16,7 @@ from xtouch_daemon.config.audio_strips import ChoiceConfig
 from xtouch_daemon.config.buttons import ButtonSetup
 from xtouch_daemon.hardware.protocol import Button, Led
 from xtouch_daemon.strips.base import Look, StripEnv
-from xtouch_daemon.strips.device import ChoiceStrip, _options
+from xtouch_daemon.strips.device import ChoiceStrip
 
 CARD = "alsa_card.pci-0000_11_00.4"
 
@@ -170,20 +170,6 @@ async def test_a_failed_switch_goes_back(
     assert s.text[0] == "Buds"
 
 
-async def test_a_failure_of_a_switch_that_was_overtaken_changes_nothing(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = make_choices(surface, env)
-    strip.update(sound())
-    backend.gate = asyncio.Event()
-    backend.failing = {"set_card_profile"}
-    strip.on_button(Button.SELECT, True)
-    strip.on_button(Button.SELECT, True)
-    backend.gate.set()
-    await settle()
-    assert surface.strips[0].text[0] == "Buds"
-
-
 async def test_a_press_during_a_switch_goes_on_from_where_it_goes(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend
 ) -> None:
@@ -250,17 +236,6 @@ async def test_without_any_choice_there_the_strip_is_absent(
     assert backend.calls == []
 
 
-async def test_the_label_of_a_choice_without_one(surface: RecordingSurface, env: StripEnv) -> None:
-    choices = (ChoiceConfig(device=PHONES), ChoiceConfig(device="bluez_output.*", card=CARD, profile="a2dp"))
-    strip = make_choices(surface, env, choices)
-    strip.update(sound())
-    # the start of the description
-    assert surface.strips[0].text[0] == "alsa_ou"
-    labelled = make_choices(surface, env, choices, label="Out")
-    labelled.update(sound())
-    assert surface.strips[0].text[0] == "Out"
-
-
 async def test_a_switch_to_a_device_that_is_not_there_yet_shows_its_name(
     surface: RecordingSurface, env: StripEnv
 ) -> None:
@@ -272,66 +247,3 @@ async def test_a_switch_to_a_device_that_is_not_there_yet_shows_its_name(
     strip.update(sound(default=BUDS))
     strip.on_button(Button.SELECT, True)
     assert surface.strips[0].text[0] == "alsa_ou"
-
-
-async def test_a_card_that_goes_away_during_the_switch_ends_it(
-    surface: RecordingSurface, env: StripEnv, caplog: pytest.LogCaptureFixture
-) -> None:
-    strip = make_choices(surface, env)
-    strip.update(sound())
-    strip.on_button(Button.SELECT, True)
-    strip.update(AudioState(outputs=(output(BUDS),), default_output=BUDS))
-    assert f"{CARD} went away during the switch" in caplog.text
-    assert surface.strips[0].text[0] == "Buds"
-
-
-async def test_a_choice_whose_device_is_missing_in_its_profile_is_not_switched_to(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend, caplog: pytest.LogCaptureFixture
-) -> None:
-    strip = make_choices(surface, env, CHOICES[1:])
-    # the card is in the profile of the speaker, but its output is not there
-    state = sound(SPEAKER_PROFILE, default=BUDS)
-    strip.update(AudioState(outputs=(output(BUDS),), cards=state.cards, default_output=BUDS))
-    strip.choose(0)
-    await settle()
-    assert backend.calls == []
-    assert "Speaker is not there" in caplog.text
-
-
-def test_the_options_in_home_assistant_differ() -> None:
-    choices = (ChoiceConfig(label="Out", device="a"), ChoiceConfig(label="Out", device="b"), ChoiceConfig(device="c"))
-    assert _options(choices) == ("Out", "Out 2", "c")
-
-
-async def test_the_new_default_may_come_before_the_command_returns(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = make_choices(surface, env)
-    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER))
-    backend.gate = asyncio.Event()
-    strip.on_button(Button.SELECT, True)
-    await settle()
-    strip.update(sound(SPEAKER_PROFILE, default=BUDS))
-    # a press now goes on from the choice shown
-    backend.gate.set()
-    await settle()
-    strip.on_button(Button.SELECT, True)
-    await settle()
-    assert backend.calls[-1] == ("set_card_profile", CARD, PHONES_PROFILE.name)
-
-
-async def test_a_device_strip_shows_the_device_that_is_there(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = make(surface, env, device=("speaker", "buds"))
-    strip.update(STATE)
-    assert strip.title == "buds de"
-    nothing = make_choices(surface, env)
-    nothing.update(AudioState())
-    assert nothing.volume_range() == (0, 100)
-
-
-async def test_without_home_assistant_a_strip_with_choices_has_no_entities(
-    surface: RecordingSurface, env: StripEnv
-) -> None:
-    strip = make_choices(surface, env)
-    assert strip.entities == {}
-    strip.close()

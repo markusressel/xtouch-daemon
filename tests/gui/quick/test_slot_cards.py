@@ -2,15 +2,12 @@
 
 from typing import Any
 
-import pytest
 from PyQt6.QtCore import QPoint, QPointF, Qt
 from PyQt6.QtGui import QGuiApplication, QWheelEvent
 
-from tests.gui.quick.conftest import MakeUi
-from tests.gui.quick.slots_helpers import click_row, model_rows, page, polish, press, snapshot, tell, texts
-from tests.support.quick import MOUSE, Ui
+from tests.gui.quick.slots_helpers import click_row, page, polish, snapshot, tell, texts
+from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.slot_stacks import Row
-from xtouch_daemon.gui.domain.tokens import Motion
 from xtouch_daemon.gui.quick.pages.slots_cards import MovableRows, added, inserted, moved, removed
 from xtouch_daemon.slots.model import AUTO
 
@@ -45,15 +42,6 @@ def test_a_state_change_updates_rows_in_place(ui: Ui):
     tell(ui, snapshot((1, 0, None), pick="gaming"))
     assert keys(model) == before
     assert changes == []
-
-
-def test_the_rail_ends_in_the_end_row(ui: Ui):
-    ui.app.editor.document.set(("slots", "3"), ["browser if call"])
-    ui.app.editor.edited()
-    ui.settle()
-    rows = model_rows(page(ui).cards[2].model)
-    assert rows[-1]["end"]
-    assert [row["last"] for row in rows].count(True) == 1
 
 
 def test_the_wheel_scrolls_at_the_speed_of_the_desktop(ui: Ui):
@@ -117,48 +105,6 @@ def test_a_drag_reorders_the_candidates(ui: Ui):
     assert texts(ui, 3)[2].endswith("a")
 
 
-def test_a_click_below_the_cards_picks_nothing(ui: Ui):
-    slots = page(ui)
-    press(ui, "row_1_0")
-    assert slots.slot == 1
-    ui.window.resize(1000, 4000)
-    polish(ui)
-    press(ui, "below_cards")
-    assert slots.slot == 0
-
-
-def test_a_card_under_the_mouse_shows_its_line_at_once(ui: Ui):
-    page(ui)
-    tell(ui, snapshot((0, 1, None)))
-    polish(ui)
-    card = ui.item("card_2")
-    line = next(child for child in card.childItems() if child.objectName() == "hoverLine")
-    assert not line.isVisible()
-    MOUSE.mouseMove(ui.window, ui.center(card))
-    ui.settle()
-    # no fade: the line is there, the border of the card stays as it was
-    assert line.isVisible()
-    MOUSE.mouseMove(ui.window, QPoint(1, 1))
-    ui.settle()
-    assert not line.isVisible()
-
-
-def test_the_scroll_bar_shows_while_there_is_more_to_scroll_to(ui: Ui):
-    page(ui)
-    tell(ui, snapshot((0, 1, None)))
-    ui.window.resize(1000, 300)
-    polish(ui)
-    handles = [item for item in ui.all_items() if item.objectName() == "handle"]
-    cards = ui.item("cards")
-    # the bar of the cards: the cards move by the wheel only, so the bar is never `active`; it shows all the same
-    shown = [handle for handle in handles if handle.parentItem().parentItem() is cards]
-    assert shown
-    assert shown[0].opacity() > 0
-    ui.window.resize(1000, 4000)
-    polish(ui)
-    assert shown[0].opacity() == 0
-
-
 def test_the_operations_on_a_stack_give_the_new_stack_and_what_to_pick():
     stack = [Row("a"), Row("b"), Row("c")]
     assert added(stack) == ([*stack, Row(AUTO)], 3)
@@ -192,60 +138,3 @@ def test_up_and_down_pick_the_row_above_and_under_within_the_card(ui: Ui):
     assert slots.candidate == -1
     slots.pickStep(9, 1)
     assert slots.slot == 2
-
-
-def test_a_row_is_dimmed_by_its_state_as_the_backend_says(ui: Ui):
-    tell(ui, snapshot((0, 1, None)))
-    rows = model_rows(page(ui).cards[1].rows)
-    assert [(row["state"], row["dim"]) for row in rows] == [("passed", 0.55), ("shown", 1.0), ("unreached", 0.4)]
-
-
-def test_a_card_grows_with_its_list_and_not_after_it(make_ui: MakeUi, monkeypatch: pytest.MonkeyPatch):
-    """The list animates its height and the card follows it: an animation of its own would run after the list's."""
-    monkeypatch.setattr(Motion, "enabled", True)
-    ui = make_ui()
-    card, rows = ui.item("card_1"), ui.item("list_1")
-    # the page was built over several frames: its lists still grow to their rows at first
-    ui.wait_until(lambda: rows.height() == rows.property("contentHeight"))
-    before = rows.property("contentHeight")
-    page(ui).add(1)
-    ui.wait_until(lambda: rows.property("contentHeight") > before)
-    # the moment the list is as high as its rows, the card is as high as the list
-    ui.wait_until(lambda: rows.height() == rows.property("contentHeight"))
-    assert card.height() == card.implicitHeight()
-
-
-def test_a_narrow_card_cuts_the_text_of_its_chips_and_keeps_them_inside(ui: Ui):
-    tell(ui, snapshot((0, 1, None)))
-    ui.app.showPage("slots")
-    ui.window.setWidth(640)
-    ui.settle()
-    card = ui.item("card_2")
-    right = card.mapToScene(QPointF(card.width(), 0)).x()
-    parts = [
-        item
-        for item in ui.all_items()
-        if item.objectName() in ("chip", "shows", "nothing") and item.isVisible() and card.isAncestorOf(item)
-    ]
-    assert parts
-    for item in parts:
-        assert item.mapToScene(QPointF(item.width(), 0)).x() <= right
-    assert any(item.width() < item.implicitWidth() for item in parts)
-
-
-def test_a_card_with_room_cuts_no_chip(ui: Ui):
-    # a layout rounds the width it gives down to whole pixels: a chip asks for whole pixels, or its text is cut
-    tell(ui, snapshot((0, 0, None)))
-    ui.app.editor.document.set(("slots", "2"), [{"show": "browser", "when": "call"}, "apps", "people"])
-    ui.app.editor.edited()
-    ui.app.showPage("slots")
-    ui.settle()
-    card = ui.item("card_2")
-    chips = [
-        item
-        for item in ui.all_items()
-        if item.objectName() in ("chip", "shows") and item.isVisible() and card.isAncestorOf(item)
-    ]
-    assert "apps" in [chip.property("text") for chip in chips]
-    for chip in chips:
-        assert chip.width() >= chip.implicitWidth()

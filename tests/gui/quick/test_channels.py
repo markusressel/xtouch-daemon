@@ -3,11 +3,9 @@
 import re
 from typing import Any
 
-from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickItem
 
-from tests.gui.quick.conftest import MakeUi
 from tests.support.quick import Ui
 from xtouch_daemon.gui.quick.forms.form import Form
 from xtouch_daemon.gui.quick.pages.channels import ChannelsPage
@@ -75,33 +73,6 @@ def test_the_list_has_the_channels_then_the_pools(ui: Ui):
     assert plain(entries(channels)[1]["below"]) == "slot 2"
 
 
-def test_the_first_channel_is_picked_until_another_is(ui: Ui):
-    channels = page(ui)
-    assert channels.selection == ("channel", "out")
-    assert channels.inspector["title"] == "Output"
-    assert channels.currentIndex == 1
-    ui.click("entry_channel:browser")
-    assert channels.selection == ("channel", "browser")
-    assert (channels.inspector["title"], channels.inspector["name"]) == ("Applications", "browser")
-    assert channels.currentIndex == 2
-    assert ui.text("channel_title") == "Applications"
-    assert ui.text("channel_id") == "browser"
-
-
-def test_the_people_have_no_id_and_cannot_be_removed(ui: Ui):
-    channels = page(ui)
-    ui.click("entry_pool:people")
-    assert channels.selection == ("pool", "people")
-    assert channels.inspector["mine"] is False
-    assert not ui.item("channel_id").isVisible()
-    assert not ui.item("entry_remove").property("enabled")
-    assert not ui.item("entry_duplicate").property("enabled")
-    # the people sit on the slots of auto
-    assert channels.inspector["where"] == ["slot 2"]
-    channels.remove()
-    assert channels.selection == ("pool", "people")
-
-
 def test_used_by_shows_the_slots_that_show_the_channel(ui: Ui):
     channels = page(ui)
     assert channels.inspector["where"] == ["slot 1"]
@@ -109,59 +80,6 @@ def test_used_by_shows_the_slots_that_show_the_channel(ui: Ui):
     assert ui.item("used_by_2").property("used") is False
     ui.click("entry_channel:browser")
     assert ui.item("used_by_2").property("used") is True
-
-
-def test_a_click_on_a_slot_of_used_by_shows_the_slot(ui: Ui):
-    page(ui)
-    ui.click("entry_channel:browser")
-    ui.click("used_by_2")
-    assert ui.app.page == "slots"
-    assert ui.app.slots.slot == 2  # pyright: ignore[reportAttributeAccessIssue]
-
-
-def test_a_channel_without_a_use_says_so(ui: Ui):
-    channels = page(ui)
-    channels.add("type:input")
-    assert channels.inspector["where"] == []
-    assert ui.text("used_by_rest") == "Not used by a slot, pool or state yet."
-
-
-def test_a_label_typed_shows_in_the_list(ui: Ui):
-    channels = page(ui)
-    ui.click("entry_channel:browser")
-    ui.focus(field(ui, "field_label"))
-    field(ui, "field_label").setProperty("text", "")
-    ui.type("Web")
-    assert ui.app.editor.document.get(("channel", "browser", "label")) == "Web"
-    assert entries(channels)[1]["title"] == "Web  ·  browser"
-    # saved, the form had no problem
-    assert ui.app.editor.validation.problems == []
-
-
-def test_a_menu_offers_the_types_the_devices_and_the_pools(ui: Ui):
-    channels = page(ui)
-    ui.wait_until(lambda: bool(channels.context.audio().outputs), timeout=10_000)
-    ui.click("entry_add")
-    assert ui.shows("menu_type:output")
-    sections = {section["title"]: section["items"] for section in channels.addEntries()}
-    assert [item["text"] for item in sections["Channel types"]] == [
-        "Output",
-        "Input",
-        "Applications",
-        "Person",
-        "Home Assistant",
-        "Custom",
-    ]
-    assert [item["text"] for item in sections["Pools"]] == [
-        "Pool of channels",
-        "Pool of applications",
-        "Pool of people",
-    ]
-    outputs, inputs = sections["From the sound server"]
-    assert (outputs["text"], inputs["text"]) == ("Outputs", "Inputs")
-    assert "one of the 2 outputs" in outputs["detail"]
-    assert [child["action"] for child in outputs["children"]] == ["device:output:speaker", "device:output:buds"]
-    assert "volume of speakers" in sections["Channel types"][0]["detail"]
 
 
 def test_a_click_in_the_menu_adds_a_channel(ui: Ui):
@@ -185,20 +103,6 @@ def test_a_device_of_the_sound_server_adds_a_channel_for_it(ui: Ui):
     channels.add("device:output:buds")
     assert channels.selection == ("channel", "output")
     assert ui.app.editor.document.get(("channel", "output")) == {"type": "output", "device": "buds"}
-
-
-def test_without_a_sound_server_the_menu_says_so(make_ui: MakeUi):
-    def nothing() -> Any:
-        from xtouch_daemon.audio.model import DISCONNECTED
-
-        return DISCONNECTED
-
-    ui = make_ui(read_audio=nothing)
-    channels = page(ui)
-    ui.wait_until(lambda: channels.context.audio() is not None)
-    outputs = channels.addEntries()[1]["items"][0]
-    assert outputs["enabled"] is False
-    assert "no outputs now, or is not reachable" in outputs["detail"]
 
 
 def test_channels_are_added_duplicated_renamed_and_removed(ui: Ui):
@@ -234,16 +138,6 @@ def test_channels_are_added_duplicated_renamed_and_removed(ui: Ui):
     assert "mic" in document.get(("channel",))
 
 
-def test_the_id_is_renamed_where_it_is_typed(ui: Ui):
-    channels = page(ui)
-    ui.focus("channel_id")
-    ui.item("channel_id").setProperty("text", "speaker_2")
-    ui.key(Qt.Key.Key_Return)
-    assert channels.selection == ("channel", "speaker_2")
-    # the slots that name it follow
-    assert ui.app.editor.document.get(("slots", "1")) == "speaker_2"
-
-
 def test_a_pool_is_added_renamed_and_removed(ui: Ui):
     channels = page(ui)
     channels.add("pool:")
@@ -260,30 +154,6 @@ def test_a_pool_is_added_renamed_and_removed(ui: Ui):
     assert not channels.rename("pool_2")
     channels.remove()
     assert channels.selection == ("pool", "apps")
-
-
-def test_a_built_in_pool_is_neither_renamed_nor_removed(ui: Ui):
-    channels = page(ui)
-    ui.click("entry_pool:auto")
-    assert not channels.rename("other")
-    channels.remove()
-    channels.duplicate()
-    assert list(ui.app.editor.document.get(("pool",), {})) == []
-    assert channels.inspector["title"] == "Auto: [pool.auto]"
-
-
-def test_the_arrow_keys_step_through_the_entries(ui: Ui):
-    channels = page(ui)
-    ui.focus("channel_list")
-    ui.key(Qt.Key.Key_Down)
-    assert channels.selection == ("channel", "browser")
-    # the title of a group is skipped
-    ui.key(Qt.Key.Key_Down)
-    assert channels.selection == ("pool", "apps")
-    ui.key(Qt.Key.Key_Up)
-    assert channels.selection == ("channel", "browser")
-    channels.step(-5)
-    assert channels.selection == ("channel", "out")
 
 
 def test_the_edit_menu_works_while_the_list_has_the_focus(ui: Ui):
@@ -321,46 +191,6 @@ def test_copy_cut_paste_and_duplicate_take_tables_as_text(ui: Ui):
     assert list(document.get(("channel",))) == ["out", "browser", "out_2"]
 
 
-def test_a_pasted_pool_and_the_clipboard_of_a_built_in_pool(ui: Ui):
-    channels = page(ui)
-    QGuiApplication.clipboard().setText('[pool.games]\nchannels = ["out"]\n[pool.apps]\nhold = 1\n')  # pyright: ignore[reportOptionalMemberAccess]
-    channels.edit("paste")
-    # the options of a built-in pool make no pool of your own
-    assert channels.selection == ("pool", "games")
-    assert list(ui.app.editor.document.get(("pool",))) == ["games"]
-    ui.click("entry_pool:auto")
-    clip = clipboard()
-    channels.edit("copy")
-    assert clipboard() == clip
-
-
-def test_rename_asks_for_the_id_field(ui: Ui):
-    channels = page(ui)
-    asked: list[bool] = []
-    channels.renameRequested.connect(lambda: asked.append(True))
-    channels.edit("rename")
-    assert asked == [True]
-    ui.click("entry_pool:auto")
-    asked.clear()
-    channels.edit("rename")
-    assert asked == []
-
-
-def test_a_form_is_made_the_first_time_it_shows(ui: Ui):
-    channels = page(ui)
-    assert list(channels.forms.forms) == ["output"]
-    ui.click("entry_channel:browser")
-    assert list(channels.forms.forms) == ["output", "apps"]
-    assert rows(channels.forms.forms["apps"])["match"]["info"]["value"] == ["brave"]
-    assert ui.shows("form_apps")
-    # kept: the same one again, in place
-    apps = channels.forms.forms["apps"]
-    ui.click("entry_channel:out")
-    ui.click("entry_channel:browser")
-    assert channels.forms.forms["apps"] is apps
-    assert rows(channels.forms.forms["output"])["color"]["info"]["value"] == "cyan"
-
-
 def test_another_channel_of_the_same_type_changes_the_form_in_place(ui: Ui):
     channels = page(ui)
     channels.add("type:output")
@@ -386,17 +216,6 @@ def test_a_problem_marks_its_entry_and_shows_in_its_form(ui: Ui):
     )
 
 
-def test_a_problem_of_the_channel_itself_shows_on_the_page(ui: Ui):
-    channels = page(ui)
-    ui.click("entry_channel:browser")
-    channels.formOf("apps").setValue("match", [])
-    assert ui.app.editor.validation.problems
-    # no option of its own has it: it shows under the heading of the channel
-    assert channels.formOf("apps").rest == ["an apps channel needs match"]
-    assert ui.text("channel_problem") == "an apps channel needs match"
-    assert entries(channels)[1]["problem"] is True
-
-
 def test_a_problem_leads_to_its_place(ui: Ui):
     channels = page(ui)
     document = ui.app.editor.document
@@ -416,23 +235,6 @@ def test_a_problem_leads_to_its_place(ui: Ui):
     channels.reveal(["state", "call"])
     channels.reveal([])
     assert channels.selection == ("pool", "auto")
-
-
-def test_the_profiles_row_shows_only_where_the_file_has_profiles(ui: Ui):
-    channels = page(ui)
-    form = channels.formOf("output")
-    assert rows(form)["profiles"]["info"]["visible"] is False
-    ui.app.editor.document.set(("channel", "out", "profiles"), [{"profile": "output:analog-stereo"}])
-    ui.app.editor.edited()
-    assert rows(form)["profiles"]["info"]["visible"] is True
-
-
-def test_the_encoder_placeholder_follows_the_fader(ui: Ui):
-    channels = page(ui)
-    form = channels.formOf("output")
-    before = rows(form)["encoder"]["info"]["placeholder"]
-    form.setValue("fader", "mic")
-    assert rows(form)["encoder"]["info"]["placeholder"] != before or before
 
 
 def test_edits_are_undone_and_redone(ui: Ui):
@@ -458,17 +260,6 @@ def test_a_revert_can_be_undone(ui: Ui):
     assert "browser" not in ui.app.editor.document.get(("channel",))
 
 
-def test_an_empty_file_says_how_to_start(make_ui: MakeUi, path: Any):
-    path.write_text("[state.call]\nvoice_chat = true\n")
-    ui = make_ui(path)
-    channels = page(ui)
-    assert "No channel in the file yet" in channels.inspector["start"]
-    assert ui.shows("channels_start")
-    assert channels.selection == ("pool", "apps")
-    channels.add("type:output")
-    assert channels.inspector["start"] == ""
-
-
 def test_the_channels_with_sound_move_in_the_list(ui: Ui):
     from xtouch_daemon.gui.quick.pages.sound import sounding
     from xtouch_daemon.live.messages import Snapshot
@@ -488,35 +279,6 @@ def test_the_channels_with_sound_move_in_the_list(ui: Ui):
     assert not sounding().sounds("out")
 
 
-def test_the_share_of_the_panes_is_kept(ui: Ui):
-    channels = page(ui)
-    pane: Any = channels.pane
-    assert pane.share == 0.3
-    pane.share = 0.4
-    pane.keep()
-    assert float(QSettings().value("split/channels")) == 0.4  # pyright: ignore[reportArgumentType]
-    # a share that is none stays as it was
-    pane.share = 2
-    assert pane.share == 0.4
-
-
-def test_the_handle_moves_the_panes(ui: Ui):
-    channels = page(ui)
-    handle = ui.item("pane_grab")
-    start = ui.center(handle)
-    from PyQt6.QtCore import QPoint
-    from PyQt6.QtTest import QTest
-
-    mouse: Any = QTest
-    mouse.mousePress(ui.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
-    mouse.mouseMove(ui.window, start + QPoint(60, 0))
-    mouse.mouseRelease(ui.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start + QPoint(60, 0))
-    ui.settle()
-    pane: Any = channels.pane
-    assert pane.share > 0.3
-    assert float(QSettings().value("split/channels")) == pane.share  # pyright: ignore[reportArgumentType]
-
-
 def test_the_show_functions_open_a_channel_or_a_pool(ui: Ui):
     channels = page(ui)
     channels.show_channel("browser")
@@ -527,10 +289,6 @@ def test_the_show_functions_open_a_channel_or_a_pool(ui: Ui):
     assert channels.selection == ("pool", "people")
     channels.show_pool("nope")
     assert channels.selection == ("pool", "people")
-
-
-def test_the_page_tells_where_things_are_used(ui: Ui):
-    assert page(ui).usedBy(["slot 1"], "none")["strips"][0]["use"] == "shows"
 
 
 def test_the_form_shown_is_the_one_of_the_entry_picked(ui: Ui):

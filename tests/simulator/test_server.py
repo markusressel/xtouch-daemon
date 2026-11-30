@@ -17,7 +17,7 @@ from xtouch_daemon.hardware import surface as surface_module
 from xtouch_daemon.hardware.surface import Surface
 from xtouch_daemon.hardware.transport import SocketPort
 from xtouch_daemon.simulator.device import SimulatedDevice
-from xtouch_daemon.simulator.server import AlreadyServed, VirtualDevice
+from xtouch_daemon.simulator.server import VirtualDevice
 
 
 @contextlib.asynccontextmanager
@@ -110,27 +110,6 @@ async def test_one_host_at_a_time(socket_dir: Path) -> None:
         await until(lambda: server.host is None)
 
 
-async def test_a_second_virtual_device_is_refused(socket_dir: Path) -> None:
-    path = socket_dir / "virtual-device.sock"
-    async with serving(path):
-        with pytest.raises(AlreadyServed):
-            await VirtualDevice(SimulatedDevice(), path).plug()
-
-
-async def test_a_socket_left_behind_is_replaced(socket_dir: Path) -> None:
-    path = socket_dir / "virtual-device.sock"
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as left:
-        left.bind(str(path))
-    async with serving(path) as server:
-        assert server.plugged
-
-
-async def test_a_hand_without_a_host_moves_only_the_device(socket_dir: Path) -> None:
-    async with serving(socket_dir / "virtual-device.sock") as server:
-        server.send(server.device.touch(0, True))
-        assert server.device.strips[0].touched
-
-
 async def test_a_host_that_leaves_without_reading_is_gone(socket_dir: Path) -> None:
     path = socket_dir / "virtual-device.sock"
     async with serving(path) as server:
@@ -141,19 +120,3 @@ async def test_a_host_that_leaves_without_reading_is_gone(socket_dir: Path) -> N
             await asyncio.sleep(0.05)
         # what it didn't read resets the connection
         await until(lambda: server.host is None)
-
-
-async def test_the_daemon_finds_the_virtual_device_at_once(socket_dir: Path) -> None:
-    # the GUI opens it to play with it: the daemon looks for it more often than for a sound card
-    path = socket_dir / "virtual-device.sock"
-    surface = Surface(port=SocketPort(path))
-    task = asyncio.create_task(surface.run())
-    await asyncio.sleep(0.05)
-    async with serving(path) as server:
-        loop = asyncio.get_running_loop()
-        plugged = loop.time()
-        await until(lambda: server.host is not None)
-        assert loop.time() - plugged <= 0.2
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task

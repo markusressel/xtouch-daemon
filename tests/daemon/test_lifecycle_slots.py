@@ -306,43 +306,6 @@ async def test_a_reload_with_another_voip_provider_runs_it(
     await settle()
 
 
-async def test_the_slots_wait_for_the_sound_server(tmp_path: Path, surface: RecordingSurface) -> None:
-    path = tmp_path / "slots.toml"
-    path.write_text(SLOTS)
-    daemon = make(path, surface, Processes(), states=())
-    steps: list[int] = []
-    daemon.step = lambda: steps.append(1)  # type: ignore[method-assign]
-    task = asyncio.create_task(daemon.run())
-    daemon.wake_slots()
-    await asyncio.sleep(0.05)
-    assert steps == []
-    task.cancel()
-    await settle()
-
-
-async def test_the_processes_are_scanned_every_few_seconds(
-    tmp_path: Path, surface: RecordingSurface, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(daemon_module, "PROCESS_INTERVAL", 60.0)
-    path = tmp_path / "slots.toml"
-    path.write_text(SLOTS)
-    scans: list[int] = []
-    daemon = Daemon(
-        parse_config(SLOTS),
-        FakeBackend(),
-        surface,
-        path,
-        capture_command=QUIET,
-        processes=lambda: scans.append(1) or frozenset(),
-    )
-    daemon.mixer.on_state(STATE)
-    daemon.request_mode("gaming")
-    daemon.request_mode("default")
-    assert len(scans) == 1
-    daemon.mixer.close()
-    await settle()
-
-
 VOICE = VoipState("bridge", True, "mumble", "Lobby", 1, ("Bob",))
 
 
@@ -578,36 +541,6 @@ async def test_the_live_view_shows_the_slots_and_sets_modes_and_overrides(
     assert daemon.on_request(gui, SetOverride("call", "maybe")) == Reply(
         "override", False, "maybe is no override (auto, on, off)"
     )
-    daemon.stop()
-    await task
-
-
-def test_how_the_live_view_names_members() -> None:
-    from xtouch_daemon.daemon.slots import _member_text
-    from xtouch_daemon.slots.inputs import Channel, Person
-
-    assert _member_text(App("Spotify")) == "app:Spotify"
-    assert _member_text(Person("1", "Ann")) == "person:Ann"
-    assert _member_text(Person("1", "Ann", "ann")) == "ann"
-    assert _member_text(Channel("web")) == "web"
-    assert _member_text(None) is None
-
-
-async def test_the_snapshot_tells_the_channels_with_sound(
-    tmp_path: Path, surface: RecordingSurface, notifications: Notifications
-) -> None:
-    path = tmp_path / "slots.toml"
-    path.write_text(SLOTS)
-    # the speaker plays, the game is paused, nothing records from the microphone
-    playing = AudioState(
-        outputs=(output("speaker", 50, running=True),),
-        inputs=(source("mic"),),
-        streams=(stream(1, "MyGame", "mygame", corked=True),),
-        default_output="speaker",
-    )
-    daemon = make(path, surface, Processes(), (playing,))
-    task = asyncio.create_task(daemon.run())
-    await until(lambda: daemon.snapshot().sounding == ("out",))
     daemon.stop()
     await task
 

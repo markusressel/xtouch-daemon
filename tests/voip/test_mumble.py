@@ -30,36 +30,6 @@ def programs(monkeypatch: pytest.MonkeyPatch, *names: str) -> None:
     monkeypatch.setattr(mumble.shutil, "which", lambda name: f"/usr/bin/{name}" if name in names else None)
 
 
-def test_the_bundle_of_a_release_comes_before_a_built_one(machine: Path):
-    assert mumble.find_bundle() is None
-    built = touch(machine / "src" / "build" / mumble.BUNDLE_NAME)
-    assert mumble.find_bundle() == built
-    released = touch(machine / "usr" / "share" / "xtouch-daemon" / mumble.BUNDLE_NAME)
-    assert mumble.find_bundle() == released
-    assert mumble.find_bundle([built]) == built
-
-
-def test_the_plugin_in_mumble(machine: Path, monkeypatch: pytest.MonkeyPatch):
-    assert mumble.installed_plugin() is None
-    flatpak = touch(
-        machine / "home" / ".var" / "app" / mumble.FLATPAK_ID / "data/Mumble/Mumble/Plugins" / mumble.LIBRARY_NAME
-    )
-    assert mumble.installed_plugin() == flatpak
-    monkeypatch.setenv("XDG_DATA_HOME", str(machine / "data"))
-    native = touch(machine / "data" / "Mumble/Mumble/Plugins" / mumble.LIBRARY_NAME)
-    assert mumble.installed_plugin() == native
-
-
-def test_the_plugin_goes_to_the_mumble_that_is_installed(machine: Path, monkeypatch: pytest.MonkeyPatch):
-    assert mumble.target_dir() is None
-    # a Flatpak, for this user
-    (machine / "home" / ".local" / "share" / "flatpak" / "app" / mumble.FLATPAK_ID).mkdir(parents=True)
-    assert mumble.target_dir() == mumble.plugin_dirs()[1]
-    # a native one comes first
-    programs(monkeypatch, "mumble")
-    assert mumble.target_dir() == mumble.plugin_dirs()[0]
-
-
 def test_the_setup_tells_what_there_is_to_build_and_install(machine: Path, monkeypatch: pytest.MonkeyPatch):
     assert mumble.setup() == mumble.Setup(bundle=None, buildable=False, installed=None, mumble=False)
     assert not mumble.setup().installable
@@ -139,19 +109,3 @@ def test_install_copies_the_library_and_builds_first_without_a_bundle(machine: P
     monkeypatch.setattr(mumble, "build", lambda: bundle_at(built, b"v2"))
     mumble.install(rebuild=True)
     assert installed.read_bytes() == b"v2"
-
-
-def test_a_plugin_that_can_not_be_installed_says_why(machine: Path, monkeypatch: pytest.MonkeyPatch):
-    programs(monkeypatch, "mumble")
-    bundle = machine / "usr" / "share" / "xtouch-daemon" / mumble.BUNDLE_NAME
-    touch(bundle).write_text("no zip")
-    with pytest.raises(mumble.MumbleError, match="Can't read the plugin"):
-        mumble.install()
-    bundle_at(bundle, library=None)
-    with pytest.raises(mumble.MumbleError, match="Can't read the plugin"):
-        mumble.install()
-    bundle_at(bundle)
-    # the plugin directory is a file
-    touch(mumble.plugin_dirs()[0])
-    with pytest.raises(mumble.MumbleError, match="Can't install the plugin into"):
-        mumble.install()

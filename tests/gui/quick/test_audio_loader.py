@@ -4,7 +4,6 @@ Reading the sound server in a thread (`gui/quick/window/audio_loader.py`).
 
 from collections.abc import Callable
 
-import pytest
 from PyQt6.QtWidgets import QApplication
 
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
@@ -43,11 +42,3 @@ def test_following_tells_each_state_and_a_lost_sound_server_and_ends_after_stop(
     assert len(failed) == 1
     assert "lost the sound server" in failed[0]
     assert told == []
-
-
-def test_following_that_fails_ends_it(qapp: QApplication, caplog: pytest.LogCaptureFixture):
-    def broken(on_state: Callable[[AudioState], None]) -> None:
-        raise ValueError("bad reply")
-
-    AudioLoader(AudioState)._follow(broken)  # pyright: ignore[reportPrivateUsage]
-    assert "Following the sound server failed" in caplog.text

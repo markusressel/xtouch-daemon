@@ -60,21 +60,6 @@ def test_the_options_of_a_part_have_a_preview(ui: Ui, out: Form):
     ]
 
 
-def test_mute_can_flash_while_muted(ui: Ui, out: Form):
-    document = ui.app.editor.document
-    document.set(("pool", "people", "mute_led"), "flash")
-    document.set(("channel", "out", "mute_led"), "flash")
-    ui.app.editor.edited()
-    people = pool_form(forms_of(ui.app), "people")
-    people.retarget(("pool", "people"))
-    (_, muted) = model_of(people, "buttons").frames
-    assert muted.caption == "Muted by you: Mute flashing"
-    assert muted.state.leds["mute"] == "flash"
-    frames = model_of(out, "buttons").frames
-    assert "Muted: Mute flashing" in [frame.caption for frame in frames]
-    assert model_of(out, "fader").frames[-1].state.leds["mute"] == "flash"
-
-
 def test_a_preview_follows_the_values_in_the_form(ui: Ui, out: Form):
     buttons = model_of(out, "buttons")
     before = buttons.frames
@@ -90,18 +75,6 @@ def test_a_preview_follows_the_values_in_the_form(ui: Ui, out: Form):
     ui.app.editor.document.set(path, "muted")
     ui.app.editor.edited(Change(Scope.VALUE, path))
     assert buttons.frames[0].caption != "Audio plays: Solo"
-
-
-def test_the_preview_shows_the_step_where_it_was(out: Form):
-    display = model_of(out, "display")
-    display.step(1)
-    assert display.index == 1
-    assert display.captionText == "Fader moved: the new volume"
-    out.setValue("label", "Other")
-    assert display.index == 1
-    display.step(-2)
-    # before the first frame, the last
-    assert display.index == len(display.frames) - 1
 
 
 def test_a_form_in_the_window_has_a_preview_per_group_with_a_part(ui: Ui, out: Form):

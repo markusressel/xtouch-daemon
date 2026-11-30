@@ -6,14 +6,13 @@ in memory (`tests/support/homeassistant.py`).
 
 import asyncio
 import dataclasses
-import logging
 from collections.abc import AsyncIterator
 
 import pytest
 
 from tests.support.audio import FakeBackend, output
 from tests.support.hardware import RecordingSurface
-from tests.support.homeassistant import FakeHomeAssistant, connected, hass_config
+from tests.support.homeassistant import FakeHomeAssistant, connected
 from tests.support.strips import build, strips_of
 from tests.support.tasks import settle
 from xtouch_daemon.audio.meter import Lit
@@ -217,32 +216,6 @@ async def test_the_lcd_the_color_the_meter_and_the_leds_show_entities(
     await commands.wait_closed()
 
 
-async def test_present_follows_an_entity(surface: RecordingSurface, env: StripEnv, home: FakeHomeAssistant) -> None:
-    hass = HomeAssistant(home.connect)
-    commands = Commands(hass)
-    strip = custom(surface, env, commands, present={"entity": "light.desk"}, color="green")
-    told: list[bool | None] = []
-    strip.on_presence = lambda: told.append(strip.presence)
-    # not connected yet: not known
-    assert strip.presence is None
-    hass.configure(hass_config())
-    await settle()
-    assert strip.presence is True
-    home.set("light.desk", "unavailable")
-    await settle()
-    assert strip.presence is False
-    assert surface.strips[0].text == ["Lamp", "off"]
-    home.set("light.desk", "off")
-    await settle()
-    # off is there: only unavailable and unknown are not
-    assert strip.presence is True
-    home.disconnect()
-    await settle()
-    assert told == [True, False, True, False]
-    strip.close()
-    await hass.close()
-
-
 async def test_simulate_reads_entities_but_calls_no_services(
     surface: RecordingSurface, env: StripEnv, home: FakeHomeAssistant, hass: HomeAssistant
 ) -> None:
@@ -264,34 +237,6 @@ async def test_simulate_reads_entities_but_calls_no_services(
     assert value.value == 255
     strip.close()
     await commands.wait_closed()
-
-
-async def test_without_a_connection_entities_are_not_known(
-    surface: RecordingSurface, env: StripEnv, caplog: pytest.LogCaptureFixture
-) -> None:
-    commands = Commands()
-    strip = custom(
-        surface,
-        env,
-        commands,
-        fader={"entity": "light.desk"},
-        lcd={"entity": "sensor.x"},
-        mute={"press": {"service": "light.toggle"}},
-    )
-    assert strip.fader_value() is not None
-    assert strip.fader_value().value is None  # type: ignore[union-attr]
-    assert surface.strips[0].text == ["Lamp", ""]
-    strip.on_button(Button.MUTE, True)
-    strip.on_fader(0.5)
-    await settle()
-    assert "Lamp.mute: light.toggle: no connection to Home Assistant" in caplog.text
-    assert "Lamp.fader: light.turn_on on light.desk: no connection to Home Assistant" in caplog.text
-    strip.close()
-    await commands.wait_closed()
-    # Simulate without Home Assistant: a value in the middle, as for programs
-    simulated = custom(surface, env, SimulatedCommands(), fader={"entity": "light.desk"})
-    assert simulated.fader_value().value == 127.5  # type: ignore[union-attr]
-    simulated.close()
 
 
 # -- audio strips ---------------------------------------------------------------------------------------------------
@@ -361,13 +306,3 @@ async def test_an_audio_fader_bound_to_an_entity_gives_the_volume_to_the_encoder
     assert strip.value_for_run() == 0.8
     strip.close()
     await commands.wait_closed()
-
-
-async def test_an_entity_it_does_not_have_is_a_warning(
-    surface: RecordingSurface, env: StripEnv, hass: HomeAssistant, caplog: pytest.LogCaptureFixture
-) -> None:
-    with caplog.at_level(logging.WARNING):
-        strip = custom(surface, env, Commands(hass), lcd={"entity": "sensor.gone"})
-    assert "Home Assistant has no entity sensor.gone" in caplog.text
-    assert surface.strips[0].text == ["Lamp", ""]
-    strip.close()

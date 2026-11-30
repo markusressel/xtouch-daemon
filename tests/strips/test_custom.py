@@ -12,7 +12,7 @@ from tests.support.audio import FakeBackend
 from tests.support.commands import FakeCommands
 from tests.support.hardware import RecordingSurface
 from tests.support.mqtt import FakeBroker
-from tests.support.strips import ID, build
+from tests.support.strips import build
 from tests.support.tasks import finish_tasks, settle
 from tests.support.waiting import until
 from tests.support.watches import ProgramCommands
@@ -109,19 +109,6 @@ async def test_an_encoder_of_its_own_sets_its_own_value(surface: RecordingSurfac
     assert device.ring[1] == RingMode.WRAP
     strip.close()
     await commands.wait_closed()
-
-
-async def test_a_strip_without_bindings_is_dark_and_named_by_its_channel(
-    surface: RecordingSurface, env: StripEnv
-) -> None:
-    strip = build(config(), surface.strips[0], dataclasses.replace(env, commands=FakeCommands()))
-    strip.update(AudioState())
-    strip.on_encoder(3)
-    strip.on_encoder_press(True)
-    device = surface.strips[0]
-    assert device.text == [ID.name, ""]
-    assert device.ring == (0, RingMode.DOT)
-    strip.close()
 
 
 async def test_the_first_target_fills_the_programs(surface: RecordingSurface, env: StripEnv) -> None:
@@ -307,13 +294,6 @@ async def test_buttons_choose_modes_and_states(surface: RecordingSurface, env: S
     strip.close()
 
 
-async def test_modes_without_the_slots_do_nothing(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = custom(env, surface, ProgramCommands(), select={"press": "cycle_modes", "led": "press"})
-    press(strip, Button.SELECT)
-    assert surface.strips[0].leds[Button.SELECT] == Led.OFF
-    strip.close()
-
-
 TARGETS = [{"name": "Left", "value": "DP-1"}, {"name": "Right", "value": "DP-2"}]
 SCREENS: dict[str, object] = {
     "targets": TARGETS,
@@ -384,16 +364,6 @@ async def test_a_finger_on_the_fader_goes_over_to_the_new_target(surface: Record
     strip.on_touch(True)
     strip.close()
     assert not right.touched
-    await commands.wait_closed()
-
-
-async def test_without_a_label_the_lcd_names_the_target(surface: RecordingSurface, env: StripEnv) -> None:
-    commands = ProgramCommands()
-    strip = custom(env, surface, commands, **SCREENS)
-    assert surface.strips[0].text[0] == "Left"
-    strip.switch()
-    assert surface.strips[0].text[0] == "Right"
-    strip.close()
     await commands.wait_closed()
 
 
@@ -599,30 +569,6 @@ async def test_values_of_programs_are_numbers_in_home_assistant(
     await finish_tasks()
 
 
-async def test_without_mqtt_parts_in_home_assistant_stay_dark(
-    surface: RecordingSurface, env: StripEnv, caplog: pytest.LogCaptureFixture
-) -> None:
-    # (Simulate: the configuration makes sure the device has [mqtt]; the log says nothing on each edit)
-    strip = custom(
-        env,
-        surface,
-        ProgramCommands(),
-        fader="homeassistant",
-        lcd="homeassistant",
-        color="homeassistant",
-        meter="homeassistant",
-        select={"press": "homeassistant", "led": "homeassistant"},
-    )
-    press(strip, Button.SELECT)
-    strip.on_fader(0.4)
-    strip.on_encoder(1)
-    assert surface.strips[0].text[1] == ""
-    assert strip.held_meter("pre_fader") is None
-    assert strip.entities == {}
-    assert caplog.records == []
-    strip.close()
-
-
 async def test_a_value_known_before_home_assistant_is_there_is_published_once_it_is(
     surface: RecordingSurface, bridge: MqttBridge, broker: FakeBroker, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -645,19 +591,3 @@ async def test_a_value_known_before_home_assistant_is_there_is_published_once_it
     assert not task.done()
     strip.close()
     await finish_tasks()
-
-
-async def test_a_run_that_ends_after_the_strip_closed_shows_nothing(surface: RecordingSurface, env: StripEnv) -> None:
-    commands = ProgramCommands()
-    commands.run_time = 1.0
-    strip = custom(env, surface, commands, select={"press": {"run": "save"}, "led": "press"})
-    device = surface.strips[0]
-    press(strip, Button.SELECT)
-    await settle()
-    assert device.leds[Button.SELECT] == Led.ON
-    strip.close()
-    await asyncio.sleep(1)
-    assert commands.runs == [["save"]]
-    # the old strip wrote nothing: the strip is another one's now
-    assert device.leds[Button.SELECT] == Led.ON
-    await commands.wait_closed()

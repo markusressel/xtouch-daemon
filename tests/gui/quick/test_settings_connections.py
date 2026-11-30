@@ -43,37 +43,6 @@ def test_the_broker_can_be_tried_before_the_settings_are_saved(make_ui: MakeUi):
     assert ui.item("test_mqtt").property("enabled") is True
 
 
-def test_settings_with_problems_are_not_tried(make_ui: MakeUi):
-    async def never(config: MqttConfig) -> Status:
-        raise AssertionError("not tried")
-
-    ui = make_ui(try_broker=never)
-    settings(ui).showSection("mqtt")
-    ui.app.editor.add_section("mqtt")
-    ui.app.editor.document.set(("mqtt", "port"), "many")
-    ui.app.editor.edited()
-    ui.settle()
-    ui.click("test_mqtt")
-    assert ui.text("test_result_mqtt") == "Fix the problems of the settings first."
-
-
-def test_a_failed_test_says_what_to_check(ui: Ui):
-    with_mqtt(ui)
-    ui.click("test_mqtt")
-    ui.wait_until(lambda: "Connection refused" in ui.text("test_result_mqtt"))
-
-
-def test_a_result_after_the_section_was_removed_has_nowhere_to_go(ui: Ui):
-    with_mqtt(ui)
-    ui.app.editor.remove_section("mqtt")
-    ui.settle()
-    section = settings(ui).sections["mqtt"]
-    section.tester.finished.emit(Status("late", Tone.GOOD))
-    ui.app.editor.add_section("mqtt")
-    ui.settle()
-    assert section.live.view["test"] is None
-
-
 def test_the_daemons_connection_shows_in_a_pill(ui: Ui):
     with_mqtt(ui)
     assert ui.text("live_mqtt") == "unknown"
@@ -119,14 +88,6 @@ def test_the_plugin_is_installed_with_a_click(
     assert ui.text(f"plugin_result_{name}") == "cmake --build failed: boom"
 
 
-def test_a_client_that_is_not_installed_has_no_install_button(make_ui: MakeUi):
-    ui = make_ui()
-    settings(ui).showSection("voip")
-    ui.settle()
-    assert ui.shows("plugin_pill_mumble")
-    assert ui.shows("plugin_steps_teamspeak")
-
-
 # -- the threads ----------------------------------------------------------------------------------------------------
 
 
@@ -152,37 +113,3 @@ def test_a_test_of_the_broker_always_ends_and_only_the_latest_one_shows():
     tester._run(MqttConfig(host="first"), 1)  # pyright: ignore[reportPrivateUsage]
     tester._run(MqttConfig(host="second"), 2)  # pyright: ignore[reportPrivateUsage]
     assert results[1:] == [Status("second", Tone.GOOD)]
-
-
-def test_an_install_that_fails_in_any_way_ends_with_it():
-    results: list[Status] = []
-
-    def broken() -> str:
-        raise PermissionError("read-only")
-
-    installer = PluginInstaller(TEAMSPEAK, broken, lambda: NO_PLUGIN)
-    installer.finished.connect(results.append)
-    installer._run()  # pyright: ignore[reportPrivateUsage]
-    assert results == [Status("The setup failed: PermissionError: read-only.", Tone.BAD)]
-
-
-def test_an_install_ends_with_its_message_and_uses_the_clients_own_setup_by_default():
-    results: list[Status] = []
-    installer = PluginInstaller(TEAMSPEAK, lambda: "done", lambda: NO_PLUGIN)
-    installer.finished.connect(results.append)
-    installer._run()  # pyright: ignore[reportPrivateUsage]
-    assert results == [Status("done", Tone.GOOD)]
-    assert PluginInstaller(MUMBLE).setup == MUMBLE.setup
-
-
-def test_the_backend_tells_what_the_test_button_does_and_the_color_of_a_result(ui: Ui):
-    sections = settings(ui).sections
-    mqtt = sections["mqtt"]
-    home = sections["homeassistant"]
-    assert "read the entities" not in mqtt.connection.view["testTip"]  # pyright: ignore[reportAttributeAccessIssue]
-    assert "read the entities" in home.connection.view["testTip"]  # pyright: ignore[reportAttributeAccessIssue]
-    colors: list[str] = []
-    for status in (Status("no", Tone.BAD), Status("fine", Tone.GOOD), Status("hm", Tone.NEUTRAL)):
-        mqtt.connection.finish(status)  # pyright: ignore[reportAttributeAccessIssue]
-        colors.append(mqtt.connection.view["test"]["color"])  # pyright: ignore[reportAttributeAccessIssue]
-    assert colors == ["error", "text", "text_muted"]

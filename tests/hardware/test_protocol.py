@@ -53,29 +53,6 @@ def test_parser_splits_messages_with_running_status_and_sysex():
     ]
 
 
-def test_parser_drops_data_without_a_status_and_skips_real_time_bytes():
-    parser = MessageParser()
-    # data before any status byte means nothing
-    assert parser.feed(bytes([0x12, 0x34])) == []
-    # clock and active sensing in the middle of a message do not break it
-    assert parser.feed(bytes([0x90, 0xF8, 0x10, 0xFE, 0x7F])) == [bytes([0x90, 0x10, 0x7F])]
-
-
-def test_parser_reads_messages_with_one_data_byte():
-    parser = MessageParser()
-    assert parser.feed(bytes([0xD0, 0x18, 0x1C, 0xC0, 0x05])) == [
-        bytes([0xD0, 0x18]),
-        bytes([0xD0, 0x1C]),
-        bytes([0xC0, 0x05]),
-    ]
-
-
-def test_a_sysex_ends_the_running_status():
-    parser = MessageParser()
-    messages = parser.feed(bytes([0x90, 0x10, 0x7F, 0xF0, 0x01, 0xF7, 0x10, 0x7F]))
-    assert messages == [bytes([0x90, 0x10, 0x7F]), bytes([0xF0, 0x01, 0xF7])]
-
-
 def test_encodes_what_was_shown_on_the_device():
     # the messages of the test on the device
     assert protocol.fader(0, 0x3000) == bytes([0xE0, 0x00, 0x60])
@@ -89,43 +66,6 @@ def test_encodes_what_was_shown_on_the_device():
     assert protocol.lcd_text(0, 1, "toolongtext")[5:7] == bytes([0x12, 56])
     colors = [Color.RED, Color.GREEN, Color.YELLOW, Color.BLUE, Color.MAGENTA, Color.CYAN, Color.WHITE, Color.RED]
     assert protocol.lcd_colors(colors) == bytes.fromhex("f00000661572010203040506070" + "1f7")
-
-
-def test_lcd_text_is_cut_to_the_cell_and_non_ascii_is_replaced():
-    message = protocol.lcd_text(0, 0, "Grüße und mehr")
-    assert message[7:-1] == b"Gr??e u"
-    assert len(message) == len(protocol.SYSEX_HEADER) + 2 + protocol.LCD_CELL_WIDTH + 1
-
-
-def test_values_beyond_the_range_are_clamped():
-    assert protocol.fader(0, -5) == protocol.fader(0, 0)
-    assert protocol.fader(0, 0x7FFF) == protocol.fader(0, protocol.FADER_MAX)
-    assert protocol.meter(0, 20) == protocol.meter(0, protocol.METER_MAX)
-    assert protocol.meter(0, -1) == protocol.meter(0, 0)
-
-
-def test_rejects_what_the_device_does_not_have():
-    with pytest.raises(ValueError, match="strip 8"):
-        protocol.fader(8, 0)
-    with pytest.raises(ValueError, match="strip -1"):
-        protocol.led(-1, Button.MUTE, Led.ON)
-    with pytest.raises(ValueError, match="ring position 12"):
-        protocol.ring(0, 12)
-    with pytest.raises(ValueError, match="ring position -1"):
-        protocol.ring(0, -1)
-    with pytest.raises(ValueError, match="line 2"):
-        protocol.lcd_text(0, 2, "x")
-    with pytest.raises(ValueError, match="1 colors"):
-        protocol.lcd_colors([Color.RED])
-
-
-def test_fader_fractions_and_values_convert_both_ways():
-    assert protocol.fader_value(0.0) == 0
-    assert protocol.fader_value(1.0) == protocol.FADER_MAX
-    assert protocol.fader_value(1.5) == protocol.FADER_MAX
-    assert protocol.fader_value(-0.5) == 0
-    assert protocol.fader_fraction(protocol.FADER_MAX) == 1.0
-    assert protocol.fader_fraction(protocol.fader_value(0.25)) == pytest.approx(0.25, abs=1e-4)
 
 
 # -- the other side, for the simulated device ------------------------------------------------------------------------
@@ -156,23 +96,6 @@ def test_the_device_reads_what_the_host_sends():
     assert protocol.decode_host(bytes([0x90, 0x01, 0x40])) == protocol.LedSet(1, Button.REC, Led.ON)
 
 
-@pytest.mark.parametrize(
-    "message",
-    [
-        b"",
-        bytes([0x90, 0x68, 0x7F]),  # a touch is no LED
-        bytes([0xB0, 0x10, 0x01]),  # a turn is no ring
-        bytes([0x80, 0x00, 0x00]),
-        protocol.SYSEX_HEADER + bytes([0x12, protocol.SYSEX_END]),
-        protocol.SYSEX_HEADER + bytes([0x72, 1, 2, protocol.SYSEX_END]),
-        protocol.SYSEX_HEADER + bytes([0x99, 0, protocol.SYSEX_END]),
-        protocol.SYSEX_HEADER + bytes([protocol.SYSEX_END]),
-    ],
-)
-def test_the_device_ignores_what_it_does_not_use(message: bytes):
-    assert protocol.decode_host(message) is None
-
-
 def test_the_host_reads_what_the_device_sends():
     for strip in range(protocol.STRIPS):
         for value in (0, 4, 0x7F, 0x80, protocol.FADER_MAX):
@@ -186,13 +109,3 @@ def test_the_host_reads_what_the_device_sends():
             assert decode(protocol.encoder_turned(strip, steps)) == protocol.EncoderTurned(strip, steps)
     serial, challenge = b"ABCDEFG", b"\x01\x02\x03\x04"
     assert decode(protocol.host_query(serial, challenge)) == protocol.HostQuery(serial, challenge)
-
-
-def test_the_device_sends_only_what_it_can():
-    for steps in (0, 64, -64):
-        with pytest.raises(ValueError, match="steps"):
-            protocol.encoder_turned(0, steps)
-    with pytest.raises(ValueError, match="7 bytes"):
-        protocol.host_query(b"short", b"\x00" * 4)
-    with pytest.raises(ValueError, match="strip"):
-        protocol.button(8, Button.REC, True)

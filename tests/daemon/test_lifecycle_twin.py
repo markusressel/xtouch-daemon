@@ -7,11 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from tests.support.audio import FakeBackend, output
+from tests.support.audio import FakeBackend
 from tests.support.daemon import STATE
 from tests.support.hardware import RecordingSurface
 from tests.support.waiting import until
-from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.files import parse_config
 from xtouch_daemon.daemon import lifecycle as daemon_module
 from xtouch_daemon.daemon.lifecycle import Daemon
@@ -141,36 +140,6 @@ async def test_a_twin_ends_on_request_with_its_client_and_without_a_heartbeat(
     finally:
         follower.cancel()
     assert [reply.kind for to, reply in told if to is b] == ["ended"]
-
-
-async def test_a_play_without_a_twin_does_nothing(made: tuple[Daemon, Views]):
-    daemon, _ = made
-    daemon.on_request(object(), Play(protocol.FaderTouched(0, True), preview=True))
-    assert not daemon._twins
-
-
-async def test_a_twin_without_a_situation_follows_reality(made: tuple[Daemon, Views]):
-    daemon, _ = made
-    gui = object()
-    daemon.on_request(gui, StartPreview(GAME, None, on_device=False))
-    twin = daemon._twins[gui].twin
-    assert twin.real
-    names = twin.names
-
-    daemon._on_state(AudioState(outputs=(*STATE.outputs, output("buds")), default_output="buds"))
-
-    assert twin.names != names
-    assert twin.real
-
-
-async def test_a_twin_takes_a_changed_configuration(made: tuple[Daemon, Views]):
-    daemon, views = made
-    gui = object()
-    daemon.on_request(gui, StartPreview(GAME, HOME, on_device=False))
-    await until(lambda: views.of(gui) and views.of(gui)[-1].strips[0].text[0] == "Speaker")
-    daemon.on_request(gui, StartPreview(GAME.replace('"Speaker"', '"Boxes"'), HOME, on_device=False))
-    await until(lambda: views.of(gui)[-1].strips[0].text[0] == "Boxes")
-    daemon.on_request(gui, EndPreview())
 
 
 async def test_a_twin_that_fails_tells_its_client(made: tuple[Daemon, Views], monkeypatch: pytest.MonkeyPatch):

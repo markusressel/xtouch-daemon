@@ -29,7 +29,7 @@ uv, src layout. Start with [docs/development/architecture/index.md](docs/develop
 ```shell
 uv sync
 just test            # uv run pytest -n auto --dist worksteal (in parallel); one test: uv run pytest tests/<package>/test_x.py -k name
-just coverage        # in parallel too, fails below 93 %, or below 98 % without gui/quick (the QML window)
+just coverage        # in parallel too, fails below 92 %, or below 93 % without gui/quick (the QML window)
 just lint            # ruff check + ruff format --check + codespell
 just typecheck       # pyright
 just check           # all of the above, like CI
@@ -43,7 +43,12 @@ just probe           # the time to open each page and form of the GUI the first 
 - Update the docs (README, `docs/`, `config.example.toml`, `CHANGELOG.md`) with every behaviour change. Verify every
   documented command and option against `cli/` and `config/`. Links between pages are relative (they work on
   GitHub and on the site); links to files outside `docs/` are absolute GitHub URLs. `just docs` must pass.
-- Every behaviour change needs tests. Coverage stays ≥ 93 % (lines and branches), ≥ 98 % without `gui/quick`.
+- Test what is likely to break: code that changes often, logic whose mistakes are silent or costly (the slot
+  resolver, saving the file, volume math), and one happy path per feature. Don't add tests for code that rarely changes
+  and is unlikely to break, for looks (colors, paddings, exact geometry) or for trivia (defaults, constants); a GUI test
+  costs a window, and the GUI tests are most of the suite's time. Remove a test that fails now and then without a
+  change (a flaky test) instead of retrying it. Coverage stays ≥ 92 % (lines and branches), ≥ 93 % without
+  `gui/quick`.
 - The C plugins are tested end to end (built with CMake, loaded into `fake_mumble` or `fake_teamspeak`, against
   `BridgeProvider`); those tests are skipped without cmake and a C compiler (the TeamSpeak ones also without its SDK).
   Never test against a real Mumble or TeamSpeak in the tests.

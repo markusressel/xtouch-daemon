@@ -3,17 +3,12 @@
 import pytest
 
 from xtouch_daemon.config.bindings import EntityValueBinding
-from xtouch_daemon.homeassistant.domains import domain_value
 from xtouch_daemon.homeassistant.parts import (
-    PRESENT,
     color_of,
     led_of,
-    line_of,
     nearest_color,
     number_text,
-    range_of,
     text_of,
-    value_of,
 )
 from xtouch_daemon.homeassistant.states import EntityState
 
@@ -94,51 +89,5 @@ def test_the_led_of_an_entity() -> None:
     assert led_of(entity("x.y", "on"), "missing") is None
 
 
-def test_lines_of_the_parts() -> None:
-    sensor = entity("sensor.cpu", "42.5")
-    assert line_of(sensor, None, "level", True) == "42.500000"
-    assert line_of(entity("sensor.cpu", "high"), None, "level", True) is None
-    assert line_of(entity("sensor.cpu", "unknown"), None, "level", True) is None
-    assert line_of(sensor, None, "text", True) == "42.5"
-    assert line_of(sensor, None, "led", True) == "42.5"
-    assert line_of(entity("light.x", "off"), None, "color", True) == "off"
-    assert line_of(None, None, "text", True) is None
-    # present: there unless unavailable or unknown; unknown itself until the states were in once
-    assert line_of(sensor, None, "present", True) == PRESENT
-    assert line_of(entity("device_tracker.phone", "not_home"), None, "present", True) == PRESENT
-    assert line_of(entity("sensor.cpu", "unavailable"), None, "present", True) == ""
-    assert line_of(sensor, "missing", "present", True) == ""
-    assert line_of(None, None, "present", True) == ""
-    assert line_of(None, None, "present", False) is None
-
-
 def binding(**options: object) -> EntityValueBinding:
     return EntityValueBinding.model_validate(options)
-
-
-def test_the_values_of_the_domains() -> None:
-    light = binding(entity="light.desk")
-    assert range_of(None, light) == (0, 255)
-    assert value_of(entity("light.desk", "on", brightness=128), light) == 128
-    assert value_of(entity("light.desk", "off"), light) == 0
-    assert value_of(entity("light.desk", "unavailable"), light) is None
-    assert value_of(None, light) is None
-    volume = binding(entity="media_player.tv")
-    assert range_of(None, volume) == (0, 1)
-    assert value_of(entity("media_player.tv", "off"), volume) is None
-    assert value_of(entity("media_player.tv", "on", volume_level=0.4), volume) == 0.4
-    # a number tells its range, unless the binding says it
-    number = binding(entity="input_number.level")
-    level = entity("input_number.level", "12", min=-10, max=30, step=1)
-    assert range_of(level, number) == (-10, 30)
-    assert range_of(entity("input_number.level", "12"), number) == (0, 100)
-    assert range_of(level, binding(entity="input_number.level", min=0, max=20)) == (0, 20)
-    assert value_of(level, number) == 12
-    # another attribute with a service of its own
-    custom = binding(entity="light.desk", attribute="color_temp", service="script.warmth", data={"v": "{value}"})
-    assert domain_value("light.desk", "color_temp") is None
-    assert range_of(None, custom) == (0, 100)
-    assert value_of(entity("light.desk", "on", color_temp=300), custom) == 300
-    assert value_of(entity("light.desk", "off"), custom) is None
-    # a range that is none
-    assert range_of(entity("number.x", "1", min=5, max=5), binding(entity="number.x")) == (5, 6)

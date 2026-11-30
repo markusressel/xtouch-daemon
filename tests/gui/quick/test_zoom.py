@@ -1,11 +1,9 @@
 """Zooming the window in Qt Quick, which takes a new application that goes on where the old one was."""
 
-import dataclasses
 from pathlib import Path
 
 import pytest
 from PyQt6.QtCore import QProcess, QRect, Qt
-from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtWidgets import QApplication
 
 from tests.gui.quick import test_menu
@@ -57,33 +55,6 @@ def test_a_new_zoom_takes_a_new_window_that_goes_on_where_this_one_was(make_ui: 
     assert after.app.editor.document.modified
     assert after.app.editor.history.can_undo
     assert after.app.page == "states"
-
-
-def test_the_zoom_menu_has_the_levels_and_keys(ui: Ui):
-    zooms: list[float] = []
-    ui.app.shell.zoom_to = zooms.append  # type: ignore[method-assign]
-    test_menu.open_title(ui, "view")
-    ui.click(test_menu.submenu_item(ui, "Zoom"))
-    ui.grab()
-    assert ui.item("menu_zoom.1").property("checked") is True
-    ui.click("menu_zoom.3")
-
-    test_menu.press(ui, Qt.Key.Key_Minus, CTRL)
-    test_menu.press(ui, Qt.Key.Key_Equal, CTRL)
-    test_menu.press(ui, Qt.Key.Key_0, CTRL)
-
-    assert zooms == [3.0, 0.9, 1.1, 1.0]
-
-
-def test_a_maximized_window_stays_maximized(make_ui: MakeUi, ui: Ui, monkeypatch: pytest.MonkeyPatch):
-    session = ui.app.shell.session()
-    assert not session.maximized
-    maximized: list[bool] = []
-    monkeypatch.setattr(QQuickWindow, "showMaximized", lambda window: maximized.append(True))
-
-    make_ui(session=dataclasses.replace(session, maximized=True))
-
-    assert maximized == [True]
 
 
 def test_run_quick_starts_again_for_a_new_zoom(

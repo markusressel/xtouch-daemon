@@ -20,10 +20,9 @@ from xtouch_daemon.config.files import parse_config
 from xtouch_daemon.daemon import binder as binder_module
 from xtouch_daemon.daemon.binder import SlotMixer
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
-from xtouch_daemon.hardware.strip import Strip, VirtualStrip
+from xtouch_daemon.hardware.strip import VirtualStrip
 from xtouch_daemon.mqtt import MqttBridge
 from xtouch_daemon.strips.apps import AutoStrip
-from xtouch_daemon.strips.voip import VoipStrip
 
 CONFIG = """
 [voip]
@@ -163,16 +162,6 @@ async def test_the_channels_announce_their_entities_and_follow_the_processes(
     assert len(scans) > 1
     assert announced == [rig.mixer.channels["lamp"].entities | {shared: "default"}]
     assert previews == [True]
-    rig.mixer.close()
-
-
-async def test_a_voip_strip_is_on_its_slot(surface: RecordingSurface) -> None:
-    rig = Rig(surface, parse_config(CONFIG))
-    rig.step(STATE)
-    alice = rig.mixer.channels["alice"]
-    assert isinstance(alice, VoipStrip)
-    assert isinstance(alice.strip, VirtualStrip)
-    assert isinstance(alice.strip.target, Strip)
     rig.mixer.close()
 
 
@@ -350,26 +339,6 @@ async def test_a_state_is_on_while_its_command_says_on(surface: RecordingSurface
     assert rig.engine.commands == {"vpn"}
     rig.mixer.close()
     await commands.wait_closed()
-
-
-async def test_a_member_has_no_entities_in_home_assistant(
-    surface: RecordingSurface, caplog: pytest.LogCaptureFixture
-) -> None:
-    # an application on an `auto` place whose meter and color are in Home Assistant: the entities are the channels'
-    config = parse_config(
-        '[voip]\nprovider = "demo"\n[mqtt]\nhost = "broker"\n[slots]\n'
-        '1 = [{ show = "auto", meter = "homeassistant", color = "homeassistant" }]\n'
-    )
-    assert config.mqtt is not None
-    rig = Rig(surface, config, bridge=MqttBridge(config.mqtt))
-    rig.step(STATE)
-    member = next(member for member in rig.mixer.members.values() if isinstance(member, AutoStrip))
-    assert member.controls is None
-    assert member.entities == {}
-    # the log says why its parts show what they do while Home Assistant is not there
-    assert 'meter = "homeassistant" works on the channel itself only' in caplog.text
-    assert 'color = "homeassistant" works on the channel itself only' in caplog.text
-    rig.mixer.close()
 
 
 async def test_an_absent_custom_channel_on_a_fixed_slot_is_dark_and_does_nothing(surface: RecordingSurface) -> None:

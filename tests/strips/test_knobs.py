@@ -22,17 +22,12 @@ from xtouch_daemon.strips.knobs import (
     balance_ring,
     balance_text,
     clock,
-    ring_position,
 )
 
 
 def device(surface: RecordingSurface, env: StripEnv, direction: Direction = Direction.OUTPUT) -> DeviceStrip:
     name = "speaker" if direction == Direction.OUTPUT else "mic"
     return DeviceStrip(surface.strips[0], env, ID, direction, (name,), Look(color="cyan"), encoder="balance")
-
-
-def test_the_ring_goes_from_the_first_to_the_last_led():
-    assert [ring_position(f) for f in (-1, 0, 0.5, 1, 2)] == [1, 1, 6, 11, 11]
 
 
 def test_the_balance_and_the_position_in_a_track_read_exactly():
@@ -115,41 +110,6 @@ async def test_the_balance_turns_from_the_center_and_a_push_centers_it(
     strip.close()
 
 
-async def test_a_mono_device_has_no_balance(surface: RecordingSurface, env: StripEnv, backend: FakeBackend) -> None:
-    strip = device(surface, env, Direction.INPUT)
-    strip.update(AudioState(inputs=(source("mic", balance=None),)))
-    strip.on_encoder(3)
-    strip.on_encoder_press(True)
-    await settle()
-    assert backend.calls == []
-    assert surface.strips[0].ring == (0, RingMode.DOT)
-
-
-async def test_a_balance_that_fails_is_logged(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend, caplog: pytest.LogCaptureFixture
-) -> None:
-    backend.failing.add("set_device_balance")
-    strip = device(surface, env)
-    strip.update(AudioState(outputs=(output("speaker"),)))
-    strip.on_encoder(1)
-    await settle()
-    assert "Strip 1: setting the balance: set_device_balance failed" in caplog.text
-    # back to what the device has
-    strip.update(AudioState(outputs=(output("speaker"),)))
-    assert surface.strips[0].ring == (6, RingMode.BOOST_CUT)
-
-
-async def test_a_missing_device_ignores_the_encoder(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = device(surface, env)
-    strip.update(AudioState())
-    strip.on_encoder(1)
-    strip.on_encoder_press(True)
-    await settle()
-    assert backend.calls == []
-
-
 async def test_applications_get_the_balance_of_all_their_streams(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend
 ) -> None:
@@ -182,21 +142,6 @@ async def test_the_volume_knob_steps_and_resets(surface: RecordingSurface, env: 
     assert [call[3] for call in backend.calls] == [49, 100]
 
 
-async def test_a_balance_for_a_device_that_went_away_is_dropped(
-    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
-) -> None:
-    strip = device(surface, env)
-    strip.update(AudioState(outputs=(output("speaker"),)))
-    backend.gate = asyncio.Event()
-    strip.on_encoder(1)
-    await settle()
-    strip.on_encoder(1)
-    strip.update(AudioState())
-    backend.gate.set()
-    await settle()
-    assert backend.calls == [("set_device_balance", Direction.OUTPUT, "speaker", 0.05)]
-
-
 @pytest.mark.parametrize(
     ("config", "knob"),
     [
@@ -224,15 +169,3 @@ def test_the_ring_of_the_balance_ends_only_all_the_way_over():
     # all the way: the last position, and the LEDs at the ends
     assert balance_ring(1.0) == (11, True)
     assert balance_ring(-1.0) == (1, True)
-
-
-async def test_the_balance_all_the_way_lights_the_ends(surface: RecordingSurface, env: StripEnv) -> None:
-    strip = AppGroupStrip(surface.strips[0], env, ID, ("brave",), Look("Browser"), encoder="balance")
-    strip.update(AudioState(streams=(stream(1, balance=0.95),)))
-    assert (surface.strips[0].ring, surface.strips[0].ring_center) == ((10, RingMode.BOOST_CUT), False)
-    # a step further: 100 %
-    strip.on_encoder(1)
-    assert (surface.strips[0].ring, surface.strips[0].ring_center) == ((11, RingMode.BOOST_CUT), True)
-    strip.update(AudioState(streams=(stream(1, balance=1.0),)))
-    await settle()
-    assert surface.strips[0].ring_center

@@ -1,4 +1,4 @@
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Capture, Card, Device, Direction, Stream, gain_of
+from xtouch_daemon.audio.model import AudioState, Capture, Device, Direction, Stream, gain_of
 
 
 def output(name: str, description: str = "", running: bool = False) -> Device:
@@ -20,53 +20,6 @@ STATE = AudioState(
     default_output="bluez_output.buds",
     default_input="alsa_input.analog",
 )
-
-
-def test_finds_devices_by_name_or_description():
-    assert STATE.device(Direction.OUTPUT, "alsa_output.analog") is SPEAKER
-    assert STATE.device(Direction.OUTPUT, "Fairbuds 2") is BUDS
-    assert STATE.device(Direction.INPUT, "Analog Stereo") is MIC
-    assert STATE.device(Direction.OUTPUT, "nothing") is None
-
-
-def test_no_name_is_the_default_device():
-    assert STATE.device(Direction.OUTPUT, None) is BUDS
-    assert STATE.device(Direction.INPUT, None) is MIC
-    assert AudioState(outputs=(SPEAKER,)).device(Direction.OUTPUT, None) is None
-
-
-def test_knows_the_defaults():
-    assert STATE.is_default(BUDS)
-    assert not STATE.is_default(SPEAKER)
-    assert STATE.is_default(MIC)
-    assert STATE.devices(Direction.OUTPUT) == (SPEAKER, BUDS)
-    assert STATE.devices(Direction.INPUT) == (MIC,)
-    assert STATE.default_name(Direction.INPUT) == "alsa_input.analog"
-
-
-def test_streams_match_their_application_name_or_binary_ignoring_case():
-    assert [s.index for s in STATE.streams_matching(("BRAVE",))] == [1, 3]
-    assert [s.index for s in STATE.streams_matching(("discord",))] == [2]
-    assert [s.index for s in STATE.streams_matching(("voiceengine", "nothing"))] == [2]
-    assert STATE.streams_matching(("firefox",)) == ()
-    assert [s.index for s in STATE.streams_of_app("Brave")] == [1, 3]
-
-
-def test_a_stream_without_a_binary_matches_by_its_name_only():
-    assert not stream(4, "Brave").matches(())
-    assert stream(4, "Brave").matches(("rav",))
-
-
-def test_a_corked_stream_does_not_play():
-    assert STATE.streams[0].playing
-    assert not STATE.streams[1].playing
-
-
-def test_the_disconnected_state_is_empty():
-    assert not DISCONNECTED.connected
-    assert DISCONNECTED.device(Direction.OUTPUT, None) is None
-    assert DISCONNECTED.streams == ()
-    assert STATE.connected
 
 
 def capture(app: str, device: str | None, direction: Direction | None, corked: bool = False) -> Capture:
@@ -94,18 +47,6 @@ def test_applications_record_while_they_have_a_running_capture() -> None:
     assert state.records_app("Discord")
     assert not state.records_app("OBS")
     assert not state.records_app("Disc")
-
-
-def test_a_card_by_its_name_or_description() -> None:
-    card = Card("alsa_card.pci-0000_11_00.4", "off", description="Family 17h/19h HD Audio Controller")
-    state = AudioState(cards=(Card("usb", "off"), card))
-    assert state.card_matching("alsa_card.pci-0000_11_00.4") is card
-    assert state.card_matching("Family 17h*") is card
-    assert state.card_matching("alsa_card.*") is card
-    assert state.card_matching("Family") is None
-    # without a description only by its name
-    assert Card("usb", "off").matches("us?")
-    assert not Card("usb", "off").matches("")
 
 
 def test_the_gain_is_the_cube_of_the_volume_as_pipewire_pulse_applies_it() -> None:

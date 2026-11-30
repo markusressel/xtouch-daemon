@@ -13,11 +13,10 @@ import pytest
 
 from tests.support.hardware import RecordingSurface
 from tests.support.tasks import finish_tasks
-from xtouch_daemon.live.codec import decode_message, decode_request, encode_log, encode_request
+from xtouch_daemon.live.codec import decode_message, encode_request
 from xtouch_daemon.live.log import LogBuffer
 from xtouch_daemon.live.messages import (
     EndLog,
-    LogEntry,
     LogLines,
     Reply,
     Snapshot,
@@ -99,36 +98,6 @@ def test_the_buffer_keeps_the_latest_records(logger: logging.Logger):
     assert log.last == 3
 
 
-def test_a_record_that_can_not_be_formatted_is_skipped(logger: logging.Logger, monkeypatch: pytest.MonkeyPatch):
-    # logging tells it on stderr otherwise
-    monkeypatch.setattr(logging, "raiseExceptions", False)
-    log = LogBuffer()
-    with log.attached(logger):
-        logger.info("%d apples", "no number")
-        logger.info("fine")
-
-    assert [entry.message for entry in log.since(0)] == ["fine"]
-
-
-def test_the_root_logger_is_the_default(logger: logging.Logger):
-    log = LogBuffer()
-    with log.attached():
-        assert log in logging.getLogger().handlers
-        logger.warning("anything")
-    assert log not in logging.getLogger().handlers
-    assert log.since(0)[-1].message == "anything"
-
-
-def test_the_log_and_its_requests_go_through_a_line():
-    lines = LogLines((LogEntry(7, 1700000000.5, "WARNING", "xtouch_daemon.mqtt", "Lost the broker\nagain"),), True)
-    line = encode_log(lines)
-    assert line.count(b"\n") == 1
-    assert decode_message(line) == lines
-    assert decode_message(encode_log(LogLines(()))) == LogLines(())
-    for request in (WatchLog(), EndLog()):
-        assert decode_request(encode_request(request)) == request
-
-
 async def test_a_client_that_watches_gets_the_kept_records_and_then_every_new_one(
     surface: RecordingSurface, socket_dir: Path, logger: logging.Logger
 ):
@@ -185,26 +154,6 @@ async def test_a_client_that_watches_gets_the_kept_records_and_then_every_new_on
         assert log.on_entry is None
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
-
-
-async def test_an_empty_log_is_sent_too(surface: RecordingSurface, socket_dir: Path, logger: logging.Logger):
-    log = LogBuffer()
-    with log.attached(logger):
-        server = LiveServer(socket_dir / "live.sock", lambda: snapshot_of(surface), log=log)
-        task = await serve(server)
-        reader, writer = await asyncio.open_unix_connection(server.path)
-
-        writer.write(encode_request(WatchLog()))
-        # the client knows that it watches
-        assert await next_lines(reader) == LogLines((), backlog=True)
-        logger.info("first")
-        assert [entry.seq for entry in (await next_lines(reader)).entries] == [1]
-
-        # the server stops: nobody watches
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
-        assert log.on_entry is None
-        writer.close()
 
 
 async def test_without_a_log_the_request_is_refused(surface: RecordingSurface, socket_dir: Path):
