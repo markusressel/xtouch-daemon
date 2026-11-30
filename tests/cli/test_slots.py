@@ -3,6 +3,7 @@
 replaying observations.
 """
 
+import json
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,19 @@ def test_the_slots_and_why():
     ]
     # an absent channel keeps its place
     assert "8  mic" in result.output
+
+
+def test_the_slots_as_json():
+    data = json.loads(invoke("simulate", str(OLDER), "--playing", "mpv", "--json").output)
+    assert data["slots"][2] == {
+        "slot": 3,
+        "shows": "auto:mpv",
+        "channel": None,
+        "pool": "auto",
+        "member": "mpv",
+        "why": data["slots"][2]["why"],
+    }
+    assert data["slots"][2]["why"][-1].startswith("shows")
 
 
 def test_a_replay(tmp_path: Path):

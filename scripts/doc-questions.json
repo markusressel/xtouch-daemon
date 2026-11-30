@@ -587,5 +587,11 @@
       "src/xtouch_daemon/daemon/binder.py (SlotMixer._command_said)",
       "src/xtouch_daemon/strips/value.py (poll_lines failed)"
     ]
+  },
+  {
+    "id": "q30",
+    "topic": "commands",
+    "question": "I want a script (or a coding agent) to check my configuration and see what the strips show right now, without parsing text meant for people. How?",
+    "answer": "Add `--json` to the command: `xtouch-daemon check-config --json` prints the channels, every combination of what the slots show and the notes as one JSON object; a configuration with a mistake prints `\"valid\": false` with the `error` and exits with 1. `xtouch-daemon status --json` asks the running daemon what each strip shows now: per strip its slot, the LCD lines, color, LEDs, fader (0 to 1), meter, ring and what each control does, plus the connections, the mode and the states that are on. `list-devices`, `list-apps`, `mode`, `why` and `simulate` take `--json` too. The running daemon loads an edited file by itself."
   }
 ]

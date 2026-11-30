@@ -2,6 +2,8 @@
 `list-devices` and `list-apps`.
 """
 
+import json
+
 import pytest
 
 from tests.support.cli import invoke
@@ -50,3 +52,19 @@ def test_list_devices_prints_the_snippet() -> None:
     assert invoke("list-devices", "--snippet").output.startswith(
         '[channel.output_speaker_description]\ntype = "output"'
     )
+
+
+@pytest.mark.usefixtures("audio", "config_file")
+def test_list_devices_and_list_apps_as_json() -> None:
+    devices = json.loads(invoke("list-devices", "--json").output)
+    assert [(device["name"], device["default"]) for device in devices["outputs"]] == [
+        ("speaker", True),
+        ("buds", False),
+    ]
+    assert devices["cards"][0]["profile"] == "output:analog-stereo"
+    apps = json.loads(invoke("list-apps", "--json").output)["apps"]
+    assert [(app["app"], app["alias"], app["goes_to"]) for app in apps] == [
+        ("Brave", None, "channel browser (Browser)"),
+        ("WEBRTC VoiceEngine", "Discord", "an auto slot"),
+        ("speech-dispatcher-espeak", None, "ignored"),
+    ]

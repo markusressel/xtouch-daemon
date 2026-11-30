@@ -10,6 +10,7 @@ from pathlib import Path
 import click
 
 from xtouch_daemon.audio.pulse import SoundServerError, read_state
+from xtouch_daemon.cli.options import JSON_OPTION, echo_json
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.slots.inputs import Attendee, Observation
 from xtouch_daemon.slots.model import BUILT_IN, DEFAULT, Scene
@@ -41,6 +42,7 @@ from xtouch_daemon.system.processes import running_processes
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="Replay the observations of a log of `observe` instead: what the states and slots would have done.",
 )
+@JSON_OPTION
 def simulate(
     file: Path,
     mode: str,
@@ -50,6 +52,7 @@ def simulate(
     people: tuple[str, ...],
     as_table: bool,
     replay: Path | None,
+    as_json: bool,
 ) -> None:
     """What the 8 slots of FILE show, and why (a configuration with [channel.*], [state.*] and [slots])."""
     try:
@@ -57,10 +60,17 @@ def simulate(
     except (ConfigError, tomllib.TOMLDecodeError) as e:
         raise click.ClickException(f"{file}:\n{e}") from e
     if as_table:
-        click.echo(table(outcomes(scene)))
+        rows = outcomes(scene)
+        if as_json:
+            echo_json({"outcomes": rows})
+        else:
+            click.echo(table(rows))
         return
     if replay is not None:
         report = replay_log(scene, read_log(replay))
+        if as_json:
+            echo_json({"events": report.events, "summary": report.summary(), "flaps": report.flaps})
+            return
         for event in report.events:
             click.echo(f"{clock(event.at)}  {event.text}")
         click.echo()
@@ -91,6 +101,21 @@ def simulate(
             order=people,
         ),
     )
+    if as_json:
+        slots = [
+            {
+                "slot": slot,
+                "shows": str(shown),
+                "channel": shown.channel,
+                "pool": shown.pool,
+                "member": None if shown.member is None else str(shown.member),
+                "why": result.why[slot],
+            }
+            for slot, shown in result.slots.items()
+        ]
+        waiting = {pool: [str(member) for member in members] for pool, members in result.waiting.items()}
+        echo_json({"slots": slots, "waiting": waiting})
+        return
     for slot, shown in result.slots.items():
         # a pool with nothing to hand out: the strip is dark
         dark = shown.pool is not None and shown.member is None

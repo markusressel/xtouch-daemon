@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `xtouch-daemon status`: what the running daemon shows on each strip now (the slot, the LCD, its color, the fader,
+  the meter, the ring, the LEDs and what each control does), its connections, the mode and the states that are on.
+- `--json` for `check-config`, `list-devices`, `list-apps`, `status`, `mode`, `why` and `simulate`: one JSON object
+  instead of the text, for scripts and coding agents. `check-config --json` prints a mistake as `"valid": false`
+  with the error, and exits with 1.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added

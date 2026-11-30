@@ -9,12 +9,13 @@ from typing import assert_never
 
 import click
 
-from xtouch_daemon.cli.options import CONFIG_OPTION, load_or_fail
+from xtouch_daemon.cli.options import CONFIG_OPTION, JSON_OPTION, echo_json, load_or_fail
 from xtouch_daemon.config import presets
 from xtouch_daemon.config.audio_strips import AppsStripConfig, AutoStripConfig, DeviceStripConfig
+from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.bindings import describe_part, fill, placeholders_of
 from xtouch_daemon.config.buttons import BUTTON_NAMES, describe_action
-from xtouch_daemon.config.files import default_config_path, example_config
+from xtouch_daemon.config.files import default_config_path, example_config, load_config
 from xtouch_daemon.config.json_schema import schema_text
 from xtouch_daemon.config.strips import (
     CUSTOM_BUTTONS,
@@ -160,9 +161,13 @@ ROWS_SHOWN = 12
 @click.command("check-config")
 @CONFIG_OPTION
 @click.option("--all", "every_row", is_flag=True, help="Show every combination of the table, however many there are.")
-def check_config(config_path: Path | None, every_row: bool) -> None:
+@JSON_OPTION
+def check_config(config_path: Path | None, every_row: bool, as_json: bool) -> None:
     """Check the configuration and show what each strip does."""
     path = config_path or default_config_path()
+    if as_json:
+        _check_config_json(config_path, path)
+        return
     config = load_or_fail(config_path)
     source = str(path) if path.exists() else "No configuration file, the defaults"
     click.echo(f"{source}: valid")
@@ -187,6 +192,34 @@ def check_config(config_path: Path | None, every_row: bool) -> None:
         click.echo("Notes:")
         for note in found:
             click.echo(f"  {note}")
+
+
+def _check_config_json(config_path: Path | None, path: Path) -> None:
+    """`check-config --json`: every combination; a mistake is `"valid": false` with the error, and exit code 1."""
+    file = str(path) if path.exists() or config_path is not None else None
+    try:
+        config = load_config(config_path)
+    except ConfigError as e:
+        echo_json({"file": file, "valid": False, "error": str(e)})
+        raise SystemExit(1) from e
+    channels: dict[str, object] = {}
+    for name, strip in config.slots.channels.items():
+        meter_point = getattr(strip, "meter_point", None) or config.behavior.meter_point
+        channels[name] = {
+            "type": strip.type,
+            "description": describe_strip(strip, name, meter_point),
+            "targets": describe_targets(strip),
+        }
+    scene = config.slots.scene
+    echo_json(
+        {
+            "file": file,
+            "valid": True,
+            "channels": channels,
+            "outcomes": outcomes(scene),
+            "notes": notes(scene),
+        }
+    )
 
 
 @click.command("init-config")

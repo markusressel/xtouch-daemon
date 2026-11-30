@@ -29,7 +29,7 @@ The device has 8 strips. Each has a slot in the configuration: a list of what th
   that never wake a device.
 - **A GUI** (`xtouch-daemon gui`) with the device live, Simulate, and a virtual device when you have none.
 - **A systemd user service** that recovers from an unplugged device or a restarted sound server, and explains itself
-  (`check-config`, `why`, `simulate`).
+  (`check-config`, `status`, `why`, `simulate`, all with `--json` for scripts and coding agents).
 
 See the [documentation](docs/index.md) for the rest.
 
