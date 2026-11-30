@@ -64,6 +64,8 @@ class StripItem(QQuickPaintedItem):
         self._index = 0
         self._dark = True
         self._hovered = False
+        self._told: tuple[str, str] | None = None
+        """The tip and the description `tipChanged` told last."""
         self.ratio_override: float | None = None
         """A pixel ratio to paint at instead of the window's (for images made without a window)."""
         self.setAcceptedMouseButtons(Qt.MouseButton.LeftButton | Qt.MouseButton.RightButton)
@@ -141,6 +143,7 @@ class StripItem(QQuickPaintedItem):
         view, drawing = self.view, self._drawing
         if view is None or drawing is None:
             return
+        self._told = None
         view.changed = self._changed
         view.to_parent = self._to_parent
         view.ratio = self._ratio()
@@ -179,7 +182,13 @@ class StripItem(QQuickPaintedItem):
             # the window closed, and the drawing still tells its strips
             return
         self._sync_cursor()
-        self.tipChanged.emit()
+        view = self.view
+        told = None if view is None else (view.tip, view.face.look.detail)
+        # only a new text: each `tipChanged` sets `ToolTip.visible` again, which starts its delay over, so a strip
+        # that changes all the time (a meter) would never show its tooltip
+        if told != self._told:
+            self._told = told
+            self.tipChanged.emit()
         self.update()
 
     def _sync_cursor(self) -> None:

@@ -215,6 +215,19 @@ def test_in_play_what_the_mouse_can_take_glows(stage: Stage) -> None:
     assert item.property("tip") == HOVER_TIPS["ends"]
 
 
+def test_a_strip_that_changes_tells_its_tip_only_when_the_tip_changes(stage: Stage) -> None:
+    # each `tipChanged` starts the delay of the tooltip over: a live strip (its meter) would never show it
+    item = stage.strips[2]
+    told: list[str] = []
+    item.tipChanged.connect(lambda: told.append(item.property("tip")))
+    for _ in range(3):
+        stage.drawing.strips[2].changed()
+    assert told == []
+    play(stage, FakeHand())
+    stage.move(2, ENCODER)
+    assert told == [HOVER_TIPS["knob"]]
+
+
 def test_a_drag_on_the_knob_shows_the_steps(stage: Stage) -> None:
     view = stage.drawing.strips[2]
     hand = FakeHand()

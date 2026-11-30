@@ -22,7 +22,8 @@ T.ToolTip {
     exit: FadeOutTransition {}
 
     contentItem: Text {
-        text: control.text
+        // StyledText joins lines: a line break of the tip is a <br>
+        text: control.text.replace(/\n/g, "<br>")
         font: control.font
         wrapMode: Text.Wrap
         textFormat: Text.StyledText

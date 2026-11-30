@@ -14,6 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   instead of the text, for scripts and coding agents. `check-config --json` prints a mistake as `"valid": false`
   with the error, and exits with 1.
 
+### Fixed
+
+- GUI, Device: the tooltip of a strip shows again while the daemon runs. Each change of the strip (its meter, many
+  times a second) started the delay of the tooltip over, so it never showed. A tooltip keeps its line breaks.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
