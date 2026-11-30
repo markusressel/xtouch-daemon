@@ -1,15 +1,17 @@
 """The page Settings: its sections, the fields of Behavior, absent sections and the aliases."""
 
 import pytest
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtQuick import QQuickItem
 
 from tests.gui.quick.conftest import MakeUi
 from tests.gui.quick.forms_host import alias_rows, aliases, settings
 from tests.support.quick import Ui
+from xtouch_daemon.gui.domain.sequences import HOLD, duration
 from xtouch_daemon.gui.domain.tokens import Motion
 from xtouch_daemon.gui.quick.engine import building_of
-from xtouch_daemon.gui.quick.pages.settings import SETTINGS_NAV
+from xtouch_daemon.gui.quick.pages.settings import SETTINGS_NAV, sequence_group
+from xtouch_daemon.hardware import protocol
 
 
 def show(ui: Ui, name: str) -> None:
@@ -185,3 +187,77 @@ def test_the_navigation_is_as_wide_as_its_widest_entry_whichever_is_picked(ui: U
     assert nav.width() == widest + 2 * 8
     show(ui, "voip")
     assert nav.width() == widest + 2 * 8
+
+
+# -- the previews of the startup and shutdown sequences ------------------------------------------------------------
+
+
+def sequence_previews(ui: Ui) -> list[QQuickItem]:
+    ui.app.editor.document.set(("device", "startup"), "show")
+    ui.app.editor.edited()
+    ui.app.showPage("settings")
+    ui.settle()
+    show(ui, "device")
+    ui.grab()
+    return ui.items("sequencePreview")
+
+
+def test_the_startup_and_the_shutdown_have_a_preview_above_their_options(ui: Ui):
+    startup, shutdown = sequence_previews(ui)
+    assert startup.property("model").startup
+    assert not shutdown.property("model").startup
+    assert startup.property("model").pace.sequence == "show"
+    assert shutdown.property("model").pace.sequence == "sweep"
+    assert len(ui.items("sequenceStrips")[0].childItems()) == protocol.STRIPS + 1  # the strips and the Repeater
+    row = ui.item("row_startup")
+    assert (
+        startup.mapToItem(row, QPointF(0, 0)).y() + startup.height()
+        <= ui.item("choice_startup").mapToItem(row, QPointF(0, 0)).y()
+    )
+
+
+def test_a_preview_plays_the_sequence_of_the_values_from_its_start(ui: Ui):
+    startup, _ = sequence_previews(ui)
+    model = startup.property("model")
+    model.seek(0.5)
+    ui.app.editor.document.set(("device", "startup_show_fader"), 90)
+    ui.app.editor.edited()
+    ui.settle()
+    assert model.pace.fader == 0.9
+    assert model.time == 0
+    # a value that is wrong: it plays what it played
+    ui.app.editor.document.set(("device", "startup_show_fader"), 900)
+    ui.app.editor.edited()
+    ui.settle()
+    assert model.pace.fader == 0.9
+
+
+def test_the_replay_button_plays_it_from_the_start(ui: Ui):
+    startup, _ = sequence_previews(ui)
+    model = startup.property("model")
+    model.seek(0.5)
+    ui.click(ui.items("sequenceReplay")[0])
+    assert model.time == 0
+
+
+def test_a_preview_plays_over_and_over_while_it_shows(monkeypatch: pytest.MonkeyPatch, ui: Ui):
+    startup, _ = sequence_previews(ui)
+    model = startup.property("model")
+    assert not model.playing  # the motion is off in tests
+    monkeypatch.setattr(Motion, "enabled", True)
+    model.playing = True
+    ui.wait_until(lambda: model.time > 0.05)
+    # at the end and the pause after it, from the start again
+    model.seek(duration(model.pace, True) + HOLD - 0.001)
+    ui.wait_until(lambda: model.time < 0.5)
+    assert model.strips[0].view.face.state.color in ("off", "white")
+    ui.app.showPage("slots")
+    ui.settle()
+    assert not model.playing
+
+
+def test_only_the_options_of_a_sequence_of_the_device_have_a_preview():
+    assert sequence_group("device", "startup_show_step") == ("Startup sequence", "startup")
+    assert sequence_group("device", "shutdown") == ("Shutdown sequence", "shutdown")
+    assert sequence_group("device", "name") == ("", "")
+    assert sequence_group("behavior", "startup") == ("", "")

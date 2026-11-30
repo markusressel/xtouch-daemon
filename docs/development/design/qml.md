@@ -172,6 +172,14 @@ widgets it replaced (pixmap caches in `painting.py`).
   `encoder`, `display`, `buttons` and `fader`. Call `model.play(frames)` with `gui.domain.demos.scene(...)` whenever
   the options change; the step shown stays. `cardColor` and `edgeColor` give the colors the corners and the edge are
   drawn in.
+- **Previews of sequences.** `SequencePreview.qml` takes a `SequencePreviewModel(startup)`: 8
+  `PartPreviewModel("strip")` (the whole strip) that it draws side by side. `model.play(pace)` plays a `Pace` from its
+  start; the model works out the strips with `gui.domain.sequences.states_at`, which takes the steps and the wave
+  (`wave_light`, `wave_fader`) from `hardware.surface`, so the preview and the device run the same sequence. It plays
+  while the preview shows and the motion is on, a frame every 16 ms, and loops after a pause; `seek(time)` shows a
+  moment of it (the tests). In a form a group with `preview` `startup` or `shutdown` gets it above its options
+  (`previewSequence` of the row, `FormSequencePreview`); the settings page gives the options of `[device]` those
+  groups (`sequence_group`).
 - **Screenshots.** `gui/quick/device/render.py` draws the strips without a window: `Scene` (one drawing at a scale,
   pixel ratio and theme), `render_drawing` and `render_strip` return a `QImage`.
 - **Not done here.** Esc ends Simulate only while a strip has the focus; the slots part owns Simulate and its Esc.

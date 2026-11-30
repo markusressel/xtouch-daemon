@@ -131,6 +131,21 @@ class Connection(QObject):
             self.viewChanged.emit()
 
 
+SEQUENCE_GROUPS = {"startup": "Startup sequence", "shutdown": "Shutdown sequence"}
+"""The groups of `[device]` with a preview of their sequence beside them, by the option that picks it."""
+
+
+def sequence_group(section: str, option: str) -> tuple[str, str]:
+    """
+    The group of an option of `[device]` about a sequence, and its preview (`startup` or `shutdown`); `("", "")` for
+    the other options.
+    """
+    sequence = option.split("_", 1)[0]
+    if section != "device" or sequence not in SEQUENCE_GROUPS:
+        return "", ""
+    return SEQUENCE_GROUPS[sequence], sequence
+
+
 class SectionBackend(QObject):
     """A section with options of its own: its form, and whether the file has it."""
 
@@ -146,7 +161,13 @@ class SectionBackend(QObject):
         self._form = Form(
             context,
             [
-                RowSpec(option, suggest=suggest.get(option.name), link=docs.option_link(name, option.name))
+                RowSpec(
+                    option,
+                    suggest=suggest.get(option.name),
+                    link=docs.option_link(name, option.name),
+                    group=sequence_group(name, option.name)[0],
+                    preview=sequence_group(name, option.name)[1],
+                )
                 for option in options(section.model)
             ],
             base=(name,),

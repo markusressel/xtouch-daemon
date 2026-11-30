@@ -1,7 +1,8 @@
 // The form of a `Form` (see `forms/form.py`): a row per option under the headings of its groups, with a line between
 // rows. A row that comes and goes (an option shown with another one) grows in and out; a new value changes the row in
 // place. Beside the options of a group about a part of the strip goes a preview of what they do (`preview`, by default
-// a `FormPartPreview`): left of the options while the form is wide, above them while it is narrow. Everything is given
+// a `FormPartPreview`): left of the options while the form is wide, above them while it is narrow. A group about a
+// startup or shutdown sequence has all strips playing it above its options (`sequencePreview`). Everything is given
 // by the form; there is no code per option.
 import QtQuick
 import QtQuick.Controls
@@ -15,6 +16,8 @@ Column {
     property real titleWidth: form.titleWidth
     // what a group with a `preview` shows beside its options; it gets `part` (`encoder`, `display`, ...)
     property Component preview: FormPartPreview { form: view.form }
+    // what a group about a sequence (`startup`, `shutdown`) shows above its options: all strips, playing it
+    property Component sequencePreview: FormSequencePreview { form: view.form }
     // the width of a preview: the options of a group make room for it while the form is wide enough
     readonly property real previewWidth: form.previewWidth
     // the room a preview takes beside the options: the preview and the gap to them
@@ -89,7 +92,7 @@ Column {
             required property var info
             required property int index
             // the preview stands beside the options (not above them) in this row
-            readonly property bool beside: line.spec.preview !== "" && view.wide
+            readonly property bool beside: line.spec.preview !== "" && !line.spec.previewSequence && view.wide
             readonly property real bodyHeight: shownRow.contentItem ? shownRow.contentItem.height : 0
             readonly property real headingHeight: shownRow.contentItem ? shownRow.contentItem.headingHeight : 0
             property real previewHeight: 0
@@ -163,7 +166,7 @@ Column {
                             Loader {
                                 id: above
                                 active: line.spec.groupStart && line.spec.preview !== "" && !line.beside
-                                sourceComponent: view.preview
+                                sourceComponent: line.spec.previewSequence ? view.sequencePreview : view.preview
                                 onLoaded: item.part = line.spec.preview
                             }
                         }

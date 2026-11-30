@@ -14,11 +14,12 @@ For a page: `Form(forms_of(app), [RowSpec(option), ...], base=("behavior",))`, o
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast
 
+from pydantic import ValidationError
 from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 from PyQt6.QtGui import QFontMetricsF, QGuiApplication
 
 from xtouch_daemon.config.files import Problem
-from xtouch_daemon.config.sections import BehaviorConfig
+from xtouch_daemon.config.sections import BehaviorConfig, DeviceConfig
 from xtouch_daemon.gui.domain import sources
 from xtouch_daemon.gui.domain.changes import Change, Scope
 from xtouch_daemon.gui.domain.demos import Part, Strip, scene
@@ -27,12 +28,13 @@ from xtouch_daemon.gui.domain.schema import Kind, Option
 from xtouch_daemon.gui.domain.slots_document import OptionPath
 from xtouch_daemon.gui.domain.sources import Suggestion, preset_suggestions, preset_tip
 from xtouch_daemon.gui.quick.device.part import CAPTION_WIDTH, PartPreviewModel
+from xtouch_daemon.gui.quick.device.sequence import SequencePreviewModel
 from xtouch_daemon.gui.quick.forms import binding, entity_table, suggestions, tables
 from xtouch_daemon.gui.quick.forms.buttons import ButtonLogic
 from xtouch_daemon.gui.quick.forms.context import FormContext
 from xtouch_daemon.gui.quick.forms.help import colors_of
 from xtouch_daemon.gui.quick.forms.model import FormRowsModel, plain
-from xtouch_daemon.gui.quick.forms.row_spec import RowSpec
+from xtouch_daemon.gui.quick.forms.row_spec import SEQUENCES, RowSpec
 from xtouch_daemon.gui.quick.forms.row_state import state_of, static_of
 from xtouch_daemon.gui.quick.forms.suggestions import NO_SUGGESTIONS, NO_SUGGESTIONS_OF, Suggest
 
@@ -73,7 +75,7 @@ class Form(QObject):
         self._resolved: dict[str, Any] = {}
         self.strip = ""
         """The strip type the form is for (what the previews of its groups show)."""
-        self._previews: dict[str, PartPreviewModel] = {}
+        self._previews: dict[str, PartPreviewModel | SequencePreviewModel] = {}
         self._title_width = 0
         self._active = True
         self._dirty = False
@@ -202,13 +204,20 @@ class Form(QObject):
 
     @pyqtSlot(str, result=QObject)  # pyright: ignore[reportArgumentType]
     def previewModel(self, part: str) -> QObject:
-        """The model of the preview of a part (`encoder`, `display`, ...): it plays what the values do."""
+        """
+        The model of the preview of a part (`encoder`, `display`, ...), or of a sequence (`startup`, `shutdown`): it
+        plays what the values do.
+        """
         if not part:
             # a preview that is not told its part yet: one of its own, so it takes no hook of a later one
             return PartPreviewModel("display", self)
         found = self._previews.get(part)
         if found is None:
-            found = self._previews[part] = PartPreviewModel(cast(Part, part), self)
+            if part in SEQUENCES:
+                found = SequencePreviewModel(part == "startup", self)
+            else:
+                found = PartPreviewModel(cast(Part, part), self)
+            self._previews[part] = found
             self._play(part, found)
         return found
 
@@ -216,7 +225,14 @@ class Form(QObject):
         for part, model in self._previews.items():
             self._play(part, model)
 
-    def _play(self, part: str, model: PartPreviewModel) -> None:
+    def _play(self, part: str, model: PartPreviewModel | SequencePreviewModel) -> None:
+        if isinstance(model, SequencePreviewModel):
+            try:
+                device = DeviceConfig.model_validate(self._resolved)
+            except ValidationError:
+                return  # a value that is wrong: the row says so, the preview plays what it played
+            model.play(device.pace(model.startup))
+            return
         config = self.editor.validation.config
         behavior = config.behavior if config else BehaviorConfig()
         model.play(scene(cast(Part, part), Strip(self.strip, self._resolved, behavior)))

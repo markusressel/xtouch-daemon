@@ -66,6 +66,35 @@ def _ease(fraction: float) -> float:
     return (1 - math.cos(math.pi * fraction)) / 2
 
 
+def wave_light(step: int) -> tuple[int, bool, int, tuple[bool, ...]]:
+    """
+    Step `step` (0..2 * SHOW_STEPS - 1) of the light of a strip in the wave of `show` (see `Surface._wave()`): the
+    position of its ring, whether the LEDs at the ends of the ring light too, the level of its meter, and which buttons
+    are on (in the order of `Button`, top to bottom). Up to SHOW_STEPS on the way up, then down to all off; the top
+    button comes first both ways.
+    """
+    up = step < SHOW_STEPS
+    level = step + 1 if up else 2 * SHOW_STEPS - 1 - step
+    spacing = SHOW_STEPS // len(Button)
+    down = step - SHOW_STEPS + 1
+    buttons = tuple(
+        level >= number * spacing + 1 if up else down < number * spacing + 1 for number in range(len(Button))
+    )
+    return (
+        min(level, protocol.RING_MAX),
+        level > protocol.RING_MAX,
+        round(protocol.METER_MAX * level / SHOW_STEPS),
+        buttons,
+    )
+
+
+def wave_fader(done: float, start: float, peak: float, end: float) -> float:
+    """Where the fader of a strip in the wave of `show` is, `done` (0..1) through it: up to `peak`, then to `end`."""
+    if done <= 0.5:
+        return start + (peak - start) * _ease(2 * done)
+    return peak + (end - peak) * _ease(2 * done - 1)
+
+
 def steps(sequence: Sequence, startup: bool) -> list[tuple[int, ...]]:
     """
     The strips (from 0) of a startup or shutdown sequence, step by step: `instant` all at once, `sweep` and `show`
@@ -344,11 +373,7 @@ class Surface:
                 step = tick // ticks_per_step
                 self._light(index, step, lit)
             await asyncio.sleep(FADER_TICK)
-            done = (tick + 1) / ticks
-            if done <= 0.5:
-                value = start + (peak - start) * _ease(2 * done)
-            else:
-                value = peak + (end - peak) * _ease(2 * done - 1)
+            value = wave_fader((tick + 1) / ticks, start, peak, end)
             if round(value) != sent_fader and not (strip.touched or strip.held):
                 sent_fader = round(value)
                 self.send(protocol.fader(index, sent_fader))
@@ -368,18 +393,13 @@ class Surface:
         Step `step` (0..2 * SHOW_STEPS - 1) of the light of a strip in `show` (see `_wave()`): up to SHOW_STEPS on the
         way up, then down to all off. `lit`: which buttons are on, top to bottom, kept up to date.
         """
-        up = step < SHOW_STEPS
-        level = step + 1 if up else 2 * SHOW_STEPS - 1 - step
-        self.send(protocol.ring(index, min(level, protocol.RING_MAX), RingMode.WRAP, level > protocol.RING_MAX))
-        self.send(protocol.meter(index, round(protocol.METER_MAX * level / SHOW_STEPS)))
-        spacing = SHOW_STEPS // len(Button)
-        # on the way up and down alike the top button comes first: on in the order of the steps, off too
-        down = step - SHOW_STEPS + 1
+        ring, center, meter, buttons = wave_light(step)
+        self.send(protocol.ring(index, ring, RingMode.WRAP, center))
+        self.send(protocol.meter(index, meter))
         for number, button in enumerate(Button):
-            on = level >= number * spacing + 1 if up else down < number * spacing + 1
-            if on != lit[number]:
-                lit[number] = on
-                self.send(protocol.led(index, button, Led.ON if on else Led.OFF))
+            if buttons[number] != lit[number]:
+                lit[number] = buttons[number]
+                self.send(protocol.led(index, button, Led.ON if buttons[number] else Led.OFF))
 
     # -- connection ---------------------------------------------------------------------------------------------
 
