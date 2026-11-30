@@ -161,7 +161,8 @@ class Theme(QObject):
             "stepWidth": Size.STEP_WIDTH,
             "pillHeight": Size.PILL_HEIGHT,
             "segmentInset": Size.SEGMENT_INSET,
-            "segmentRadius": Radius.MEDIUM - 1,
+            # concentric with the frame: its radius less the gap
+            "segmentRadius": Radius.MEDIUM - Size.SEGMENT_INSET,
             "menuTextWidth": Size.MENU_TEXT_WIDTH,
             "actionMenuWidth": Size.ACTION_MENU_WIDTH,
             "actionMenuHeight": Size.ACTION_MENU_HEIGHT,
