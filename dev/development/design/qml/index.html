@@ -3438,6 +3438,10 @@ token has a docstring in <code>theme.py</code>.</p>
 <td>How long the mouse rests before a tooltip shows: 400 ms (set by the style of <code>ToolTip</code>, so a tooltip needs no <code>delay</code>) and 600 ms for something with a lot of mouse traffic.</td>
 </tr>
 <tr>
+<td><code>Theme.tip(text)</code></td>
+<td>A tooltip as rich text, colored like the help of an option (<code>forms/help.py</code>), with its line breaks. The style of <code>ToolTip</code> shows every tooltip through it, in <code>Theme.fontSize.caption</code>, so a tooltip's text stays plain.</td>
+</tr>
+<tr>
 <td><code>Theme.fade</code>, <code>Theme.resize</code></td>
 <td>The durations of the motion (see <a href="../motion/">Motion</a>).</td>
 </tr>
