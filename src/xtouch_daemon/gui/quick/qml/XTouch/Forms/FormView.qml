@@ -173,7 +173,7 @@ Column {
                         Divider {
                             x: line.beside ? view.previewSpace : 0
                             width: parent.width - x
-                            visible: line.spec.divided === true
+                            visible: line.info.divided === true
                         }
                         OptionRow {
                             id: option

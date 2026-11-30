@@ -73,20 +73,41 @@ Card {
                 width: parent.width
                 text: card.info.sourcesHint
             }
-            FormView {
+            // the sources in a box of their own, with the button that adds one: where they start and end
+            Rectangle {
+                id: box
+                objectName: "sources_box"
+                readonly property real inset: Theme.space.s
                 width: parent.width
-                form: card.backend.sourcesForm
-                titleWidth: card.labelWidth
-            }
-            Reveal {
-                id: add
-                width: parent.width
-                shown: card.info.canAddSource
-                Button {
-                    objectName: "add_source"
-                    text: "Add source"
-                    icon.source: "image://icon/plus"
-                    onClicked: sourceMenu.toggle()
+                height: inside.height + 2 * inset
+                radius: Theme.radius.medium
+                // a step down from the card, a step up from the fields in it
+                color: Theme.colors.surface
+                border.width: 1
+                border.color: Theme.colors.border
+                Column {
+                    id: inside
+                    x: box.inset
+                    y: box.inset
+                    width: Math.floor(box.width - 2 * box.inset)
+                    spacing: Theme.space.xs
+                    FormView {
+                        width: parent.width
+                        form: card.backend.sourcesForm
+                        // the fields line up with those above the box
+                        titleWidth: card.labelWidth - box.inset
+                    }
+                    Reveal {
+                        id: add
+                        width: parent.width
+                        shown: card.info.canAddSource
+                        Button {
+                            objectName: "add_source"
+                            text: "Add source"
+                            icon.source: "image://icon/plus"
+                            onClicked: sourceMenu.toggle()
+                        }
+                    }
                 }
             }
         }

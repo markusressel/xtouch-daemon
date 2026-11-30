@@ -288,6 +288,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI, States: the sources of a state and Add source are in a box of their own, so it shows where they start and
+  end; the first row of a form has no line above it when the rows before it are hidden.
 - GUI: the thumb of a row of buttons (Select and Play, the place of the preview) and its gray under the mouse fill the
   frame evenly: a pixel inside its border, with corners as round as the frame's.
 - GUI, Play: a drag on the encoder stops at the end of the balance (100 % left or right), and dragging back turns the
