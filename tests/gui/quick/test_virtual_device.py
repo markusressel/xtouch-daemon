@@ -24,7 +24,7 @@ from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.looks import UNKNOWN
 from xtouch_daemon.gui.domain.tokens import Space
 from xtouch_daemon.gui.quick.device.geometry import ENCODER, SLOT, button_rect, travel_y
-from xtouch_daemon.gui.quick.device.strip import HOVER_TIPS, Hover, hover_tip
+from xtouch_daemon.gui.quick.device.strip import CHANGES, HOVER_TIPS, Hover, hover_tip
 from xtouch_daemon.gui.quick.device.virtual_device import HostedDevice
 from xtouch_daemon.gui.quick.forms.help import colors_of, tip_text
 from xtouch_daemon.hardware import protocol
@@ -219,8 +219,8 @@ def test_in_play_what_the_mouse_can_take_glows(stage: Stage) -> None:
 def test_a_part_tells_what_it_does_or_that_it_does_nothing() -> None:
     controls = {"mute": "Mutes Out; again unmutes it."}
     assert hover_tip(Hover("button", 2), controls) == f"Mutes Out; again unmutes it.\n{HOVER_TIPS['button']}"
-    assert hover_tip(Hover("button", 0), controls) == "Rec does nothing on this strip."
-    assert hover_tip(Hover("knob"), controls) == "The encoder does nothing on this strip."
+    assert hover_tip(Hover("button", 0), controls) == f"Rec does nothing right now.\n{CHANGES}"
+    assert hover_tip(Hover("knob"), controls) == f"The encoder does nothing right now.\n{CHANGES}"
     # a daemon that tells nothing of its controls (before 0.3.0): only what the mouse does
     assert hover_tip(Hover("button", 0), None) == HOVER_TIPS["button"]
 

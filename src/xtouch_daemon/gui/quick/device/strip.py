@@ -190,6 +190,10 @@ CONTROL_NAMES = {
 """The controls of `StripState.controls` as the tooltip names them: the buttons as they are printed."""
 
 
+CHANGES = "What it does changes with what the strip shows."
+"""The second line of the tooltip of a control that does nothing right now."""
+
+
 def control_of(hovered: Hover) -> str:
     """The control of `StripState.controls` the mouse is over: the knob and its ring are the encoder."""
     match hovered.part:
@@ -216,7 +220,8 @@ def hover_tip(hovered: Hover, controls: Mapping[str, str] | None = None) -> str:
     control = control_of(hovered)
     does = controls.get(control)
     if not does:
-        return f"{CONTROL_NAMES[control]} does nothing on this strip."
+        # what it does follows what the strip shows (an application, a state): it may do something later
+        return f"{CONTROL_NAMES[control]} does nothing right now.\n{CHANGES}"
     return f"{does}\n{mouse}"
 
 
