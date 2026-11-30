@@ -3510,6 +3510,17 @@ widgets it replaced (pixmap caches in <code>painting.py</code>).</p>
   <code>encoder</code>, <code>display</code>, <code>buttons</code> and <code>fader</code>. Call <code>model.play(frames)</code> with <code>gui.domain.demos.scene(...)</code> whenever
   the options change; the step shown stays. <code>cardColor</code> and <code>edgeColor</code> give the colors the corners and the edge are
   drawn in.</li>
+<li><strong>Previews of sequences.</strong> <code>SequencePreview.qml</code> takes a <code>SequencePreviewModel(startup)</code>: 8
+  <code>PartPreviewModel("strip")</code> (the whole strip) that it draws side by side. <code>model.play(pace)</code> plays a <code>Pace</code> from its
+  start; the model works out the strips with <code>gui.domain.sequences.states_at</code>, which takes the steps and the wave
+  (<code>wave_light</code>, <code>wave_fader</code>) from <code>hardware.surface</code>, so the preview and the device run the same sequence. It plays
+  while the preview shows and the motion is on, a frame every 16 ms, and loops after a pause; <code>seek(time)</code> shows a
+  moment of it (the tests). In a form a group with <code>preview</code> <code>startup</code> or <code>shutdown</code> gets it above its options
+  (<code>previewSequence</code> of the row, <code>FormSequencePreview</code>); the settings page gives the options of <code>[device]</code> those
+  groups (<code>sequence_group</code>).</li>
+<li><strong>Icons of the settings.</strong> <code>gui/domain/setting_icons.py</code> has an icon for each entry of the navigation of Settings
+  and for each option of its sections; a row shows the icon of its <code>RowSpec</code> before its name (<code>OptionRow.qml</code>), and
+  the column of names makes room for it. A test fails for an option of those sections without an icon.</li>
 <li><strong>Screenshots.</strong> <code>gui/quick/device/render.py</code> draws the strips without a window: <code>Scene</code> (one drawing at a scale,
   pixel ratio and theme), <code>render_drawing</code> and <code>render_strip</code> return a <code>QImage</code>.</li>
 <li><strong>Not done here.</strong> Esc ends Simulate only while a strip has the focus; the slots part owns Simulate and its Esc.</li>
