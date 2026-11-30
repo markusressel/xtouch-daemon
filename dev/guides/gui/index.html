@@ -3687,8 +3687,13 @@ either side more room; each page keeps its share.</p>
 <h3 id="the-window-device">The window Device<a class="headerlink" href="#the-window-device" title="Permanent link">&para;</a></h3>
 <p>The window <strong>Device</strong> shows the control surface on every page, above the window Configuration at first.</p>
 <ul>
-<li>View → Device at moves it above or under the window Configuration, to its left or its right, or out as a window of
-  its own (e.g. on another screen). The GUI keeps where it is and how large.</li>
+<li>Drag its header (the bar with its name) to a side of the window to move it there: above or under the window
+  Configuration, or to its left or its right. While you drag, a small picture of it follows the mouse and the window
+  makes room where it would go, as it will look after you let go. Drag it out of the window to open it as a window
+  of its own (e.g. on another screen). Let go farther inside and it stays where it was.</li>
+<li>The buttons at the right of the header do the same without a drag: the first is a menu of the places, the second
+  opens it in a window of its own (in that window, it puts it back where it was), and × hides it. View → Device at
+  has the places too. The GUI keeps where it is and how large.</li>
 <li>View → Device hides and shows the window Device. Configuration always stays open.</li>
 <li>Clicking a strip (or <span class="keys"><kbd class="key-arrow-left">Left</kbd></span>, <span class="keys"><kbd class="key-arrow-right">Right</kbd></span>, <span class="keys"><kbd class="key-home">Home</kbd></span>, <span class="keys"><kbd class="key-end">End</kbd></span>) shows its slot on the page Slots.</li>
 </ul>
@@ -3859,7 +3864,8 @@ preview "On the device", or the control surface going away); the footer says why
 <h2 id="log">Log<a class="headerlink" href="#log" title="Permanent link">&para;</a></h2>
 <p>View → Log (<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-l">L</kbd></span>) opens the window <strong>Log</strong>: the log of the daemon that runs, at the level the daemon runs with
 (<code>-l debug</code> for more). It works for the service and for a daemon started in a terminal or an IDE. Like the window
-Device, it goes to any side (View → Log at) or into a window of its own.</p>
+Device, it goes to any side or into a window of its own: drag its header, use the buttons of its header, or View → Log
+at.</p>
 <p>It has a Level filter (that level and above), a Search that marks and counts matches (<span class="keys"><kbd class="key-enter">Enter</kbd></span> selects the next), and
 Follow, which keeps the latest records in view until you scroll up.</p>
 <p>The window gets the last 1000 records when it opens, then every new one, and keeps the latest 5000. A daemon of an
