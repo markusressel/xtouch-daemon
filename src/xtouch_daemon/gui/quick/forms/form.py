@@ -195,7 +195,7 @@ class Form(QObject):
                 claimed.add(path)
                 problems.extend(validation.at(*path))
             rows.append((name, self._statics[name], self.row_state(spec, values, problems)))
-        self._model.show(rows)
+        self._model.show(_divide(rows))
         resolved = plain(values)
         if resolved != self._resolved:
             self._resolved = resolved
@@ -500,3 +500,19 @@ class Form(QObject):
     def entityStart(self, name: str, sets: bool, table: dict[str, Any]) -> float:
         entity = self.context.entity_source.entity(table.get("entity"))
         return entity_table.start_of(name, table, sets, entity)
+
+
+def _divide(rows: list[tuple[str, Mapping[str, Any], Mapping[str, Any]]]) -> list[tuple[str, Mapping[str, Any], Any]]:
+    """
+    The rows with `divided` in their state: a line above a row only under a row of its group that shows (one that is
+    hidden, e.g. a source a state doesn't have, leaves no line at the top).
+    """
+    divided: list[tuple[str, Mapping[str, Any], Any]] = []
+    above = False
+    for name, static, info in rows:
+        if static["groupStart"]:
+            above = False
+        divided.append((name, static, {**info, "divided": static["divided"] and above}))
+        if info.get("visible") is not False:
+            above = True
+    return divided

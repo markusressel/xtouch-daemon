@@ -288,6 +288,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI, States: the sources of a state and Add source are in a box of their own, so it shows where they start and
+  end; the first row of a form has no line above it when the rows before it are hidden.
 - GUI: an empty list field (e.g. `tags`) says "Type to add…" instead of "Add… ()"; it adds what an empty list means
   only where there is something to say, e.g. "(default: …)".
 - GUI, Channels: the previews of the parts of the strip (‹ and ›) draw each step again after a channel of another type
