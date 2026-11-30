@@ -27,6 +27,7 @@ from xtouch_daemon.gui.domain.entities import attribute_suggestions
 from xtouch_daemon.gui.domain.schema import Kind, Option
 from xtouch_daemon.gui.domain.slots_document import OptionPath
 from xtouch_daemon.gui.domain.sources import Suggestion, preset_suggestions, preset_tip
+from xtouch_daemon.gui.domain.tokens import IconSize, Space
 from xtouch_daemon.gui.quick.device.part import CAPTION_WIDTH, PartPreviewModel
 from xtouch_daemon.gui.quick.device.sequence import SequencePreviewModel
 from xtouch_daemon.gui.quick.forms import binding, entity_table, suggestions, tables
@@ -38,6 +39,8 @@ from xtouch_daemon.gui.quick.forms.row_spec import SEQUENCES, RowSpec
 from xtouch_daemon.gui.quick.forms.row_state import state_of, static_of
 from xtouch_daemon.gui.quick.forms.suggestions import NO_SUGGESTIONS, NO_SUGGESTIONS_OF, Suggest
 
+ICON_ROOM = IconSize.MEDIUM + Space.S
+"""What the icon before the name of a row takes of the column of names, with its gap (see `OptionRow.qml`)."""
 LABEL_WIDTH = 144
 """The width of the column of names of a form."""
 WIDEST_TITLE = LABEL_WIDTH + 2 * 16
@@ -258,7 +261,10 @@ class Form(QObject):
     def _show_title_width(self) -> None:
         metrics = QFontMetricsF(QGuiApplication.font())
         width = max(
-            (int(metrics.horizontalAdvance(static["titleText"])) + 2 for static in self._statics.values()),
+            (
+                int(metrics.horizontalAdvance(static["titleText"])) + 2 + (ICON_ROOM if static["icon"] else 0)
+                for static in self._statics.values()
+            ),
             default=0,
         )
         width = max(min(WIDEST_TITLE, width), min(WIDEST_TITLE, self.least))

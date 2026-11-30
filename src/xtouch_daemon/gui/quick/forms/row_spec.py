@@ -52,6 +52,8 @@ class RowSpec:
     """
     title: str = ""
     """The name of the row where it is not the option's, e.g. "LCD line" for `lcd` in `[controls]`."""
+    icon: str = ""
+    """The icon before the name of the row (the options of the settings have one, see `setting_icons`)."""
     reset_tip: str = ""
     """What the reset button says, where "Back to the default" is not what it does."""
 

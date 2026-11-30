@@ -28,6 +28,7 @@ def static_of(spec: RowSpec) -> dict[str, Any]:
     static.update(
         {
             "titleText": (spec.title or option.title) + ("  *" if option.required else ""),
+            "icon": spec.icon,
             "titleTip": option.name + (", required" if option.required else ""),
             "tall": option.kind in TALL,
             "link": spec.link or "",

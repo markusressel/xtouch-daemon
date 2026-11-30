@@ -261,3 +261,15 @@ def test_only_the_options_of_a_sequence_of_the_device_have_a_preview():
     assert sequence_group("device", "shutdown") == ("Shutdown sequence", "shutdown")
     assert sequence_group("device", "name") == ("", "")
     assert sequence_group("behavior", "startup") == ("", "")
+
+
+def test_the_entries_of_the_navigation_and_the_options_have_icons(ui: Ui):
+    sequence_previews(ui)  # the page Extender, with a section [device]
+    assert ui.item("settings_nav_icon_device").property("name") == "tune-vertical"
+    assert ui.item("settings_nav_icon_voip").isVisible()
+    icon = ui.item("icon_virtual")
+    assert icon.property("name") == "monitor"
+    assert icon.isVisible()
+    # the name starts after the icon
+    title = ui.item("title_virtual")
+    assert title.property("leftPadding") >= icon.width()

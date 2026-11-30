@@ -180,6 +180,9 @@ widgets it replaced (pixmap caches in `painting.py`).
   moment of it (the tests). In a form a group with `preview` `startup` or `shutdown` gets it above its options
   (`previewSequence` of the row, `FormSequencePreview`); the settings page gives the options of `[device]` those
   groups (`sequence_group`).
+- **Icons of the settings.** `gui/domain/setting_icons.py` has an icon for each entry of the navigation of Settings
+  and for each option of its sections; a row shows the icon of its `RowSpec` before its name (`OptionRow.qml`), and
+  the column of names makes room for it. A test fails for an option of those sections without an icon.
 - **Screenshots.** `gui/quick/device/render.py` draws the strips without a window: `Scene` (one drawing at a scale,
   pixel ratio and theme), `render_drawing` and `render_strip` return a `QImage`.
 - **Not done here.** Esc ends Simulate only while a strip has the focus; the slots part owns Simulate and its Esc.
