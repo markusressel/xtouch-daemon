@@ -290,6 +290,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - GUI: an empty list field (e.g. `tags`) says "Type to add…" instead of "Add… ()"; it adds what an empty list means
   only where there is something to say, e.g. "(default: …)".
+- GUI, Channels: the previews of the parts of the strip (‹ and ›) draw each step again after a channel of another type
+  was open; before, the drawing stayed on its first step while the caption changed.
 - GUI: the thumb of a row of buttons (Select and Play, the place of the preview) and its gray under the mouse fill the
   frame evenly: a pixel inside its border, with corners as round as the frame's.
 - GUI, Play: a drag on the encoder stops at the end of the balance (100 % left or right), and dragging back turns the

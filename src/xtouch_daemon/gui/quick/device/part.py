@@ -46,6 +46,8 @@ class PartPreviewModel(QObject):
     """The drawing of a `part` and the steps of its scene (`play(frames)`), for `PartPreview.qml`."""
 
     changed = pyqtSignal(arguments=[])
+    repaint = pyqtSignal(arguments=[])
+    """The drawing changed: each item that draws this model paints again (several do, e.g. one per channel type)."""
 
     def __init__(self, part: Part | Literal["strip"], parent: QObject | None = None) -> None:
         super().__init__(parent)  # pyright: ignore[reportArgumentType]
@@ -61,6 +63,7 @@ class PartPreviewModel(QObject):
         self.offset = QPointF(round(-crop.left() * self.scale), round(-crop.top() * self.scale))
         """Where the strip starts in the cut, in pixels."""
         self.view = StripPainter(self, 0)
+        self.view.changed = self.repaint.emit
         self.frames: tuple[Frame, ...] = ()
         self.index = 0
         """The frame shown."""
