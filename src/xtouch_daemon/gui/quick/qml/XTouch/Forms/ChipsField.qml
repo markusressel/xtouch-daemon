@@ -132,7 +132,9 @@ FieldBase {
                 leftPadding: Theme.space.s - field.inset
                 rightPadding: Theme.space.s - field.inset
                 listGap: field.inset + 2
-                placeholderText: field.values.length === 0 ? "Add… (" + field.placeholder + ")" : "Add…"
+                // what it is for, and what an empty list means where that is said (`default: …`)
+                placeholderText: "Type to add…"
+                    + (field.values.length === 0 && field.placeholder !== "" ? " (" + field.placeholder + ")" : "")
                 suggesting: field.suggests
                 changes: field.form.tools
                 provider: text => field.form.suggestions(field.row.suggestKey, field.row.suggestLine, text, Theme.mode)
