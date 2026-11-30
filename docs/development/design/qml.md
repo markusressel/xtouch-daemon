@@ -274,7 +274,15 @@ its one `EntitySource` (`context.entity_source`). The broker test and the plugin
 - **Panels.** The device and the log each have a `Host` per side of the configuration; a host shows while its panel is
   there. A split does not follow items that are reparented in and out, so the panels are built once and move between
   hosts, the window of their own (`PanelWindow`, a QML window, never a popup) and a parking item. Place, visibility
-  and size are in `QSettings` (`panels/<name>/...`); the View menu moves them.
+  and size are in `QSettings` (`panels/<name>/...`, with the side it was at last for Dock). The View menu, the header
+  of a panel (`PanelHeader.qml`: a menu of places, a window of its own and back, hide) and a drag of that header move
+  them. While the header is dragged, a picture of the panel (`grabToImage`) follows the mouse, and the hosts open and
+  close as they would after the drop: the host of the side the mouse is near gets a placeholder, the panel's own host
+  shrinks to nothing, with the dock still in it (its header holds the mouse; reparenting it would end the drag).
+  Hosts animate their `extent`, and set the split's preferred size from it, since the split overwrites a binding when
+  its handle is dragged. `Panels.dropPlace` decides the side (near an edge), `window` (outside the main window) or
+  nothing (farther in). A panel in a window of its own
+  moves back by its header's button, not by a drag: the drag ends at the edge of its window.
 - **Zoom** needs a new application: Qt scales a whole application at its start, so `run_quick` loops, one application
   per zoom, and a `Session` carries the document with its history, the page, the geometry and the trial daemon.
 - **Pill popovers** are `Details` (Python rows) shown by `DetailsPopover.qml`; they rebuild while open.

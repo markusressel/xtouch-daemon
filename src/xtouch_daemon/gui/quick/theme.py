@@ -142,7 +142,7 @@ class Theme(QObject):
         `switchKnobPressed`, `switchInset`, `sliderHandle`, `sliderTrack`, `sliderLength`, `scrollBarIdle`,
         `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
         `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`,
-        `windowWidth`, `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `sidePanelMinimum`,
+        `windowWidth`, `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
         `configurationMinimumWidth`, `configurationMinimumHeight` and `dialogWidth`.
         """
         return {
@@ -172,6 +172,7 @@ class Theme(QObject):
             "windowHeight": Size.WINDOW_HEIGHT,
             "panelWindowWidth": Size.PANEL_WINDOW_WIDTH,
             "panelWindowHeight": Size.PANEL_WINDOW_HEIGHT,
+            "dragGhostWidth": Size.DRAG_GHOST_WIDTH,
             "sidePanelMinimum": Size.SIDE_PANEL_MINIMUM,
             "configurationMinimumWidth": Size.CONFIGURATION_MINIMUM_WIDTH,
             "configurationMinimumHeight": Size.CONFIGURATION_MINIMUM_HEIGHT,

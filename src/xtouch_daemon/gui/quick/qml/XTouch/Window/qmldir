@@ -13,3 +13,4 @@ PreviewPlaces 1.0 PreviewPlaces.qml
 PanelArea 1.0 PanelArea.qml
 PanelWindow 1.0 PanelWindow.qml
 ConfigurationArea 1.0 ConfigurationArea.qml
+PanelHeader 1.0 PanelHeader.qml

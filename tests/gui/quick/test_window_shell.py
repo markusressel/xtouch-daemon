@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PyQt6.QtCore import QObject, QPointF, QProcess, QSettings
+from PyQt6.QtCore import QObject, QPoint, QPointF, QProcess, QSettings, Qt
 from PyQt6.QtTest import QTest
 
 from tests.gui.quick.conftest import MakeUi
@@ -17,7 +17,7 @@ from xtouch_daemon.gui.quick.details import Entry
 from xtouch_daemon.gui.quick.theme import load_mode
 from xtouch_daemon.gui.quick.window import messages
 from xtouch_daemon.gui.quick.window.hover import first_paragraph
-from xtouch_daemon.gui.quick.window.panels import Panels
+from xtouch_daemon.gui.quick.window.panels import Panels, drop_place
 
 MOUSE: Any = QTest
 
@@ -87,6 +87,112 @@ def test_a_panel_in_a_window_of_its_own_and_back(ui: Ui):
     ui.settle()
     assert window.property("visible") is False
     assert ui.shows("devicePanel")
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "place"),
+    [
+        (500, 10, "top"),
+        (500, 790, "bottom"),
+        (10, 400, "left"),
+        (990, 400, "right"),
+        (500, 400, ""),  # in the middle: it stays
+        (-5, 400, "window"),
+        (500, 801, "window"),
+    ],
+)
+def test_a_panel_dropped_near_a_side_goes_there_and_outside_into_a_window(x: float, y: float, place: str):
+    assert drop_place(x, y, 1000, 800) == place
+
+
+def test_a_panel_in_a_window_goes_back_to_the_side_it_was_at_last():
+    panels = Panels()
+    panel = panels.device_panel
+    panel.setPlace("right")
+    panel.setPlace("window")
+    assert panel.side == "right"
+    assert [entry["id"] for entry in panel.menu if entry["checked"]] == ["window"]
+    panel.dock()
+    assert panel.place == "right"
+    # and the next window knows it too
+    again = Panels()
+    after = again.device_panel
+    after.setPlace("window")
+    after.dock()
+    assert after.place == "right"
+
+
+def drag_header(ui: Ui, name: str, end: QPoint, steps: int = 10) -> None:
+    """Drags the header of the panel `name` from its grip to `end` (a point of the window) and lets it go."""
+    start = ui.center(ui.item(f"panelGrip_{name}"))
+    MOUSE.mousePress(ui.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+    for step in range(1, steps + 1):
+        MOUSE.mouseMove(ui.window, start + (end - start) * step / steps)
+        ui.settle()
+    MOUSE.mouseRelease(ui.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
+    ui.settle()
+
+
+def test_a_drag_of_the_header_makes_room_where_the_panel_goes_and_puts_it_there(ui: Ui):
+    panels = ui.app.shell.panels
+    area = ui.item("panes")
+    right = area.mapToScene(QPointF(area.width() - 5, area.height() / 2)).toPoint()
+    start = ui.center(ui.item("panelGrip_device"))
+    MOUSE.mousePress(ui.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+    for step in range(1, 11):
+        MOUSE.mouseMove(ui.window, start + (right - start) * step / 10)
+        ui.settle()
+    ui.grab()
+    # a picture of the panel under the mouse, a placeholder at the right, and the top gave its room back
+    ghost = ui.item("panelGhost")
+    assert ghost.isVisible()
+    assert ghost.mapToScene(QPointF(0, 0)).x() < right.x() < ghost.mapToScene(QPointF(ghost.width(), 0)).x()
+    placeholder = ui.item("panelPlaceholder_device_right")
+    assert placeholder.isVisible()
+    assert placeholder.mapToScene(QPointF(0, 0)).x() > area.mapToScene(QPointF(area.width() / 2, 0)).x()
+    assert ui.item("page_slots").mapToScene(QPointF(0, 0)).y() < ui.item("panelGrip_device").height() + 60
+    assert panels.device.place == "top"  # pyright: ignore[reportAttributeAccessIssue]
+    MOUSE.mouseRelease(ui.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, right)
+    ui.settle()
+    assert panels.device.place == "right"  # pyright: ignore[reportAttributeAccessIssue]
+    assert not ui.item("panelGhost").isVisible()
+    ui.grab()
+    ui.grab()
+    page = ui.item("page_slots")
+    assert ui.item("devicePanel").mapToScene(QPointF(0, 0)).x() > page.mapToScene(QPointF(0, 0)).x()
+    assert not placeholder.isVisible()
+
+
+def test_a_header_dropped_in_the_middle_leaves_the_panel_where_it_is(ui: Ui):
+    area = ui.item("panes")
+    drag_header(ui, "device", area.mapToScene(QPointF(area.width() / 2, area.height() / 2)).toPoint())
+    assert ui.app.shell.panels.device.place == "top"  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def test_a_header_dropped_outside_the_window_opens_the_panel_in_a_window_of_its_own(ui: Ui):
+    drag_header(ui, "device", QPoint(ui.window.width() + 40, 200))
+    assert ui.app.shell.panels.device.place == "window"  # pyright: ignore[reportAttributeAccessIssue]
+    assert children(ui, "deviceWindow").property("visible") is True
+
+
+def test_the_buttons_of_the_header_float_dock_move_and_hide_the_panel(ui: Ui):
+    panels = ui.app.shell.panels
+    ui.click("panelFloat_device")
+    ui.settle()
+    assert panels.device.place == "window"  # pyright: ignore[reportAttributeAccessIssue]
+    # in its window the same button docks it back: the item is there, the test presses it directly
+    panels.device.dock()  # pyright: ignore[reportAttributeAccessIssue]
+    ui.settle()
+    assert panels.device.place == "top"  # pyright: ignore[reportAttributeAccessIssue]
+    ui.click("panelPlace_device")
+    ui.settle()
+    ui.click("panelPlaces_device_left")
+    ui.settle()
+    assert panels.device.place == "left"  # pyright: ignore[reportAttributeAccessIssue]
+    ui.click("panelHide_device")
+    ui.settle()
+    assert not panels.device.shown  # pyright: ignore[reportAttributeAccessIssue]
+    assert not ui.app.shell.checkedMap.get("device", False)
 
 
 def test_the_panels_keep_their_size_and_ignore_what_is_not_a_place():
