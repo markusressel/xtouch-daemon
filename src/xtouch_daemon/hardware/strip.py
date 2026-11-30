@@ -133,6 +133,8 @@ class Strip:
         """What the LCD shows instead of `text` for a moment (see `Surface.banner()`), None for nothing."""
         self._described: dict[str, str] = {}
         self._claimed: dict[str, str] = {}
+        self.named = ""
+        """The name of what the controls control, as the texts of `controls` write it (see `set_controls`)."""
 
     @property
     def controls(self) -> dict[str, str]:
@@ -143,10 +145,14 @@ class Strip:
         """
         return {**self._described, **self._claimed}
 
-    def set_controls(self, controls: dict[str, str]) -> None:
-        """What the controller of the strip says its controls do."""
-        if controls != self._described:
+    def set_controls(self, controls: dict[str, str], name: str = "") -> None:
+        """
+        What the controller of the strip says its controls do, and `name`, the name of what they control in those
+        texts (e.g. `Spotify` in "The volume of Spotify."), for the GUI to color it.
+        """
+        if controls != self._described or name != self.named:
             self._described = dict(controls)
+            self.named = name
             self._surface.on_change()
 
     def set_claimed(self, controls: dict[str, str]) -> None:
@@ -357,7 +363,7 @@ class Strip:
                 self.set_led(button, state)
         if "encoder" not in skip:
             self.set_ring(*other.ring, other.ring_center)
-        self.set_controls(other._described)
+        self.set_controls(other._described, other.named)
         if "fader" in skip:
             return
         if other.fader is None or other.fader == 0:
@@ -407,10 +413,11 @@ class VirtualStrip(Strip):
 
     # what it shows is kept as `Strip` keeps it, but sent to `target` only (its index may be beyond the device's)
 
-    def set_controls(self, controls: dict[str, str]) -> None:
+    def set_controls(self, controls: dict[str, str], name: str = "") -> None:
         self._described = dict(controls)
+        self.named = name
         if self.target is not None:
-            self.target.set_controls(controls)
+            self.target.set_controls(controls, name)
 
     def set_led(self, button: Button, state: Led) -> None:
         self.leds[button] = state

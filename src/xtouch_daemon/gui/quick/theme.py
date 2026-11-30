@@ -255,14 +255,14 @@ class Theme(QObject):
         """Ms before the tooltip of something with a lot of mouse traffic shows, e.g. a row with buttons in it."""
         return Tip.DELAY_LONG
 
-    @pyqtSlot(str, str, result=str)  # pyright: ignore[reportArgumentType]
-    def tipMarkup(self, text: str, mode: str) -> str:
+    @pyqtSlot(str, str, "QStringList", result=str)  # pyright: ignore[reportArgumentType]
+    def tipMarkup(self, text: str, mode: str, names: list[str]) -> str:
         """
         A tooltip as rich text, colored like the help of an option (`help_text`): the words of the configuration in
-        their colors, the controls in bold, `code`; its line breaks kept. `mode` is the theme's, so that a binding
-        follows it.
+        their colors, the controls in bold, `code`, `names` in the color of the channels; its line breaks kept.
+        `mode` is the theme's, so that a binding follows it.
         """
-        return help_markup.help_text(text, help_markup.colors_of(mode)).replace("\n", "<br>")
+        return help_markup.tip_text(text, help_markup.colors_of(mode), names)
 
     @pyqtSlot(str, result=str)  # pyright: ignore[reportArgumentType]
     def resolveMarkup(self, markup: str) -> str:

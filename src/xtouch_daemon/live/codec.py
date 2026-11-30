@@ -135,6 +135,7 @@ def _strips(values: list[dict[str, Any]]) -> tuple[StripState, ...]:
             ring_center=bool(strip.get("ring_center", False)),
             # a daemon before 0.3.0 does not tell
             controls=None if (controls := strip.get("controls")) is None else dict(controls),
+            name=strip.get("name"),
         )
         for strip in values
     )

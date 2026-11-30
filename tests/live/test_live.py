@@ -111,7 +111,7 @@ def test_a_strip_is_described_as_the_device_shows_it(surface: RecordingSurface, 
 
 
 def test_a_strip_tells_what_its_controls_do(surface: RecordingSurface):
-    surface.strips[1].set_controls({"fader": "The volume of Spotify.", "mute": "Mutes Spotify."})
+    surface.strips[1].set_controls({"fader": "The volume of Spotify.", "mute": "Mutes Spotify."}, "Spotify")
     surface.strips[1].set_claimed({"select": "Toggles the state night."})
 
     states = strip_states(surface, 0.0)
@@ -122,6 +122,8 @@ def test_a_strip_tells_what_its_controls_do(surface: RecordingSurface):
         "select": "Toggles the state night.",
     }
     assert states[0].controls == {}
+    # and the name in them, for the GUI to color
+    assert (states[0].name, states[1].name) == (None, "Spotify")
     snapshot = snapshot_of(surface)
     assert decode(encode(snapshot)) == snapshot
     # of a daemon that does not tell them

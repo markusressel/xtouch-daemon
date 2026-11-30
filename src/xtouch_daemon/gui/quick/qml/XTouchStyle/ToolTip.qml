@@ -6,6 +6,8 @@ import XTouch.Controls
 
 T.ToolTip {
     id: control
+    // names in the text to color as channels, e.g. the application a strip controls
+    property var names: []
     popupType: T.Popup.Item
     x: parent ? (parent.width - implicitWidth) / 2 : 0
     y: parent ? parent.height + Theme.space.xs : 0
@@ -25,7 +27,7 @@ T.ToolTip {
 
     contentItem: Text {
         // the words of the configuration in their colors, as in the help of an option, and its line breaks
-        text: Theme.tip(control.text)
+        text: Theme.tip(control.text, control.names)
         font: control.font
         wrapMode: Text.Wrap
         textFormat: Text.RichText

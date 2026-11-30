@@ -23,7 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   strip."), instead of only what the mouse does with it. With a daemon before 0.3.0, which doesn't tell what the
   controls do, it stays as before.
 - GUI: tooltips color the words of the configuration (state, mode, channel, pool, slot, ...) and set the controls in
-  bold, as the help of an option does, and use its smaller font.
+  bold, as the help of an option does, and use its smaller font. The tooltip of a strip colors the name of what it
+  controls like a channel, e.g. "Buds" in "The volume of Buds." (the daemon tells the name with the strip, as `name`).
 
 ## [0.3.0] - 2026-11-30
 

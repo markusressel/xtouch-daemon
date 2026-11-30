@@ -74,6 +74,8 @@ class StripState:
     What each control does now, in a line, for its tooltip: "encoder", "fader", "rec", "solo", "mute" or "select" to
     the text. Only the controls that do something; None while nobody tells (a daemon before 0.3.0).
     """
+    name: str | None = None
+    """The name of what the strip controls, as the texts of `controls` write it: the GUI colors it there."""
 
 
 def meter_now(state: StripState, now: float) -> int:

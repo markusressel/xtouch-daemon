@@ -69,6 +69,7 @@ Item {
                 id: stripTip
                 objectName: "stripTip_" + strip.index
                 text: strip.tip
+                names: strip.name !== "" ? [strip.name] : []
                 visible: strip.hovered && strip.tip !== "" && !stage.drawing.isDragging
                 x: pointer.point.position.x - width / 2
                 y: pointer.point.position.y + Theme.space.xl

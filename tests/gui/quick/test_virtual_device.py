@@ -26,6 +26,7 @@ from xtouch_daemon.gui.domain.tokens import Space
 from xtouch_daemon.gui.quick.device.geometry import ENCODER, SLOT, button_rect, travel_y
 from xtouch_daemon.gui.quick.device.strip import HOVER_TIPS, Hover, hover_tip
 from xtouch_daemon.gui.quick.device.virtual_device import HostedDevice
+from xtouch_daemon.gui.quick.forms.help import colors_of, tip_text
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
 from xtouch_daemon.simulator.server import AlreadyServed
@@ -429,3 +430,16 @@ def test_the_trial_starts_a_daemon_with_the_virtual_device(make_ui: MakeUi) -> N
     assert messages == ["Starting a daemon with the virtual device…"]
     # the window ends it with itself
     assert ui.app.shell.closeAllowed()
+
+
+def test_a_tooltip_colors_the_name_of_what_the_strip_controls() -> None:
+    colors = colors_of("dark")
+    tip = tip_text("The volume of Buds.\nMutes Buds; Budsy and the slot stay", colors, ["Buds"])
+    buds = f'<span style="color: {colors.channel}">Buds</span>'
+    assert tip.count(buds) == 2
+    assert "Budsy" in tip
+    # the words of the configuration as in the help of an option, the line breaks kept
+    assert f'<span style="color: {colors.slot}">slot</span>' in tip
+    assert "<br>" in tip
+    # a name that is markup stays text
+    assert "&lt;b&gt;" in tip_text("Mutes <b>.", colors, ["<b>"])

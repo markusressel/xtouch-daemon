@@ -64,8 +64,8 @@ class StripItem(QQuickPaintedItem):
         self._index = 0
         self._dark = True
         self._hovered = False
-        self._told: tuple[str, str] | None = None
-        """The tip and the description `tipChanged` told last."""
+        self._told: tuple[str, str, str] | None = None
+        """The tip, the description and the name `tipChanged` told last."""
         self.ratio_override: float | None = None
         """A pixel ratio to paint at instead of the window's (for images made without a window)."""
         self.setAcceptedMouseButtons(Qt.MouseButton.LeftButton | Qt.MouseButton.RightButton)
@@ -127,6 +127,12 @@ class StripItem(QQuickPaintedItem):
         view = self.view
         return "" if view is None else view.face.look.detail
 
+    @pyqtProperty(str, notify=tipChanged)
+    def name(self) -> str:  # pyright: ignore[reportRedeclaration]
+        """The name of what the strip controls, as its tip writes it: the tooltip colors it."""
+        view = self.view
+        return "" if view is None else view.face.state.name or ""
+
     @pyqtProperty(bool, notify=hoveredChanged)
     def hovered(self) -> bool:  # pyright: ignore[reportRedeclaration]
         return self._hovered
@@ -183,7 +189,7 @@ class StripItem(QQuickPaintedItem):
             return
         self._sync_cursor()
         view = self.view
-        told = None if view is None else (view.tip, view.face.look.detail)
+        told = None if view is None else (view.tip, view.face.look.detail, view.face.state.name or "")
         # only a new text: each `tipChanged` sets `ToolTip.visible` again, which starts its delay over, so a strip
         # that changes all the time (a meter) would never show its tooltip
         if told != self._told:

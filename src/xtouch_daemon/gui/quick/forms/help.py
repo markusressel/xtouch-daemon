@@ -6,6 +6,7 @@ and the link to the documentation. The same words the documentation colors (docs
 
 import html
 import re
+from collections.abc import Iterable
 
 from PyQt6.QtGui import QColor
 
@@ -72,6 +73,23 @@ def help_text(text: str, colors: ThemeColors) -> str:
         else:
             parts.append(f"<code>{part}</code>")
     return "".join(parts)
+
+
+def tip_text(text: str, colors: ThemeColors, names: Iterable[str] = ()) -> str:
+    """
+    A tooltip as rich text: `help_text`, with `names` (e.g. the application a strip controls) in the color of the
+    channels wherever they stand as whole words, and its line breaks kept.
+    """
+    wanted = sorted({name for name in names if name.strip()}, key=len, reverse=True)
+    if not wanted:
+        return help_text(text, colors).replace("\n", "<br>")
+    pattern = re.compile(r"(?<!\w)(" + "|".join(map(re.escape, wanted)) + r")(?!\w)")
+    parts = pattern.split(text)
+    rich = [
+        f'<span style="color: {colors.channel}">{html.escape(part)}</span>' if index % 2 else help_text(part, colors)
+        for index, part in enumerate(parts)
+    ]
+    return "".join(rich).replace("\n", "<br>")
 
 
 def help_tail(colors: ThemeColors, default: str | None = None, link: str | None = None) -> str:
