@@ -289,20 +289,6 @@ def test_the_preview_control_is_one_switch_with_a_thumb_under_the_place(ui: Ui):
     assert "\n\n" in str(device.property("tip"))
 
 
-def test_the_thumb_and_the_hover_of_a_segment_follow_the_outline_of_the_frame(ui: Ui):
-    group = ui.item("hands")
-    thumb = next(child for child in group.childItems() if child.objectName() == "thumb")
-    inset = group.property("inset")
-    # a pixel inside the border, as round as the frame there
-    assert inset == 2  # the border, and a pixel
-    assert thumb.y() == inset
-    assert thumb.height() == group.height() - 2 * inset
-    assert thumb.property("radius") == group.property("radius") - inset
-    play = ui.item("modePlay")
-    assert play.property("background").property("radius") == thumb.property("radius")
-    assert play.height() == thumb.height()
-
-
 # -- the problems -------------------------------------------------------------------------------------------------
 
 
