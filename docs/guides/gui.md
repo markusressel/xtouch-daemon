@@ -78,8 +78,12 @@ either side more room; each page keeps its share.
 
 The window **Device** shows the control surface on every page, above the window Configuration at first.
 
-- View → Device at moves it above or under the window Configuration, to its left or its right, or out as a window of
-  its own (e.g. on another screen). The GUI keeps where it is and how large.
+- Drag its header (the bar with its name) to a side of the window to move it there: above or under the window
+  Configuration, or to its left or its right. A blue band shows where it goes. Drag it out of the window to open it
+  as a window of its own (e.g. on another screen). Let go farther inside and it stays where it was.
+- The buttons at the right of the header do the same without a drag: the first is a menu of the places, the second
+  opens it in a window of its own (in that window, it puts it back where it was), and × hides it. View → Device at
+  has the places too. The GUI keeps where it is and how large.
 - View → Device hides and shows the window Device. Configuration always stays open.
 - Clicking a strip (or ++left++, ++right++, ++home++, ++end++) shows its slot on the page Slots.
 
@@ -219,7 +223,8 @@ preview "On the device", or the control surface going away); the footer says why
 
 View → Log (++ctrl+l++) opens the window **Log**: the log of the daemon that runs, at the level the daemon runs with
 (`-l debug` for more). It works for the service and for a daemon started in a terminal or an IDE. Like the window
-Device, it goes to any side (View → Log at) or into a window of its own.
+Device, it goes to any side or into a window of its own: drag its header, use the buttons of its header, or View → Log
+at.
 
 It has a Level filter (that level and above), a Search that marks and counts matches (++enter++ selects the next), and
 Follow, which keeps the latest records in view until you scroll up.

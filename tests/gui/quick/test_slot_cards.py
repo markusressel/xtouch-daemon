@@ -57,7 +57,8 @@ def test_the_rail_ends_in_the_end_row(ui: Ui):
 
 
 def test_the_wheel_scrolls_at_the_speed_of_the_desktop(ui: Ui):
-    ui.window.resize(1000, 300)
+    # low, so the cards scroll, with room for the window Device and its header above them
+    ui.window.resize(1000, 330)
     polish(ui)
     scroll = ui.item("cards")
     notch = QGuiApplication.styleHints().wheelScrollLines() * 20  # pyright: ignore[reportOptionalMemberAccess]
