@@ -1400,6 +1400,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>status</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mode" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1415,6 +1426,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code>why</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#json-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        JSON output
       </span>
     </span>
   </a>
@@ -3101,6 +3123,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>status</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mode" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3116,6 +3149,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code>why</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#json-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        JSON output
       </span>
     </span>
   </a>
@@ -3319,6 +3363,10 @@
 <td>Runs a virtual X-Touch Extender, for trying the daemon without a physical control surface.</td>
 </tr>
 <tr>
+<td><a href="#status"><code>xtouch-daemon status</code></a></td>
+<td>Shows what the running daemon shows on each strip now, and its connections.</td>
+</tr>
+<tr>
 <td><a href="#mode"><code>xtouch-daemon mode</code></a></td>
 <td>Shows the running daemon's mode, or picks another one.</td>
 </tr>
@@ -3356,6 +3404,8 @@
 <p><code>-c FILE</code> (<code>--config FILE</code>) selects the configuration file, written after the command name
 (<code>xtouch-daemon check-config -c FILE</code>); the default is <code>~/.config/xtouch-daemon/config.toml</code>. Only <code>run</code>,
 <code>check-config</code>, <code>list-apps</code>, <code>test</code> and <code>gui</code> take it. (<code>simulate</code> and <code>init-config</code> take the file as an argument.)</p>
+<p><code>--json</code> prints JSON instead of text, for scripts and coding agents. <code>check-config</code>, <code>list-devices</code>, <code>list-apps</code>,
+<code>status</code>, <code>mode</code>, <code>why</code> and <code>simulate</code> take it; see <a href="#json-output">JSON output</a>.</p>
 <p>As root, every command except <code>schema</code> and <code>simulate</code> fails: the daemon and the tools around it run as your user.
 A configuration file that other users can change is an error too, see
 <a href="../../configuration/">Configuration</a>.</p>
@@ -3549,23 +3599,43 @@ use it.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="status"><code>status</code><a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>xtouch-daemon<span class="w"> </span>status<span class="w"> </span><span class="o">[</span>--json<span class="o">]</span>
+</span></code></pre></div>
+<p>Asks the running daemon what each strip of the control surface shows now: what the slot of the strip shows (a
+channel, or what a pool gave it), the two lines of the LCD, its color, the fader, the meter, the ring, the LEDs that
+are lit and what each control does. Above the strips it prints the connections, the mode and the states that are on:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ xtouch-daemon status
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>Daemon 0.3.0: control surface connected, sound server connected, MQTT connected
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>Mode: default (picked by the rules)
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>States on: call (mumble runs)
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>Strip 1: out
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>    'Phones' / '46%', cyan, fader 46 %, meter 9/14, ring 4/11, LEDs: select
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    fader: The volume of Phones.
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    mute: Mutes Phones; again unmutes it.
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>Strip 2: people:Alice
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>...
+</span></code></pre></div>
+<p>The fader is in percent of its way up; the meter goes up to 14 and the ring to 11, as on the
+<a href="../hardware/">X-Touch Extender</a>. When the GUI runs the test, shows a situation of Simulate or previews a
+configuration, a line says so: the strips show that, not the slots of the file. It needs the running daemon.</p>
 <h2 id="mode"><code>mode</code><a class="headerlink" href="#mode" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>xtouch-daemon<span class="w"> </span>mode<span class="w"> </span><span class="o">[</span>NAME<span class="w"> </span><span class="p">|</span><span class="w"> </span>auto<span class="w"> </span><span class="p">|</span><span class="w"> </span>--next<span class="w"> </span><span class="p">|</span><span class="w"> </span>--previous<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>xtouch-daemon<span class="w"> </span>mode<span class="w"> </span><span class="o">[</span>NAME<span class="w"> </span><span class="p">|</span><span class="w"> </span>auto<span class="w"> </span><span class="p">|</span><span class="w"> </span>--next<span class="w"> </span><span class="p">|</span><span class="w"> </span>--previous<span class="o">]</span>
 </span></code></pre></div>
 <p>Without arguments it prints the <a href="../../configuration/slots/#states-and-modes">modes</a> of the running daemon, marks the
 one that is on, and says whether it was picked by hand. <code>mode gaming</code> picks the mode <code>gaming</code>, <code>--next</code> and
 <code>--previous</code> the one after or before it, and <code>auto</code> (no mode name) lets the rules decide again. It needs the running
 daemon. How long a pick lasts: <a href="../../configuration/slots/#states-and-modes">States and modes</a>.</p>
 <h2 id="why"><code>why</code><a class="headerlink" href="#why" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>xtouch-daemon<span class="w"> </span>why<span class="w"> </span>SLOT<span class="w"> </span><span class="p">|</span><span class="w"> </span>CHANNEL
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>xtouch-daemon<span class="w"> </span>why<span class="w"> </span>SLOT<span class="w"> </span><span class="p">|</span><span class="w"> </span>CHANNEL
 </span></code></pre></div>
 <p>Asks the running daemon why a slot (its number, 1 for the leftmost one) shows what it shows. It says which candidate
 of the slot wins and why each candidate before it (higher in the entry of the slot) does not. For a channel (its id)
 it tells on which slots the channel is and why it is not on the others that offer it:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$ xtouch-daemon why 2
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>Slot 2: voip if call: doesn't hold (call is off); shows auto:app:firefox
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>$ xtouch-daemon why browser
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>browser: on slot 4; not slot 8 (on slot 4 (tie, to the left))
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>$ xtouch-daemon why 2
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>Slot 2: voip if call: doesn't hold (call is off); shows auto:app:firefox
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>$ xtouch-daemon why browser
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>browser: on slot 4; not slot 8 (on slot 4 (tie, to the left))
 </span></code></pre></div>
 <p>In the first example, <code>voip if call</code> does not hold because the state <code>call</code> is off, so slot 2 shows the next
 candidate: <code>auto</code>, which gave it the application Firefox (<code>auto:app:firefox</code>). In the second, slots 4 and 8 offer the
@@ -3573,14 +3643,56 @@ channel <code>browser</code>, but a channel takes one strip only. The daemon ran
 the list of that slot); equal ranks are a "tie", and the left slot wins. (The examples come from different
 configurations.)</p>
 <p>The GUI shows the same above the inspector of a slot on the page Slots.</p>
+<h2 id="json-output">JSON output<a class="headerlink" href="#json-output" title="Permanent link">&para;</a></h2>
+<p>With <code>--json</code>, a command prints one JSON object instead of its text. The keys:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>check-config</code></td>
+<td><code>file</code> (<code>null</code> without a file), <code>valid</code>, <code>channels</code> (per channel its <code>type</code>, <code>description</code> and <code>targets</code>), <code>outcomes</code> (every combination, also without <code>--all</code>: its <code>label</code>, <code>mode</code>, the states <code>on</code>, the <code>flipped</code> channels and pools, and what the <code>slots</code> show), <code>notes</code>. A configuration with a mistake prints <code>valid: false</code> and the <code>error</code>, and exits with 1.</td>
+</tr>
+<tr>
+<td><code>list-devices</code></td>
+<td><code>outputs</code> and <code>inputs</code> (each with <code>name</code>, <code>description</code>, <code>default</code>, <code>volume</code>, <code>muted</code>, <code>running</code>, <code>card</code>), <code>cards</code> (<code>name</code>, <code>description</code>, the active <code>profile</code>, <code>profiles</code>).</td>
+</tr>
+<tr>
+<td><code>list-apps</code></td>
+<td><code>apps</code>: per application its <code>app</code>, <code>alias</code>, <code>binary</code>, <code>presets</code>, <code>volume</code>, <code>muted</code>, <code>paused</code> and where it <code>goes_to</code>.</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td><code>daemon_version</code>, the connections (<code>control_surface</code>, <code>virtual</code>, <code>sound_server</code>, <code>mqtt</code>, <code>homeassistant</code>, <code>voip</code>; <code>null</code> for one the daemon does not have), <code>showing</code> (<code>configuration</code>, <code>test</code>, <code>simulation</code> or <code>preview</code>), <code>mode</code>, <code>mode_by_hand</code>, <code>states_on</code> (each state with what turned it on), <code>waiting</code>, and <code>strips</code>: per strip its <code>slot</code> (<code>channel</code>, <code>pool</code>, <code>member</code>), <code>lcd</code>, <code>color</code>, <code>leds</code>, <code>fader</code> (0 to 1), <code>touched</code>, <code>meter</code>, <code>ring</code>, <code>ring_mode</code> and <code>controls</code>.</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>mode</code>, <code>by_hand</code>, <code>modes</code>; after a pick only the <code>mode</code> picked.</td>
+</tr>
+<tr>
+<td><code>why</code></td>
+<td>For a slot: <code>slot</code>, <code>candidate</code>, <code>channel</code>, <code>pool</code>, <code>member</code> and the lines of <code>why</code>. For a channel: <code>channel</code> and <code>where</code>.</td>
+</tr>
+<tr>
+<td><code>simulate</code></td>
+<td><code>slots</code> (per slot <code>slot</code>, <code>shows</code>, <code>channel</code>, <code>pool</code>, <code>member</code>, <code>why</code>) and <code>waiting</code>; with <code>--table</code> the <code>outcomes</code>; with <code>--replay</code> the <code>events</code>, the <code>summary</code> and the <code>flaps</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>A coding agent can change the configuration with the file alone: it edits the file, checks it with
+<code>check-config --json</code>, and the running daemon loads it by itself. <code>status --json</code> then shows what the strips show.</p>
 <h2 id="mumble-plugin"><code>mumble-plugin</code><a class="headerlink" href="#mumble-plugin" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>xtouch-daemon<span class="w"> </span>mumble-plugin<span class="w"> </span><span class="o">[</span>--build<span class="o">]</span><span class="w"> </span><span class="o">[</span>--install<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>xtouch-daemon<span class="w"> </span>mumble-plugin<span class="w"> </span><span class="o">[</span>--build<span class="o">]</span><span class="w"> </span><span class="o">[</span>--install<span class="o">]</span>
 </span></code></pre></div>
 <p>The <a href="../../guides/mumble/">Mumble plugin</a> that gives the strips of people the people of your Mumble channel. Without
 options it tells where the plugin is, whether Mumble is installed, and whether Mumble has the plugin:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>Plugin: /usr/share/xtouch-daemon/xtouch-daemon.mumble_plugin
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>Mumble: installed
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>In Mumble: /home/me/.local/share/Mumble/Mumble/Plugins/libxtouch-daemon.so
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>Plugin: /usr/share/xtouch-daemon/xtouch-daemon.mumble_plugin
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>Mumble: installed
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>In Mumble: /home/me/.local/share/Mumble/Mumble/Plugins/libxtouch-daemon.so
 </span></code></pre></div>
 <table>
 <thead>
@@ -3602,13 +3714,13 @@ options it tells where the plugin is, whether Mumble is installed, and whether M
 </table>
 <p>A release has the plugin built in <code>/usr/share/xtouch-daemon/</code>; a git clone builds it.</p>
 <h2 id="teamspeak-plugin"><code>teamspeak-plugin</code><a class="headerlink" href="#teamspeak-plugin" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>xtouch-daemon<span class="w"> </span>teamspeak-plugin<span class="w"> </span><span class="o">[</span>--build<span class="o">]</span><span class="w"> </span><span class="o">[</span>--install<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>xtouch-daemon<span class="w"> </span>teamspeak-plugin<span class="w"> </span><span class="o">[</span>--build<span class="o">]</span><span class="w"> </span><span class="o">[</span>--install<span class="o">]</span>
 </span></code></pre></div>
 <p>The <a href="../../guides/teamspeak/">TeamSpeak plugin</a> that gives the strips of people the people of your TeamSpeak channel.
 Without options it tells where the plugin is, whether TeamSpeak 3 is installed, and whether TeamSpeak has the plugin:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>Plugin: /usr/share/xtouch-daemon/xtouch-daemon_linux_amd64.so
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>TeamSpeak: installed
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>In TeamSpeak: /home/me/.ts3client/plugins/xtouch-daemon_linux_amd64.so
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>Plugin: /usr/share/xtouch-daemon/xtouch-daemon_linux_amd64.so
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>TeamSpeak: installed
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>In TeamSpeak: /home/me/.ts3client/plugins/xtouch-daemon_linux_amd64.so
 </span></code></pre></div>
 <table>
 <thead>
@@ -3631,7 +3743,7 @@ Without options it tells where the plugin is, whether TeamSpeak 3 is installed, 
 <p>A release has the plugin built in <code>/usr/share/xtouch-daemon/</code>; a git clone builds it. TeamSpeak counts as installed
 with a <code>teamspeak3</code> command, <code>/opt/teamspeak3</code> or <code>~/.ts3client</code>.</p>
 <h2 id="install-service"><code>install-service</code><a class="headerlink" href="#install-service" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>xtouch-daemon<span class="w"> </span>install-service<span class="w"> </span><span class="o">[</span>--now<span class="o">]</span><span class="w"> </span><span class="o">[</span>--remove-override<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>xtouch-daemon<span class="w"> </span>install-service<span class="w"> </span><span class="o">[</span>--now<span class="o">]</span><span class="w"> </span><span class="o">[</span>--remove-override<span class="o">]</span>
 </span></code></pre></div>
 <p>Writes the systemd user unit <code>~/.config/systemd/user/xtouch-daemon.service</code> for the installed <code>xtouch-daemon</code> and
 reloads systemd. <code>--now</code> also enables and starts it. The unit is <code>Type=notify</code>, reloads with <code>SIGHUP</code> and restarts
@@ -3660,13 +3772,13 @@ overrides the one of the package; the command says so.</p>
 </table>
 <p>Logs: <code>journalctl --user -u xtouch-daemon -f</code>.</p>
 <h2 id="gui"><code>gui</code><a class="headerlink" href="#gui" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>xtouch-daemon<span class="w"> </span>gui<span class="w"> </span><span class="o">[</span>-c<span class="w"> </span>FILE<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>xtouch-daemon<span class="w"> </span>gui<span class="w"> </span><span class="o">[</span>-c<span class="w"> </span>FILE<span class="o">]</span>
 </span></code></pre></div>
 <p>Edits the configuration in a window, and applies it. It needs the optional part <code>gui</code> of the package, or on Arch
 Linux the package <code>xtouch-daemon-gui-bin</code> (command <code>xtouch-daemon-gui</code>); see <a href="../../getting-started/install/">Install</a>
 and <a href="../../guides/gui/">GUI</a>.</p>
 <h2 id="simulate"><code>simulate</code><a class="headerlink" href="#simulate" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>xtouch-daemon<span class="w"> </span>simulate<span class="w"> </span>FILE<span class="w"> </span><span class="o">[</span>--mode<span class="w"> </span>NAME<span class="o">]</span><span class="w"> </span><span class="o">[</span>--state<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--absent<span class="w"> </span>CHANNEL<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--playing<span class="w"> </span>APP<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--person<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--table<span class="w"> </span><span class="p">|</span><span class="w"> </span>--replay<span class="w"> </span>LOG<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>xtouch-daemon<span class="w"> </span>simulate<span class="w"> </span>FILE<span class="w"> </span><span class="o">[</span>--mode<span class="w"> </span>NAME<span class="o">]</span><span class="w"> </span><span class="o">[</span>--state<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--absent<span class="w"> </span>CHANNEL<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--playing<span class="w"> </span>APP<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--person<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--table<span class="w"> </span><span class="p">|</span><span class="w"> </span>--replay<span class="w"> </span>LOG<span class="o">]</span>
 </span></code></pre></div>
 <p>Shows what the 8 slots of FILE show in the situation you give, and why not the candidates before the one shown (see
 <a href="../../configuration/slots/">Channels, states and slots</a>).</p>
@@ -3701,7 +3813,7 @@ and <a href="../../guides/gui/">GUI</a>.</p>
 </tbody>
 </table>
 <h2 id="observe"><code>observe</code><a class="headerlink" href="#observe" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>xtouch-daemon<span class="w"> </span>observe<span class="w"> </span>LOG<span class="w"> </span><span class="o">[</span>--interval<span class="w"> </span><span class="m">2</span>.0<span class="o">]</span><span class="w"> </span><span class="o">[</span>--process<span class="w"> </span>NAME<span class="o">]</span>...
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>xtouch-daemon<span class="w"> </span>observe<span class="w"> </span>LOG<span class="w"> </span><span class="o">[</span>--interval<span class="w"> </span><span class="m">2</span>.0<span class="o">]</span><span class="w"> </span><span class="o">[</span>--process<span class="w"> </span>NAME<span class="o">]</span>...
 </span></code></pre></div>
 <p>Records, every <code>--interval</code> seconds, what plays and records on the sound server, the outputs and inputs, the running
 processes (those of the presets, and <code>--process</code>) and the voice chat of the running daemon, and appends a line of JSON
