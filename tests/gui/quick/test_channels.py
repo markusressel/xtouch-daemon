@@ -3,6 +3,7 @@
 import re
 from typing import Any
 
+from PyQt6.QtCore import QPointF, QRect
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickItem
 
@@ -299,3 +300,20 @@ def test_the_form_shown_is_the_one_of_the_entry_picked(ui: Ui):
     ui.click("entry_pool:people")
     assert channels.shownForm is channels.formOf(channels.inspector["formKey"])
     assert channels.canEdit is False
+
+
+def test_a_preview_draws_its_steps_after_a_channel_of_another_type_was_open(ui: Ui):
+    # the forms of each type of channel share the models of the previews: each drawing of one paints its steps
+    ui.app.showPage("channels")
+    ui.window.resize(1400, 3000)
+    for key in ("channel:out", "channel:browser", "channel:out"):
+        ui.app.channels.pick(key)  # pyright: ignore[reportAttributeAccessIssue]
+        ui.settle()
+        ui.grab()
+    drawing = next(d for d in ui.items("partDrawing") if d.isVisible() and d.property("model").part == "fader")
+    step = next(n for n in ui.items("partNext") if n.isVisible() and drawing.parentItem().isAncestorOf(n))
+    corner = drawing.mapToScene(QPointF(0, 0))
+    area = QRect(int(corner.x()), int(corner.y()), int(drawing.width()), int(drawing.height()))
+    before = ui.grab().copy(area)
+    ui.click(step)
+    assert ui.grab().copy(area) != before

@@ -382,10 +382,10 @@ class PartItem(QQuickPaintedItem):
     def model(self, model: QObject | None) -> None:
         if model is not self._model:
             if self._model is not None:
-                self._model.view.changed = lambda: None
+                self._model.repaint.disconnect(self.update)
             self._model = model if isinstance(model, PartPreviewModel) else None
             if self._model is not None:
-                self._model.view.changed = self.update
+                self._model.repaint.connect(self.update)
                 self.setImplicitWidth(self._model.pixel_width)
                 self.setImplicitHeight(self._model.pixel_height)
             self.modelChanged.emit()
