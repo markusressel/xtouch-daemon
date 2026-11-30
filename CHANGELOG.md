@@ -17,7 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - GUI, Device: the tooltip of a strip shows again while the daemon runs. Each change of the strip (its meter, many
-  times a second) started the delay of the tooltip over, so it never showed. A tooltip keeps its line breaks.
+  times a second) started the delay of the tooltip over, so it never showed. It shows under the mouse now, not below
+  the strip. A tooltip keeps its line breaks.
 
 ## [0.3.0] - 2026-11-30
 
