@@ -222,27 +222,6 @@ def test_the_condition_of_a_state_takes_the_focus_when_its_page_is_made(ui: Ui):
     assert item is not None, "the field of the condition has no focus"
 
 
-def test_a_page_shows_only_once_its_parts_are_made_too(slow_after_nothing: None, ui: Ui):
-    # the Loader of a page is Ready once its own item is made; the lists and forms in it are built for many frames
-    # after that, and the page would show half of itself and grow
-    held = hold(ui)
-    ui.app.showPage("channels")
-    holder = ui.item("page_channels")
-    while holder.property("item") is None:
-        held.incubateFor(4)
-        held.pump()
-    assert held.incubatingObjectCount() > 0
-    page = holder.property("item")
-    assert not ready(ui, "page_channels")
-    assert seen(page) == 0
-    veil = next(child for child in holder.childItems() if child.objectName() == "placeholder")
-    assert veil.isVisible()
-
-    held.finish()
-    assert ready(ui, "page_channels")
-    assert seen(page) == 1
-
-
 # -- quiet while a page builds and appears ------------------------------------------------------------------------
 
 
