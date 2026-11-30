@@ -244,7 +244,7 @@ def status(as_json: bool) -> None:
         shows = f": {where_shown(view.channel, view.pool, view.member)}" if view is not None else ""
         click.echo(f"Strip {number}{shows}")
         click.echo(f"    {_strip_text(strip, now)}")
-        for control, what in strip.controls.items():
+        for control, what in (strip.controls or {}).items():
             click.echo(f"    {control}: {what}")
     for pool, members in (slots.waiting if slots is not None else {}).items():
         click.echo(f"Waiting for a slot of {pool}: {', '.join(members)}")

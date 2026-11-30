@@ -158,7 +158,7 @@ class StripController:
     def show_controls(self) -> None:
         """Tells its strip what its controls do (see `describe()`); the live view shows it when it changed."""
         described = self.describe()
-        self.strip.set_controls({part: text for part, text in described.items() if part not in self.taken})
+        self.strip.set_controls({part: text for part, text in described.items() if part not in self.taken}, self.title)
 
     @property
     def color(self) -> Color:

@@ -179,6 +179,21 @@ HOVER_TIPS = {
 """What the mouse does with the part under it in Play."""
 
 
+CONTROL_NAMES = {
+    "encoder": "The encoder",
+    "fader": "The fader",
+    "rec": "Rec",
+    "solo": "Solo",
+    "mute": "Mute",
+    "select": "Select",
+}
+"""The controls of `StripState.controls` as the tooltip names them: the buttons as they are printed."""
+
+
+CHANGES = "What it does changes with what the strip shows."
+"""The second line of the tooltip of a control that does nothing right now."""
+
+
 def control_of(hovered: Hover) -> str:
     """The control of `StripState.controls` the mouse is over: the knob and its ring are the encoder."""
     match hovered.part:
@@ -193,14 +208,21 @@ def control_of(hovered: Hover) -> str:
 def hover_tip(hovered: Hover, controls: Mapping[str, str] | None = None) -> str:
     """
     The tooltip of a part in Play: what the control does now (`controls`, as the daemon tells it) on a first line,
-    then what the mouse does with it.
+    then what the mouse does with it; that it does nothing when the daemon tells nothing of it.
     """
     if hovered.part == "led" and hovered.index in (0, RING_LEDS - 1):
         mouse = HOVER_TIPS["ends"]
     else:
         mouse = HOVER_TIPS[hovered.part]
-    does = (controls or {}).get(control_of(hovered))
-    return mouse if not does else f"{does}\n{mouse}"
+    if controls is None:
+        # nobody tells what it does: what the mouse does with it
+        return mouse
+    control = control_of(hovered)
+    does = controls.get(control)
+    if not does:
+        # what it does follows what the strip shows (an application, a state): it may do something later
+        return f"{CONTROL_NAMES[control]} does nothing right now.\n{CHANGES}"
+    return f"{does}\n{mouse}"
 
 
 def guide_led(state: StripState) -> int | None:

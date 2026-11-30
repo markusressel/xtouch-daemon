@@ -46,6 +46,12 @@ QtObject {
         return backend.resolveMarkup(markup)
     }
 
+    // A tooltip as rich text: the words of the configuration in their colors, as in help, `names` (e.g. the
+    // application a strip controls) in the color of the channels, and its line breaks
+    function tip(text, names) {
+        return backend.tipMarkup(text, mode, names ?? [])
+    }
+
     // `color` at `alpha` (0..1): the background a color tints
     function tint(color, alpha) {
         const c = Qt.color(color)

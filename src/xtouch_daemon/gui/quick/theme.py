@@ -30,6 +30,7 @@ from xtouch_daemon.gui.domain.tokens import (
     TypeScale,
     Wash,
 )
+from xtouch_daemon.gui.quick.forms import help as help_markup
 
 SETTINGS_KEY = "theme"
 
@@ -253,6 +254,15 @@ class Theme(QObject):
     def tipDelayLong(self) -> int:  # pyright: ignore[reportRedeclaration]
         """Ms before the tooltip of something with a lot of mouse traffic shows, e.g. a row with buttons in it."""
         return Tip.DELAY_LONG
+
+    @pyqtSlot(str, str, "QStringList", result=str)  # pyright: ignore[reportArgumentType]
+    def tipMarkup(self, text: str, mode: str, names: list[str]) -> str:
+        """
+        A tooltip as rich text, colored like the help of an option (`help_text`): the words of the configuration in
+        their colors, the controls in bold, `code`, `names` in the color of the channels; its line breaks kept.
+        `mode` is the theme's, so that a binding follows it.
+        """
+        return help_markup.tip_text(text, help_markup.colors_of(mode), names)
 
     @pyqtSlot(str, result=str)  # pyright: ignore[reportArgumentType]
     def resolveMarkup(self, markup: str) -> str:

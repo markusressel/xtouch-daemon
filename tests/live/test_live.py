@@ -100,6 +100,7 @@ def test_a_strip_is_described_as_the_device_shows_it(surface: RecordingSurface, 
         touched=False,
         meter=10,
         meter_at=100.0,
+        controls={},
     )
     # the GUI lets the meter fall from there, to 0 and not below
     assert meter_now(states[2], 100.0 + 2 * METER_FALL + 0.01) == 8
@@ -110,7 +111,7 @@ def test_a_strip_is_described_as_the_device_shows_it(surface: RecordingSurface, 
 
 
 def test_a_strip_tells_what_its_controls_do(surface: RecordingSurface):
-    surface.strips[1].set_controls({"fader": "The volume of Spotify.", "mute": "Mutes Spotify."})
+    surface.strips[1].set_controls({"fader": "The volume of Spotify.", "mute": "Mutes Spotify."}, "Spotify")
     surface.strips[1].set_claimed({"select": "Toggles the state night."})
 
     states = strip_states(surface, 0.0)
@@ -121,12 +122,15 @@ def test_a_strip_tells_what_its_controls_do(surface: RecordingSurface):
         "select": "Toggles the state night.",
     }
     assert states[0].controls == {}
+    # and the name in them, for the GUI to color
+    assert (states[0].name, states[1].name) == (None, "Spotify")
     snapshot = snapshot_of(surface)
     assert decode(encode(snapshot)) == snapshot
     # of a daemon that does not tell them
     older = encode(snapshot).replace(b',"controls":{}', b"")
     assert b'"controls":{}' not in older
-    assert decode(older).strips[0].controls == {}  # type: ignore[union-attr]
+    # (before 0.3.0): None, so the GUI doesn't say that they do nothing
+    assert decode(older).strips[0].controls is None  # type: ignore[union-attr]
 
 
 async def test_a_change_of_what_the_controls_do_is_sent(surface: RecordingSurface, socket_dir: Path):

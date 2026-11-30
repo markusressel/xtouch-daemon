@@ -90,6 +90,7 @@ def strip_states(surface: Surface, now: float) -> tuple[StripState, ...]:
                 ring_center=center,
                 # what the controllers of the strips say (the strips of the test have none of it)
                 controls=dict(surface.strips[index].controls),
+                name=surface.strips[index].named or None,
             )
         )
     return tuple(states)

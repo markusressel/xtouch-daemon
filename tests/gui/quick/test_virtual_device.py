@@ -24,8 +24,9 @@ from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.looks import UNKNOWN
 from xtouch_daemon.gui.domain.tokens import Space
 from xtouch_daemon.gui.quick.device.geometry import ENCODER, SLOT, button_rect, travel_y
-from xtouch_daemon.gui.quick.device.strip import HOVER_TIPS
+from xtouch_daemon.gui.quick.device.strip import CHANGES, HOVER_TIPS, Hover, hover_tip
 from xtouch_daemon.gui.quick.device.virtual_device import HostedDevice
+from xtouch_daemon.gui.quick.forms.help import colors_of, tip_text
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
 from xtouch_daemon.simulator.server import AlreadyServed
@@ -213,6 +214,28 @@ def test_in_play_what_the_mouse_can_take_glows(stage: Stage) -> None:
     # the LEDs at the ends: all the way
     stage.move(2, led_point(0))
     assert item.property("tip") == HOVER_TIPS["ends"]
+
+
+def test_a_part_tells_what_it_does_or_that_it_does_nothing() -> None:
+    controls = {"mute": "Mutes Out; again unmutes it."}
+    assert hover_tip(Hover("button", 2), controls) == f"Mutes Out; again unmutes it.\n{HOVER_TIPS['button']}"
+    assert hover_tip(Hover("button", 0), controls) == f"Rec does nothing right now.\n{CHANGES}"
+    assert hover_tip(Hover("knob"), controls) == f"The encoder does nothing right now.\n{CHANGES}"
+    # a daemon that tells nothing of its controls (before 0.3.0): only what the mouse does
+    assert hover_tip(Hover("button", 0), None) == HOVER_TIPS["button"]
+
+
+def test_a_strip_that_changes_tells_its_tip_only_when_the_tip_changes(stage: Stage) -> None:
+    # each `tipChanged` starts the delay of the tooltip over: a live strip (its meter) would never show it
+    item = stage.strips[2]
+    told: list[str] = []
+    item.tipChanged.connect(lambda: told.append(item.property("tip")))
+    for _ in range(3):
+        stage.drawing.strips[2].changed()
+    assert told == []
+    play(stage, FakeHand())
+    stage.move(2, ENCODER)
+    assert told == [HOVER_TIPS["knob"]]
 
 
 def test_a_drag_on_the_knob_shows_the_steps(stage: Stage) -> None:
@@ -407,3 +430,16 @@ def test_the_trial_starts_a_daemon_with_the_virtual_device(make_ui: MakeUi) -> N
     assert messages == ["Starting a daemon with the virtual device…"]
     # the window ends it with itself
     assert ui.app.shell.closeAllowed()
+
+
+def test_a_tooltip_colors_the_name_of_what_the_strip_controls() -> None:
+    colors = colors_of("dark")
+    tip = tip_text("The volume of Buds.\nMutes Buds; Budsy and the slot stay", colors, ["Buds"])
+    buds = f'<span style="color: {colors.channel}">Buds</span>'
+    assert tip.count(buds) == 2
+    assert "Budsy" in tip
+    # the words of the configuration as in the help of an option, the line breaks kept
+    assert f'<span style="color: {colors.slot}">slot</span>' in tip
+    assert "<br>" in tip
+    # a name that is markup stays text
+    assert "&lt;b&gt;" in tip_text("Mutes <b>.", colors, ["<b>"])

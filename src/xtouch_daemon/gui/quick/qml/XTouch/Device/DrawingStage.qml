@@ -51,16 +51,28 @@ Item {
             readonly property bool gliding: stage.drawing.isDragging && stage.drawing.dragSource !== index
             Behavior on x { enabled: strip.gliding; ResizeAnimation {} }
             Behavior on y { enabled: strip.gliding; ResizeAnimation {} }
-            ToolTip.visible: hovered && tip !== "" && !stage.drawing.isDragging
-            ToolTip.text: tip
             Accessible.role: Accessible.Button
             Accessible.name: "Strip " + (index + 1)
             Accessible.description: description
             onContextRequested: (px, py) => {
-                strip.ToolTip.hide()
+                stripTip.close()
                 menu.entries = stage.drawing.menuFor(index)
                 menu.strip = index
                 menu.popup(strip, px, py)
+            }
+
+            // the tooltip under the mouse, as a strip is tall: in Play each part has its own
+            HoverHandler {
+                id: pointer
+            }
+            ToolTip {
+                id: stripTip
+                objectName: "stripTip_" + strip.index
+                text: strip.tip
+                names: strip.name !== "" ? [strip.name] : []
+                visible: strip.hovered && strip.tip !== "" && !stage.drawing.isDragging
+                x: pointer.point.position.x - width / 2
+                y: pointer.point.position.y + Theme.space.xl
             }
         }
     }

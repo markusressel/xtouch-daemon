@@ -133,7 +133,9 @@ def _strips(values: list[dict[str, Any]]) -> tuple[StripState, ...]:
             meter_at=strip["meter_at"],
             glide=None if strip["glide"] is None else Glide(**strip["glide"]),
             ring_center=bool(strip.get("ring_center", False)),
-            controls=dict(strip.get("controls", {})),
+            # a daemon before 0.3.0 does not tell
+            controls=None if (controls := strip.get("controls")) is None else dict(controls),
+            name=strip.get("name"),
         )
         for strip in values
     )
