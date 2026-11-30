@@ -133,7 +133,7 @@ def drag_header(ui: Ui, name: str, end: QPoint, steps: int = 10) -> None:
     ui.settle()
 
 
-def test_a_drag_of_the_header_shows_where_the_panel_goes_and_puts_it_there(ui: Ui):
+def test_a_drag_of_the_header_makes_room_where_the_panel_goes_and_puts_it_there(ui: Ui):
     panels = ui.app.shell.panels
     area = ui.item("panes")
     right = area.mapToScene(QPointF(area.width() - 5, area.height() / 2)).toPoint()
@@ -142,17 +142,25 @@ def test_a_drag_of_the_header_shows_where_the_panel_goes_and_puts_it_there(ui: U
     for step in range(1, 11):
         MOUSE.mouseMove(ui.window, start + (right - start) * step / 10)
         ui.settle()
-    band = ui.item("panelDropBand")
-    assert band.isVisible()
-    assert band.mapToScene(QPointF(0, 0)).x() > area.mapToScene(QPointF(area.width() / 2, 0)).x()
+    ui.grab()
+    # a picture of the panel under the mouse, a placeholder at the right, and the top gave its room back
+    ghost = ui.item("panelGhost")
+    assert ghost.isVisible()
+    assert ghost.mapToScene(QPointF(0, 0)).x() < right.x() < ghost.mapToScene(QPointF(ghost.width(), 0)).x()
+    placeholder = ui.item("panelPlaceholder_device_right")
+    assert placeholder.isVisible()
+    assert placeholder.mapToScene(QPointF(0, 0)).x() > area.mapToScene(QPointF(area.width() / 2, 0)).x()
+    assert ui.item("page_slots").mapToScene(QPointF(0, 0)).y() < ui.item("panelGrip_device").height() + 60
+    assert panels.device.place == "top"  # pyright: ignore[reportAttributeAccessIssue]
     MOUSE.mouseRelease(ui.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, right)
     ui.settle()
     assert panels.device.place == "right"  # pyright: ignore[reportAttributeAccessIssue]
-    assert not ui.item("panelDrop").isVisible()
+    assert not ui.item("panelGhost").isVisible()
     ui.grab()
     ui.grab()
     page = ui.item("page_slots")
     assert ui.item("devicePanel").mapToScene(QPointF(0, 0)).x() > page.mapToScene(QPointF(0, 0)).x()
+    assert not placeholder.isVisible()
 
 
 def test_a_header_dropped_in_the_middle_leaves_the_panel_where_it_is(ui: Ui):

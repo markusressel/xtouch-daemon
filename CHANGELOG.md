@@ -9,7 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - GUI: the windows Device and Log have a header again, as before the Qt Quick window: drag it to a side of the window
-  to move the panel there (a band shows where it goes), or out of the window to open the panel in a window of its
+  to move the panel there (a picture of it follows the mouse, and the panels make room as they will be after the
+  drop), or out of the window to open the panel in a window of its
   own. Its buttons do the same without a drag: a menu of the places, a window of its own and back to the side it was
   at, and hide.
 - GUI, Play: the tooltip of a control (the encoder and its ring, a button, the fader) tells what it does on that strip

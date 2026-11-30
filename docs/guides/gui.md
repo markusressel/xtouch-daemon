@@ -79,8 +79,9 @@ either side more room; each page keeps its share.
 The window **Device** shows the control surface on every page, above the window Configuration at first.
 
 - Drag its header (the bar with its name) to a side of the window to move it there: above or under the window
-  Configuration, or to its left or its right. A blue band shows where it goes. Drag it out of the window to open it
-  as a window of its own (e.g. on another screen). Let go farther inside and it stays where it was.
+  Configuration, or to its left or its right. While you drag, a small picture of it follows the mouse and the window
+  makes room where it would go, as it will look after you let go. Drag it out of the window to open it as a window
+  of its own (e.g. on another screen). Let go farther inside and it stays where it was.
 - The buttons at the right of the header do the same without a drag: the first is a menu of the places, the second
   opens it in a window of its own (in that window, it puts it back where it was), and × hides it. View → Device at
   has the places too. The GUI keeps where it is and how large.

@@ -1,7 +1,8 @@
 // The header of a panel (Device, Log): its title on a grip, a menu of the places it can be at, a button that moves it
 // into a window of its own (or back from there), and one that hides it. `model` is the panel of `Panels`
-// (window/panels.py). A drag of the grip moves the panel: `PanelArea` shows where it would go (`dragMoved`) and puts it
-// there (`dropped`), with points in the coordinates of this header.
+// (window/panels.py). A drag of the grip moves the panel: `PanelArea` takes a picture of it (`dragStarted`), shows
+// where it would go (`dragMoved`) and puts it there (`dropped`), with points of the window (scene): the header itself
+// moves meanwhile, as the panel makes room.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -14,6 +15,7 @@ Rectangle {
     // a drag moves the panel only inside the main window: a window of its own moves by its title bar
     readonly property bool inWindow: model.place === "window"
     readonly property bool dragging: drag.active
+    signal dragStarted(point at)
     signal dragMoved(point at)
     signal dropped(point at)
 
@@ -61,8 +63,8 @@ Rectangle {
                 id: drag
                 enabled: !header.inWindow
                 target: null
-                onCentroidChanged: if (active) header.dragMoved(grip.mapToItem(header, centroid.position))
-                onActiveChanged: if (!active) header.dropped(grip.mapToItem(header, centroid.position))
+                onCentroidChanged: if (active) header.dragMoved(centroid.scenePosition)
+                onActiveChanged: active ? header.dragStarted(centroid.scenePressPosition) : header.dropped(centroid.scenePosition)
             }
         }
 

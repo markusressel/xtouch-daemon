@@ -121,6 +121,8 @@ class Size:
     PANEL_WINDOW_WIDTH = 720
     PANEL_WINDOW_HEIGHT = 320
     """The size a panel opens with when it is moved out of the window (the height it kept, if that is more)."""
+    DRAG_GHOST_WIDTH = 280
+    """The picture of a panel that follows the mouse while its header is dragged."""
     SIDE_PANEL_MINIMUM = 240
     """The least width of a panel at the left or right of the configuration."""
     CONFIGURATION_MINIMUM_WIDTH = 400
