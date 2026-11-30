@@ -9,9 +9,9 @@ from typing import Any
 
 import click
 
-from xtouch_daemon.audio.model import AudioState, Direction
+from xtouch_daemon.audio.model import AudioState, Device, Direction
 from xtouch_daemon.audio.pulse import SoundServerError, read_state
-from xtouch_daemon.cli.options import CONFIG_OPTION, load_or_fail
+from xtouch_daemon.cli.options import CONFIG_OPTION, JSON_OPTION, echo_json, load_or_fail
 from xtouch_daemon.config import presets
 from xtouch_daemon.config.model import Config
 from xtouch_daemon.slots.model import APPS, AUTO
@@ -46,7 +46,8 @@ def snippet(state: AudioState) -> str:
 
 @click.command("list-devices")
 @click.option("--snippet", "as_snippet", is_flag=True, help="Print a channel for each device, to paste into the file.")
-def list_devices(as_snippet: bool) -> None:
+@JSON_OPTION
+def list_devices(as_snippet: bool, as_json: bool) -> None:
     """
     List the outputs and inputs, with the names to use as `device` (* marks the defaults), and the sound cards with
     their profiles (* marks the active ones), for `card` and `profile` of `choices`. With `--snippet`: a channel for
@@ -55,6 +56,15 @@ def list_devices(as_snippet: bool) -> None:
     state = _audio_state()
     if as_snippet:
         click.echo(snippet(state))
+        return
+    if as_json:
+        echo_json(
+            {
+                "outputs": [_device(state, device) for device in state.outputs],
+                "inputs": [_device(state, device) for device in state.inputs],
+                "cards": state.cards,
+            }
+        )
         return
     for direction, title in ((Direction.OUTPUT, "Outputs"), (Direction.INPUT, "Inputs")):
         click.echo(f"{title}:")
@@ -71,6 +81,18 @@ def list_devices(as_snippet: bool) -> None:
             marker = "*" if profile.name == card.profile else " "
             click.echo(f"  {marker} {profile.name}")
             click.echo(f"      {profile.description}")
+
+
+def _device(state: AudioState, device: Device) -> dict[str, object]:
+    return {
+        "name": device.name,
+        "description": device.description,
+        "default": state.is_default(device),
+        "volume": device.volume,
+        "muted": device.muted,
+        "running": device.running,
+        "card": device.card,
+    }
 
 
 def strip_for(app_matches: Any, config: Config) -> str:
@@ -93,10 +115,27 @@ def strip_for(app_matches: Any, config: Config) -> str:
 
 @click.command("list-apps")
 @CONFIG_OPTION
-def list_apps(config_path: Path | None) -> None:
+@JSON_OPTION
+def list_apps(config_path: Path | None, as_json: bool) -> None:
     """List the applications that play now, and which channel or slot takes them."""
     config = load_or_fail(config_path)
     state = _audio_state()
+    if as_json:
+        apps = [
+            {
+                "app": stream.app,
+                "alias": config.aliases.get(stream.app),
+                "binary": stream.binary or None,
+                "presets": presets.matching_stream(stream.app, stream.binary),
+                "volume": stream.volume,
+                "muted": stream.muted,
+                "paused": stream.corked,
+                "goes_to": strip_for(stream.matches, config),
+            }
+            for stream in state.streams
+        ]
+        echo_json({"apps": apps})
+        return
     if not state.streams:
         click.echo("No application plays right now.")
         return

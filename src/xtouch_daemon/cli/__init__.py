@@ -9,7 +9,7 @@ from xtouch_daemon import __version__
 from xtouch_daemon.cli.configuration import check_config, init_config, schema
 from xtouch_daemon.cli.daemon import run, test
 from xtouch_daemon.cli.editor import gui
-from xtouch_daemon.cli.modes import mode, why
+from xtouch_daemon.cli.modes import mode, status, why
 from xtouch_daemon.cli.mumble import mumble_plugin
 from xtouch_daemon.cli.root import ALLOWED_AS_ROOT, not_as_root
 from xtouch_daemon.cli.service import install_service
@@ -38,6 +38,7 @@ for command in (
     run,
     schema,
     simulate,
+    status,
     teamspeak_plugin,
     test,
     virtual_device,

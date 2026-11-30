@@ -33,10 +33,12 @@ def where(slots: SlotsState, name: str) -> str:
     a slot`.
     """
     if any(view.pool == name and view.channel != name for view in slots.slots) or name in slots.waiting:
-        seated = [f"{_member(view.member)} on {view.slot}" for view in slots.slots if view.pool == name and view.member]
+        seated = [
+            f"{member_name(view.member)} on {view.slot}" for view in slots.slots if view.pool == name and view.member
+        ]
         waiting = slots.waiting.get(name, ())
         parts = [", ".join(seated) if seated else f"{_NONE_OF.get(name, 'nothing')} on a slot"]
-        parts += [f"waiting: {', '.join(_member(member) for member in waiting)}"] if waiting else []
+        parts += [f"waiting: {', '.join(member_name(member) for member in waiting)}"] if waiting else []
         return "; ".join(parts)
     parts = [f"on slot {view.slot}" for view in slots.slots if name in (view.channel, view.member)]
     for view in slots.slots:
@@ -47,7 +49,7 @@ def where(slots: SlotsState, name: str) -> str:
     return "; ".join(parts) if parts else "on no slot, and no slot asks for it"
 
 
-def _member(member: str) -> str:
+def member_name(member: str) -> str:
     """A member of a pool by its name: `app:Spotify` is `Spotify`, `person:Alice` `Alice`."""
     kind, _, named = member.partition(":")
     return named if kind in ("app", "person", "device") and named else member

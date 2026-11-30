@@ -4,6 +4,7 @@
 
 import contextlib
 import dataclasses
+import json
 import socket
 import threading
 from pathlib import Path
@@ -15,7 +16,7 @@ from tests.support.strips import strips_of
 from xtouch_daemon import cli
 from xtouch_daemon.cli.configuration import describe_strip
 from xtouch_daemon.live.codec import decode_request, encode, encode_reply
-from xtouch_daemon.live.messages import Reply, Request, SetMode, SlotsState, Snapshot, StateView
+from xtouch_daemon.live.messages import Reply, Request, SetMode, SlotsState, SlotView, Snapshot, StateView, StripState
 
 
 def test_check_config_shows_what_select_launches() -> None:
@@ -52,8 +53,11 @@ SLOTS = SlotsState(
 class FakeModes:
     """A daemon with channels, states and slots on a socket in a thread: tells its modes, picks one on a request."""
 
-    def __init__(self, path: Path, slots: SlotsState | None = SLOTS, answers: bool = True):
+    def __init__(
+        self, path: Path, slots: SlotsState | None = SLOTS, answers: bool = True, strips: tuple[StripState, ...] = ()
+    ):
         self.slots = slots
+        self.strips = strips
         self.answers = answers
         self.requests: list[Request] = []
         self.server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -66,7 +70,7 @@ class FakeModes:
         connection, _ = self.server.accept()
         with connection, connection.makefile("rb") as lines:
             # an older line first, which the client skips
-            snapshot = Snapshot("abc", True, True, None, (), slots=self.slots)
+            snapshot = Snapshot("abc", True, True, None, self.strips, slots=self.slots, daemon_version="1.0")
             connection.sendall(b'{"version": 0}\n' + encode(snapshot))
             for line in lines:
                 request = decode_request(line)
@@ -120,3 +124,75 @@ def test_mode_by_hand_and_errors(live_socket: Path) -> None:
     fake = FakeModes(live_socket, None)
     assert "older than this program, restart it" in CliRunner().invoke(cli.main, ["mode"]).output
     fake.close()
+
+
+PHONES = StripState(
+    "cyan",
+    ("Phones", "46%"),
+    {"rec": "off", "solo": "off", "mute": "flash", "select": "on"},
+    4,
+    "dot",
+    0.46,
+    False,
+    9,
+    controls={"fader": "the volume"},
+)
+DARK = StripState("off", ("", ""), dict.fromkeys(("rec", "solo", "mute", "select"), "off"), 0, "dot", None, False, 0)
+SHOWING = dataclasses.replace(
+    SLOTS,
+    slots=(
+        SlotView(1, 0, "out", None, None, ("shows out",)),
+        SlotView(2, 0, None, "people", None, ("shows people",)),
+    ),
+    states=(StateView("call", True, False, None, "mumble runs", "auto"),),
+    waiting={"apps": ("app:mpv",)},
+)
+
+
+def test_status_tells_what_each_strip_shows(live_socket: Path) -> None:
+    fake = FakeModes(live_socket, SHOWING, strips=(PHONES, DARK))
+    assert invoke("status").output.splitlines() == [
+        "Daemon 1.0: control surface connected, sound server connected",
+        "Mode: default (picked by the rules)",
+        "States on: call (mumble runs)",
+        "Strip 1: out",
+        "    'Phones' / '46%', cyan, fader 46 %, meter 9/14, ring 4/11, LEDs: mute flash, select",
+        "    fader: the volume",
+        "Strip 2: people (none left, dark)",
+        "    '' / '', off, fader unknown, meter 0/14, ring 0/11, LEDs: off",
+        "Waiting for a slot of apps: app:mpv",
+    ]
+    fake.close()
+    live_socket.unlink()
+    fake = FakeModes(live_socket, SHOWING, strips=(PHONES, DARK))
+    data = json.loads(invoke("status", "--json").output)
+    assert data["states_on"] == {"call": "mumble runs"}
+    assert data["strips"][0] | {"controls": {}} == {
+        "strip": 1,
+        "slot": {"channel": "out", "pool": None, "member": None},
+        "lcd": ["Phones", "46%"],
+        "color": "cyan",
+        "leds": PHONES.leds,
+        "fader": 0.46,
+        "touched": False,
+        "meter": 9,
+        "ring": 4,
+        "ring_mode": "dot",
+        "controls": {},
+    }
+    fake.close()
+
+
+def test_why_and_mode_as_json(live_socket: Path) -> None:
+    for args, expected in (
+        (
+            ("why", "1", "--json"),
+            {"slot": 1, "candidate": 0, "channel": "out", "pool": None, "member": None, "why": ["shows out"]},
+        ),
+        (("why", "out", "--json"), {"channel": "out", "where": "on slot 1"}),
+        (("mode", "--json"), {"mode": "default", "by_hand": False, "modes": ["default"]}),
+    ):
+        fake = FakeModes(live_socket, SHOWING)
+        assert json.loads(invoke(*args).output) == expected
+        fake.close()
+        live_socket.unlink()

@@ -2,6 +2,7 @@
 `init-config` and `check-config`.
 """
 
+import json
 from pathlib import Path
 
 from click.testing import CliRunner
@@ -110,3 +111,18 @@ def test_init_config_does_not_overwrite_without_force(config_file: Path) -> None
 
     assert invoke("init-config", "--force").exit_code == 0
     assert config_file.read_text() != CONFIG
+
+
+def test_check_config_as_json(config_file: Path, tmp_path: Path) -> None:
+    data = json.loads(invoke("check-config", "--json").output)
+
+    assert data["valid"] is True
+    assert data["file"] == str(config_file)
+    assert data["channels"]["out"]["type"] == "output"
+    assert data["outcomes"][0]["slots"] == ["out", "mic", "browser", "-", "lights", "desk", "auto", "auto"]
+    # a mistake is JSON too, and fails
+    broken = tmp_path / "broken.toml"
+    broken.write_text("x =")
+    result = invoke("check-config", "--json", "-c", str(broken))
+    assert result.exit_code == 1
+    assert json.loads(result.output)["valid"] is False

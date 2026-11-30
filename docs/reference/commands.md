@@ -10,6 +10,7 @@
 | [`xtouch-daemon list-apps`](#list-apps) | Lists the applications that play, and which channel or slot takes each one. |
 | [`xtouch-daemon test`](#test) | Tests the LCDs, LEDs, rings, meters and faders, then shows what happens on the control surface. |
 | [`xtouch-daemon virtual-device`](#virtual-device) | Runs a virtual X-Touch Extender, for trying the daemon without a physical control surface. |
+| [`xtouch-daemon status`](#status) | Shows what the running daemon shows on each strip now, and its connections. |
 | [`xtouch-daemon mode`](#mode) | Shows the running daemon's mode, or picks another one. |
 | [`xtouch-daemon why`](#why) | Says why a slot shows what it shows, or where a channel is and why. |
 | [`xtouch-daemon mumble-plugin`](#mumble-plugin) | Shows, builds or installs the Mumble plugin for the strips of people. |
@@ -24,6 +25,9 @@ Every command takes `-h`/`--help`. `xtouch-daemon -V` (`--version`) shows the ve
 `-c FILE` (`--config FILE`) selects the configuration file, written after the command name
 (`xtouch-daemon check-config -c FILE`); the default is `~/.config/xtouch-daemon/config.toml`. Only `run`,
 `check-config`, `list-apps`, `test` and `gui` take it. (`simulate` and `init-config` take the file as an argument.)
+
+`--json` prints JSON instead of text, for scripts and coding agents. `check-config`, `list-devices`, `list-apps`,
+`status`, `mode`, `why` and `simulate` take it; see [JSON output](#json-output).
 
 As root, every command except `schema` and `simulate` fails: the daemon and the tools around it run as your user.
 A configuration file that other users can change is an error too, see
@@ -202,6 +206,33 @@ use it.
 | `--broken-touch` | The faders whose touch sensor failed, counted from 1 on the left, e.g. `1,4`: they never report a touch, see [Motor faders](hardware.md#motor-faders). |
 | `--log-level` | `debug` also logs every message of the daemon. |
 
+## `status`
+
+```shell
+xtouch-daemon status [--json]
+```
+
+Asks the running daemon what each strip of the control surface shows now: what the slot of the strip shows (a
+channel, or what a pool gave it), the two lines of the LCD, its color, the fader, the meter, the ring, the LEDs that
+are lit and what each control does. Above the strips it prints the connections, the mode and the states that are on:
+
+```
+$ xtouch-daemon status
+Daemon 0.3.0: control surface connected, sound server connected, MQTT connected
+Mode: default (picked by the rules)
+States on: call (mumble runs)
+Strip 1: out
+    'Phones' / '46%', cyan, fader 46 %, meter 9/14, ring 4/11, LEDs: select
+    fader: The volume of Phones.
+    mute: Mutes Phones; again unmutes it.
+Strip 2: people:Alice
+...
+```
+
+The fader is in percent of its way up; the meter goes up to 14 and the ring to 11, as on the
+[X-Touch Extender](hardware.md). When the GUI runs the test, shows a situation of Simulate or previews a
+configuration, a line says so: the strips show that, not the slots of the file. It needs the running daemon.
+
 ## `mode`
 
 ```shell
@@ -237,6 +268,23 @@ the list of that slot); equal ranks are a "tie", and the left slot wins. (The ex
 configurations.)
 
 The GUI shows the same above the inspector of a slot on the page Slots.
+
+## JSON output
+
+With `--json`, a command prints one JSON object instead of its text. The keys:
+
+| Command | Keys |
+|---|---|
+| `check-config` | `file` (`null` without a file), `valid`, `channels` (per channel its `type`, `description` and `targets`), `outcomes` (every combination, also without `--all`: its `label`, `mode`, the states `on`, the `flipped` channels and pools, and what the `slots` show), `notes`. A configuration with a mistake prints `valid: false` and the `error`, and exits with 1. |
+| `list-devices` | `outputs` and `inputs` (each with `name`, `description`, `default`, `volume`, `muted`, `running`, `card`), `cards` (`name`, `description`, the active `profile`, `profiles`). |
+| `list-apps` | `apps`: per application its `app`, `alias`, `binary`, `presets`, `volume`, `muted`, `paused` and where it `goes_to`. |
+| `status` | `daemon_version`, the connections (`control_surface`, `virtual`, `sound_server`, `mqtt`, `homeassistant`, `voip`; `null` for one the daemon does not have), `showing` (`configuration`, `test`, `simulation` or `preview`), `mode`, `mode_by_hand`, `states_on` (each state with what turned it on), `waiting`, and `strips`: per strip its `slot` (`channel`, `pool`, `member`), `lcd`, `color`, `leds`, `fader` (0 to 1), `touched`, `meter`, `ring`, `ring_mode` and `controls`. |
+| `mode` | `mode`, `by_hand`, `modes`; after a pick only the `mode` picked. |
+| `why` | For a slot: `slot`, `candidate`, `channel`, `pool`, `member` and the lines of `why`. For a channel: `channel` and `where`. |
+| `simulate` | `slots` (per slot `slot`, `shows`, `channel`, `pool`, `member`, `why`) and `waiting`; with `--table` the `outcomes`; with `--replay` the `events`, the `summary` and the `flaps`. |
+
+A coding agent can change the configuration with the file alone: it edits the file, checks it with
+`check-config --json`, and the running daemon loads it by itself. `status --json` then shows what the strips show.
 
 ## `mumble-plugin`
 
