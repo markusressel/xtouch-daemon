@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
 ### Added
 
 - GUI, Settings → Extender: the startup sequence and the shutdown sequence each have a preview above their options.
@@ -851,7 +853,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A documentation site (Zensical, published to GitHub Pages): getting started, a page per topic of the
   configuration, Home Assistant, the GUI, every command, troubleshooting, hardware and architecture.
 
-[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.1.0...HEAD
 ### Fixed
 
 - The GUI said the pools `apps` and `people` were not used by a slot while slots showed `auto`, which shares them;
@@ -888,6 +889,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Volumes above 153 % (`max_volume` up to 200) ended at 153 %: pulsectl limits volumes to where the sliders of
   pavucontrol end.
 
-[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.3.0...HEAD
+[0.3.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.3.0
 [0.2.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.2.0
 [0.1.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.1.0
