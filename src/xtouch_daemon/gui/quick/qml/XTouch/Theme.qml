@@ -46,6 +46,11 @@ QtObject {
         return backend.resolveMarkup(markup)
     }
 
+    // A tooltip as rich text: the words of the configuration in their colors, as in help, and its line breaks
+    function tip(text) {
+        return backend.tipMarkup(text, mode)
+    }
+
     // `color` at `alpha` (0..1): the background a color tints
     function tint(color, alpha) {
         const c = Qt.color(color)

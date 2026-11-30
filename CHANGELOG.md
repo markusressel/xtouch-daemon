@@ -22,6 +22,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GUI, Device, Play: the tooltip of a control that does nothing on its strip says so (e.g. "Rec does nothing on this
   strip."), instead of only what the mouse does with it. With a daemon before 0.3.0, which doesn't tell what the
   controls do, it stays as before.
+- GUI: tooltips color the words of the configuration (state, mode, channel, pool, slot, ...) and set the controls in
+  bold, as the help of an option does, and use its smaller font.
 
 ## [0.3.0] - 2026-11-30
 

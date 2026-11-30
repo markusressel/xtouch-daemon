@@ -93,6 +93,7 @@ token has a docstring in `theme.py`.
 | `Theme.disabledOpacity` | The opacity of the surface of a control that is switched off (its background, track or indicator); its text is `text_muted`. A pill never looks disabled. |
 | `Theme.rich(markup)` | Rich text with `@channel` (any color of the theme) as the color, and its links in the accent: worked out in Python (`Theme.resolveMarkup`). |
 | `Theme.tipDelay`, `Theme.tipDelayLong` | How long the mouse rests before a tooltip shows: 400 ms (set by the style of `ToolTip`, so a tooltip needs no `delay`) and 600 ms for something with a lot of mouse traffic. |
+| `Theme.tip(text)` | A tooltip as rich text, colored like the help of an option (`forms/help.py`), with its line breaks. The style of `ToolTip` shows every tooltip through it, in `Theme.fontSize.caption`, so a tooltip's text stays plain. |
 | `Theme.fade`, `Theme.resize` | The durations of the motion (see [Motion](motion.md)). |
 
 A value that fits no token and means something on its own (the alpha of a row that has passed) is a `readonly

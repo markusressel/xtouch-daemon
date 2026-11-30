@@ -16,17 +16,19 @@ T.ToolTip {
     margins: Theme.space.s
     padding: Theme.space.s
     delay: Theme.tipDelay
+    // as small as the help under an option
+    font.pointSize: Theme.fontSize.caption
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent | T.Popup.CloseOnReleaseOutsideParent
 
     enter: FadeInTransition {}
     exit: FadeOutTransition {}
 
     contentItem: Text {
-        // StyledText joins lines: a line break of the tip is a <br>
-        text: control.text.replace(/\n/g, "<br>")
+        // the words of the configuration in their colors, as in the help of an option, and its line breaks
+        text: Theme.tip(control.text)
         font: control.font
         wrapMode: Text.Wrap
-        textFormat: Text.StyledText
+        textFormat: Text.RichText
         color: Theme.colors.text
         linkColor: Theme.colors.accent
     }
