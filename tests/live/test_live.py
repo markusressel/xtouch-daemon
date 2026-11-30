@@ -100,6 +100,7 @@ def test_a_strip_is_described_as_the_device_shows_it(surface: RecordingSurface, 
         touched=False,
         meter=10,
         meter_at=100.0,
+        controls={},
     )
     # the GUI lets the meter fall from there, to 0 and not below
     assert meter_now(states[2], 100.0 + 2 * METER_FALL + 0.01) == 8
@@ -126,7 +127,8 @@ def test_a_strip_tells_what_its_controls_do(surface: RecordingSurface):
     # of a daemon that does not tell them
     older = encode(snapshot).replace(b',"controls":{}', b"")
     assert b'"controls":{}' not in older
-    assert decode(older).strips[0].controls == {}  # type: ignore[union-attr]
+    # (before 0.3.0): None, so the GUI doesn't say that they do nothing
+    assert decode(older).strips[0].controls is None  # type: ignore[union-attr]
 
 
 async def test_a_change_of_what_the_controls_do_is_sent(surface: RecordingSurface, socket_dir: Path):

@@ -5,7 +5,7 @@ What goes over the socket of the live view: snapshots of the device, the request
 import dataclasses
 import hashlib
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from pydantic import SecretStr
@@ -69,10 +69,10 @@ class StripState:
     """How the fader glides from `fader`, None while it stays."""
     ring_center: bool = False
     """Whether the center bit of the ring is set: the two LEDs at its ends light (only the test sets it)."""
-    controls: dict[str, str] = field(default_factory=dict[str, str])
+    controls: dict[str, str] | None = None
     """
     What each control does now, in a line, for its tooltip: "encoder", "fader", "rec", "solo", "mute" or "select" to
-    the text. Only the controls that do something; empty from a daemon that does not tell.
+    the text. Only the controls that do something; None while nobody tells (a daemon before 0.3.0).
     """
 
 
