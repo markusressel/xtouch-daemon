@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- GUI, Settings → Extender: the startup sequence and the shutdown sequence each have a preview above their options.
+  All 8 strips play the sequence picked (`instant`, `sweep`, `curtain`, `show`) at its pace, over and over, as the
+  daemon runs it on the device; a change to an option plays it from the start.
+- GUI, Settings: icons before the entries of the navigation and before the name of each option.
 - GUI: the windows Device and Log have a header again, as before the Qt Quick window: drag it to a side of the window
   to move the panel there (a picture of it follows the mouse, and the panels make room as they will be after the
   drop), or out of the window to open the panel in a window of its

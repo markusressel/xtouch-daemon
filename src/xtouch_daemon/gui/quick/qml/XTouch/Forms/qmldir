@@ -21,3 +21,4 @@ SuggestionList 1.0 SuggestionList.qml
 HelpLabel 1.0 HelpLabel.qml
 ProblemText 1.0 ProblemText.qml
 FormPartPreview 1.0 FormPartPreview.qml
+FormSequencePreview 1.0 FormSequencePreview.qml

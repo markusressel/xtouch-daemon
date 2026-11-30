@@ -67,7 +67,9 @@ hides them again.
 === "Settings"
 
     `[behavior]` and `[aliases]`; `[mqtt]` and `[homeassistant]` together as "[Home Assistant](home-assistant.md)",
-    one below the other; `[switching]` as "Modes and chord"; `[device]` as "Extender"; and
+    one below the other; `[switching]` as "Modes and chord"; `[device]` as "Extender", where the startup sequence and
+    the shutdown sequence each have a preview above their options: all 8 strips play the sequence you picked, at its
+    pace, over and over (↻ plays it from the start); and
     `[voip]` as "Voice chat", with a box for [Mumble](mumble.md) and [TeamSpeak](teamspeak.md) that tells whether the
     plugin is connected, lists the steps of its setup and installs it.
 

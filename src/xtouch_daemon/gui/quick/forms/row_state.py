@@ -13,7 +13,7 @@ from xtouch_daemon.gui.domain.entities import data_text
 from xtouch_daemon.gui.domain.schema import Kind, Option, describe
 from xtouch_daemon.gui.quick.forms import binding, tables
 from xtouch_daemon.gui.quick.forms.model import plain, spec_of, table_columns
-from xtouch_daemon.gui.quick.forms.row_spec import RowSpec, unset_text
+from xtouch_daemon.gui.quick.forms.row_spec import SEQUENCES, RowSpec, unset_text
 from xtouch_daemon.gui.quick.forms.suggestions import NO_SUGGESTIONS, NO_SUGGESTIONS_OF
 
 MATCHED = frozenset({"device", "card", "profile"})
@@ -28,11 +28,14 @@ def static_of(spec: RowSpec) -> dict[str, Any]:
     static.update(
         {
             "titleText": (spec.title or option.title) + ("  *" if option.required else ""),
+            "icon": spec.icon,
             "titleTip": option.name + (", required" if option.required else ""),
             "tall": option.kind in TALL,
             "link": spec.link or "",
             "group": spec.group,
             "preview": spec.preview,
+            # a sequence shows all strips: too wide to stand beside the options
+            "previewSequence": spec.preview in SEQUENCES,
             # the key of the suggestions of the row, and of each column of a table (see `suggestions`)
             "suggestKey": spec.name if spec.suggest is not None or option.presets is not None else "",
             "suggestKeys": {name: f"{spec.name}.{name}" for name in spec.suggest}

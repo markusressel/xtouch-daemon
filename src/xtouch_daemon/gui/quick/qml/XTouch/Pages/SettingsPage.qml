@@ -63,15 +63,26 @@ Item {
                     width: column.width
                     text: modelData.title
                     horizontalPadding: Theme.space.m
-                    // as wide as its title in bold, as it is when picked: picking another one changes no width
-                    implicitWidth: Math.ceil(bold.advanceWidth) + leftPadding + rightPadding
+                    // as wide as its icon and its title in bold, as it is when picked: picking another one changes no width
+                    implicitWidth: Theme.iconSize.medium + Theme.space.s + Math.ceil(bold.advanceWidth) + leftPadding + rightPadding
                     TextMetrics { id: bold; font.bold: true; text: button.text }
-                    contentItem: Label {
-                        text: parent.text
-                        color: button.current ? Theme.colors.text : Theme.colors.text_muted
-                        font.bold: button.current
-                        verticalAlignment: Text.AlignVCenter
-                        Behavior on color { ColorFade {} }
+                    contentItem: Row {
+                        spacing: Theme.space.s
+                        Icon {
+                            objectName: "settings_nav_icon_" + button.modelData.name
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: button.modelData.icon
+                            size: Theme.iconSize.medium
+                            color: label.color
+                        }
+                        Label {
+                            id: label
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: button.text
+                            color: button.current ? Theme.colors.text : Theme.colors.text_muted
+                            font.bold: button.current
+                            Behavior on color { ColorFade {} }
+                        }
                     }
                     background: Item {}
                     onClicked: page.settings.showSection(modelData.name)

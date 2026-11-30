@@ -12,6 +12,9 @@ from xtouch_daemon.gui.domain.slots_document import OptionPath
 from xtouch_daemon.gui.quick.forms.buttons import ButtonLogic
 from xtouch_daemon.gui.quick.forms.suggestions import Suggest, TableSuggest
 
+SEQUENCES = ("startup", "shutdown")
+"""The previews of a sequence of `[device]` (all 8 strips, above the options); the others are of a part of a strip."""
+
 
 @dataclass
 class RowSpec:
@@ -43,9 +46,14 @@ class RowSpec:
     nothing: str | None = None
     """What the suggestions say without any."""
     preview: str = ""
-    """The part of the strip (`encoder`, `display`, `buttons`, `fader`) a preview of this row's group shows."""
+    """
+    The part of the strip (`encoder`, `display`, `buttons`, `fader`) a preview of this row's group shows, or the
+    sequence (`startup`, `shutdown`, see `SEQUENCES`).
+    """
     title: str = ""
     """The name of the row where it is not the option's, e.g. "LCD line" for `lcd` in `[controls]`."""
+    icon: str = ""
+    """The icon before the name of the row (the options of the settings have one, see `setting_icons`)."""
     reset_tip: str = ""
     """What the reset button says, where "Back to the default" is not what it does."""
 

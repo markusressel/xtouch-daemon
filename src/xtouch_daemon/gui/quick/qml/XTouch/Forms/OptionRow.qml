@@ -124,11 +124,23 @@ Item {
                 y: option.tall || option.narrow ? 0 : (loader.height - implicitHeight) / 2
                 width: option.narrow ? parent.width : option.titleWidth
                 text: option.spec.titleText ?? ""
+                // the icon of the option (the settings have them) stands before the name
+                readonly property string iconName: option.spec.icon ?? ""
+                leftPadding: iconName !== "" ? Theme.iconSize.medium + Theme.space.s : 0
                 wrapMode: Text.Wrap
                 color: Theme.colors.text
                 HoverHandler { id: titleHover }
                 ToolTip.visible: titleHover.hovered && (option.spec.titleTip ?? "") !== ""
                 ToolTip.text: option.spec.titleTip ?? ""
+                FontMetrics { id: titleMetrics; font: title.font }
+                Icon {
+                    objectName: "icon_" + (option.spec.name ?? "")
+                    name: title.iconName
+                    size: Theme.iconSize.medium
+                    color: Theme.colors.text_muted
+                    // in the middle of the first line
+                    y: title.topPadding + (titleMetrics.height - height) / 2
+                }
             }
 
             Loader {

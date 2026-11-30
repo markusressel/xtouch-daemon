@@ -19,6 +19,7 @@ from xtouch_daemon.gui.domain import docs, entities, sources
 from xtouch_daemon.gui.domain.broker import live_status
 from xtouch_daemon.gui.domain.changes import Change, Scope
 from xtouch_daemon.gui.domain.schema import SECTIONS, Section, options
+from xtouch_daemon.gui.domain.setting_icons import PAGE_ICONS, option_icon
 from xtouch_daemon.gui.domain.status import Status, Tone
 from xtouch_daemon.gui.domain.tokens import THEMES, ThemeMode
 from xtouch_daemon.gui.domain.voip import client_status, connected_here, install_hint, install_steps
@@ -72,7 +73,7 @@ def entry_info(name: str) -> dict[str, Any]:
     """An entry of the navigation for QML: what its page is and which sections it shows."""
     kind = "aliases" if name == "aliases" else "plugins" if name == "voip" else "section"
     sections = [] if name == "aliases" else list(SETTINGS_GROUPS.get(name, (name,)))
-    return {"name": name, "title": page_title(name), "kind": kind, "sections": sections}
+    return {"name": name, "title": page_title(name), "kind": kind, "sections": sections, "icon": PAGE_ICONS[name]}
 
 
 SETTINGS_NAV = tuple(name for name in SETTINGS_PAGES if settings_entry(name) == name)
@@ -131,6 +132,21 @@ class Connection(QObject):
             self.viewChanged.emit()
 
 
+SEQUENCE_GROUPS = {"startup": "Startup sequence", "shutdown": "Shutdown sequence"}
+"""The groups of `[device]` with a preview of their sequence beside them, by the option that picks it."""
+
+
+def sequence_group(section: str, option: str) -> tuple[str, str]:
+    """
+    The group of an option of `[device]` about a sequence, and its preview (`startup` or `shutdown`); `("", "")` for
+    the other options.
+    """
+    sequence = option.split("_", 1)[0]
+    if section != "device" or sequence not in SEQUENCE_GROUPS:
+        return "", ""
+    return SEQUENCE_GROUPS[sequence], sequence
+
+
 class SectionBackend(QObject):
     """A section with options of its own: its form, and whether the file has it."""
 
@@ -146,7 +162,14 @@ class SectionBackend(QObject):
         self._form = Form(
             context,
             [
-                RowSpec(option, suggest=suggest.get(option.name), link=docs.option_link(name, option.name))
+                RowSpec(
+                    option,
+                    suggest=suggest.get(option.name),
+                    link=docs.option_link(name, option.name),
+                    group=sequence_group(name, option.name)[0],
+                    preview=sequence_group(name, option.name)[1],
+                    icon=option_icon(name, option.name),
+                )
                 for option in options(section.model)
             ],
             base=(name,),

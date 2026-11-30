@@ -40,6 +40,9 @@ startup = "show"
 shutdown = "curtain"
 ```
 
+The GUI plays the sequence you pick on its page Settings → Extender, with the pace you set, so you can try them
+without restarting the daemon.
+
 #### The pace of a sequence
 
 Each sequence has options for its pace, separately for the startup and the shutdown. Their names start with the

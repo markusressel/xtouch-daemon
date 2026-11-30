@@ -5,6 +5,7 @@ with a caption: what the options of a form do on the device. The crops and the s
 """
 
 from math import ceil
+from typing import Literal
 
 from PyQt6.QtCore import QObject, QPointF, QRectF, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 from PyQt6.QtGui import QKeyEvent
@@ -23,6 +24,7 @@ from xtouch_daemon.gui.quick.device.geometry import (
     WIDTH,
 )
 from xtouch_daemon.gui.quick.device.strip import Hand, Mover, StripPainter
+from xtouch_daemon.live.messages import StripState
 
 _RING = RING_RADII[1] + 6
 CROPS: dict[Part, QRectF] = {
@@ -32,6 +34,8 @@ CROPS: dict[Part, QRectF] = {
     "fader": QRectF(METER.left() - 8, METER.top() - 6, WIDTH - METER.left() + 8, HEIGHT - METER.top() + 2),
 }
 """What of the strip each part shows, in logical units."""
+WHOLE = QRectF(0, 0, WIDTH, HEIGHT)
+"""The whole strip: what a strip of the preview of a sequence shows (`part` `strip`)."""
 SIZE = (120, 220)
 """The most room the drawing of a part takes, in pixels at 100 %."""
 CAPTION_WIDTH = SIZE[0]
@@ -43,10 +47,10 @@ class PartPreviewModel(QObject):
 
     changed = pyqtSignal(arguments=[])
 
-    def __init__(self, part: Part, parent: QObject | None = None) -> None:
+    def __init__(self, part: Part | Literal["strip"], parent: QObject | None = None) -> None:
         super().__init__(parent)  # pyright: ignore[reportArgumentType]
         self.part = part
-        crop = CROPS[part]
+        crop = WHOLE if part == "strip" else CROPS[part]
         self.scale = min(SIZE[0] / crop.width(), SIZE[1] / crop.height())
         """Pixels per logical unit of the strip."""
         self.blink = True
@@ -137,9 +141,13 @@ class PartPreviewModel(QObject):
 
     def _show(self) -> None:
         frame = self.frames[self.index]
-        look = StripLook("preview", frame.state.text[0], "", frame.state.color, printed=" ")
-        self.view.show_face(StripFace(look, frame.state, live=True, dimmed=frame.state.color == "off"), False)
-        self.view.set_tip("")
+        self.show_state(frame.state)
         self.counter = f"{self.index + 1} / {len(self.frames)}"
         self.caption = frame.caption
         self.changed.emit()
+
+    def show_state(self, state: StripState) -> None:
+        """Draws the strip as it shows `state`."""
+        look = StripLook("preview", state.text[0], "", state.color, printed=" ")
+        self.view.show_face(StripFace(look, state, live=True, dimmed=state.color == "off"), False)
+        self.view.set_tip("")
