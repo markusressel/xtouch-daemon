@@ -66,7 +66,7 @@ RAINBOW = (36, 190, 120, 3)
 """The line of colors under the name: x, y, width, height."""
 RAINBOW_COLORS = ("cyan", "magenta", "yellow", "green")
 RAINBOW_SPEED = 60
-"""Pixels per second the colors of the line move by: around once in two seconds."""
+"""Pixels per second the colors of the line move by, to the right: around once in two seconds."""
 BACKGROUND = "#0e1013"
 """The color behind the picture, seen where X uncovers the window before Tk draws (while it opens or closes)."""
 OPENING = 0.15
@@ -402,7 +402,7 @@ def main(argv: list[str]) -> None:
             root.update_idletasks()
         if show is not None:
             picture.show(show.looks(since))
-        picture.turn(round((now - opened) * RAINBOW_SPEED))
+        picture.turn(-round((now - opened) * RAINBOW_SPEED))
         root.after(FRAME_MS, frame)
 
     root.tk.createfilehandler(sys.stdin, tkinter.READABLE, read)
