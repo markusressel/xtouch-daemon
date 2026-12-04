@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI: after the file changed on disk, the status line says that the window shows the new version now. "read it
+  again" read like an instruction, though the window had read it already.
 - GUI, Device: the tooltip of a strip shows again while the daemon runs. Each change of the strip (its meter, many
   times a second) started the delay of the tooltip over, so it never showed. It shows under the mouse now, not below
   the strip. A tooltip keeps its line breaks.
