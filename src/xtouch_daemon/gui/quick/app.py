@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
+from PyQt6.QtCore import QCoreApplication, QObject, Qt, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtWidgets import QApplication
@@ -38,6 +38,7 @@ from xtouch_daemon.gui.quick.icons import app_icon
 from xtouch_daemon.gui.quick.window.audio_loader import Follow
 from xtouch_daemon.gui.quick.window.dialogs import Asker
 from xtouch_daemon.gui.quick.window.session import Session
+from xtouch_daemon.gui.splash import StartTimes
 from xtouch_daemon.homeassistant.client import fetch
 from xtouch_daemon.system import instance
 from xtouch_daemon.system.instance import Instance
@@ -232,11 +233,13 @@ def close_window(engine: QQmlApplicationEngine, app: App) -> None:
         sip.delete(app)
 
 
-def run_quick(path: Path) -> int:
+def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], None] = lambda: None) -> int:
     """
     Shows the window until it is closed; raises `ConfigError` for a file it can't edit. Qt scales a whole application
     only when it starts (`QT_SCALE_FACTOR`), so a new zoom closes the window and starts the next application, which
     goes on where this one was (`Session`: the document with its history, the page, where the window is, ...).
+
+    The first frame of the first window calls `shown` (it ends the splash screen) and logs the `times` of the start.
     """
     from xtouch_daemon.audio.pulse import follow_state, read_state
     from xtouch_daemon.gui.quick import errors, qtlog
@@ -266,8 +269,15 @@ def run_quick(path: Path) -> int:
         )
         app = App(deps)
         signals.watch_windows(qapp, app.dialogs_open)
+        if times is not None:
+            times.mark("Qt and the backends")
         engine = make_engine()
-        load_window(app, engine)
+        window = load_window(app, engine)
+        if times is not None:
+            times.mark("the QML of the window")
+        if window is not None:
+            _when_drawn(window, times, shown)
+        times = None
         code = qapp.exec()
         rezoom = app.rezoom
         session = app.last_session
@@ -277,3 +287,21 @@ def run_quick(path: Path) -> int:
         # Qt allows one application at a time: this one goes before the next one starts
         sip.delete(qapp)
         gc.collect()
+
+
+def _when_drawn(window: QQuickWindow, times: StartTimes | None, shown: Callable[[], None]) -> None:
+    """On the first frame of `window`: logs the `times` of the start (if any) and calls `shown`."""
+    done = False
+
+    def drawn() -> None:
+        nonlocal done
+        if done:
+            return
+        done = True
+        if times is not None:
+            times.mark("the first frame")
+            log.info("%s", times.summary())
+        shown()
+
+    # Qt may swap the frames in its thread of rendering: queued, `drawn` runs in this one
+    window.frameSwapped.connect(drawn, Qt.ConnectionType.QueuedConnection)
