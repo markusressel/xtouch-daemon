@@ -132,7 +132,7 @@ def test_the_rows_of_a_popover_are_built_when_it_opens_and_again_while_it_is_ope
     assert group["text"] == "TEXT"
     assert row["status"] == "ok"
     assert row["text"] == "EXPLAINED"
-    assert row["items"] == [{"item": "a", "note": "b"}]
+    assert row["items"] == [{"item": "a", "note": "b", "marked": False}]
     assert row["toggles"] == [{"text": "Toggle", "on": False}]
 
     details.run(1, 0)

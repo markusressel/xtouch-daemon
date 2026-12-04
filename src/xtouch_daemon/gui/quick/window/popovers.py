@@ -106,6 +106,8 @@ def audio_content(audio: AudioState, error: str | None, read_again: Callable[[],
             "" if items else "None.",
             items=items,
             icon=AUDIO_ICONS[thing],
+            # the inputs red, apart from the outputs
+            hue=Tone.BAD if thing == "input" and items else None,
         )
         for (kind, items), (thing, _) in zip(sources.contents(audio), sources.counts(audio), strict=True)
     ]

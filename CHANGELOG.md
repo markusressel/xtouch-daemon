@@ -21,8 +21,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GUI: it logs how long its start took, in parts (Python, the modules, Qt, the QML, the first frame), to its standard
   error. It logs its other messages from the level INFO on there too.
 
+### Changed
+
+- GUI, popover Sound server: the default output and the default input stand out in the color of the accent, with
+  "default" behind their names (it was a gray "(the default)"). The inputs have a red bar and count, apart from the
+  outputs.
+
 ### Fixed
 
+- GUI: the highlight under the mouse (buttons, rows, ...) fades in and stays. It flashed light gray and went
+  nearly away again while the mouse stayed: the fade went from the opaque color of the control to a see-through layer.
+- GUI: after the file changed on disk, the status line says "Reloaded config.toml, which changed on disk." with the
+  name of the file. "read it again" read like an instruction, though the window had read it already.
 - GUI, Device: the tooltip of a strip shows again while the daemon runs. Each change of the strip (its meter, many
   times a second) started the delay of the tooltip over, so it never showed. It shows under the mouse now, not below
   the strip. A tooltip keeps its line breaks.

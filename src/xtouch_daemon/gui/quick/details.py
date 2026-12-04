@@ -32,10 +32,18 @@ class Entry:
     """What the title names (a state, a channel, a slot), in its color; None for something else."""
     path: str | None = None
     """A path to show under the text, in a monospace font (its middle goes where it doesn't fit)."""
-    items: tuple[tuple[str, str], ...] = ()
-    """A list under the text, a line each: the item and a note on it (muted, "" for none)."""
+    items: tuple[tuple[str, str] | tuple[str, str, bool], ...] = ()
+    """
+    A list under the text, a line each: the item, a note on it (muted, "" for none), and whether it stands out (in the
+    color of the accent, e.g. the default device; False without).
+    """
     icon: str = ""
     """An icon before the title (an `image://icon/` name), e.g. a speaker for the outputs; "" for none."""
+    hue: Tone | None = None
+    """
+    The color of the bar and the pill instead of the one of the status, which still says whether it is a problem:
+    a kind of thing apart from another, e.g. the inputs red next to the outputs. None: the color of the status.
+    """
     toggles: tuple[tuple[str, bool, Callable[[bool], object]], ...] = ()
     """
     Switches in a row under the text: their text, whether they are on, and what a click does with the new value. Unlike
@@ -103,12 +111,15 @@ class Details(QObject):
             "group": False,
             "title": entry.title,
             "tone": status.tone.value if status is not None else Tone.NEUTRAL.value,
+            "hue": entry.hue.value if entry.hue is not None else "",
             "status": status.text if status is not None else "",
             "text": self._rich(explanation) if explanation else "",
             "actions": [text for text, _ in entry.actions],
             "entity": entry.entity.value if entry.entity is not None else "",
             "path": entry.path or "",
-            "items": [{"item": item, "note": note} for item, note in entry.items],
+            "items": [
+                {"item": item[0], "note": item[1], "marked": len(item) > 2 and bool(item[2])} for item in entry.items
+            ],
             "icon": entry.icon,
             "toggles": [{"text": text, "on": on} for text, on, _ in entry.toggles],
         }
