@@ -62,8 +62,8 @@ SLOT_BOTTOM = STRIP_HEIGHT - 18
 CAP = (22, 14)
 LCD_SPRITES = ("white", "red", "green", "yellow", "blue", "magenta", "cyan")
 """The LCDs lit in each color; white plain (as in `show`), the others with text."""
-RAINBOW = (36, 190, 120, 4)
-"""The line of colors under the name: x, y, width, height."""
+RAINBOW = (35, 190, 247, 4)
+"""The line of colors under the name, as wide as the name: x, y, width, height."""
 RAINBOW_COLORS = ("cyan", "magenta", "yellow", "green")
 RAINBOW_SPEED = 60
 """Pixels per second the colors of the line move by, to the right: around once in two seconds."""
