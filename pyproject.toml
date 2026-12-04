@@ -79,8 +79,9 @@ filterwarnings = ["error"]
 [tool.coverage.run]
 source = ["xtouch_daemon"]
 branch = true
-# in .cache, with the parallel files of the workers of xdist (.coverage.<host>.<pid>.<random>) until they are combined
-data_file = ".cache/coverage/.coverage"
+# in .build, with the parallel files of the workers of xdist (.coverage.<host>.<pid>.<random>) until they are combined;
+# not in .cache: the documentation site (zensical) clears that
+data_file = ".build/coverage/.coverage"
 
 [tool.coverage.report]
 fail_under = 92
