@@ -4,7 +4,8 @@ __pycache__/
 dist/
 build/
 *.egg-info/
-.coverage
+# caches and results of the tools: coverage, the documentation site (zensical)
+/.cache/
 coverage.xml
 htmlcov/
 .pytest_cache/

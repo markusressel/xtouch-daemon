@@ -79,6 +79,8 @@ filterwarnings = ["error"]
 [tool.coverage.run]
 source = ["xtouch_daemon"]
 branch = true
+# in .cache, with the parallel files of the workers of xdist (.coverage.<host>.<pid>.<random>) until they are combined
+data_file = ".cache/coverage/.coverage"
 
 [tool.coverage.report]
 fail_under = 92
