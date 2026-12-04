@@ -243,7 +243,7 @@ class Picture:
 
         self.root = root
         width, height = SIZE
-        # dark where X shows the canvas before Tk drew on it (it grows while the window opens), as the edges of the picture
+        # dark where X shows the canvas before Tk drew on it (it grows while the window opens), like the picture's edges
         self.canvas = tkinter.Canvas(
             root, width=width, height=height, highlightthickness=0, borderwidth=0, background=BACKGROUND
         )
