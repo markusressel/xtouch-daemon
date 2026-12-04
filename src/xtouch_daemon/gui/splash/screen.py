@@ -68,7 +68,7 @@ RAINBOW_COLORS = ("cyan", "magenta", "yellow", "green")
 RAINBOW_SPEED = 60
 """Pixels per second the colors of the line move by: around once in two seconds."""
 BACKGROUND = "#0e1013"
-"""The color of the window around the picture, seen for a frame while it opens or closes."""
+"""The color behind the picture, seen where X uncovers the window before Tk draws (while it opens or closes)."""
 OPENING = 0.15
 """Seconds the splash screen takes to open, and as many to close."""
 FRAME_MS = 16
@@ -243,7 +243,10 @@ class Picture:
 
         self.root = root
         width, height = SIZE
-        self.canvas = tkinter.Canvas(root, width=width, height=height, highlightthickness=0, borderwidth=0)
+        # dark where X shows the canvas before Tk drew on it (it grows while the window opens), as the edges of the picture
+        self.canvas = tkinter.Canvas(
+            root, width=width, height=height, highlightthickness=0, borderwidth=0, background=BACKGROUND
+        )
         self.base = tkinter.PhotoImage(master=root, file=str(BASE))
         self.sheet = tkinter.PhotoImage(master=root, file=str(SPRITES))
         self.layout = sprites()
@@ -395,6 +398,8 @@ def main(argv: list[str]) -> None:
             root.geometry(f"{width}x{height}+{x}+{y}")
             picture.canvas.place(x=0, y=-top)
             root.attributes("-alpha", openness)
+            # drawn now, in this frame: Tk would draw when idle, and X shows what it uncovered meanwhile
+            root.update_idletasks()
         if show is not None:
             picture.show(show.looks(since))
         picture.turn(round((now - opened) * RAINBOW_SPEED))
