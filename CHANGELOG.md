@@ -29,6 +29,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI: the highlight under the mouse (buttons, rows, ...) fades in and stays. It flashed light gray and went
+  nearly away again while the mouse stayed: the fade went from the opaque color of the control to a see-through layer.
 - GUI: after the file changed on disk, the status line says "Reloaded config.toml, which changed on disk." with the
   name of the file. "read it again" read like an instruction, though the window had read it already.
 - GUI, Device: the tooltip of a strip shows again while the daemon runs. Each change of the strip (its meter, many
