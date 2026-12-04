@@ -62,11 +62,17 @@ SLOT_BOTTOM = STRIP_HEIGHT - 18
 CAP = (22, 14)
 LCD_SPRITES = ("white", "red", "green", "yellow", "blue", "magenta", "cyan")
 """The LCDs lit in each color; white plain (as in `show`), the others with text."""
-RAINBOW = (36, 190, 120, 3)
+RAINBOW = (36, 190, 120, 4)
 """The line of colors under the name: x, y, width, height."""
 RAINBOW_COLORS = ("cyan", "magenta", "yellow", "green")
 RAINBOW_SPEED = 60
 """Pixels per second the colors of the line move by, to the right: around once in two seconds."""
+GLEAM_WIDTH = 48
+GLEAM_PERIOD = 1.2
+"""
+Seconds from one gleam to the next: a soft light that runs along the line from left to right, so it moves forward. A
+line of colors that only moves looks the same both ways round.
+"""
 BACKGROUND = "#0e1013"
 """The color behind the picture, seen where X uncovers the window before Tk draws (while it opens or closes)."""
 OPENING = 0.15
@@ -87,7 +93,8 @@ def strip_left(index: int) -> int:
 def sprites() -> dict[str, Area]:
     """
     Where each part that changes is on `SPRITES`, by name: `lcd-<color>`, `ring-<n>` (n LEDs lit, 12: all with the
-    center), `button-<name>` (lit), `cap` (of a fader) and `rainbow` (the line of colors, two turns of it side by side).
+    center), `button-<name>` (lit), `cap` (of a fader), `rainbow` (the line of colors, two turns of it side by side)
+    `gleam` (the light that runs along it) and `ends` (the picture around the line, which rounds its ends).
     """
     layout: dict[str, Area] = {}
     lcd_width, lcd_height = LCD[2] + 2 * GLOW, LCD[3] + 2 * GLOW
@@ -104,6 +111,9 @@ def sprites() -> dict[str, Area]:
     layout["cap"] = (0, top, *CAP)
     top += CAP[1]
     layout["rainbow"] = (0, top, 2 * RAINBOW[2], RAINBOW[3])
+    top += RAINBOW[3]
+    layout["gleam"] = (0, top, GLEAM_WIDTH, RAINBOW[3])
+    layout["ends"] = (GLEAM_WIDTH, top, RAINBOW[2], RAINBOW[3])
     return layout
 
 
@@ -250,15 +260,18 @@ class Picture:
         self.base = tkinter.PhotoImage(master=root, file=str(BASE))
         self.sheet = tkinter.PhotoImage(master=root, file=str(SPRITES))
         self.layout = sprites()
-        self.sprites = {name: self._cut(*area) for name, area in self.layout.items() if name != "rainbow"}
+        self.sprites = {
+            name: self._cut(*area) for name, area in self.layout.items() if name not in ("rainbow", "gleam")
+        }
         self.canvas.create_image(0, 0, anchor="nw", image=self.base)
         families = set(tkinter.font.families(root))
         family = next((font for font in FONTS if font in families), "TkDefaultFont")
         self.canvas.create_text(*VERSION_AT, anchor="nw", text=f"Version {version}", fill="#9aa3ae", font=(family, -13))
         _, _, rainbow_width, rainbow_height = RAINBOW
         self.rainbow = tkinter.PhotoImage(master=root, width=rainbow_width, height=rainbow_height)
-        self.turn(0)
+        self.turn(0.0)
         self.canvas.create_image(RAINBOW[0], RAINBOW[1], anchor="nw", image=self.rainbow)
+        self.canvas.create_image(RAINBOW[0], RAINBOW[1], anchor="nw", image=self.sprites["ends"])
         self.items: list[dict[str, int]] = []
         for index in range(STRIPS):
             left = strip_left(index)
@@ -304,14 +317,26 @@ class Picture:
             self.canvas.coords(items["cap"], left, round(middle - CAP[1] / 2))
             self.canvas.itemconfigure(items["cap"], state="normal")
 
-    def turn(self, offset: int) -> None:
-        """The line of colors, turned by `offset` pixels."""
+    def turn(self, time: float) -> None:
+        """The line of colors `time` seconds after the start: its colors moved to the right, and its gleam."""
         x, y, _, height = self.layout["rainbow"]
         width = RAINBOW[2]
-        offset %= width
+        offset = -round(time * RAINBOW_SPEED) % width
         self.rainbow.tk.call(
             self.rainbow, "copy", self.sheet, "-from", x + offset, y, x + offset + width, y + height, "-to", 0, 0
         )
+        # the gleam from just before the left end to just after the right one, clipped by the line
+        gx, gy, gleam, _ = self.layout["gleam"]
+        left = round((time % GLEAM_PERIOD) / GLEAM_PERIOD * (width + gleam)) - gleam
+        cut = max(0, -left)
+        shown = min(gleam, width - left) - cut
+        if shown > 0:
+            self.rainbow.tk.call(
+                self.rainbow, "copy", self.sheet,
+                "-from", gx + cut, gy, gx + cut + shown, gy + height,
+                "-to", left + cut, 0,
+                "-compositingrule", "overlay",
+            )  # fmt: skip
 
 
 def unroll(area: Area, openness: float) -> tuple[Area, int]:
@@ -402,7 +427,7 @@ def main(argv: list[str]) -> None:
             root.update_idletasks()
         if show is not None:
             picture.show(show.looks(since))
-        picture.turn(-round((now - opened) * RAINBOW_SPEED))
+        picture.turn(now - opened)
         root.after(FRAME_MS, frame)
 
     root.tk.createfilehandler(sys.stdin, tkinter.READABLE, read)

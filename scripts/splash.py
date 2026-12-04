@@ -158,7 +158,25 @@ def base() -> QImage:
     return image
 
 
-def sheet() -> QImage:
+def ends(base: QImage, width: int, height: int) -> QImage:
+    """The picture around the line of colors, see-through where the line is: a pill, round at both ends."""
+    x, y = screen.RAINBOW[0], screen.RAINBOW[1]
+    pill = QImage(width, height, QImage.Format.Format_ARGB32)
+    pill.fill(Qt.GlobalColor.transparent)
+    painter = painter_on(pill)
+    painter.setBrush(QColor("white"))
+    painter.drawRoundedRect(QRectF(0, 0, width, height), height / 2, height / 2)
+    painter.end()
+    image = QImage(width, height, QImage.Format.Format_ARGB32)
+    for row in range(height):
+        for column in range(width):
+            color = base.pixelColor(x + column, y + row)
+            color.setAlpha(255 - pill.pixelColor(column, row).alpha())
+            image.setPixelColor(column, row, color)
+    return image
+
+
+def sheet(base: QImage) -> QImage:
     layout = screen.sprites()
     width = max(x + w for x, _, w, _ in layout.values())
     height = max(y + h for _, y, _, h in layout.values())
@@ -189,13 +207,23 @@ def sheet() -> QImage:
         line.setColorAt(number / len(colors), QColor(LCD_COLORS[color]))
     line.setSpread(QLinearGradient.Spread.RepeatSpread)
     painter.fillRect(QRectF(x, y, w, h), QBrush(line))
+    # the gleam: white, brightest in its middle, nothing at its ends
+    x, y, w, h = layout["gleam"]
+    gleam = QLinearGradient(QPointF(x, 0), QPointF(x + w, 0))
+    for at, alpha in ((0, 0), (0.5, 200), (1, 0)):
+        gleam.setColorAt(at, QColor(255, 255, 255, alpha))
+    painter.fillRect(QRectF(x, y, w, h), QBrush(gleam))
+    x, y, w, h = layout["ends"]
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+    painter.drawImage(QPointF(x, y), ends(base, w, h))
     painter.end()
     return image
 
 
 def main() -> None:
     app = QGuiApplication(sys.argv[:1])
-    for image, path in ((base(), screen.BASE), (sheet(), screen.SPRITES)):
+    picture = base()
+    for image, path in ((picture, screen.BASE), (sheet(picture), screen.SPRITES)):
         assert image.save(str(path)), f"could not write {path}"
         print(path)
     del app
