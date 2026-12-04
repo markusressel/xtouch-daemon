@@ -1,0 +1,12 @@
+// The debug scenarios of Zed (`debugger: start`); see https://zed.dev/docs/debugger. The interpreter is the one of the
+// toolchain Zed picks (the project's .venv). Tests have their own run and debug buttons in the gutter.
+[
+  {
+    "label": "Debug GUI",
+    "adapter": "Debugpy",
+    "request": "launch",
+    "module": "xtouch_daemon",
+    "args": ["gui"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  }
+]
