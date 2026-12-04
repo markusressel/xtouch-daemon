@@ -19,7 +19,9 @@ Rectangle {
     readonly property real toneBarWidth: 3
     readonly property string bullet: "•"
     readonly property string pathFont: "monospace"
-    readonly property color hue: Theme.tone(row.tone)
+    // the color of the bar and the pill: of the status, or of its kind (`hue`), which is no problem
+    readonly property string look: row.hue !== "" ? row.hue : row.tone
+    readonly property color hue: Theme.tone(look)
     readonly property bool problem: row.tone === "warn" || row.tone === "bad"
 
     objectName: "details_row_" + at
@@ -47,7 +49,7 @@ Rectangle {
             Pill {
                 visible: entry.row.status !== ""
                 text: entry.row.status
-                tone: entry.row.tone
+                tone: entry.look
             }
             Item { Layout.fillWidth: true }
             Repeater {
@@ -88,12 +90,18 @@ Rectangle {
             RowLayout {
                 required property var modelData
                 spacing: Theme.space.s
-                Label { text: entry.bullet; color: Theme.colors.text_muted }
-                Label { text: modelData.item; elide: Text.ElideRight; Layout.maximumWidth: entry.itemWidth }
+                Label { text: entry.bullet; color: modelData.marked ? Theme.colors.accent : Theme.colors.text_muted }
+                Label {
+                    text: modelData.item
+                    color: modelData.marked ? Theme.colors.accent : Theme.colors.text
+                    font.weight: modelData.marked ? Font.DemiBold : Font.Normal
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: entry.itemWidth
+                }
                 Label {
                     visible: modelData.note !== ""
                     text: modelData.note
-                    color: Theme.colors.text_muted
+                    color: modelData.marked ? Theme.colors.accent : Theme.colors.text_muted
                     font.pointSize: Theme.fontSize.caption
                 }
             }

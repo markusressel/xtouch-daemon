@@ -78,19 +78,19 @@ def summary(state: AudioState) -> str:
     return ", ".join(_count(number, thing) for thing, number in counts(state))
 
 
-def contents(state: AudioState) -> tuple[tuple[str, tuple[tuple[str, str], ...]], ...]:
+def contents(state: AudioState) -> tuple[tuple[str, tuple[tuple[str, str, bool], ...]], ...]:
     """
-    What the sound server has, by kind (outputs, inputs, applications that play): a name each and a note on it,
-    "(the default)" for the default device, "" otherwise.
+    What the sound server has, by kind (outputs, inputs, applications that play): a name each, a note on it and
+    whether it stands out: "default" for the default device (which stands out), "" otherwise.
     """
 
-    def named(direction: Direction) -> tuple[tuple[str, str], ...]:
+    def named(direction: Direction) -> tuple[tuple[str, str, bool], ...]:
         return tuple(
-            (device.description, "(the default)" if state.is_default(device) else "")
+            (device.description, "default", True) if state.is_default(device) else (device.description, "", False)
             for device in state.devices(direction)
         )
 
-    applications = tuple((app, "") for app in sorted({stream.app for stream in state.streams}, key=str.casefold))
+    applications = tuple((app, "", False) for app in sorted({stream.app for stream in state.streams}, key=str.casefold))
     return (("Outputs", named(Direction.OUTPUT)), ("Inputs", named(Direction.INPUT)), ("Applications", applications))
 
 

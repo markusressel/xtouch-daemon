@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GUI: it logs how long its start took, in parts (Python, the modules, Qt, the QML, the first frame), to its standard
   error. It logs its other messages from the level INFO on there too.
 
+### Changed
+
+- GUI, popover Sound server: the default output and the default input stand out in the color of the accent, with
+  "default" behind their names (it was a gray "(the default)"). The inputs have a red bar and count, apart from the
+  outputs.
+
 ### Fixed
 
 - GUI: after the file changed on disk, the status line says "Reloaded config.toml, which changed on disk." with the

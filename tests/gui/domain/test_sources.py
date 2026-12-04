@@ -102,9 +102,9 @@ def test_the_presets_of_a_kind_of_list_with_what_they_stand_for():
 
 def test_what_the_sound_server_has_by_kind():
     assert contents(STATE) == (
-        ("Outputs", (("speaker description", ""), ("buds description", "(the default)"))),
-        ("Inputs", (("mic description", "(the default)"),)),
-        ("Applications", (("Brave", ""), ("Game", ""), ("WEBRTC VoiceEngine", ""))),
+        ("Outputs", (("speaker description", "", False), ("buds description", "default", True))),
+        ("Inputs", (("mic description", "default", True),)),
+        ("Applications", (("Brave", "", False), ("Game", "", False), ("WEBRTC VoiceEngine", "", False))),
     )
 
 
