@@ -29,7 +29,7 @@
       
       
       <link rel="icon" href="../../images/icon.svg">
-      <meta name="generator" content="zensical-0.1.4">
+      <meta name="generator" content="zensical-0.1.5">
     
     
       
@@ -3777,8 +3777,17 @@ overrides the one of the package; the command says so.</p>
 <p>Edits the configuration in a window, and applies it. It needs the optional part <code>gui</code> of the package, or on Arch
 Linux the package <code>xtouch-daemon-gui-bin</code> (command <code>xtouch-daemon-gui</code>); see <a href="../../getting-started/install/">Install</a>
 and <a href="../../guides/gui/">GUI</a>.</p>
+<p>From the start until the window shows, a splash screen shows the name and the version in the middle of the monitor under
+the mouse. Its eight strips play the <a href="../../configuration/behavior/">startup sequence <code>show</code></a> (with the defaults, about
+1.2 s), and it stays at least until that is over. Meanwhile, the line of colors under the name turns. It opens from a
+line across its middle and closes back to one, in 0.15 s each. The splash screen is a small window of its own in Tk, so
+it shows before Qt is loaded, which can take several seconds on the first start after an install. Without Tk (Python's
+<code>tkinter</code>) or without an X display, the GUI starts without it. On Wayland, Xwayland provides the X display.</p>
+<p>The GUI logs to its standard error how long its start took, in parts, for example:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>INFO xtouch_daemon.gui.quick.app: The window showed after 0.98 s: Python and the command line 0.30 s, the splash screen 0.00 s, the modules of the GUI 0.14 s, Qt and the backends 0.09 s, the QML of the window 0.31 s, the first frame 0.13 s
+</span></code></pre></div>
 <h2 id="simulate"><code>simulate</code><a class="headerlink" href="#simulate" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>xtouch-daemon<span class="w"> </span>simulate<span class="w"> </span>FILE<span class="w"> </span><span class="o">[</span>--mode<span class="w"> </span>NAME<span class="o">]</span><span class="w"> </span><span class="o">[</span>--state<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--absent<span class="w"> </span>CHANNEL<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--playing<span class="w"> </span>APP<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--person<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--table<span class="w"> </span><span class="p">|</span><span class="w"> </span>--replay<span class="w"> </span>LOG<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>xtouch-daemon<span class="w"> </span>simulate<span class="w"> </span>FILE<span class="w"> </span><span class="o">[</span>--mode<span class="w"> </span>NAME<span class="o">]</span><span class="w"> </span><span class="o">[</span>--state<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--absent<span class="w"> </span>CHANNEL<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--playing<span class="w"> </span>APP<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--person<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--table<span class="w"> </span><span class="p">|</span><span class="w"> </span>--replay<span class="w"> </span>LOG<span class="o">]</span>
 </span></code></pre></div>
 <p>Shows what the 8 slots of FILE show in the situation you give, and why not the candidates before the one shown (see
 <a href="../../configuration/slots/">Channels, states and slots</a>).</p>
@@ -3813,7 +3822,7 @@ and <a href="../../guides/gui/">GUI</a>.</p>
 </tbody>
 </table>
 <h2 id="observe"><code>observe</code><a class="headerlink" href="#observe" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>xtouch-daemon<span class="w"> </span>observe<span class="w"> </span>LOG<span class="w"> </span><span class="o">[</span>--interval<span class="w"> </span><span class="m">2</span>.0<span class="o">]</span><span class="w"> </span><span class="o">[</span>--process<span class="w"> </span>NAME<span class="o">]</span>...
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>xtouch-daemon<span class="w"> </span>observe<span class="w"> </span>LOG<span class="w"> </span><span class="o">[</span>--interval<span class="w"> </span><span class="m">2</span>.0<span class="o">]</span><span class="w"> </span><span class="o">[</span>--process<span class="w"> </span>NAME<span class="o">]</span>...
 </span></code></pre></div>
 <p>Records, every <code>--interval</code> seconds, what plays and records on the sound server, the outputs and inputs, the running
 processes (those of the presets, and <code>--process</code>) and the voice chat of the running daemon, and appends a line of JSON
