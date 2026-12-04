@@ -285,6 +285,11 @@ class Snapshot:
     The ids of the channels with sound right now (see `slots.sounding`): the GUI animates them. Empty from an
     older daemon.
     """
+    broken_touch: tuple[int, ...] = ()
+    """
+    The faders (from 1) that a hand moved several times without a touch: their touch sensor seems broken (see
+    `hardware.touch_watch`), and the GUI offers to make them `touchless_faders`. Empty from an older daemon.
+    """
 
 
 @dataclass(frozen=True)

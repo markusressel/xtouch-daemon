@@ -19,9 +19,11 @@ from xtouch_daemon.gui.domain.status import (
     Reason,
     Status,
     Tone,
+    TouchOffer,
     offers_virtual_device,
     play_unavailable,
     test_unavailable,
+    touch_offer,
 )
 from xtouch_daemon.gui.domain.tokens import Entity
 from xtouch_daemon.gui.quick.details import Content, Details, Entry, Group
@@ -101,6 +103,7 @@ class DevicePanel(QObject):
         self.live_status: Status | None = None
         self.slots_status: Status | None = None
         self.offer: DeviceOffer | None = None
+        self.touch: TouchOffer | None = None
         self._mode_text = ""
         self._hand_status: Status | None = None
         self._play_reason: Reason | None = None
@@ -134,6 +137,7 @@ class DevicePanel(QObject):
         self.live_status = shell.drawing_status()
         self.slots_status = shell.slots_status_text()
         self.offer = shell.device_offer()
+        self.touch = touch_offer(snapshot)
         self._show_mode()
         self.snapshotChanged.emit(snapshot)
 
@@ -355,6 +359,15 @@ class DevicePanel(QObject):
             return {"shown": False, "text": "", "action": ""}
         return {"shown": True, "text": offer.text, "action": offer.action or ""}
 
+    @pyqtProperty("QVariantMap", notify=barChanged)
+    def touchOffer(self) -> dict[str, str | bool]:  # pyright: ignore[reportRedeclaration]
+        """Faders move without a touch: `shown`, `text`, `action` (the button that makes them touchless)."""
+        touch = self.touch
+        if touch is None:
+            return {"shown": False, "text": "", "action": ""}
+        action = "Use without touch" if len(touch.faders) == 1 else "Use them without touch"
+        return {"shown": True, "text": touch.text, "action": action}
+
     # -- picking and moving strips ---------------------------------------------------------------------------------
 
     @pyqtSlot(int)
@@ -520,6 +533,17 @@ class DevicePanel(QObject):
     def switchToDevice(self) -> None:
         """The device is plugged in while the daemon drives the virtual one: the daemon goes to the device."""
         self.shell.hosting.switch_to_device()
+
+    @pyqtSlot()
+    def useWithoutTouch(self) -> None:
+        """The faders that move without a touch become `touchless_faders`: a move counts as a touch."""
+        if self.touch is not None:
+            self.shell.use_without_touch(self.touch.faders)
+
+    @pyqtSlot()
+    def showTouchSettings(self) -> None:
+        """The option `touchless_faders` on the page Extender of the settings."""
+        self.shell.reveal_option(("device", "touchless_faders"))
 
     # -- the end -------------------------------------------------------------------------------------------------
 

@@ -69,6 +69,31 @@ Rectangle {
             }
         }
 
+        BannerReveal {
+            shown: panel.device.touchOffer.shown
+            bannerName: "touchBanner"
+            tone: "warn"
+            text: panel.device.touchOffer.text
+            Layout.fillWidth: true
+            Row {
+                spacing: Theme.space.xs
+                Button {
+                    objectName: "touchOfferButton"
+                    text: panel.device.touchOffer.action
+                    icon.source: "image://icon/hand-back-left-off-outline"
+                    property string tip: "Add them to Touchless faders, then save and apply the file: a move counts as a touch"
+                    onClicked: panel.device.useWithoutTouch()
+                }
+                Button {
+                    objectName: "touchSettingsButton"
+                    text: "Settings"
+                    icon.source: "image://icon/cog-outline"
+                    property string tip: "Touchless faders on the page Extender"
+                    onClicked: panel.device.showTouchSettings()
+                }
+            }
+        }
+
         DrawingStage {
             id: stage
             drawing: panel.device.drawingModel

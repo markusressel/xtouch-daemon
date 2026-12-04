@@ -54,6 +54,11 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
   was switched on), and the daemon sends the fader back to its value. A fader whose touch sensor failed can't change
   the volume until it is repaired, or until it is one of the [`touchless_faders`](../configuration/behavior.md#faders-without-a-touch-sensor). With the option `touch_required = false` of
   [`[device]`](../configuration/behavior.md#device), every move of every fader counts.
+- **A broken touch sensor:** the daemon counts the moves that went back because no touch came. A move counts if it
+  took the fader at least 5 % of its travel away from its value. It doesn't count in the first 3 s after a connect,
+  or when 3 or more faders moved within 1 s of each other: then the X-Touch Extender moved them, not a hand. After 3
+  such moves of one fader, with no touch of it in between, the daemon logs a warning, and the GUI offers to add the
+  fader to `touchless_faders`. A touch of the fader resets its count.
 - **Smooth motion:** a fader glides to a new value instead of jumping there. It follows its target like a critically
   damped spring (no overshoot) that gets there in about 100 ms, starting from where it is, also from where a hand left
   it. The spring keeps its speed when the target moves on, so a volume dragged in another mixer, which arrives in small

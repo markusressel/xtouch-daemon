@@ -73,6 +73,10 @@ the fader back to its value shortly after every move you make. `touchless_faders
 sensor: a move counts as a touch, and half a second without a move counts as letting go. Count the faders from 1 on
 the left. The GUI has toggles for it under Settings, Extender.
 
+You don't need to find the broken fader yourself. If you move a fader 3 times in a row and the motor moves it back
+each time, the GUI shows a warning above the virtual device. Its button **Use without touch** adds that fader to
+`touchless_faders` and saves the file. [Hardware](../reference/hardware.md#motor-faders) says exactly what counts.
+
 ```toml
 [device]
 touchless_faders = [1]   # the touch sensor of fader 1 is broken

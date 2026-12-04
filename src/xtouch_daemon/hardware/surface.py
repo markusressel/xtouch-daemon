@@ -14,6 +14,7 @@ from xtouch_daemon.config.values import Pace, Sequence
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.hardware.strip import FADER_REST, FADER_TICK, Strip
+from xtouch_daemon.hardware.touch_watch import TouchWatch
 from xtouch_daemon.hardware.transport import AlsaPort, Port, SocketPort, Transport
 from xtouch_daemon.simulator.device import SimulatedDevice
 
@@ -143,6 +144,8 @@ class Surface:
         The strips (from 0) whose fader has no working touch sensor: a move counts as a touch, a pause of
         TOUCHLESS_LET_GO as letting go.
         """
+        self.touch_watch = TouchWatch()
+        """The faders a hand moves without a touch: their sensor may be broken (see `broken_touch`)."""
         self.strips = [Strip(self, index) for index in range(protocol.STRIPS)]
         self.lent: list[Strip] | None = None
         """
@@ -506,6 +509,8 @@ class Surface:
             if isinstance(event, protocol.HostQuery):
                 continue
             strip = self.front[event.strip]
+            if isinstance(event, protocol.FaderTouched) and event.touched:
+                self.touch_watch.touched(event.strip)
             match event:
                 case protocol.FaderMoved(strip=index) if not strip.touched and self._move_is_touch(index):
                     # no touch sensor: the move is the touch
@@ -541,8 +546,19 @@ class Surface:
 
     def _move_is_touch(self, index: int) -> bool:
         """Whether a move of the fader without a touch counts as one (see `touchless`)."""
-        loop = asyncio.get_running_loop()
-        return index in self.touchless and loop.time() >= self._connected_at + TOUCHLESS_STARTUP
+        return index in self.touchless and self._past_startup()
+
+    def _past_startup(self) -> bool:
+        """Whether the device no longer moves its faders by itself after a connect (see TOUCHLESS_STARTUP)."""
+        return asyncio.get_running_loop().time() >= self._connected_at + TOUCHLESS_STARTUP
+
+    @property
+    def broken_touch(self) -> frozenset[int]:
+        """
+        The strips (from 0) whose fader a hand moved several times without a touch, and that are not `touchless`:
+        their touch sensor seems broken (see `touch_watch`).
+        """
+        return self.touch_watch.suspects - self.touchless
 
     def _let_go_later(self, index: int) -> asyncio.TimerHandle:
         return asyncio.get_running_loop().call_later(TOUCHLESS_LET_GO, self._let_go, index)
@@ -554,8 +570,11 @@ class Surface:
 
     def _untouched(self, index: int) -> None:
         """No touch came: the device moved the fader, which goes back to its value."""
-        del self._unconfirmed[index]
+        value, _ = self._unconfirmed.pop(index)
         strip = self.front[index]
+        if strip.fader is not None and self._past_startup():
+            # or a hand on a fader whose sensor is broken
+            self.touch_watch.moved(index, abs(value - strip.fader), asyncio.get_running_loop().time())
         strip.held = False
         self.on_change()
         _LOGGER.debug(f"Fader {index + 1} moved without a touch: back to its value")

@@ -943,6 +943,7 @@ class Daemon(Rig):
                 self.mixer.state,
                 (participant.name for participant in self.voip.participants if participant.talking),
             ),
+            broken_touch=tuple(sorted(index + 1 for index in self.surface.broken_touch)),
         )
 
     def _status(self) -> str:

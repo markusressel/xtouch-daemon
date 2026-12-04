@@ -8,7 +8,10 @@ from PyQt6.QtCore import QObject, QPoint, QPointF, QProcess, QSettings, Qt
 from PyQt6.QtTest import QTest
 
 from tests.gui.quick.conftest import MakeUi
+from tests.gui.quick.device_support import device_of, snapshot
 from tests.support.dialogs import FakeDialogs
+from tests.support.gui import FakeLiveDaemon
+from tests.support.instance import RecordingInstance
 from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.live_preview import Place
 from xtouch_daemon.gui.domain.tokens import ThemeMode
@@ -399,3 +402,28 @@ def test_a_page_that_is_hidden_leaves_the_window_and_comes_back_as_it_was(ui: Ui
     assert loader is not None
     assert loader.parentItem() is holder
     assert page.width() == holder.property("area").width()
+
+
+def test_faders_that_move_without_a_touch_are_offered_to_use_without_one(
+    make_ui: MakeUi, live_daemon: FakeLiveDaemon, daemon: RecordingInstance
+) -> None:
+    ui = make_ui(live_socket=live_daemon.path, find_daemon=lambda: daemon)
+    device = device_of(ui)
+    ui.wait_until(lambda: bool(live_daemon.clients))
+    live_daemon.send(snapshot(ui))
+    ui.wait_until(lambda: ui.app.shell.live.snapshot is not None)
+    assert not ui.shows("touchOfferButton")
+
+    live_daemon.send(snapshot(ui, broken_touch=(3,)))
+    ui.wait_until(lambda: ui.shows("touchOfferButton"))
+    banner = ui.find("touchBanner")
+    assert banner is not None
+    assert "Fader 3 moves without reporting a touch" in banner.property("text")
+    ui.click("touchSettingsButton")
+    assert ui.app.page == "settings"
+    ui.click("touchOfferButton")
+
+    # saved and applied: a move of fader 3 counts as a touch
+    assert device.document.get(("device", "touchless_faders")) == [3]
+    assert not device.document.modified
+    assert daemon.reloads

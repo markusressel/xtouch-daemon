@@ -48,7 +48,7 @@ from xtouch_daemon.gui.domain.history import History
 from xtouch_daemon.gui.domain.live_preview import Place, previewed, unavailable
 from xtouch_daemon.gui.domain.problems import place_of
 from xtouch_daemon.gui.domain.slots import slots_status
-from xtouch_daemon.gui.domain.slots_document import SlotsDocument, Validation
+from xtouch_daemon.gui.domain.slots_document import OptionPath, SlotsDocument, Validation
 from xtouch_daemon.gui.domain.status import (
     ChangesFacts,
     DeviceOffer,
@@ -84,6 +84,8 @@ from xtouch_daemon.gui.quick.window.dialogs import (
     RELOAD,
     SAVE,
     SAVE_DISCARD_CANCEL,
+    YES,
+    YES_NO,
     Asker,
     Dialogs,
 )
@@ -540,10 +542,35 @@ class Shell(QObject):
         if place.slot is not None:
             self.show_slot(place.slot)
             return
-        self.showPage(place.page)
-        page = self._page_backend("settings" if place.page in SETTINGS else place.page)
+        self._reveal(place.page, problem.path)
+
+    def reveal_option(self, path: OptionPath) -> None:
+        """Shows the option at `path` of a section of the settings, e.g. `("device", "touchless_faders")`."""
+        self._reveal(str(path[0]), path)
+
+    def _reveal(self, page_name: str, path: OptionPath) -> None:
+        self.showPage(page_name)
+        page = self._page_backend("settings" if page_name in SETTINGS else page_name)
         if page is not None:
-            page.reveal(list(problem.path))  # pyright: ignore[reportAttributeAccessIssue]
+            page.reveal(list(path))  # pyright: ignore[reportAttributeAccessIssue]
+
+    def use_without_touch(self, faders: tuple[int, ...]) -> None:
+        """
+        Faders that move without a touch (from 1) become `touchless_faders` of the file, which is saved and applied:
+        a move of them counts as a touch.
+        """
+        if self.daemon is None or self.document.path.resolve() != self.daemon.config:
+            self.tell("The daemon reads another file: add the faders to Touchless faders on its page Extender.")
+            return
+        if self.document.modified:
+            question = "This saves the file: your other changes too. Save them and use the faders without touch?"
+            if self.asker.ask("Use without touch", question, YES_NO) != YES:
+                return
+        path = ("device", "touchless_faders")
+        touchless = {int(fader) for fader in self.document.get(path, [])}
+        self.document.set(path, sorted(touchless | set(faders)))
+        self.editor.edited(Change(Scope.VALUE, path))
+        self.save()
 
     @pyqtSlot(int)
     def pickProblem(self, index: int) -> None:
