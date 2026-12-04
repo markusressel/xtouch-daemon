@@ -1,0 +1,18 @@
+// The tasks of Zed (`task: spawn`, `task: rerun`); see https://zed.dev/docs/tasks
+[
+  {
+    "label": "GUI",
+    "command": "uv run xtouch-daemon gui",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "test",
+    "command": "just test",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "check",
+    "command": "just check",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  }
+]

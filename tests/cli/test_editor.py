@@ -10,6 +10,14 @@ from click.testing import CliRunner
 
 from tests.support.cli import invoke
 from xtouch_daemon import cli
+from xtouch_daemon.cli import editor
+from xtouch_daemon.gui.splash import Splash
+
+
+@pytest.fixture(autouse=True)
+def no_splash(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The splash screen would be a window on the display of the machine."""
+    monkeypatch.setattr(editor.Splash, "show", classmethod(lambda cls, version: Splash(None)))
 
 
 def _without_gui_modules(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -22,7 +30,7 @@ def test_the_gui_starts_with_the_configuration(config_home: Path, monkeypatch: p
 
     paths: list[Path] = []
 
-    def run_gui(path: Path) -> int:
+    def run_gui(path: Path, times: object, shown: object) -> int:
         paths.append(path)
         return 0
 
