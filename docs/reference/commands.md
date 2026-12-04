@@ -363,12 +363,12 @@ Edits the configuration in a window, and applies it. It needs the optional part 
 Linux the package `xtouch-daemon-gui-bin` (command `xtouch-daemon-gui`); see [Install](../getting-started/install.md)
 and [GUI](../guides/gui.md).
 
-From the start until the window shows, a splash screen shows the name and the version in the middle of the monitor
-under the mouse. Its eight strips play the [startup sequence `show`](../configuration/behavior.md) (with the defaults, about 1.2 s), and
-it stays at least until that is over. Then the line of colors under the name turns until the window shows. The splash
-screen is a small window of its own in Tk, so it shows before Qt is loaded, which can take several seconds on the first
-start after an install. Without Tk (Python's `tkinter`) or without an X display, the GUI starts without it. On
-Wayland, Xwayland provides the X display.
+From the start until the window shows, a splash screen shows the name and the version in the middle of the monitor under
+the mouse. Its eight strips play the [startup sequence `show`](../configuration/behavior.md) (with the defaults, about
+1.2 s), and it stays at least until that is over. Meanwhile, the line of colors under the name turns. It opens from a
+line across its middle and closes back to one, in 0.15 s each. The splash screen is a small window of its own in Tk, so
+it shows before Qt is loaded, which can take several seconds on the first start after an install. Without Tk (Python's
+`tkinter`) or without an X display, the GUI starts without it. On Wayland, Xwayland provides the X display.
 
 The GUI logs to its standard error how long its start took, in parts, for example:
 

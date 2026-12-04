@@ -1,20 +1,22 @@
 """
 The process of the splash screen (see the package): a picture with the name, the version over it, and the eight strips
-of the control surface, which play the startup sequence `show` as the GUI previews it (`gui.domain.sequences`). After
-it, the line of colors under the name turns. It has no border and no title (override-redirect), and stays up until its
+of the control surface, which play the startup sequence `show` as the GUI previews it (`gui.domain.sequences`), while
+the line of colors under the name turns. It has no border and no title (override-redirect), and stays up until its
 standard input ends, and at least until `show` is over. Without Tk or without an X display it shows nothing.
 
 The picture is in two files that `scripts/splash.py` makes: `base.png`, all that stays (the strips dark), and
 `sprites.png`, the parts that change (`sprites()`). The geometry here is the one of both.
 
 Only the standard library is imported before the picture shows: `show` comes in about 0.2 s later (it imports the
-configuration).
+configuration, in a thread, while the window opens).
 
     python -m xtouch_daemon.gui.splash.screen VERSION
 """
 
+import math
 import os
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -64,7 +66,11 @@ RAINBOW = (36, 190, 120, 3)
 """The line of colors under the name: x, y, width, height."""
 RAINBOW_COLORS = ("cyan", "magenta", "yellow", "green")
 RAINBOW_SPEED = 60
-"""Pixels per second the colors of the line move by, once `show` is over: around once in two seconds."""
+"""Pixels per second the colors of the line move by: around once in two seconds."""
+BACKGROUND = "#0e1013"
+"""The color of the window around the picture, seen for a frame while it opens or closes."""
+OPENING = 0.15
+"""Seconds the splash screen takes to open, and as many to close."""
 FRAME_MS = 16
 """Milliseconds from one frame to the next: about 60 a second."""
 FONTS = ("Noto Sans", "DejaVu Sans", "Liberation Sans")
@@ -262,7 +268,6 @@ class Picture:
                 top = STRIP_TOP + BUTTON_TOP + number * BUTTON_PITCH
                 items[button] = self._item(left + BUTTON_INSET, top, f"button-{button}")
             self.items.append(items)
-        self.canvas.pack()
         self.shown: list[Look | None] = [None] * STRIPS
         # until `show` comes: dark, the faders at the bottom
         self.show([Look(None, None, (), 0.0)] * STRIPS)
@@ -306,8 +311,28 @@ class Picture:
         )
 
 
+def unroll(area: Area, openness: float) -> tuple[Area, int]:
+    """
+    The splash screen `openness` (0..1) of the way between a line across the middle of `area` and all of it: where the
+    window is, and how far up the picture moves in it (so its middle stays in the middle).
+    """
+    x, y, width, height = area
+    shown = max(2, round(height * openness))
+    top = (height - shown) // 2
+    return (x, y + top, width, shown), top
+
+
+def _ease(fraction: float) -> float:
+    """0..1 to 0..1, slow at both ends (half a cosine)."""
+    return (1 - math.cos(math.pi * max(0.0, min(1.0, fraction)))) / 2
+
+
 def main(argv: list[str]) -> None:
-    """Shows the splash screen until its standard input ends, and at least until `show` is over."""
+    """
+    Shows the splash screen until its standard input ends, and at least until `show` is over. It opens from a line
+    across the middle and closes back to one (`OPENING`): without a compositor (e.g. i3) a window can't fade; with one
+    it fades as well.
+    """
     try:
         import tkinter
     except ImportError:
@@ -319,18 +344,27 @@ def main(argv: list[str]) -> None:
         return
     root.overrideredirect(True)
     root.attributes("-topmost", True)
+    # behind the picture while the window opens and closes: dark, as its edges are
+    root.configure(background=BACKGROUND)
     picture = Picture(root, argv[0] if argv else "")
     screen = (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
-    x, y, width, height = place(SIZE, monitors(), root.winfo_pointerxy(), screen)
-    root.geometry(f"{width}x{height}+{x}+{y}")
-    root.update()
-    try:
-        show: Show | None = Show()
-    except Exception:
-        # the picture stays as it is: still a splash screen
-        show = None
-    start = time.monotonic()
+    area = place(SIZE, monitors(), root.winfo_pointerxy(), screen)
+    shows: list[Show | None] = []
+
+    def load() -> None:
+        try:
+            shows.append(Show())
+        except Exception:
+            # the picture stays as it is: still a splash screen
+            shows.append(None)
+
+    # the configuration is imported while the window opens
+    threading.Thread(target=load, name="show", daemon=True).start()
+    opened = time.monotonic()
+    started: float | None = None
+    closing: float | None = None
     ended = False
+    shown_open = -1.0
 
     def read(_file: object, _mask: int) -> None:
         nonlocal ended
@@ -339,15 +373,31 @@ def main(argv: list[str]) -> None:
             ended = True
 
     def frame() -> None:
-        since = time.monotonic() - start
-        over = show is None or since >= show.duration
-        if ended and over:
-            root.destroy()
-            return
+        nonlocal started, closing, shown_open
+        now = time.monotonic()
+        show = shows[0] if shows else None
+        if shows and started is None:
+            started = now
+        since = 0.0 if started is None else now - started
+        over = bool(shows) and (show is None or since >= show.duration)
+        if ended and over and closing is None:
+            closing = now
+        if closing is None:
+            openness = _ease((now - opened) / OPENING)
+        else:
+            openness = 1 - _ease((now - closing) / OPENING)
+            if openness <= 0:
+                root.destroy()
+                return
+        if openness != shown_open:
+            shown_open = openness
+            (x, y, width, height), top = unroll(area, openness)
+            root.geometry(f"{width}x{height}+{x}+{y}")
+            picture.canvas.place(x=0, y=-top)
+            root.attributes("-alpha", openness)
         if show is not None:
             picture.show(show.looks(since))
-            if over:
-                picture.turn(round((since - show.duration) * RAINBOW_SPEED))
+        picture.turn(round((now - opened) * RAINBOW_SPEED))
         root.after(FRAME_MS, frame)
 
     root.tk.createfilehandler(sys.stdin, tkinter.READABLE, read)
