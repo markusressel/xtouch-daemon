@@ -14,8 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   instead of the text, for scripts and coding agents. `check-config --json` prints a mistake as `"valid": false`
   with the error, and exits with 1.
 - GUI: a splash screen with the name and the version shows from the start until the window shows. The first start
-  after an install can take several seconds with nothing on the screen before. It is a window of Tk, which shows
-  before Qt is loaded; the package `xtouch-daemon-gui-bin` depends on `tk` for it.
+  after an install can take several seconds with nothing on the screen before. Its eight strips play the startup
+  sequence `show`, and it stays at least until that is over; then the line of colors under the name turns. It is a
+  window of Tk, which shows before Qt is loaded; the package `xtouch-daemon-gui-bin` depends on `tk` for it.
 - GUI: it logs how long its start took, in parts (Python, the modules, Qt, the QML, the first frame), to its standard
   error. It logs its other messages from the level INFO on there too.
 

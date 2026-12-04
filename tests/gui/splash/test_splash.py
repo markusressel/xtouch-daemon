@@ -1,12 +1,11 @@
 """
-The splash screen of the GUI and the times of its start.
+The splash screen from the side of the GUI, and the times of its start.
 """
 
 import subprocess
 
 import pytest
 
-from xtouch_daemon.gui import splash
 from xtouch_daemon.gui.splash import Splash, StartTimes, process_age
 
 
@@ -51,24 +50,3 @@ def test_without_a_display_there_is_no_splash_screen(monkeypatch: pytest.MonkeyP
 
     assert shown.process is None
     shown.close()
-
-
-LEFT = ((0, 0, 3840, 2160), False)
-RIGHT = ((3840, 0, 3840, 2160), True)
-
-
-@pytest.mark.parametrize(
-    ("monitors", "pointer", "at"),
-    [
-        ([LEFT, RIGHT], (100, 100), (1620, 910)),
-        ([LEFT, RIGHT], (5000, 100), (5460, 910)),
-        # the pointer on none of them: the primary one
-        ([LEFT, RIGHT], (9000, 100), (5460, 910)),
-        # no monitors known: the middle of the whole screen
-        ([], (100, 100), (3540, 910)),
-    ],
-)
-def test_the_splash_screen_shows_on_the_monitor_under_the_pointer(
-    monitors: list[tuple[splash.Area, bool]], pointer: tuple[int, int], at: tuple[int, int]
-) -> None:
-    assert splash.place((600, 340), monitors, pointer, (0, 0, 7680, 2160)) == (*at, 600, 340)

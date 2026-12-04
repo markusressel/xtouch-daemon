@@ -364,9 +364,11 @@ Linux the package `xtouch-daemon-gui-bin` (command `xtouch-daemon-gui`); see [In
 and [GUI](../guides/gui.md).
 
 From the start until the window shows, a splash screen shows the name and the version in the middle of the monitor
-under the mouse. It is a small window of its own in Tk, so it shows before Qt is loaded, which can take several seconds
-on the first start after an install. Without Tk (Python's `tkinter`) or without an X display, the
-GUI starts without it. On Wayland, Xwayland provides the X display.
+under the mouse. Its eight strips play the [startup sequence `show`](../configuration/behavior.md) (with the defaults, about 1.2 s), and
+it stays at least until that is over. Then the line of colors under the name turns until the window shows. The splash
+screen is a small window of its own in Tk, so it shows before Qt is loaded, which can take several seconds on the first
+start after an install. Without Tk (Python's `tkinter`) or without an X display, the GUI starts without it. On
+Wayland, Xwayland provides the X display.
 
 The GUI logs to its standard error how long its start took, in parts, for example:
 
