@@ -907,7 +907,7 @@ class Shell(QObject):
         if self.document.modified:
             self._show_disk(messages.DISK_CHANGED)
         elif self.reload():
-            self.tell(messages.RELOADED)
+            self.tell(messages.reloaded(self.document.path.name))
 
     def _show_disk(self, message: str) -> None:
         if message != self._disk:

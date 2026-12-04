@@ -9,7 +9,6 @@ ENTRY_REMOVED = "Removed. Ctrl+Z brings it back."
 UNDONE = "Undone."
 REDONE = "Redone."
 REVERTED = "Reverted to the file. Ctrl+Z brings the changes back."
-RELOADED = "The file changed on disk, and the window shows it now. Ctrl+Z goes back to the version before."
 RESTARTING = "Restarting the service…"
 TRIAL_STARTING = "Starting a daemon with the virtual device…"
 TRIAL_STOPPING = "Stopping the daemon for trying without a device, to start it again…"
@@ -19,6 +18,11 @@ DISK_CHANGED = (
     "The file changed on disk. Reload reads it again and drops the changes here (Ctrl+Z brings them back); "
     "Keep mine goes on with them, and saving overwrites the file."
 )
+
+
+def reloaded(name: str) -> str:
+    """The file `name` changed on disk, and the window read it again by itself."""
+    return f"Reloaded {name}, which changed on disk. Ctrl+Z undoes it."
 
 
 def entry_pasted(count: int) -> str:
