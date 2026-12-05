@@ -177,6 +177,33 @@ async def test_mute_mutes_all_streams_unless_all_are_muted(
     assert sorted(backend.calls) == [("set_stream_mute", 1, False), ("set_stream_mute", 2, False)]
 
 
+async def test_mute_pressed_again_before_the_sound_server_reports_unmutes(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = group(surface, env)
+    strip.update(state(stream(1)))
+
+    strip.on_button(Button.MUTE, True)
+    strip.on_button(Button.MUTE, True)
+    await settle()
+
+    assert backend.calls == [("set_stream_mute", 1, True), ("set_stream_mute", 1, False)]
+
+
+async def test_a_new_stream_of_a_muted_group_starts_muted(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = group(surface, env)
+    strip.update(state(stream(1)))
+    strip.update(state(stream(1, muted=True)))
+    # the game quits, and starts again
+    strip.update(state())
+    strip.update(state(stream(2)))
+    await settle()
+
+    assert ("set_stream_mute", 2, True) in backend.calls
+
+
 async def test_a_stream_that_fails_is_logged_and_the_others_still_set(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend, caplog: pytest.LogCaptureFixture
 ) -> None:

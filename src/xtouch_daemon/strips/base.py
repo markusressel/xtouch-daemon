@@ -334,6 +334,8 @@ class VolumeStrip(StripController):
         """The state of the last `update()`, for the LEDs of the buttons after a press."""
         self.active = False
         self._wanted: int | None = None
+        self._mute_wanted: bool | None = None
+        """The Mute a press asked for, until the sound server took it: a second press toggles that one."""
         self._setter: asyncio.Task[None] | None = None
         self.notice: str | None = None
         """Shown on the second line instead of the volume for a moment (`notify`)."""
@@ -741,6 +743,17 @@ class VolumeStrip(StripController):
             self.ha_fader.touch(touched)
             self.ha_event("fader_touched" if touched else "fader_released")
 
+    async def _toggle_mute(self, muted: bool) -> None:
+        """Mute pressed: shown at once, until the sound server reports it (as the volume, see `_apply_wanted`)."""
+        try:
+            await self.apply_mute(muted)
+        finally:
+            if self._mute_wanted == muted:
+                self._mute_wanted = None
+        if self.level is not None:
+            self.level = replace(self.level, muted=muted)
+            self.show()
+
     def ha_event(self, event_type: str) -> None:
         """An event of the fader or the encoder for Home Assistant."""
         if self.controls is not None and self.controls.events is not None and self.controls.connected:
@@ -786,7 +799,10 @@ class VolumeStrip(StripController):
     def on_button(self, button: Button, pressed: bool) -> None:
         if button == Button.MUTE:
             if pressed and self.level is not None and self.accepts_input():
-                self.run_command(self.apply_mute(not self.level.muted), "mute")
+                # a press a moment ago counts, though the sound server has not reported it yet
+                muted = self._mute_wanted if self._mute_wanted is not None else self.level.muted
+                self._mute_wanted = not muted
+                self.run_command(self._toggle_mute(not muted), "mute")
             return
         setup = self.look.buttons.get(button)
         if setup is None or not setup.acts:

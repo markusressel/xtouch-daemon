@@ -50,6 +50,8 @@ class AppStrip(VolumeStrip):
         self.streams: dict[int, Stream] = {}
         self.group_volume: int | None = None
         """The volume of the strip: set on the strip, or the loudest stream; None before the first stream."""
+        self._muted = False
+        """Whether the strip is muted: all its streams were, the last time it had any (as `group_volume`)."""
         self._starting: dict[int, tuple[int, int]] = {}
         """
         The new streams the strip set to its volume, while the sound server still reports the volume they started
@@ -103,6 +105,10 @@ class AppStrip(VolumeStrip):
                 _LOGGER.info(f"{self.label}: {stream.app} starts at {group_volume}%")
                 self.run_command(self.env.backend.set_stream_volume(index, group_volume), f"volume of {stream.app}")
                 self._starting[index] = (stream.volume, group_volume)
+            if index not in self.streams and self._muted and not stream.muted:
+                # the strip is muted: so is what joins it (e.g. a game started again)
+                _LOGGER.info(f"{self.label}: {stream.app} starts muted")
+                self.run_command(self.env.backend.set_stream_mute(index, True), f"mute of {stream.app}")
         # a stream whose volume changed has the strip's now (or one set elsewhere since)
         self._starting = {
             index: (started, given)
@@ -128,6 +134,9 @@ class AppStrip(VolumeStrip):
         else:
             volume = max(stream.volume for stream in streams.values())
         self.group_volume = volume
+        known_muted = [stream.muted for index, stream in streams.items() if index in previous]
+        if known_muted:
+            self._muted = all(known_muted)
         # the balance of the first one: they get the same
         balance = streams[min(streams)].balance
         return Level(volume, all(stream.muted for stream in streams.values()), balance), True
@@ -265,6 +274,7 @@ class AutoStrip(AppStrip):
         # a new application keeps its own volume, and its own player
         self.streams = {}
         self._starting = {}
+        self._muted = False
         self.group_volume = None
         self.knob.reset()
 

@@ -32,6 +32,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A strip of applications gives every new stream its volume. A game whose streams started at 0 %, one after the
   other, got 0 % from its third stream on: the strip took the 0 % the sound server still reported for the first one,
   before it confirmed the new volume.
+- A muted strip of applications mutes a new stream too: a muted game that starts again stays silent.
+- Mute pressed twice quickly unmutes again, and Select as `default` pressed twice quickly goes on to the next
+  sound device. The second press acted on the state before the first one, which the sound server had not reported
+  yet.
 - GUI: the highlight under the mouse (buttons, rows, ...) fades in and stays. It flashed light gray and went
   nearly away again while the mouse stayed: the fade went from the opaque color of the control to a see-through layer.
 - GUI: after the file changed on disk, the status line says "Reloaded config.toml, which changed on disk." with the
