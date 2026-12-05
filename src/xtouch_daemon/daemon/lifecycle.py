@@ -13,6 +13,7 @@ import contextlib
 import dataclasses
 import logging
 import signal
+import threading
 import time
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
@@ -62,6 +63,7 @@ from xtouch_daemon.live.messages import (
     TwinView,
     fingerprint,
     steady,
+    text_hash,
 )
 from xtouch_daemon.live.server import LiveServer, strip_states, voip_state
 from xtouch_daemon.mqtt import MqttBridge
@@ -72,6 +74,7 @@ from xtouch_daemon.slots.resolver import Result
 from xtouch_daemon.slots.sounding import sounding
 from xtouch_daemon.slots.world import Names
 from xtouch_daemon.system import instance, systemd
+from xtouch_daemon.system.code import running_code
 from xtouch_daemon.system.commands import Commands, SimulatedCommands
 from xtouch_daemon.system.focus import FocusWatch
 from xtouch_daemon.system.processes import running_processes
@@ -206,6 +209,10 @@ class Daemon(Rig):
         self._closing: set[asyncio.Task[None]] = set()
         """The twins that ended and are stopping (see `_close_twin()`): the shutdown waits for them."""
         self._file_stamp = self._stamp()
+        self.file_taken = self._file_text()
+        """The `text_hash()` of the text of the file `file_config` comes from; None for none (e.g. no file)."""
+        self.code: str | None = None
+        """The code the daemon runs (see `system.code`), once known: it is read in a thread as the daemon starts."""
         self.device_plugged = False
         """Whether the device of `[device] name` is plugged in while the daemon drives the virtual one."""
         self.bridge = bridge or (MqttBridge(config.mqtt) if config.mqtt is not None else None)
@@ -297,6 +304,7 @@ class Daemon(Rig):
         systemd.reloading()
         # also for a file with errors: the watch of a preview loads a changed file once
         self._file_stamp = self._stamp()
+        text = self._file_text()
         try:
             config = load_config(self.config_path)
         except ConfigError as e:
@@ -315,6 +323,7 @@ class Daemon(Rig):
             port = device_port(config.device.name, config.device.virtual)
             self._device_switch = asyncio.create_task(self.surface.use(port), name="device switch")
         self.file_config = config
+        self.file_taken = text
         self._end_preview("the configuration file was loaded")
         self._use(config)
         _LOGGER.info("Configuration loaded again")
@@ -368,6 +377,13 @@ class Daemon(Rig):
     def _start_voip(self) -> None:
         if self._mixer_task is not None:
             self._voip_task = asyncio.create_task(self.voip.run(), name=f"voip {self.voip.name}")
+
+    def _file_text(self) -> str | None:
+        """The `text_hash()` of the configuration file now; None without one."""
+        try:
+            return text_hash((self.config_path or default_config_path()).read_text(encoding="utf-8"))
+        except OSError:
+            return None
 
     def _stamp(self) -> tuple[int, int] | None:
         """When the configuration file changed last, and its size; None without a file."""
@@ -787,6 +803,18 @@ class Daemon(Rig):
         if apps := focused_apps(self.mixer.state, pid):
             self.slots.follow_focus(apps)
 
+    def _learn_code(self, loop: asyncio.AbstractEventLoop) -> None:
+        """In a thread: the code the daemon runs, for the snapshot (see `system.code`)."""
+        code = running_code()
+
+        def learned() -> None:
+            self.code = code
+            self._changed()
+
+        with contextlib.suppress(RuntimeError):
+            # the loop closed meanwhile
+            loop.call_soon_threadsafe(learned)
+
     async def run(self) -> None:
         loop = asyncio.get_running_loop()
         handlers = {signal.SIGTERM: self.stop, signal.SIGINT: self.stop, signal.SIGHUP: self.reload}
@@ -814,6 +842,8 @@ class Daemon(Rig):
             # a player paused, stopped or closed: the slots look again (see `Observer`)
             self.players.on_change = self.wake_slots
             self._in_background(self.players.run(), "media players")
+        # about 6 ms in a git checkout, in a thread to start without waiting for it
+        threading.Thread(target=self._learn_code, args=(loop,), name="code", daemon=True).start()
         focus = FocusWatch(self._on_focus)
         if focus.start():
             _LOGGER.info("Following the window in focus (X11)")
@@ -941,6 +971,8 @@ class Daemon(Rig):
             strips=strip_states(self.surface, time.monotonic()),
             mqtt_state=None if self.bridge is None else mqtt_state(self.bridge),
             daemon_version=__version__,
+            daemon_code=self.code,
+            file_taken=self.file_taken,
             preview=self.previewing,
             features=FEATURES,
             voip=voip_state(self.voip),

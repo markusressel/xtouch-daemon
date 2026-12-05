@@ -180,6 +180,17 @@ def test_a_service_that_runs_an_older_version_should_restart(
     assert outdated(state, versioned(version), "0.2.0", "/usr/bin/xtouch-daemon") == reason
 
 
+def test_a_daemon_of_a_checkout_restarts_for_a_change_of_its_code():
+    program = "/home/me/xtouch-daemon/.venv/bin/xtouch-daemon"
+    state = ServiceState(True, "active", True, program=program)
+    running = dataclasses.replace(versioned("0.3.0"), daemon_code="0.3.0+aaaaaaaaaaaa")
+
+    assert outdated(state, running, "0.3.0+aaaaaaaaaaaa", program) is None
+    assert outdated(state, running, "0.3.0+bbbbbbbbbbbb", program) == (
+        "The daemon runs older code than the checkout: restart it to run the code there"
+    )
+
+
 def test_without_a_live_view_the_version_is_not_known():
     state = ServiceState(True, "active", True, program="/usr/bin/xtouch-daemon")
 

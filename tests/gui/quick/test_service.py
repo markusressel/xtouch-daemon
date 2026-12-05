@@ -16,6 +16,7 @@ from tests.support.instance import RecordingInstance
 from tests.support.packaging import install_package
 from tests.support.quick import Ui
 from tests.support.systemd import FakeSystemctl
+from xtouch_daemon.gui.domain.code_check import Codes
 from xtouch_daemon.gui.quick.details import Entry
 from xtouch_daemon.gui.quick.window import service as service_module
 from xtouch_daemon.gui.quick.window.dialogs import CANCEL, DISCARD, SAVE, YES
@@ -166,13 +167,12 @@ def test_restart_stands_out_when_the_daemon_runs_an_older_version(
     tmp_path: Path,
 ):
     monkeypatch.setattr(service_module, "executable", lambda: "/usr/bin/xtouch-daemon")
-    monkeypatch.setattr(service_module, "installed_version", lambda: "0.2.0")
     systemctl.properties = unit_properties(RUNNING, systemd.PACKAGED_UNIT, "/usr/bin/xtouch-daemon")
     import tempfile
 
     with tempfile.TemporaryDirectory(prefix="xtg-") as directory:
         live = FakeLiveDaemon(Path(directory) / "live.sock")
-        ui = make_ui(live_socket=live.path)
+        ui = make_ui(live_socket=live.path, extra={"codes": Codes("0.2.0", lambda: "0.2.0", checkout=False)})
         try:
             ui.wait_until(lambda: bool(live.clients))
             current = dataclasses.replace(_snapshot(ui, live), daemon_version="0.2.0")
@@ -194,6 +194,8 @@ def test_restart_stands_out_when_the_daemon_runs_an_older_version(
             assert ui.item("service_button").property("tip") == (
                 "The daemon runs version 0.1.0, 0.2.0 is installed: restart it to run 0.2.0"
             )
+            # the window runs the installed version
+            assert not ui.shows("outdated_bar")
         finally:
             ui.app.shell.live.disconnect_from_daemon()
             live.close()
@@ -299,3 +301,13 @@ def test_closing_asks_about_unsaved_changes(
     assert dialogs.shown == ["Save the changes before closing?"]
     assert ("max_volume = 110" in path.read_text()) == saved
     dialogs.answer = DISCARD
+
+
+def test_after_an_upgrade_the_window_asks_to_be_opened_again(make_ui: MakeUi):
+    ui = make_ui(extra={"codes": Codes("0.2.0", lambda: "0.3.0", checkout=False)})
+    ui.app.shell.refresh_preview()
+
+    assert ui.shows("outdated_bar")
+    assert ui.app.shell.outdatedMessage == (
+        "This window runs version 0.2.0, 0.3.0 is installed. Close the GUI and open it again."
+    )

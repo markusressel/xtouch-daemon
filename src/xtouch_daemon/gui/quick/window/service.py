@@ -7,7 +7,7 @@ from collections.abc import Callable
 
 from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 
-from xtouch_daemon import installed_version
+from xtouch_daemon.gui.domain.code_check import Codes
 from xtouch_daemon.gui.domain.connections import Connection, worst
 from xtouch_daemon.gui.domain.status import Status, Tone, outdated, unit_status
 from xtouch_daemon.gui.quick.details import Content, Details, Entry
@@ -40,9 +40,11 @@ class ServiceBackend(QObject):
     told = pyqtSignal(str, arguments=["text"])
     """What was done, for the status line."""
 
-    def __init__(self, service: Service, asker: Asker, rich: Rich, parent: QObject | None = None) -> None:
+    def __init__(self, service: Service, asker: Asker, rich: Rich, codes: Codes, parent: QObject | None = None) -> None:
         super().__init__(parent)  # pyright: ignore[reportArgumentType]  (PyQt6 types the parent as Self)
         self.service = service
+        self.codes = codes
+        """The code the window runs and the one installed: whether the daemon runs older code."""
         self.asker = asker
         self.state: ServiceState | None = None
         """The state shown, None while it is not known (or the daemon runs outside the service)."""
@@ -137,7 +139,8 @@ class ServiceBackend(QObject):
             )
         elif state.running:
             tone, text, tip = Tone.GOOD, "Restart", "Restart the daemon, e.g. after changing the device name"
-            reason = outdated(state, snapshot, installed_version(), executable())
+            installed = self.codes.now(snapshot.daemon_code if snapshot is not None else None)
+            reason = outdated(state, snapshot, installed, executable())
             if reason is not None:
                 highlight, tip = True, reason
         else:

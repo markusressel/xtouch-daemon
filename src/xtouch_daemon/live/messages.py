@@ -290,6 +290,16 @@ class Snapshot:
     The faders (from 1) that a hand moved several times without a touch: their touch sensor seems broken (see
     `hardware.touch_watch`), and the GUI offers to make them `touchless_faders`. Empty from an older daemon.
     """
+    daemon_code: str | None = None
+    """
+    The code the daemon runs (`system.code`): its version, in a git checkout with a hash of its source. None until
+    the daemon knows it (a moment after it starts), or from an older daemon.
+    """
+    file_taken: str | None = None
+    """
+    The `text_hash()` of the configuration file the daemon took last, None for none (or an older daemon). The GUI
+    tells by it that the daemon runs a file the GUI finds problems in: the GUI runs older code then.
+    """
 
 
 @dataclass(frozen=True)
@@ -494,6 +504,11 @@ class Reply:
     kind: ReplyKind
     ok: bool
     message: str = ""
+
+
+def text_hash(text: str) -> str:
+    """A short hash of the text of a configuration file (see `Snapshot.file_taken`)."""
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def fingerprint(config: Config) -> str:

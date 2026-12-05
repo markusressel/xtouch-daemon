@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- GUI: a bar asks you to close the GUI and open it again when the window runs older code than is installed, e.g.
+  after an upgrade of the package. It asks too when the daemon runs the file but the window finds problems in it.
+  Before, the window showed problems for options of the newer daemon. From a git checkout, the window and Restart
+  also notice a change of the code, not only of the version.
+
 - `[behavior] mute_led`: how the LED of Mute shows a muted strip on every strip, `"on"` or `"flash"`. A channel, a pool
   or a place may still have its own `mute_led`.
 - `[behavior] follow_focus` (on by default): the window you switch to brings its application onto a strip of its pool

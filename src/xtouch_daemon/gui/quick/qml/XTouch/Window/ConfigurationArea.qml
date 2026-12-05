@@ -63,6 +63,16 @@ Item {
                 }
             }
         }
+        BannerReveal {
+            objectName: "outdated_bar"
+            tone: "warn"
+            shown: config.shell.outdatedMessage !== ""
+            text: config.shell.outdatedMessage
+            Layout.fillWidth: true
+            Layout.topMargin: config.shell.bar.message !== "" || config.shell.diskMessage !== "" ? 0 : Theme.space.s
+            Layout.leftMargin: Theme.space.s
+            Layout.rightMargin: config.bannerMargin
+        }
 
         Item {
             id: pages
