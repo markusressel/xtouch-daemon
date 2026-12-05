@@ -3792,6 +3792,9 @@ for example:</p>
 </span></code></pre></div>
 <p>Started from a launcher of the desktop, the standard error of the GUI usually goes to <code>~/.xsession-errors</code> or to the
 journal (<code>journalctl --user</code>).</p>
+<p>Qt keeps the QML of the window it compiled in the runtime directory (<code>$XDG_RUNTIME_DIR/xtouch-daemon-gui/qmlcache</code>, in
+memory), not in <code>~/.cache</code>: after an upgrade it writes all of it again, which took 7 to 16 s on ZFS. Each boot starts
+with an empty cache, which costs the first start less than 0.1 s. <code>QML_DISK_CACHE_PATH</code> sets another place.</p>
 <h2 id="simulate"><code>simulate</code><a class="headerlink" href="#simulate" title="Permanent link">&para;</a></h2>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>xtouch-daemon<span class="w"> </span>simulate<span class="w"> </span>FILE<span class="w"> </span><span class="o">[</span>--mode<span class="w"> </span>NAME<span class="o">]</span><span class="w"> </span><span class="o">[</span>--state<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--absent<span class="w"> </span>CHANNEL<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--playing<span class="w"> </span>APP<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--person<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--table<span class="w"> </span><span class="p">|</span><span class="w"> </span>--replay<span class="w"> </span>LOG<span class="o">]</span>
 </span></code></pre></div>
