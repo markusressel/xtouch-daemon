@@ -1,14 +1,35 @@
-<p align="center"><img src="src/xtouch_daemon/gui/quick/images/icon.svg" width="128" alt="The icon of xtouch-daemon: four strips of the device"></p>
+<h1 align="center">
+  <img src="docs/images/icon-animated.svg" width="144" height="144" alt="The icon of xtouch-daemon: four strips of the control surface">
+  <br>
+  xtouch-daemon
+  <br>
+</h1>
 
-# xtouch-daemon
+<h4 align="center">A Behringer X-Touch Extender as a hardware mixer for PipeWire on Linux.</h4>
 
-Use a Behringer X-Touch Extender as a hardware mixer for PipeWire on Linux: motor faders, LED meters and scribble
-strips for your devices, applications and the people in your voice chat. What each strip shows follows what you do:
-a game, a call, headphones plugged in. Strips can also belong to Home Assistant, for lights, other speakers or scenes.
+<div align="center">
 
-![The GUI: the device as it is, the slots and the inspector of the slot picked](docs/images/gui.png)
+[![Programming Language](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)]()
+[![GUI](https://img.shields.io/badge/Qt_Quick-41CD52?logo=qt&logoColor=white)]()
+[![CI](https://github.com/markusressel/xtouch-daemon/actions/workflows/ci.yml/badge.svg)](https://github.com/markusressel/xtouch-daemon/actions/workflows/ci.yml)
+[![AUR](https://img.shields.io/aur/version/xtouch-daemon-bin?logo=archlinux&label=AUR)](https://aur.archlinux.org/packages/xtouch-daemon-bin)
+[![Documentation](https://img.shields.io/badge/docs-online-1793d1)](https://markusressel.github.io/xtouch-daemon/)
+[![License](https://img.shields.io/badge/license-AGPLv3-blue.svg)](/LICENSE)
 
-**Documentation: <https://markusressel.github.io/xtouch-daemon/>** (also readable in [docs/](docs/index.md)).
+</div>
+
+<p align="center">
+  <a href="https://markusressel.github.io/xtouch-daemon/"><b>Documentation</b></a> ·
+  <a href="https://markusressel.github.io/xtouch-daemon/latest/getting-started/install/"><b>Install</b></a> ·
+  <a href="https://markusressel.github.io/xtouch-daemon/latest/getting-started/without-a-device/"><b>Try it without a device</b></a> ·
+  <a href="CHANGELOG.md"><b>Changelog</b></a>
+</p>
+
+<p align="center"><img src="docs/images/gui.png" width="90%" alt="The GUI: the device as it is, the slots and the inspector of the slot picked"></p>
+
+Motor faders, LED meters and scribble strips for your devices, applications and the people in your voice chat. What
+each strip shows follows what you do: a game, a call, headphones plugged in. Strips can also belong to Home
+Assistant, for lights, other speakers or scenes.
 
 ## Features
 
