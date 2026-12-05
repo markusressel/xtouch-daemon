@@ -370,11 +370,19 @@ line across its middle and closes back to one, in 0.15 s each. The splash screen
 it shows before Qt is loaded, which can take several seconds on the first start after an install. Without Tk (Python's
 `tkinter`) or without an X display, the GUI starts without it. On Wayland, Xwayland provides the X display.
 
-The GUI logs to its standard error how long its start took, in parts, for example:
+A step of the start that takes longer than 1 s shows under the version until it is done, e.g. "Reading the sound
+server" or "Asking systemd about the service".
+
+The GUI logs to its standard error how long its start took, in parts, and names each step that took 1 s or longer,
+for example:
 
 ```text
+INFO xtouch_daemon.gui.splash: The start was slow: Asking systemd about the service took 1.84 s
 INFO xtouch_daemon.gui.quick.app: The window showed after 0.98 s: Python and the command line 0.30 s, the splash screen 0.00 s, the modules of the GUI 0.14 s, Qt and the backends 0.09 s, the QML of the window 0.31 s, the first frame 0.13 s
 ```
+
+Started from a launcher of the desktop, the standard error of the GUI usually goes to `~/.xsession-errors` or to the
+journal (`journalctl --user`).
 
 ## `simulate`
 

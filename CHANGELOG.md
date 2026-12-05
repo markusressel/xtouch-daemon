@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- GUI: a step of the start that takes longer than 1 s shows on the splash screen under the version until it is done
+  (e.g. "Reading the sound server"), and the log names it with its time. A slow start says what it waits for.
+
 ## [0.4.0] - 2026-12-05
 
 ### Added

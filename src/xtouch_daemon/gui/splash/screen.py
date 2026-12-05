@@ -2,7 +2,9 @@
 The process of the splash screen (see the package): a picture with the name, the version over it, and the eight strips
 of the control surface, which play the startup sequence `show` as the GUI previews it (`gui.domain.sequences`), while
 the line of colors under the name turns. It has no border and no title (override-redirect), and stays up until its
-standard input ends, and at least until `show` is over. Without Tk or without an X display it shows nothing.
+standard input ends, and at least until `show` is over. Each line of its input says what the start does now ("" for
+nothing); it shows under the version once it lasts (`DOING_AFTER`), so a slow start says what it waits for. Without
+Tk or without an X display it shows nothing.
 
 The picture is in two files that `scripts/splash.py` makes: `base.png`, all that stays (the strips dark), and
 `sprites.png`, the parts that change (`sprites()`). The geometry here is the one of both.
@@ -33,6 +35,12 @@ SIZE = (600, 340)
 """The size of the picture, in pixels."""
 VERSION_AT = (36, 214)
 """Where the version goes: the top left of its text."""
+DOING_AT = (36, 238)
+"""Where what the start does now goes: the top left of its text, under the version."""
+DOING_WIDTH = 270
+"""Pixels the text of what the start does may take before it wraps: up to the strips."""
+DOING_AFTER = 1.0
+"""Seconds a step of the start lasts before the splash screen shows it: quick ones would only flicker."""
 
 STRIPS = 8
 STRIP_LEFT = 318
@@ -267,6 +275,10 @@ class Picture:
         families = set(tkinter.font.families(root))
         family = next((font for font in FONTS if font in families), "TkDefaultFont")
         self.canvas.create_text(*VERSION_AT, anchor="nw", text=f"Version {version}", fill="#9aa3ae", font=(family, -13))
+        self.doing = self.canvas.create_text(
+            *DOING_AT, anchor="nw", text="", fill="#6b7480", font=(family, -12), width=DOING_WIDTH
+        )
+        self.shown_doing = ""
         _, _, rainbow_width, rainbow_height = RAINBOW
         self.rainbow = tkinter.PhotoImage(master=root, width=rainbow_width, height=rainbow_height)
         self.turn(0.0)
@@ -287,6 +299,12 @@ class Picture:
         self.shown: list[Look | None] = [None] * STRIPS
         # until `show` comes: dark, the faders at the bottom
         self.show([Look(None, None, (), 0.0)] * STRIPS)
+
+    def tell(self, doing: str) -> None:
+        """What the start does now, "" for nothing."""
+        if doing != self.shown_doing:
+            self.shown_doing = doing
+            self.canvas.itemconfigure(self.doing, text=doing)
 
     def _cut(self, x: int, y: int, width: int, height: int) -> tkinter.PhotoImage:
         import tkinter
@@ -337,6 +355,27 @@ class Picture:
                 "-to", left + cut, 0,
                 "-compositingrule", "overlay",
             )  # fmt: skip
+
+
+class Doing:
+    """What the start does now, from the lines of the input: shown once it lasts `DOING_AFTER`."""
+
+    def __init__(self) -> None:
+        self._rest = b""
+        self._doing = ""
+        self._since = 0.0
+
+    def read(self, data: bytes, now: float) -> None:
+        """Takes what came in at `now`: the last whole line is what the start does from now on."""
+        *lines, self._rest = (self._rest + data).split(b"\n")
+        if lines:
+            doing = lines[-1].decode(errors="replace").strip()
+            if doing != self._doing:
+                self._doing, self._since = doing, now
+
+    def shown(self, now: float) -> str:
+        """What the splash screen shows at `now`: what the start does, if it lasts; "" for nothing."""
+        return self._doing if now - self._since >= DOING_AFTER else ""
 
 
 def unroll(area: Area, openness: float) -> tuple[Area, int]:
@@ -393,12 +432,16 @@ def main(argv: list[str]) -> None:
     closing: float | None = None
     ended = False
     shown_open = -1.0
+    doing = Doing()
 
     def read(_file: object, _mask: int) -> None:
         nonlocal ended
-        if not os.read(sys.stdin.fileno(), 4096):
+        data = os.read(sys.stdin.fileno(), 4096)
+        if not data:
             root.tk.deletefilehandler(sys.stdin)
             ended = True
+            return
+        doing.read(data, time.monotonic())
 
     def frame() -> None:
         nonlocal started, closing, shown_open
@@ -428,6 +471,7 @@ def main(argv: list[str]) -> None:
         if show is not None:
             picture.show(show.looks(since))
         picture.turn(now - opened)
+        picture.tell(doing.shown(now))
         root.after(FRAME_MS, frame)
 
     root.tk.createfilehandler(sys.stdin, tkinter.READABLE, read)
