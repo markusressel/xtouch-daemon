@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `[behavior] follow_focus` (on by default): the window you switch to brings its application onto a strip of its pool
+  (`apps`, `auto` or a pool of your own), if it plays but waits without one. It needs X11.
 - A pool of applications of your own on one slot can cycle through its applications: `[controls]` with
   `select = "next"`, or `encoder = "pick"`, shows the next one. Mute mutes all the applications of the pool that play. With
   `[pool.games]` on one slot, every game goes to the same strip at its own volume.

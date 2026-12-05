@@ -34,7 +34,8 @@
         "encoder_step": 1,
         "reset_volume": 100,
         "meters": true,
-        "meter_point": "pre_fader"
+        "meter_point": "pre_fader",
+        "follow_focus": true
       }
     },
     "aliases": {
@@ -1147,6 +1148,12 @@
           ],
           "title": "Meter Point",
           "type": "string"
+        },
+        "follow_focus": {
+          "default": true,
+          "description": "The window you switch to brings its application onto a strip of its pool (`apps`, `auto` or a pool of your own), if\nit plays but has no strip. Needs X11.",
+          "title": "Follow Focus",
+          "type": "boolean"
         }
       },
       "title": "BehaviorConfig",

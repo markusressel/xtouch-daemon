@@ -26,6 +26,7 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "reset_volume": "restore",
         "meters": "poll",
         "meter_point": "source-branch",
+        "follow_focus": "cursor-default-click-outline",
     },
     "mqtt": {
         "host": "server-network",

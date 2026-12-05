@@ -54,3 +54,19 @@ def process_matching(patterns: Collection[str], processes: Collection[str]) -> s
         if process is not None:
             return process
     return None
+
+
+def descends_from(pid: int, ancestor: int, proc: Path | None = None) -> bool:
+    """Whether the process `pid` is `ancestor` or one of its children (at any depth), as `/proc` (`proc`) has them."""
+    seen: set[int] = set()
+    while pid > 1 and pid not in seen:
+        if pid == ancestor:
+            return True
+        seen.add(pid)
+        try:
+            stat = ((proc or PROC) / str(pid) / "stat").read_text()
+        except OSError:
+            return False
+        # after the name in parentheses (which may hold spaces and parentheses): the state, then the parent
+        pid = int(stat[stat.rindex(")") + 2 :].split()[1])
+    return False

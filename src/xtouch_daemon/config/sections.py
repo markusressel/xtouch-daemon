@@ -126,6 +126,12 @@ class BehaviorConfig(WithPresets):
     may have its own `meter_point`.
     """
 
+    follow_focus: bool = True
+    """
+    The window you switch to brings its application onto a strip of its pool (`apps`, `auto` or a pool of your own), if
+    it plays but has no strip. Needs X11.
+    """
+
     @model_validator(mode="after")
     def _reset_within_reach(self) -> BehaviorConfig:
         if self.reset_volume > self.max_volume:

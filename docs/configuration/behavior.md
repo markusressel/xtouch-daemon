@@ -103,9 +103,29 @@ What it can't do:
 | `encoder_step` | `1` | Percent per encoder step, 1..10. Used by the `volume` and `homeassistant` [encoders](strip/encoders.md), and as the default `step` of a [value of your own](channels/custom.md#a-value). |
 | `reset_volume` | `100` | The volume a push on a `volume` encoder sets, 0..200. A value above `max_volume` is an error that `xtouch-daemon check-config` reports. If a channel has its own range, the push sets the nearest volume inside that range. |
 | `meters` | `true` | Whether the LED meters show audio levels at all. The `meter` option of a channel turns off a single one. |
+| `follow_focus` | `true` | The window you switch to brings its application onto a strip, if it plays but waits in its pool without one. See [below](#the-window-in-focus). |
 | `meter_point` | `"pre_fader"` | Where the meters take the level: `"pre_fader"` before the volume and Mute of each strip, so the meter shows what the application plays, even when you turned it down. `"post_fader"` after them, so the meter shows what you hear. A channel, or the entry of one slot in `[slots]`, may have its own, see [Meters](channels/index.md#meters). |
 
 `hold` and `exclude` of the strips of applications are in [`[pool.apps]`](channels/applications.md#apps-and-auto).
+
+### The window in focus
+
+A [pool](slots.md#pools-of-applications-and-of-people) of applications hands out more applications than it has [slots](slots.md): those that find no slot wait. With
+`follow_focus`, the window you switch to brings its application onto a slot. Say slot 3 shows the pool `games` and
+two games run: the first one has the strip, and the other one waits. Click into the window of the other game, and slot 3
+shows it.
+
+- It works for slots of `apps`, `auto` and your own pools of applications. A channel keeps its slot.
+- The application must play: the daemon finds it by the process of the window, or one of its child processes (a
+  browser plays from one).
+- Of several slots of the pool, it takes the one whose application had the focus longest ago. A slot you pinned with
+  the [`pick`](strip/encoders.md#pick) encoder keeps its application.
+- It needs X11: the daemon reads the window in focus from the window manager. On Wayland it does nothing.
+
+```toml
+[behavior]
+follow_focus = false   # the strips stay as they are when you switch windows
+```
 
 ```toml
 [behavior]
