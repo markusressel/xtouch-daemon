@@ -141,8 +141,13 @@ Use the packaged unit
     service restarts with the program of the package.
 
 Restart
-:   Stands out when the daemon runs another version than the one installed, e.g. after an upgrade. Stop runs
-    `systemctl --user stop`; the service stays enabled.
+:   Stands out when the daemon runs another version than the one installed, e.g. after an upgrade. In a git checkout
+    it also stands out when the daemon runs older code than the checkout. Stop runs `systemctl --user stop`; the
+    service stays enabled.
+
+The window checks the file with the code it started with. After an upgrade, a bar over the page asks you to close
+the GUI and open it again. It asks too when the daemon runs the file but the window finds problems in it: the daemon
+runs newer code, and knows options the window does not know yet.
 
 A daemon that runs outside systemd (e.g. from a terminal or an IDE) shows as "running elsewhere", and saving reloads
 it. The GUI does not start, restart or stop that one.

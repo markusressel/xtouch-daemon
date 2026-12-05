@@ -43,6 +43,7 @@ from xtouch_daemon.config.files import Problem
 from xtouch_daemon.gui.domain import docs
 from xtouch_daemon.gui.domain.apply import apply, describe
 from xtouch_daemon.gui.domain.changes import EVERYTHING, Change, Scope
+from xtouch_daemon.gui.domain.code_check import Codes, gui_outdated
 from xtouch_daemon.gui.domain.connections import connections
 from xtouch_daemon.gui.domain.history import History
 from xtouch_daemon.gui.domain.live_preview import Place, previewed, unavailable
@@ -104,6 +105,7 @@ from xtouch_daemon.gui.quick.window.session import Session, from_screen, to_scre
 from xtouch_daemon.gui.quick.window.sound import READING, SoundServer
 from xtouch_daemon.live.messages import Request, Snapshot
 from xtouch_daemon.system import instance
+from xtouch_daemon.system.code import installed_code, is_checkout, running_code
 from xtouch_daemon.system.instance import Instance
 from xtouch_daemon.system.systemd import ServiceError
 
@@ -135,6 +137,7 @@ class Shell(QObject):
     zoomChanged = pyqtSignal(arguments=[])
     railLabelsChanged = pyqtSignal(arguments=[])
     diskChanged = pyqtSignal(arguments=[])
+    outdatedChanged = pyqtSignal(arguments=[])
     previewChanged = pyqtSignal(arguments=[])
     """The state of the device, the preview or the file was shown anew (`refresh_preview`): the drawing follows."""
     audioChanged = pyqtSignal(arguments=[])
@@ -201,7 +204,11 @@ class Shell(QObject):
         self._panels = Panels(self)
         self._log = LogBackend(self.live, self.colors, self)
         self._panels.log_panel.changed.connect(lambda: self._log.setActive(self._panels.log_panel.shown))
-        self._controls = ServiceBackend(self.service, self.asker, self.rich, self)
+        codes = deps.extra.get("codes")
+        self.codes = codes if isinstance(codes, Codes) else Codes(running_code(), installed_code, is_checkout())
+        """The code the window runs and the one installed (see `domain.code_check`)."""
+        self._outdated = ""
+        self._controls = ServiceBackend(self.service, self.asker, self.rich, self.codes, self)
         self._controls.changed.connect(self.refresh_service)
         self._controls.told.connect(self.tell)
         self._controls.settingsAsked.connect(self.showPage)
@@ -347,6 +354,11 @@ class Shell(QObject):
     def railLabels(self) -> bool:  # pyright: ignore[reportRedeclaration]
         """Whether the rail shows the names of the pages under their icons."""
         return self._labels
+
+    @pyqtProperty(str, notify=outdatedChanged)
+    def outdatedMessage(self) -> str:  # pyright: ignore[reportRedeclaration]
+        """What the bar over the page says while the window runs older code than is installed; "" hides the bar."""
+        return self._outdated
 
     @pyqtProperty(str, notify=diskChanged)
     def diskMessage(self) -> str:  # pyright: ignore[reportRedeclaration]
@@ -680,6 +692,7 @@ class Shell(QObject):
         saved = self.document.saved_config
         device = saved.device.name if saved is not None else "the device"
         self._controls.show_state(self.daemon, snapshot)
+        self._show_outdated(snapshot)
         self._controls.show_connections(connections(snapshot, device))
         self._show_footer(
             self.changes, place_buttons({Place.GUI: gui_reason, Place.DEVICE: device_reason}, self.live_preview.place)
@@ -935,6 +948,13 @@ class Shell(QObject):
             self._show_disk(messages.DISK_CHANGED)
         elif self.reload():
             self.tell(messages.reloaded(self.document.path.name))
+
+    def _show_outdated(self, snapshot: Snapshot | None) -> None:
+        disk = None if self.document.modified or not self.document.exists else self.document.disk
+        message = gui_outdated(self.codes, snapshot, disk, self.validation.config is None)
+        if message != self._outdated:
+            self._outdated = message
+            self.outdatedChanged.emit()
 
     def _show_disk(self, message: str) -> None:
         if message != self._disk:

@@ -8,6 +8,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from xtouch_daemon.config.model import Config
+from xtouch_daemon.gui.domain.code_check import version_of
 from xtouch_daemon.live.messages import Snapshot, fingerprint
 from xtouch_daemon.system.instance import Instance
 from xtouch_daemon.system.systemd import ServiceState
@@ -390,12 +391,19 @@ def unit_status(state: ServiceState, overrides: bool) -> Status | None:
 
 def outdated(state: ServiceState, snapshot: Snapshot | None, installed: str, program: str) -> str | None:
     """
-    Why the service should restart: it runs another version than the one installed (e.g. after an upgrade of the
-    package). Only for the service of `program`, the installation the GUI runs from, whose version is `installed`.
-    None when it runs the installed version, or the daemon does not tell its version.
+    Why the service should restart: it runs other code than the one installed (e.g. after an upgrade of the package,
+    or a change to the git checkout). Only for the service of `program`, the installation the GUI runs from, whose
+    code is `installed` (see `system.code`). None when it runs the installed code, or the daemon does not tell it.
     """
     if not state.running or state.program != program or snapshot is None or snapshot.daemon_version is None:
         return None
-    if snapshot.daemon_version == installed:
+    version = version_of(installed)
+    if snapshot.daemon_code is None:
+        # an older daemon, or one that does not know its code yet: only the version tells
+        if snapshot.daemon_version == version:
+            return None
+    elif snapshot.daemon_code == installed:
         return None
-    return f"The daemon runs version {snapshot.daemon_version}, {installed} is installed: restart it to run {installed}"
+    if snapshot.daemon_version != version:
+        return f"The daemon runs version {snapshot.daemon_version}, {version} is installed: restart it to run {version}"
+    return "The daemon runs older code than the checkout: restart it to run the code there"

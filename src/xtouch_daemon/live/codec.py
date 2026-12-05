@@ -117,6 +117,8 @@ def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | 
         HomeAssistantState(**homeassistant) if (homeassistant := data.get("homeassistant")) is not None else None,
         tuple(data.get("sounding", ())),
         tuple(data.get("broken_touch", ())),
+        data.get("daemon_code"),
+        data.get("file_taken"),
     )
 
 

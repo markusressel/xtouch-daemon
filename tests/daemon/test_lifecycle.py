@@ -34,6 +34,7 @@ from xtouch_daemon.live.messages import (
     LogLines,
     Snapshot,
     WatchLog,
+    text_hash,
 )
 
 
@@ -181,6 +182,8 @@ async def test_a_changed_file_is_loaded_once_it_rests(
     assert surface.strips[0].text == ["", ""]
     assert caplog.text.count("The configuration file changed, loading it") == 2
     assert daemon.file_config == parse_config(SPEAKER.replace('"Speaker"', '"Desk"'))
+    # the GUI tells by it that the daemon took the file it reads
+    assert daemon.file_taken == text_hash(SPEAKER.replace('"Speaker"', '"Desk"'))
 
 
 async def test_a_reload_builds_new_strips_with_the_current_state(
