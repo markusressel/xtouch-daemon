@@ -3282,6 +3282,9 @@ because the motor also moves the faders. With a broken touch sensor the daemon n
 the fader back to its value shortly after every move you make. <code>touchless_faders</code> lets that fader work without the
 sensor: a move counts as a touch, and half a second without a move counts as letting go. Count the faders from 1 on
 the left. The GUI has toggles for it under Settings, Extender.</p>
+<p>You don't need to find the broken fader yourself. If you move a fader 3 times in a row and the motor moves it back
+each time, the GUI shows a warning above the virtual device. Its button <strong>Use without touch</strong> adds that fader to
+<code>touchless_faders</code> and saves the file. <a href="../../reference/hardware/#motor-faders">Hardware</a> says exactly what counts.</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[device]</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">touchless_faders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w">   </span><span class="c1"># the touch sensor of fader 1 is broken</span>
 </span></code></pre></div>
