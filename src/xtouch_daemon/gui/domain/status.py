@@ -128,6 +128,30 @@ def device_offer(snapshot: Snapshot | None, device: str, file_virtual: bool, try
     )
 
 
+@dataclass(frozen=True)
+class TouchOffer:
+    """Faders that move without a touch: what the GUI says, and the faders it offers to use without one."""
+
+    text: str
+    faders: tuple[int, ...]
+    """From 1, for `touchless_faders`."""
+
+
+def touch_offer(snapshot: Snapshot | None) -> TouchOffer | None:
+    """What the GUI offers while faders of the device seem to have a broken touch sensor; None otherwise."""
+    faders = snapshot.broken_touch if snapshot is not None else ()
+    if not faders:
+        return None
+    if len(faders) == 1:
+        named = f"Fader {faders[0]} moves without reporting a touch, so it can't change a value"
+        cause = "Its touch sensor may be broken"
+    else:
+        listed = ", ".join(str(fader) for fader in faders[:-1])
+        named = f"Faders {listed} and {faders[-1]} move without reporting a touch, so they can't change a value"
+        cause = "Their touch sensors may be broken"
+    return TouchOffer(f"{named}. {cause}.", faders)
+
+
 PLAY = "play"
 """The feature of the daemon (`Snapshot.features`) that a hand from the GUI needs."""
 

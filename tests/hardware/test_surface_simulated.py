@@ -17,6 +17,7 @@ from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware import surface as surface_module
 from xtouch_daemon.hardware.protocol import Button, Color, Led
 from xtouch_daemon.hardware.surface import Surface
+from xtouch_daemon.hardware.touch_watch import SUSPECT_AFTER
 from xtouch_daemon.live.server import strip_states
 from xtouch_daemon.simulator.device import SimulatedDevice
 
@@ -110,6 +111,26 @@ async def test_a_fader_without_a_touch_sensor_takes_moves_as_touches(
 
         await until(lambda: events[-1] == protocol.FaderTouched(1, False))
         await until(lambda: fader(port.device, 1) == HALF)
+
+
+async def test_a_fader_that_a_hand_moves_without_a_touch_is_suspect_until_it_is_touchless(
+    port: MemoryPort, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(surface_module, "TOUCHLESS_STARTUP", 0.0)
+    port.device.broken_touch = {1}
+    async with running(port) as surface:
+        changes: list[None] = []
+        surface.on_change = lambda: changes.append(None)
+        for move in range(SUSPECT_AFTER):
+            assert surface.broken_touch == frozenset()
+            # the hand moves it, no touch comes: the motor puts it back
+            port.send(port.device.move(1, 0.1 if move % 2 else 0.9))
+            await until(lambda: fader(port.device, 1) == HALF)
+        assert surface.broken_touch == {1}
+        assert changes
+
+        surface.touchless = frozenset({1})
+        assert surface.broken_touch == frozenset()
 
 
 async def test_a_device_switched_off_and_on_shows_everything_again(port: MemoryPort) -> None:

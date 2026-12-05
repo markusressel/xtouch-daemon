@@ -27,6 +27,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   package `xtouch-daemon-gui-bin` depends on `tk` for it.
 - GUI: it logs how long its start took, in parts (Python, the modules, Qt, the QML, the first frame), to its standard
   error. It logs its other messages from the level INFO on there too.
+- The daemon notices a fader whose touch sensor seems broken. If a hand moves it 3 times in a row without the
+  X-Touch Extender reporting a touch, the daemon logs a warning. The GUI then shows a banner over the virtual device,
+  with a button that adds the fader to `touchless_faders` and saves the file. A touch of the fader takes the warning
+  back.
 
 ### Changed
 
