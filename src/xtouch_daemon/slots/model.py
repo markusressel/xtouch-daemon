@@ -95,7 +95,7 @@ CONTROL_DISPLAYS = ("meter", "color", "lcd")
 """What `[controls]` can show on a slot instead of what the slot shows, besides the ring and the LEDs."""
 CONTROL_PARTS = (*CONTROLS, *CONTROL_DISPLAYS)
 """Every part `[controls]` can claim of a slot."""
-CONTROL_ACTIONS = re.compile(r"homeassistant|cycle_modes|mode:[a-z0-9_]+|toggle:[a-z0-9_]+")
+CONTROL_ACTIONS = re.compile(r"homeassistant|cycle_modes|next|mode:[a-z0-9_]+|toggle:[a-z0-9_]+")
 """The actions of a claimed button that are text; a launch is a table."""
 
 _ID = re.compile(r"[a-z0-9_]+")
@@ -218,11 +218,8 @@ class AppsPoolConfig(_Open):
     @model_validator(mode="before")
     @classmethod
     def _of_apps_pool(cls, data: Any) -> Any:
-        if isinstance(data, Mapping):
-            if not data.get("match"):
-                raise ValueError("match: kind apps needs match")
-            if data.get("encoder") == "pick":
-                raise ValueError("encoder: pick is for apps and auto; a pool of your own has no pick")
+        if isinstance(data, Mapping) and not data.get("match"):
+            raise ValueError("match: kind apps needs match")
         _refuse(
             data,
             {"channels": "kind apps takes applications", "people": "an option of kind people", "order": "not here"},
@@ -1088,12 +1085,12 @@ def _control_place(slot: int, index: int, count: int) -> str:
 def _check_action(where: str, action: str, file: _File, problems: list[str], chord: bool = False) -> None:
     """An action of a button: of `[controls]`, or of the chord (no `homeassistant` there)."""
     modes = {name for name, state in file.state.items() if state.mode} | {DEFAULT}
-    if not CONTROL_ACTIONS.fullmatch(action) or (chord and action == "homeassistant"):
+    if not CONTROL_ACTIONS.fullmatch(action) or (chord and action in ("homeassistant", "next")):
         actions = "cycle_modes, mode:<id>, toggle:<state or mode>"
         problems.append(
             f"{where}: {action} is no action ({actions})"
             if chord
-            else f"{where}: {action} is no action (homeassistant, {actions}, or {{ launch = [...] }})"
+            else f"{where}: {action} is no action (homeassistant, next, {actions}, or {{ launch = [...] }})"
         )
     elif action.startswith("mode:") and action[5:] not in modes:
         problems.append(f"{where}: {action}: no mode {action[5:]}")

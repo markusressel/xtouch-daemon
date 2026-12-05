@@ -498,8 +498,13 @@ def _words_only(option: Option) -> Option:
     return dataclasses.replace(option, kind=option.base, base=None, columns=(), home_assistant=False, binding="")
 
 
-CLAIM_ACTIONS = ("homeassistant", "cycle_modes")
+CLAIM_ACTIONS = ("homeassistant", "cycle_modes", "next")
 """The actions of a button of `[controls]` that are a word; `mode:<id>` and `toggle:<state>` come on top."""
+CLAIM_MEANINGS = {
+    "next": "The slot shows the next application: of its pool of your own, else of `apps` and `auto`. As a turn of "
+    "`pick`."
+}
+"""What an action of `[controls]` does where that differs from a button of a channel."""
 
 
 def controls_options() -> tuple[Option, ...]:
@@ -539,6 +544,6 @@ def _claim_columns() -> tuple[Option, ...]:
         default=None,
         required=False,
         choices=CLAIM_ACTIONS,
-        meanings=tuple((action, ACTIONS.meanings[action]) for action in CLAIM_ACTIONS),
+        meanings=tuple((action, CLAIM_MEANINGS.get(action, ACTIONS.meanings[action])) for action in CLAIM_ACTIONS),
     )
     return press, option("led", claim["led"])

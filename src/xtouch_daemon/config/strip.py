@@ -72,8 +72,8 @@ class BaseStripConfig(Model):
     Where the meter takes the level: before the volume and Mute of the strip, or after them. By default
     `behavior.meter_point`.
     """
-    mute_led: Annotated[MuteLed, MUTE_LEDS] = "on"
-    """The LED of Mute while the strip is muted: lit, or flashing."""
+    mute_led: Annotated[MuteLed, MUTE_LEDS] | None = None
+    """The LED of Mute while the strip is muted: lit, or flashing. By default `behavior.mute_led`."""
     select: SelectButton = ButtonConfig()
     """
     What Select does (`press`, `hold`) and what its LED shows (`led`). By default it makes the device the default

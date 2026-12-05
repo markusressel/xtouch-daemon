@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `[behavior] mute_led`: how the LED of Mute shows a muted strip on every strip, `"on"` or `"flash"`. A channel, a pool
+  or a place may still have its own `mute_led`.
+- `[behavior] follow_focus` (on by default): the window you switch to brings its application onto a strip of its pool
+  (`apps`, `auto` or a pool of your own), if it plays but waits without one. It needs X11.
+- A pool of applications of your own on one slot can cycle through its applications: `[controls]` with
+  `select = "next"`, or `encoder = "pick"`, shows the next one. Mute mutes all the applications of the pool that play. With
+  `[pool.games]` on one slot, every game goes to the same strip at its own volume.
 - `xtouch-daemon status`: what the running daemon shows on each strip now (the slot, the LCD, its color, the fader,
   the meter, the ring, the LEDs and what each control does), its connections, the mode and the states that are on.
 - `--json` for `check-config`, `list-devices`, `list-apps`, `status`, `mode`, `why` and `simulate`: one JSON object
@@ -29,6 +36,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A strip of applications gives every new stream its volume. A game whose streams started at 0 %, one after the
+  other, got 0 % from its third stream on: the strip took the 0 % the sound server still reported for the first one,
+  before it confirmed the new volume.
+- A muted strip of applications mutes a new stream too: a muted game that starts again stays silent.
+- Mute pressed twice quickly unmutes again, and Select as `default` pressed twice quickly goes on to the next
+  sound device. The second press acted on the state before the first one, which the sound server had not reported
+  yet.
 - GUI: the highlight under the mouse (buttons, rows, ...) fades in and stays. It flashed light gray and went
   nearly away again while the mouse stayed: the fade went from the opaque color of the control to a see-through layer.
 - GUI: after the file changed on disk, the status line says "Reloaded config.toml, which changed on disk." with the

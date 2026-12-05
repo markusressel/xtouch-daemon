@@ -48,13 +48,13 @@ with names of your own: `match = ["@voip", "my-voice-app"]`.
 |---|---|
 | Fader | Sets every stream of the group to the same volume, also a stream that starts later. Shows the loudest stream. |
 | Encoder | [Encoders](../strip/encoders.md), for all streams. |
-| Mute | Mutes all streams, or unmutes them when all are muted. The [LED](../strip/leds.md) is on while all are muted. |
+| Mute | Mutes all streams, or unmutes them when all are muted, also a stream that starts later. The [LED](../strip/leds.md) is on while all are muted. |
 | Select | With `launch`, starts the application: see [Launching the application](#launching-the-application). Else nothing. |
 | Meter | The level of all streams together. |
 
 While no stream of the group is there, the backlight is dark, the LCD says `idle` and the fader glides to the bottom.
-The channel remembers its volume while the daemon runs: when a stream comes back, the fader goes up to it and the
-stream plays at that volume.
+The channel remembers its volume and its Mute while the daemon runs: when a stream comes back, the fader goes up to
+the volume, and the stream plays at that volume, muted if the channel was.
 
 ## `apps` and `auto`
 

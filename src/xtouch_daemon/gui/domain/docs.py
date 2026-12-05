@@ -101,6 +101,7 @@ SECTION_OPTIONS: dict[str, dict[str, str]] = {
         "encoder_step": "configuration/strip/encoders/#volume",
         "reset_volume": "configuration/strip/encoders/#volume",
         "meter_point": "configuration/channels/#meters",
+        "follow_focus": "configuration/behavior/#the-window-in-focus",
     },
     "mqtt": {
         "namespace": "guides/home-assistant/#entities",

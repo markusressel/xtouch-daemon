@@ -33,7 +33,7 @@ from xtouch_daemon.daemon.binder import SlotMixer
 from xtouch_daemon.daemon.device_memory import DEVICES_FILE_NAME, DeviceMemory
 from xtouch_daemon.daemon.homeassistant import SlotEntities
 from xtouch_daemon.daemon.rig import Rig
-from xtouch_daemon.daemon.slots import PROCESS_INTERVAL
+from xtouch_daemon.daemon.slots import PROCESS_INTERVAL, focused_apps
 from xtouch_daemon.daemon.twin import Twin
 from xtouch_daemon.hardware.protocol import StripEvent
 from xtouch_daemon.hardware.selftest import TestBench, sweep
@@ -73,6 +73,7 @@ from xtouch_daemon.slots.sounding import sounding
 from xtouch_daemon.slots.world import Names
 from xtouch_daemon.system import instance, systemd
 from xtouch_daemon.system.commands import Commands, SimulatedCommands
+from xtouch_daemon.system.focus import FocusWatch
 from xtouch_daemon.system.processes import running_processes
 from xtouch_daemon.voip import VoipProvider, build_provider
 
@@ -779,6 +780,13 @@ class Daemon(Rig):
 
     # -- running --------------------------------------------------------------------------------------------------
 
+    def _on_focus(self, pid: int | None) -> None:
+        """Another window has the focus: its application comes onto a strip of its pool (`follow_focus`)."""
+        if pid is None or not self.config.behavior.follow_focus or self.slots.situation is not None:
+            return
+        if apps := focused_apps(self.mixer.state, pid):
+            self.slots.follow_focus(apps)
+
     async def run(self) -> None:
         loop = asyncio.get_running_loop()
         handlers = {signal.SIGTERM: self.stop, signal.SIGINT: self.stop, signal.SIGHUP: self.reload}
@@ -806,6 +814,9 @@ class Daemon(Rig):
             # a player paused, stopped or closed: the slots look again (see `Observer`)
             self.players.on_change = self.wake_slots
             self._in_background(self.players.run(), "media players")
+        focus = FocusWatch(self._on_focus)
+        if focus.start():
+            _LOGGER.info("Following the window in focus (X11)")
         systemd.notify("READY=1", self._status())
         channels = len(self.config.slots.channels)
         _LOGGER.info(
@@ -820,6 +831,7 @@ class Daemon(Rig):
                     task.result()
         finally:
             systemd.notify("STOPPING=1")
+            focus.close()
             stopped.cancel()
             # another signal (a second Ctrl+C, or one that `uv run` passes on) must not cut the shutdown short: the
             # faders would stop half way down

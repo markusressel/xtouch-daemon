@@ -16,7 +16,6 @@ from xtouch_daemon.gui.domain.slot_stacks import (
     Row,
     choice_groups,
     place_options,
-    pool_kind,
     pool_strip,
     pool_text,
     targets,
@@ -25,7 +24,7 @@ from xtouch_daemon.gui.domain.slots_document import Validation
 from xtouch_daemon.gui.quick.pages.slots_controls import link
 from xtouch_daemon.gui.quick.pages.slots_data import hint_text, rich_lines
 from xtouch_daemon.live.messages import SlotsState
-from xtouch_daemon.slots.model import BUILT_IN, DEFAULT
+from xtouch_daemon.slots.model import DEFAULT
 from xtouch_daemon.slots.why import where
 
 SHOWS_HELP = (
@@ -164,7 +163,6 @@ def candidate_info(
         "conditionTargets": targets(values),
     }
     if place is not None:
-        own = pool_kind(values, candidate.show) == "apps" and candidate.show not in BUILT_IN
         allowed = sorted(place_options(candidate.show, values))
         info["place"] = {
             "title": f"Look in slot {slot}",
@@ -174,8 +172,8 @@ def candidate_info(
             "form": strip is not None and place.source is not Source.CHANNELS,
             "strip": strip or "",
             "allowed": allowed,
-            "pick": not own,
-            "key": f"{strip}:{int(not own)}:{','.join(allowed)}",
+            "pick": True,
+            "key": f"{strip}:{','.join(allowed)}",
         }
     return info, place
 

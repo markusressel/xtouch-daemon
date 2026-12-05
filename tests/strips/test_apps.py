@@ -12,6 +12,7 @@ from xtouch_daemon.audio.model import AudioState, Capture, Direction
 from xtouch_daemon.config.audio_strips import AppsStripConfig, AutoStripConfig
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
+from xtouch_daemon.strips import look_of
 from xtouch_daemon.strips.apps import AppGroupStrip, AutoStrip
 from xtouch_daemon.strips.base import Look, StripController, StripEnv
 
@@ -89,6 +90,29 @@ async def test_a_new_stream_gets_the_volume_of_the_group(
     assert surface.strips[0].text[1] == "40%"
 
 
+async def test_streams_that_start_one_after_the_other_all_get_the_volume_of_the_group(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    # a game whose streams start at 0 %, one after the other
+    strip = group(surface, env)
+    strip.group_volume = 74
+    strip.update(state(stream(1, volume=0)))
+    # the sound server has not reported the 74 % of the first one yet
+    strip.update(state(stream(1, volume=0), stream(2, volume=0)))
+    strip.update(state(stream(1, volume=0), stream(2, volume=0), stream(3, volume=0)))
+    await settle()
+
+    assert backend.calls == [("set_stream_volume", 1, 74), ("set_stream_volume", 2, 74), ("set_stream_volume", 3, 74)]
+    assert strip.group_volume == 74
+
+    # once it has reported it, a change elsewhere is followed again
+    strip.update(state(stream(1, volume=74), stream(2, volume=74), stream(3, volume=74)))
+    strip.update(state(stream(1, volume=50), stream(2, volume=74), stream(3, volume=74)))
+    assert strip.group_volume == 74
+    strip.update(state(stream(1, volume=50), stream(2, volume=50), stream(3, volume=50)))
+    assert strip.group_volume == 50
+
+
 async def test_before_the_first_stream_a_new_stream_keeps_its_volume(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend
 ) -> None:
@@ -152,6 +176,33 @@ async def test_mute_mutes_all_streams_unless_all_are_muted(
     strip.on_button(Button.MUTE, True)
     await settle()
     assert sorted(backend.calls) == [("set_stream_mute", 1, False), ("set_stream_mute", 2, False)]
+
+
+async def test_mute_pressed_again_before_the_sound_server_reports_unmutes(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = group(surface, env)
+    strip.update(state(stream(1)))
+
+    strip.on_button(Button.MUTE, True)
+    strip.on_button(Button.MUTE, True)
+    await settle()
+
+    assert backend.calls == [("set_stream_mute", 1, True), ("set_stream_mute", 1, False)]
+
+
+async def test_a_new_stream_of_a_muted_group_starts_muted(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = group(surface, env)
+    strip.update(state(stream(1)))
+    strip.update(state(stream(1, muted=True)))
+    # the game quits, and starts again
+    strip.update(state())
+    strip.update(state(stream(2)))
+    await settle()
+
+    assert ("set_stream_mute", 2, True) in backend.calls
 
 
 async def test_a_stream_that_fails_is_logged_and_the_others_still_set(
@@ -269,6 +320,8 @@ class ListSlot:
         self.strip = strip
         self.apps = apps
         self.pinned = False
+        self.pool: list[str] = []
+        """The applications of a pool of your own, empty for `apps` and `auto`."""
 
     def position(self) -> tuple[int, int] | None:
         app = self.strip.app
@@ -283,6 +336,24 @@ class ListSlot:
 
     def toggle_pin(self) -> None:
         self.pinned = not self.pinned
+
+    def pool_apps(self) -> tuple[str, ...]:
+        return tuple(self.pool)
+
+
+async def test_on_a_slot_of_a_pool_mute_mutes_all_its_applications(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = AutoStrip(surface.strips[0], env, ID, {}, Look())
+    slot = ListSlot(strip, ["Factorio", "Raft"])
+    slot.pool = ["Factorio", "Raft"]
+    strip.slot = slot
+    strip.assign("Factorio")
+    strip.update(state(stream(1, "Factorio", "factorio"), stream(2, "Raft", "raft")))
+
+    strip.on_button(Button.MUTE, True)
+    await settle()
+    assert sorted(backend.calls) == [("set_stream_mute", 1, True), ("set_stream_mute", 2, True)]
 
 
 async def test_the_pick_knob_waits_for_its_slot(surface: RecordingSurface, env: StripEnv) -> None:
@@ -520,3 +591,11 @@ async def test_the_processes_of_the_presets_of_a_group_count_as_running(
     strip.update(state())
     press_select(strip)
     assert len(launcher.spawned) == 1
+
+
+def test_mute_flashes_as_behavior_says_unless_the_strip_has_its_own() -> None:
+    plain = AppsStripConfig(type="apps", match=BROWSERS, label="Browser")
+    own = AppsStripConfig(type="apps", match=BROWSERS, label="Browser", mute_led="on")
+    assert look_of(plain, mute_led="flash").muted_led == Led.FLASH
+    assert look_of(own, mute_led="flash").muted_led == Led.ON
+    assert look_of(plain).muted_led == Led.ON

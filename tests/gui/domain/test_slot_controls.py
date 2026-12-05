@@ -110,8 +110,9 @@ def test_the_options_of_an_entry():
     assert options["fader"].meaning("homeassistant").startswith("Changes a number entity")
     assert options["rec"].kind == Kind.CLAIM
     press, led = options["rec"].columns
-    assert (press.kind, press.choices) == (Kind.ACTION, ("homeassistant", "cycle_modes"))
+    assert (press.kind, press.choices) == (Kind.ACTION, ("homeassistant", "cycle_modes", "next"))
     assert press.meaning("cycle_modes")
+    assert "next application" in press.meaning("next")
     assert (led.kind, led.base, led.choices) == (Kind.BINDING, Kind.CHOICE, ("off", "press", "homeassistant"))
     assert [column.name for column in led.columns] == ["watch", "poll", "every"]
     assert (options["meter"].kind, options["meter"].base) == (Kind.BINDING, None)

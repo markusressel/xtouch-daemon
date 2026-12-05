@@ -355,6 +355,8 @@ class SlotClaim:
             return self._home_assistant_led(button)
         if action == "cycle_modes":
             return Led.ON if self.actions.mode != DEFAULT else Led.OFF
+        if action == "next":
+            return Led.OFF
         if action.startswith("mode:"):
             return Led.ON if self.actions.mode == action.removeprefix("mode:") else Led.OFF
         return Led.ON if self.actions.value(action.removeprefix("toggle:")) else Led.OFF
@@ -464,6 +466,8 @@ class SlotClaim:
             self.show()
         elif action == "cycle_modes":
             self.actions.cycle_modes()
+        elif action == "next":
+            self.actions.next_app(self.slot)
         elif action.startswith("mode:"):
             self.actions.choose_mode(action.removeprefix("mode:"))
         else:

@@ -11,6 +11,14 @@ type = "input"
 mute_led = "flash"
 ```
 
+For every strip at once, set it in [`[behavior]`](../behavior.md#behavior); a channel, a pool or a place can still
+set `mute_led = "on"` for itself:
+
+```toml
+[behavior]
+mute_led = "flash"   # anything muted flashes
+```
+
 What Mute does you cannot change on `output`, `input` and `apps` strips (only a
 [custom channel](../channels/custom.md#buttons) can). You can change what the other three do, and what their LEDs
 show. Each has a default:

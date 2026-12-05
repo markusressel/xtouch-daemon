@@ -24,13 +24,14 @@ from xtouch_daemon.daemon.slot_files import (
     write_people,
 )
 from xtouch_daemon.live.messages import SlotsState, SlotView, StateView, VoipState
-from xtouch_daemon.slots.inputs import App, Channel, Device, Member, Person, excluded, owner_of
-from xtouch_daemon.slots.model import DEFAULT
+from xtouch_daemon.slots.inputs import App, Channel, Device, Member, Person, excluded, owner_of, pool_of_app
+from xtouch_daemon.slots.model import APPS, AUTO, DEFAULT
 from xtouch_daemon.slots.outcomes import Situation, situation_now
-from xtouch_daemon.slots.recording import Observer
+from xtouch_daemon.slots.recording import Observer, stream_name
 from xtouch_daemon.slots.resolver import Result
 from xtouch_daemon.slots.simulation import Simulation
 from xtouch_daemon.slots.states import Override, States
+from xtouch_daemon.system.processes import descends_from
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -75,6 +76,9 @@ class SlotEngine:
         self._chosen: Choices = self.choices
         """The choices when the file was written last (or read)."""
         self.pins: dict[int, App | Channel] = {}
+        self._focused: dict[str, int] = {}
+        """Per application, when it had the focus last (a count of the changes of focus, see `follow_focus()`)."""
+        self._focus_count = 0
         """The members pinned to slots of `auto` (the `pick` encoder)."""
         self.picks: dict[int, App] = {}
         """The applications picked for slots of `auto` for the next step; then they keep their slots as members do."""
@@ -290,12 +294,70 @@ class SlotEngine:
         result = self.active.result
         return result.slots[slot].member if result is not None else None
 
-    def candidates(self) -> list[App]:
-        """What a slot of `auto` can pick: the applications without a slot of their own, in the order they started."""
+    def candidates(self, slot: int | None = None) -> list[App]:
+        """
+        What a slot of `auto` can pick: the applications without a slot of their own, in the order they started. On a
+        slot (from 1) that shows a pool of applications of your own: the applications of that pool.
+        """
         scene = self.scene
+        pool = self.own_pool(slot) if slot is not None else None
+        if pool is not None:
+            return [
+                App(app)
+                for app in self.active.pools.pool_playing.get(pool, ())
+                if pool_of_app(scene, app) == pool and owner_of(scene, app) is None
+            ]
         return [
             App(app) for app in self.active.pools.playing if not excluded(scene, app) and owner_of(scene, app) is None
         ]
+
+    def follow_focus(self, apps: tuple[str, ...]) -> None:
+        """
+        The window in focus plays as `apps` (names as the slots have them, see `stream_name`). One that plays in a
+        pool of applications but has no strip goes onto a slot of that pool: the one whose application had the focus
+        longest ago. Pinned slots keep theirs.
+        """
+        self._focus_count += 1
+        for app in apps:
+            self._focused[app] = self._focus_count
+        result = self.active.result
+        if result is None:
+            return
+        shown = {member for member in (slot.member for slot in result.slots.values()) if isinstance(member, App)}
+        for name in apps:
+            app = App(name)
+            if app in shown:
+                continue
+            own = pool_of_app(self.scene, name)
+            if own is not None:
+                pools: tuple[str, ...] = (own,)
+            elif app in self.candidates():
+                pools = (APPS, AUTO)
+            else:
+                continue
+            slots = [
+                slot
+                for slot, place in result.slots.items()
+                if place.pool in pools and isinstance(place.member, App) and slot not in self.pins
+            ]
+            if not slots:
+                continue
+            slot = min(slots, key=lambda slot: self._focused.get(_app_name(result.slots[slot].member), 0))
+            self.logger.info(f"Slot {slot}: {name} has the focus")
+            self.picks[slot] = app
+            self.on_request()
+            return
+
+    def next_app(self, slot: int) -> None:
+        """The next application on the slot (from 1), while it shows one: `next` of `[controls]`."""
+        if isinstance(self.member(slot), App):
+            self.slot(slot - 1).pick(1)
+
+    def own_pool(self, slot: int) -> str | None:
+        """The pool of applications of your own the slot (from 1) shows, None for another one or none."""
+        result = self.active.result
+        pool = result.slots[slot].pool if result is not None else None
+        return pool if pool in self.scene.apps_pools else None
 
     def slot(self, index: int) -> EngineSlot:
         """Where the `pick` encoder of the slot (from 0) picks."""
@@ -340,8 +402,9 @@ class SlotEngine:
         before = self.simulation.states
         previous = self.simulation.result
         result = self.simulation.step(observation, now, held, self.picks | self.pins)
-        # a pick was asked for once: from now on its application keeps the slot as members do
-        self.picks = {}
+        # a pick was asked for once: from now on its application keeps the slot as members do; a held slot (Select
+        # pressed with `next`) keeps what it shows, so its pick waits until it is let go
+        self.picks = {slot: app for slot, app in self.picks.items() if slot in held}
         states = self.simulation.states
         assert states is not None
         self._log_states(before, states)
@@ -394,7 +457,10 @@ class SlotEngine:
 
 
 class EngineSlot:
-    """A slot of `auto` for the `pick` encoder of its strip: its requests go to the engine (see `PickSlot`)."""
+    """
+    A slot of `auto` or of a pool of applications for the `pick` encoder and Select `next` of its strip: its requests go
+    to the engine (see `PickSlot`).
+    """
 
     def __init__(self, engine: SlotEngine, slot: int):
         self.engine = engine
@@ -405,12 +471,12 @@ class EngineSlot:
         return self.number in self.engine.pins
 
     def position(self) -> tuple[int, int] | None:
-        candidates = self.engine.candidates()
+        candidates = self.engine.candidates(self.number)
         member = self.engine.member(self.number)
         return (candidates.index(member), len(candidates)) if isinstance(member, App) and member in candidates else None
 
     def pick(self, steps: int) -> None:
-        candidates = self.engine.candidates()
+        candidates = self.engine.candidates(self.number)
         if not candidates:
             return
         member = self.engine.member(self.number)
@@ -423,6 +489,11 @@ class EngineSlot:
             self.engine.pin(self.number, app)
         self.engine.pick(self.number, app)
         self.engine.on_request()
+
+    def pool_apps(self) -> tuple[str, ...]:
+        if self.engine.own_pool(self.number) is None:
+            return ()
+        return tuple(app.name for app in self.engine.candidates(self.number))
 
     def toggle_pin(self) -> None:
         """Pins what the slot shows (an application or a channel), or unpins it."""
@@ -447,3 +518,20 @@ def _member_text(member: Member | None) -> str | None:
             return channel
         case _:
             return None
+
+
+def _app_name(member: Member | None) -> str:
+    return member.name if isinstance(member, App) else ""
+
+
+def focused_apps(audio: AudioState, pid: int, proc: Path | None = None) -> tuple[str, ...]:
+    """
+    The applications (as the slots name them) whose streams the process `pid` plays, or one of its children: a
+    browser plays from a process of its own.
+    """
+    found = (
+        stream_name(stream.app, stream.binary)
+        for stream in audio.streams
+        if stream.pid is not None and descends_from(stream.pid, pid, proc)
+    )
+    return tuple(dict.fromkeys(found))

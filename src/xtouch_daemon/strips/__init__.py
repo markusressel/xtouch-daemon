@@ -8,7 +8,7 @@ from xtouch_daemon.config.bindings import HOME_ASSISTANT, EntityValueBinding, Li
 from xtouch_daemon.config.buttons import BUTTON_NAMES, ButtonName
 from xtouch_daemon.config.strip import BaseStripConfig
 from xtouch_daemon.config.strips import CustomStripConfig, EmptyStripConfig, HomeAssistantStripConfig, StripConfig
-from xtouch_daemon.config.values import EncoderMode, MeterPoint, default_encoder
+from xtouch_daemon.config.values import EncoderMode, MeterPoint, MuteLed, default_encoder
 from xtouch_daemon.config.voip_strips import VoipStripConfig
 from xtouch_daemon.hardware.protocol import Button
 from xtouch_daemon.hardware.strip import Strip
@@ -33,8 +33,11 @@ class EmptyStrip(StripController):
 BUTTONS: dict[Button, ButtonName] = {Button.SELECT: "select", Button.REC: "rec", Button.SOLO: "solo"}
 
 
-def look_of(config: StripConfig, meter_point: MeterPoint = "pre_fader") -> Look:
-    """The look of a strip configuration; `meter_point` is where its meter takes the level (`Config.meter_point()`)."""
+def look_of(config: StripConfig, meter_point: MeterPoint = "pre_fader", mute_led: MuteLed = "on") -> Look:
+    """
+    The look of a strip configuration; `meter_point` is where its meter takes the level (`Config.meter_point()`),
+    `mute_led` the LED of Mute of a strip without one of its own (`behavior.mute_led`).
+    """
     match config:
         case EmptyStripConfig():
             return Look(meter=False)
@@ -44,7 +47,7 @@ def look_of(config: StripConfig, meter_point: MeterPoint = "pre_fader") -> Look:
             # a bound color is white in the look; the custom strip shows the color of its line itself
             return Look(config.label, color_name(config.color), meter=False)
         case VoipStripConfig():
-            return Look(config.label, config.color, config.meter, meter_point, mute_led=config.mute_led)
+            return Look(config.label, config.color, config.meter, meter_point, mute_led=config.mute_led or mute_led)
         case DeviceStripConfig() | AppsStripConfig() | AutoStripConfig():
             # a bound color is white until it is known; a bound meter shows no audio
             return Look(
@@ -55,7 +58,7 @@ def look_of(config: StripConfig, meter_point: MeterPoint = "pre_fader") -> Look:
                 {button: config.button(name) for button, name in BUTTONS.items()},
                 config.lit_when_idle,
                 parts_of(config),
-                config.mute_led,
+                config.mute_led or mute_led,
             )
         case _ as unreachable:
             assert_never(unreachable)

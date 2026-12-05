@@ -4,7 +4,7 @@ The processes that run, from /proc.
 
 from pathlib import Path
 
-from xtouch_daemon.system.processes import running_processes
+from xtouch_daemon.system.processes import descends_from, running_processes
 
 
 def test_running_processes_are_the_names_and_programs_of_proc(tmp_path: Path):
@@ -44,3 +44,15 @@ def test_steams_install_scripts_are_no_running_game(tmp_path: Path):
     # a game, also one with Install=1 among its own arguments, and Install=1 without Steam's reaper
     assert scan(b"/s/reaper\0SteamLaunch\0AppId=1\0--\0/s/game\0Install=1\0") == {"reaper"}
     assert scan(b"/usr/bin/steam\0Install=1\0", b"/s/reaper\0Install=1\0") == {"steam", "reaper"}
+
+
+def test_a_process_descends_from_its_parents(tmp_path: Path):
+    # a browser (100) plays from a child (300) of a child (200); the name of a process may hold spaces and ")"
+    for pid, name, parent in ((100, "brave", 1), (200, "brave (zygote)", 100), (300, "a) b", 200), (400, "other", 1)):
+        (tmp_path / str(pid)).mkdir()
+        (tmp_path / str(pid) / "stat").write_text(f"{pid} ({name}) S {parent} 1 1 0 -1\n")
+    assert descends_from(300, 100, tmp_path)
+    assert descends_from(100, 100, tmp_path)
+    assert not descends_from(400, 100, tmp_path)
+    # gone
+    assert not descends_from(999, 100, tmp_path)

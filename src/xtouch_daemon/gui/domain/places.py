@@ -163,6 +163,8 @@ def inherited(place: Origin, name: str, pick: bool = True) -> str | None:
             return "0 %"
         case "max_volume":
             return f"{place.behavior.get('max_volume') or BehaviorConfig().max_volume} %"
+        case "mute_led":
+            return str(place.behavior.get("mute_led") or BehaviorConfig().mute_led)
         case _:
             default = next((option.default for option in strip_options(place.strip) if option.name == name), None)
             return None if default is None else describe(default)
