@@ -12,7 +12,7 @@ from tests.support.dialogs import FakeDialogs
 from tests.support.quick import Ui
 from xtouch_daemon.audio.model import DISCONNECTED
 from xtouch_daemon.gui.quick import app as app_module
-from xtouch_daemon.gui.quick.app import App
+from xtouch_daemon.gui.quick.app import QML_CACHE, App, cache_qml_in_memory
 from xtouch_daemon.gui.quick.settings import load_zoom
 from xtouch_daemon.gui.quick.window.session import Session
 
@@ -126,3 +126,17 @@ def test_the_trial_goes_to_the_window_of_the_new_zoom(make_ui: MakeUi, ui: Ui):
     ui.wait_until(lambda: after.app.shell.hosting.trying is None)
     assert after.app.shell.statusText.startswith("The daemon for trying without a device ended (exit code ")
     assert shell.statusText == ""
+
+
+def test_qt_keeps_the_compiled_qml_in_the_runtime_directory_unless_the_user_chose_a_place() -> None:
+    environ = {"XDG_RUNTIME_DIR": "/run/user/1000"}
+    cache_qml_in_memory(environ)
+    assert environ[QML_CACHE] == "/run/user/1000/xtouch-daemon-gui/qmlcache"
+
+    chosen = {"XDG_RUNTIME_DIR": "/run/user/1000", QML_CACHE: "/srv/qml"}
+    cache_qml_in_memory(chosen)
+    assert chosen[QML_CACHE] == "/srv/qml"
+
+    nowhere: dict[str, str] = {}
+    cache_qml_in_memory(nowhere)
+    assert QML_CACHE not in nowhere

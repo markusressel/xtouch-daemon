@@ -384,6 +384,10 @@ INFO xtouch_daemon.gui.quick.app: The window showed after 0.98 s: Python and the
 Started from a launcher of the desktop, the standard error of the GUI usually goes to `~/.xsession-errors` or to the
 journal (`journalctl --user`).
 
+Qt keeps the QML of the window it compiled in the runtime directory (`$XDG_RUNTIME_DIR/xtouch-daemon-gui/qmlcache`, in
+memory), not in `~/.cache`: after an upgrade it writes all of it again, which took 7 to 16 s on ZFS. Each boot starts
+with an empty cache, which costs the first start less than 0.1 s. `QML_DISK_CACHE_PATH` sets another place.
+
 ## `simulate`
 
 ```shell
