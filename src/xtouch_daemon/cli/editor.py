@@ -12,7 +12,7 @@ from xtouch_daemon import __version__
 from xtouch_daemon.cli.options import CONFIG_OPTION
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import default_config_path
-from xtouch_daemon.gui.splash import Splash, StartTimes, process_age
+from xtouch_daemon.gui.splash import Splash, StartTimes, process_age, starting
 
 GUI_PACKAGES = ("PyQt6", "qtawesome", "qtpy", "tomlkit")
 GUI_MISSING = """\
@@ -26,13 +26,16 @@ from the checkout, install xtouch-daemon with the extra:
 def gui(config_path: Path | None) -> None:
     """Edit the configuration in a window, and apply it (needs the gui extra)."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    times = StartTimes(process_age())
+    age = process_age()
     # before anything of Qt: on a cold start, loading Qt takes seconds
     splash = Splash.show(__version__)
+    times = StartTimes(age, tell=splash.tell)
     times.mark("the splash screen")
+    starting(times)
     try:
         try:
-            from xtouch_daemon.gui.quick.app import run_quick
+            with times.step("Loading Qt and the modules of the GUI"):
+                from xtouch_daemon.gui.quick.app import run_quick
         except ImportError as e:
             if e.name is None or e.name.split(".")[0] not in GUI_PACKAGES:
                 raise
@@ -42,5 +45,6 @@ def gui(config_path: Path | None) -> None:
     except ConfigError as e:
         raise click.ClickException(str(e)) from e
     finally:
+        starting(None)
         splash.close()
     sys.exit(code)

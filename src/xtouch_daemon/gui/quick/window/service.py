@@ -13,6 +13,7 @@ from xtouch_daemon.gui.domain.status import Status, Tone, outdated, unit_status
 from xtouch_daemon.gui.quick.details import Content, Details, Entry
 from xtouch_daemon.gui.quick.window.dialogs import YES, YES_NO, Asker
 from xtouch_daemon.gui.quick.window.rich import Rich
+from xtouch_daemon.gui.splash import step
 from xtouch_daemon.live.messages import Snapshot
 from xtouch_daemon.system.instance import Instance
 from xtouch_daemon.system.systemd import (
@@ -122,7 +123,8 @@ class ServiceBackend(QObject):
             self._no_controls()
             return
         try:
-            state = self.service.state()
+            with step("Asking systemd about the service"):
+                state = self.service.state()
         except ServiceError as e:
             self.state = None
             self._show_service(Status("unavailable", Tone.BAD, str(e)))

@@ -38,7 +38,7 @@ from xtouch_daemon.gui.quick.icons import app_icon
 from xtouch_daemon.gui.quick.window.audio_loader import Follow
 from xtouch_daemon.gui.quick.window.dialogs import Asker
 from xtouch_daemon.gui.quick.window.session import Session
-from xtouch_daemon.gui.splash import StartTimes
+from xtouch_daemon.gui.splash import StartTimes, starting, step
 from xtouch_daemon.homeassistant.client import fetch
 from xtouch_daemon.system import instance
 from xtouch_daemon.system.instance import Instance
@@ -256,7 +256,8 @@ def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], N
     while True:
         name_application()
         os.environ[SCALE_FACTOR] = scale_for(load_zoom(), own)
-        qapp = QApplication(sys.argv[:1])
+        with step("Starting Qt"):
+            qapp = QApplication(sys.argv[:1])
         qapp.setApplicationDisplayName("X-Touch Extender")
         qapp.setDesktopFileName("xtouch-daemon-gui")
         qapp.setWindowIcon(app_icon())
@@ -267,12 +268,14 @@ def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], N
             session=session,
             follow_audio=lambda on_state: follow_state("xtouch-daemon-gui", on_state),
         )
-        app = App(deps)
+        with step("Preparing the pages"):
+            app = App(deps)
         signals.watch_windows(qapp, app.dialogs_open)
         if times is not None:
             times.mark("Qt and the backends")
-        engine = make_engine()
-        window = load_window(app, engine)
+        with step("Building the window"):
+            engine = make_engine()
+            window = load_window(app, engine)
         if times is not None:
             times.mark("the QML of the window")
         if window is not None:
@@ -301,6 +304,8 @@ def _when_drawn(window: QQuickWindow, times: StartTimes | None, shown: Callable[
         if times is not None:
             times.mark("the first frame")
             log.info("%s", times.summary())
+            # what the window does from now on is no step of the start
+            starting(None)
         shown()
 
     # Qt may swap the frames in its thread of rendering: queued, `drawn` runs in this one

@@ -2,11 +2,13 @@
 The splash screen from the side of the GUI, and the times of its start.
 """
 
+import logging
 import subprocess
 
 import pytest
 
-from xtouch_daemon.gui.splash import Splash, StartTimes, process_age
+from xtouch_daemon.gui.splash import Splash, StartTimes, process_age, starting, step
+from xtouch_daemon.gui.splash.screen import DOING_AFTER, Doing
 
 
 def test_the_times_of_the_start_add_up_to_when_the_window_showed() -> None:
@@ -50,3 +52,39 @@ def test_without_a_display_there_is_no_splash_screen(monkeypatch: pytest.MonkeyP
 
     assert shown.process is None
     shown.close()
+
+
+def test_a_step_of_the_start_shows_while_it_runs_and_the_log_names_it_when_it_is_slow(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+    now = iter([0.0, 1.0, 1.1, 1.2, 4.2]).__next__
+    told: list[str] = []
+    times = StartTimes(clock=now, tell=told.append)
+
+    starting(times)
+    try:
+        with step("Building the window"), step("Reading the sound server"):
+            pass
+    finally:
+        starting(None)
+    with step("Opening the page"):
+        # after the start: no step
+        pass
+
+    assert told == ["Building the window", "Reading the sound server", "Building the window", ""]
+    assert "The start was slow: Building the window took 3.20 s" in caplog.text
+    assert "Reading the sound server" not in caplog.text
+
+
+def test_the_splash_screen_shows_a_step_once_it_lasts() -> None:
+    doing = Doing()
+
+    doing.read(b"Reading the sound", 10.0)
+    assert doing.shown(12.0) == ""
+    doing.read(b" server\nLooking for", 10.0)
+    assert doing.shown(10.5) == ""
+    assert doing.shown(10.0 + DOING_AFTER) == "Reading the sound server"
+
+    doing.read(b" the daemon\n\n", 12.0)
+    assert doing.shown(14.0) == ""

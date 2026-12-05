@@ -103,6 +103,7 @@ from xtouch_daemon.gui.quick.window.rich import help_html
 from xtouch_daemon.gui.quick.window.service import ServiceBackend
 from xtouch_daemon.gui.quick.window.session import Session, from_screen, to_screen
 from xtouch_daemon.gui.quick.window.sound import READING, SoundServer
+from xtouch_daemon.gui.splash import step
 from xtouch_daemon.live.messages import Request, Snapshot
 from xtouch_daemon.system import instance
 from xtouch_daemon.system.code import installed_code, is_checkout, running_code
@@ -287,11 +288,15 @@ class Shell(QObject):
             return
         self._started = True
         self.timer.start(SERVICE_POLL_MS)
-        self._wire_pages()
-        self.sound.start()
+        with step("Connecting the pages"):
+            self._wire_pages()
+        with step("Reading the sound server"):
+            self.sound.start()
         self.refresh_service()
-        self._document_changed(EVERYTHING)
-        self._page_changed()
+        with step("Checking the configuration"):
+            self._document_changed(EVERYTHING)
+        with step("Opening the page"):
+            self._page_changed()
         self._panels.log_panel.changed.emit()
 
     # -- properties for QML ---------------------------------------------------------------------------------------
@@ -850,12 +855,15 @@ class Shell(QObject):
     @pyqtSlot()
     def refresh_service(self) -> None:
         """Finds the daemon (and its live view) and the state of the service again."""
-        self.daemon = self.find_daemon()
+        with step("Looking for the daemon"):
+            self.daemon = self.find_daemon()
         if self.daemon is None:
             self.live.disconnect_from_daemon()
         else:
-            self.live.connect_to_daemon()
-        self.refresh_preview()
+            with step("Connecting to the daemon"):
+                self.live.connect_to_daemon()
+        with step("Showing what the daemon runs"):
+            self.refresh_preview()
 
     @pyqtSlot()
     def restartService(self) -> None:

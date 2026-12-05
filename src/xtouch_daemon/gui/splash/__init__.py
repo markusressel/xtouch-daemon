@@ -9,17 +9,23 @@ before the GUI imports anything of Qt. Here is the side of the GUI: `Splash` sta
 how long the start took. This package imports nothing of Qt, nor Tk.
 """
 
+import contextlib
+import logging
 import os
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+
+_LOGGER = logging.getLogger(__name__)
 
 CLOSE_TIMEOUT = 3.0
 """
 Seconds the splash screen may take to end after its input ended, before it is killed: it plays `show` to its end
 first (about 1.2 s).
 """
+SLOW = 1.0
+"""Seconds after which a step of the start (`step()`) is slow: the log names it, with its time."""
 
 
 class Splash:
@@ -43,6 +49,17 @@ class Splash:
         except OSError:
             return cls(None)
         return cls(process)
+
+    def tell(self, text: str) -> None:
+        """What the start does now, "" for nothing: the splash screen shows it while it lasts (see `screen`)."""
+        if self.process is None or self.process.stdin is None or self.process.stdin.closed:
+            return
+        try:
+            self.process.stdin.write(f"{text}\n".encode())
+            self.process.stdin.flush()
+        except OSError:
+            # the splash screen ended (e.g. closed by the window manager)
+            pass
 
     def hide(self) -> None:
         """Ends the splash screen without waiting for it: it goes within milliseconds."""
@@ -74,12 +91,39 @@ def process_age() -> float:
 class StartTimes:
     """How long each part of the start of the GUI took, for one line of the log (`summary()`)."""
 
-    def __init__(self, before: float = 0.0, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self,
+        before: float = 0.0,
+        clock: Callable[[], float] = time.monotonic,
+        tell: Callable[[str], None] | None = None,
+    ) -> None:
         self._clock = clock
         self._last = self._clock()
         self.parts: list[tuple[str, float]] = []
         if before > 0:
             self.parts.append(("Python and the command line", before))
+        self.tell = tell or (lambda _doing: None)
+        """Shows what the start does now (`Splash.tell`)."""
+        self._steps: list[str] = []
+        """The steps that run, the outer ones first (`step()`)."""
+
+    @contextlib.contextmanager
+    def step(self, doing: str) -> Iterator[None]:
+        """
+        A step of the start, e.g. "Reading the sound server": the splash screen shows it while it lasts (if it lasts),
+        and the log names it if it is slow (`SLOW`). Steps may hold steps.
+        """
+        self._steps.append(doing)
+        self.tell(doing)
+        start = self._clock()
+        try:
+            yield
+        finally:
+            seconds = self._clock() - start
+            self._steps.pop()
+            self.tell(self._steps[-1] if self._steps else "")
+            if seconds >= SLOW:
+                _LOGGER.info(f"The start was slow: {doing} took {seconds:.2f} s")
 
     def mark(self, part: str) -> None:
         """`part` ends now."""
@@ -91,3 +135,23 @@ class StartTimes:
         total = sum(seconds for _, seconds in self.parts)
         parts = ", ".join(f"{part} {seconds:.2f} s" for part, seconds in self.parts)
         return f"The window showed after {total:.2f} s: {parts}"
+
+
+_starting: StartTimes | None = None
+"""The start that runs, until the window showed (see `starting()`)."""
+
+
+def starting(times: StartTimes | None) -> None:
+    """`step()` reports to `times` from now on; None once the window showed (a step is no step of the start then)."""
+    global _starting
+    _starting = times
+
+
+@contextlib.contextmanager
+def step(doing: str) -> Iterator[None]:
+    """A step of the start that runs (`StartTimes.step`), nothing after it."""
+    if _starting is None:
+        yield
+        return
+    with _starting.step(doing):
+        yield
