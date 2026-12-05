@@ -1286,6 +1286,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-window-in-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The window in focus
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-volume-scale" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3000,6 +3011,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-window-in-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The window in focus
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-volume-scale" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3312,6 +3334,16 @@ not notice your finger, e.g. when you push the fader from below.</p>
 <td>Whether the LED meters show audio levels at all. The <code>meter</code> option of a channel turns off a single one.</td>
 </tr>
 <tr>
+<td><code>mute_led</code></td>
+<td><code>"on"</code></td>
+<td>The <a href="../strip/leds/">LED</a> of Mute while a strip is muted: <code>"on"</code> lights it, <code>"flash"</code> makes it flash, so nothing muted goes unnoticed. A channel, a pool or the entry of one slot may have its own <code>mute_led</code>.</td>
+</tr>
+<tr>
+<td><code>follow_focus</code></td>
+<td><code>true</code></td>
+<td>The window you switch to brings its application onto a strip, if it plays but waits in its pool without one. See <a href="#the-window-in-focus">below</a>.</td>
+</tr>
+<tr>
 <td><code>meter_point</code></td>
 <td><code>"pre_fader"</code></td>
 <td>Where the meters take the level: <code>"pre_fader"</code> before the volume and Mute of each strip, so the meter shows what the application plays, even when you turned it down. <code>"post_fader"</code> after them, so the meter shows what you hear. A channel, or the entry of one slot in <code>[slots]</code>, may have its own, see <a href="../channels/#meters">Meters</a>.</td>
@@ -3319,9 +3351,25 @@ not notice your finger, e.g. when you push the fader from below.</p>
 </tbody>
 </table>
 <p><code>hold</code> and <code>exclude</code> of the strips of applications are in <a href="../channels/applications/#apps-and-auto"><code>[pool.apps]</code></a>.</p>
+<h3 id="the-window-in-focus">The window in focus<a class="headerlink" href="#the-window-in-focus" title="Permanent link">&para;</a></h3>
+<p>A <a href="../slots/#pools-of-applications-and-of-people">pool</a> of applications hands out more applications than it has <a href="../slots/">slots</a>: those that find no slot wait. With
+<code>follow_focus</code>, the window you switch to brings its application onto a slot. Say slot 3 shows the pool <code>games</code> and
+two games run: the first one has the strip, and the other one waits. Click into the window of the other game, and slot 3
+shows it.</p>
+<ul>
+<li>It works for slots of <code>apps</code>, <code>auto</code> and your own pools of applications. A channel keeps its slot.</li>
+<li>The application must play: the daemon finds it by the process of the window, or one of its child processes (a
+  browser plays from one).</li>
+<li>Of several slots of the pool, it takes the one whose application had the focus longest ago. A slot you pinned with
+  the <a href="../strip/encoders/#pick"><code>pick</code></a> encoder keeps its application.</li>
+<li>It needs X11: the daemon reads the window in focus from the window manager. On Wayland it does nothing.</li>
+</ul>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[behavior]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">150</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">encoder_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">follow_focus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># the strips stay as they are when you switch windows</span>
+</span></code></pre></div>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[behavior]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">150</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">encoder_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
 </span></code></pre></div>
 <h3 id="the-volume-scale">The volume scale<a class="headerlink" href="#the-volume-scale" title="Permanent link">&para;</a></h3>
 <p><code>max_volume</code> and <code>unity_at</code> together say what volume each point of the fader has. The scale printed next to the faders
@@ -3339,9 +3387,9 @@ bottom to that mark the fader goes linearly from 0 to 100 %, from the mark to th
 that take their application from the pools <code>apps</code> and <code>auto</code>, and to pools of your own with <code>kind = "apps"</code>
 (<a href="../channels/applications/#apps-and-auto">Applications</a>). An <code>apps</code> channel shows its <code>label</code> instead. An alias has
 at most 7 ASCII characters, to fit the LCD; <code>check-config</code> reports a longer one.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[aliases]</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[aliases]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
 </span></code></pre></div>
 <p>The key is the application name the sound server reports, with the same upper and lower case. <code>xtouch-daemon list-apps</code>
 and the GUI's suggestions show it.</p>

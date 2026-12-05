@@ -3205,6 +3205,10 @@ over the volume, and the volume is its only mode.</p>
 <td><code>pick</code>, <code>media</code>, <code>volume</code>, <code>balance</code></td>
 </tr>
 <tr>
+<td>An application that a slot takes from a pool of applications of your own</td>
+<td><code>media</code>, <code>pick</code>, <code>volume</code>, <code>balance</code></td>
+</tr>
+<tr>
 <td>An output or input that a slot takes from the pool <code>devices</code></td>
 <td><code>balance</code>, <code>volume</code></td>
 </tr>
@@ -3240,8 +3244,9 @@ the side, and the fifth lights only all the way over, together with the two LEDs
 that reaches the end is at 100 %, not at 95 %. The LCD shows the exact balance, e.g. <code>L 15%</code> (15 % of the way to the full left) or <code>center</code>. On a mono output or stream the encoder does
 nothing.</p>
 <h2 id="pick"><code>pick</code><a class="headerlink" href="#pick" title="Permanent link">&para;</a></h2>
-<p>For slots that show <code>auto</code>, or the pool <code>apps</code>. A turn picks the slot's application among the <strong>candidates</strong>: the
-applications without a channel of their own, paused ones too (people are not). If another <code>auto</code> slot shows the
+<p>For slots that show <code>auto</code>, the pool <code>apps</code>, or a pool of applications of your own. A turn picks the slot's
+application among the <strong>candidates</strong>: the applications without a channel of their own, paused ones too (people are
+not). On a slot of a pool of your own, the candidates are the applications of that pool. If another <code>auto</code> slot shows the
 application you pick, the two slots swap. On a slot without an application, a turn puts one there.</p>
 <p>A push pins the application: it stays on the slot after it stopped playing. The next push unpins it, and the slot
 picks by itself again. The ring shows which candidate the slot has, as a dot; while pinned, it is lit up to there. The

@@ -3159,7 +3159,7 @@ with names of your own: <code>match = ["@voip", "my-voice-app"]</code>.</p>
 </tr>
 <tr>
 <td>Mute</td>
-<td>Mutes all streams, or unmutes them when all are muted. The <a href="../../strip/leds/">LED</a> is on while all are muted.</td>
+<td>Mutes all streams, or unmutes them when all are muted, also a stream that starts later. The <a href="../../strip/leds/">LED</a> is on while all are muted.</td>
 </tr>
 <tr>
 <td>Select</td>
@@ -3172,8 +3172,8 @@ with names of your own: <code>match = ["@voip", "my-voice-app"]</code>.</p>
 </tbody>
 </table>
 <p>While no stream of the group is there, the backlight is dark, the LCD says <code>idle</code> and the fader glides to the bottom.
-The channel remembers its volume while the daemon runs: when a stream comes back, the fader goes up to it and the
-stream plays at that volume.</p>
+The channel remembers its volume and its Mute while the daemon runs: when a stream comes back, the fader goes up to
+the volume, and the stream plays at that volume, muted if the channel was.</p>
 <h2 id="apps-and-auto"><code>apps</code> and <code>auto</code><a class="headerlink" href="#apps-and-auto" title="Permanent link">&para;</a></h2>
 <p>A <a href="../../slots/#slots">pool</a> hands out applications that you don't list one by one:
 <code>apps</code> hands out the applications that play, one per slot. <code>auto</code> hands out the same applications and the people of
