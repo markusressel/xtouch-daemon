@@ -3754,9 +3754,13 @@ own <code>xtouch-daemon</code> to <code>~/.config/systemd/user</code>, then enab
 <dd>Shows while a unit in <code>~/.config/systemd/user</code> overrides the one of the package. It removes that file; a running
 service restarts with the program of the package.</dd>
 <dt>Restart</dt>
-<dd>Stands out when the daemon runs another version than the one installed, e.g. after an upgrade. Stop runs
-<code>systemctl --user stop</code>; the service stays enabled.</dd>
+<dd>Stands out when the daemon runs another version than the one installed, e.g. after an upgrade. In a git checkout
+it also stands out when the daemon runs older code than the checkout. Stop runs <code>systemctl --user stop</code>; the
+service stays enabled.</dd>
 </dl>
+<p>The window checks the file with the code it started with. After an upgrade, a bar over the page asks you to close
+the GUI and open it again. It asks too when the daemon runs the file but the window finds problems in it: the daemon
+runs newer code, and knows options the window does not know yet.</p>
 <p>A daemon that runs outside systemd (e.g. from a terminal or an IDE) shows as "running elsewhere", and saving reloads
 it. The GUI does not start, restart or stop that one.</p>
 <h2 id="zoom">Zoom<a class="headerlink" href="#zoom" title="Permanent link">&para;</a></h2>
