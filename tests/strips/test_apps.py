@@ -12,6 +12,7 @@ from xtouch_daemon.audio.model import AudioState, Capture, Direction
 from xtouch_daemon.config.audio_strips import AppsStripConfig, AutoStripConfig
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
+from xtouch_daemon.strips import look_of
 from xtouch_daemon.strips.apps import AppGroupStrip, AutoStrip
 from xtouch_daemon.strips.base import Look, StripController, StripEnv
 
@@ -590,3 +591,11 @@ async def test_the_processes_of_the_presets_of_a_group_count_as_running(
     strip.update(state())
     press_select(strip)
     assert len(launcher.spawned) == 1
+
+
+def test_mute_flashes_as_behavior_says_unless_the_strip_has_its_own() -> None:
+    plain = AppsStripConfig(type="apps", match=BROWSERS, label="Browser")
+    own = AppsStripConfig(type="apps", match=BROWSERS, label="Browser", mute_led="on")
+    assert look_of(plain, mute_led="flash").muted_led == Led.FLASH
+    assert look_of(own, mute_led="flash").muted_led == Led.ON
+    assert look_of(plain).muted_led == Led.ON

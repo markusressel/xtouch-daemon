@@ -22,11 +22,13 @@ from xtouch_daemon.config.permissions import warn_if_readable
 from xtouch_daemon.config.values import (
     INSTANT,
     METER_POINTS,
+    MUTE_LEDS,
     SHUTDOWN_SEQUENCES,
     STARTUP_SEQUENCES,
     VOLUME_LIMIT,
     FaderNumber,
     MeterPoint,
+    MuteLed,
     Pace,
     Percent,
     Sequence,
@@ -125,6 +127,8 @@ class BehaviorConfig(WithPresets):
     Where the meters take the level: before the volume and Mute of the strip, or after them. A channel or a place
     may have its own `meter_point`.
     """
+    mute_led: Annotated[MuteLed, MUTE_LEDS] = "on"
+    """The LED of Mute while a strip is muted: lit, or flashing. A channel, a pool or a place may have its own."""
 
     follow_focus: bool = True
     """

@@ -54,6 +54,7 @@ def test_options_come_from_the_models_with_bounds_defaults_and_help():
         ("reset_volume", Kind.INTEGER),
         ("meters", Kind.SWITCH),
         ("meter_point", Kind.CHOICE),
+        ("mute_led", Kind.CHOICE),
         ("follow_focus", Kind.SWITCH),
     ]
     unity = options(BehaviorConfig)[1]
@@ -105,7 +106,7 @@ def test_the_options_of_a_strip_take_their_kinds_bounds_and_columns_from_the_mod
         min_volume,
         _,
     ) = strip_options("input")
-    assert (mute_led.kind, mute_led.default, mute_led.choices) == (Kind.CHOICE, "on", ("on", "flash"))
+    assert (mute_led.kind, mute_led.default, mute_led.choices) == (Kind.CHOICE, None, ("on", "flash"))
     assert (meter_point.kind, meter_point.default, meter_point.choices) == (
         Kind.CHOICE,
         None,

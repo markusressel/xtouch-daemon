@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `[behavior] mute_led`: how the LED of Mute shows a muted strip on every strip, `"on"` or `"flash"`. A channel, a pool
+  or a place may still have its own `mute_led`.
 - `[behavior] follow_focus` (on by default): the window you switch to brings its application onto a strip of its pool
   (`apps`, `auto` or a pool of your own), if it plays but waits without one. It needs X11.
 - A pool of applications of your own on one slot can cycle through its applications: `[controls]` with
