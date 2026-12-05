@@ -292,17 +292,6 @@ class _Resolver:
             ends[slot] = chain[-1]
         people = [person for person in self._people(with_slot) if person not in held]
         apps = [member for member in self._apps(with_slot) if member not in held]
-        pinned: dict[int, Member] = {}
-        for slot, member in self.inputs.pins.items():
-            if channel_of(member) in with_slot or member in held:
-                # a channel pinned while it had no slot, and has one now, or a member a held slot shows: it shows
-                # there (the pin takes effect once that slot is let go)
-                self.why[slot].append(f"pin {member}: on another slot")
-            elif APPS in kinds.get(slot, {}):
-                pinned[slot] = member
-                if member not in apps:
-                    # a pin stays after its application (or channel) stopped playing
-                    apps.append(member)
         devices = [device for device in devices_of(self.scene, self.inputs.observation) if device not in held]
         members: dict[str, list[Member]] = {PEOPLE: list(people), APPS: apps, DEVICES: list(devices)}
         # the pools of your own come before the built-in ones: the people, then the applications
@@ -312,11 +301,28 @@ class _Resolver:
             members[pool] = self._pool_apps(pool, with_slot)
         for pool in (*self.scene.people_pools, *self.scene.apps_pools):
             members[pool] = [member for member in members[pool] if member not in held]
+        # the members picked or pinned with the `pick` encoder (or Select `next`), by the pool that takes them
+        pins: dict[str, dict[int, Member]] = {}
+        for slot, member in self.inputs.pins.items():
+            own = pool_of_app(self.scene, member.name) if isinstance(member, App) else None
+            kind = own if own is not None and own in kinds.get(slot, {}) else APPS
+            if channel_of(member) in with_slot or member in held:
+                # a channel pinned while it had no slot, and has one now, or a member a held slot shows: it shows
+                # there (the pin takes effect once that slot is let go)
+                self.why[slot].append(f"pin {member}: on another slot")
+            elif kind in kinds.get(slot, {}):
+                pins.setdefault(kind, {})[slot] = member
+                if member not in members[kind]:
+                    # a pin stays after its application (or channel) stopped playing
+                    members[kind].append(member)
+        pinned = pins.get(APPS, {})
+        # a pinned slot is its pin's: no other kind takes it
+        held_by_pins = {slot for kind_pins in pins.values() for slot in kind_pins}
         sources = (*self.scene.people_pools, PEOPLE, *self.scene.apps_pools, APPS, DEVICES)
         order = {
             kind: self._fill_order(
                 kind,
-                (slot for slot in kinds if kind in kinds[slot] and slot not in pinned),
+                (slot for slot in kinds if kind in kinds[slot] and slot not in held_by_pins),
                 {slot: kinds[slot][kind] for slot in kinds if kind in kinds[slot]},
             )
             for kind in sources
@@ -331,7 +337,7 @@ class _Resolver:
                 elif kind == APPS:
                     taken[kind] = self._place(apps, pinned, free, (APPS, AUTO))
                 else:
-                    taken[kind] = self._place(members[kind], {}, free, (kind,))
+                    taken[kind] = self._place(members[kind], pins.get(kind, {}), free, (kind,))
             contested = {slot for slot in kinds if sum(slot in taken[kind] for kind in sources) > 1}
             if not contested:
                 break

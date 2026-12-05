@@ -319,6 +319,8 @@ class ListSlot:
         self.strip = strip
         self.apps = apps
         self.pinned = False
+        self.pool: list[str] = []
+        """The applications of a pool of your own, empty for `apps` and `auto`."""
 
     def position(self) -> tuple[int, int] | None:
         app = self.strip.app
@@ -333,6 +335,24 @@ class ListSlot:
 
     def toggle_pin(self) -> None:
         self.pinned = not self.pinned
+
+    def pool_apps(self) -> tuple[str, ...]:
+        return tuple(self.pool)
+
+
+async def test_on_a_slot_of_a_pool_mute_mutes_all_its_applications(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = AutoStrip(surface.strips[0], env, ID, {}, Look())
+    slot = ListSlot(strip, ["Factorio", "Raft"])
+    slot.pool = ["Factorio", "Raft"]
+    strip.slot = slot
+    strip.assign("Factorio")
+    strip.update(state(stream(1, "Factorio", "factorio"), stream(2, "Raft", "raft")))
+
+    strip.on_button(Button.MUTE, True)
+    await settle()
+    assert sorted(backend.calls) == [("set_stream_mute", 1, True), ("set_stream_mute", 2, True)]
 
 
 async def test_the_pick_knob_waits_for_its_slot(surface: RecordingSurface, env: StripEnv) -> None:

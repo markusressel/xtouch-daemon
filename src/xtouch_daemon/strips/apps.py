@@ -233,6 +233,10 @@ class PickSlot(Protocol):
     def pick(self, steps: int) -> None: ...
     def toggle_pin(self) -> None: ...
 
+    def pool_apps(self) -> tuple[str, ...]:
+        """The applications that play of the pool of your own the slot shows, none for a built-in pool."""
+        ...
+
 
 class AutoStrip(AppStrip):
     """
@@ -260,6 +264,20 @@ class AutoStrip(AppStrip):
 
     def make_knob(self, encoder: EncoderMode) -> Knob:
         return PickKnob(self) if encoder == "pick" else super().make_knob(encoder)
+
+    async def apply_mute(self, muted: bool) -> None:
+        """Mutes its application; on a slot of a pool of your own, all the applications of the pool that play."""
+        await super().apply_mute(muted)
+        others = [app for app in (self.slot.pool_apps() if self.slot is not None else ()) if app != self.app]
+        if not others or self.state is None:
+            return
+        streams = [stream.index for app in others for stream in self.state.streams_of_app(app)]
+        results = await asyncio.gather(
+            *(self.env.backend.set_stream_mute(index, muted) for index in streams), return_exceptions=True
+        )
+        for result in results:
+            if isinstance(result, Exception):
+                _LOGGER.warning(f"{self.label}: mute: {result}")
 
     def set_look(self, look: Look) -> None:
         # the label is the application's

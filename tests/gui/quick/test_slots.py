@@ -433,12 +433,12 @@ def test_the_rows_of_the_place_are_the_rows_of_the_forms(ui: Ui):
     assert "pick" in place_rows(ui)["encoder"]["spec"]["choices"]
     # no preview of a part at a place
     assert not ui.shows("partPreview")
-    # an application of your own pool takes no `pick` for the encoder
+    # an application of your own pool takes `pick` too: among the applications of the pool
     ui.app.editor.document.set(("pool", "mine"), {"kind": "apps", "match": ["x"]})
     ui.app.editor.document.set(("slots", "4"), ["mine"])
     ui.app.editor.edited()
     slots.pickRow(4, 0)
-    assert "pick" not in place_rows(ui)["encoder"]["spec"]["choices"]
+    assert "pick" in place_rows(ui)["encoder"]["spec"]["choices"]
 
 
 def test_the_inspector_removes_the_candidate_picked_and_the_card_only_adds(ui: Ui):

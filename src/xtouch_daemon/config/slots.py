@@ -152,7 +152,7 @@ def setup(config: Config, data: Mapping[str, Any]) -> Config:
                     # the devices on its slots: an output strip until a device comes (see `SlotsSetup.device()`)
                     add((slot, index, None), where, over({"type": "output"}, look, own))
                 elif candidate.show in scene.apps_pools:
-                    # a pool of applications of your own: they act as `apps` channels do, with no pick
+                    # a pool of applications of your own: they act as `apps` channels do; `pick` only if asked for
                     add((slot, index, None), where, over({"type": "auto", "encoder": "media"}, look, own))
                 elif candidate.show == PEOPLE or candidate.show in scene.people_pools:
                     # the people on its slots: the look of [pool.people] and of the place (their names are theirs)

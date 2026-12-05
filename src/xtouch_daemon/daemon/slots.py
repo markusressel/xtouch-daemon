@@ -24,7 +24,7 @@ from xtouch_daemon.daemon.slot_files import (
     write_people,
 )
 from xtouch_daemon.live.messages import SlotsState, SlotView, StateView, VoipState
-from xtouch_daemon.slots.inputs import App, Channel, Device, Member, Person, excluded, owner_of
+from xtouch_daemon.slots.inputs import App, Channel, Device, Member, Person, excluded, owner_of, pool_of_app
 from xtouch_daemon.slots.model import DEFAULT
 from xtouch_daemon.slots.outcomes import Situation, situation_now
 from xtouch_daemon.slots.recording import Observer
@@ -290,12 +290,33 @@ class SlotEngine:
         result = self.active.result
         return result.slots[slot].member if result is not None else None
 
-    def candidates(self) -> list[App]:
-        """What a slot of `auto` can pick: the applications without a slot of their own, in the order they started."""
+    def candidates(self, slot: int | None = None) -> list[App]:
+        """
+        What a slot of `auto` can pick: the applications without a slot of their own, in the order they started. On a
+        slot (from 1) that shows a pool of applications of your own: the applications of that pool.
+        """
         scene = self.scene
+        pool = self.own_pool(slot) if slot is not None else None
+        if pool is not None:
+            return [
+                App(app)
+                for app in self.active.pools.pool_playing.get(pool, ())
+                if pool_of_app(scene, app) == pool and owner_of(scene, app) is None
+            ]
         return [
             App(app) for app in self.active.pools.playing if not excluded(scene, app) and owner_of(scene, app) is None
         ]
+
+    def next_app(self, slot: int) -> None:
+        """The next application on the slot (from 1), while it shows one: `next` of `[controls]`."""
+        if isinstance(self.member(slot), App):
+            self.slot(slot - 1).pick(1)
+
+    def own_pool(self, slot: int) -> str | None:
+        """The pool of applications of your own the slot (from 1) shows, None for another one or none."""
+        result = self.active.result
+        pool = result.slots[slot].pool if result is not None else None
+        return pool if pool in self.scene.apps_pools else None
 
     def slot(self, index: int) -> EngineSlot:
         """Where the `pick` encoder of the slot (from 0) picks."""
@@ -340,8 +361,9 @@ class SlotEngine:
         before = self.simulation.states
         previous = self.simulation.result
         result = self.simulation.step(observation, now, held, self.picks | self.pins)
-        # a pick was asked for once: from now on its application keeps the slot as members do
-        self.picks = {}
+        # a pick was asked for once: from now on its application keeps the slot as members do; a held slot (Select
+        # pressed with `next`) keeps what it shows, so its pick waits until it is let go
+        self.picks = {slot: app for slot, app in self.picks.items() if slot in held}
         states = self.simulation.states
         assert states is not None
         self._log_states(before, states)
@@ -394,7 +416,10 @@ class SlotEngine:
 
 
 class EngineSlot:
-    """A slot of `auto` for the `pick` encoder of its strip: its requests go to the engine (see `PickSlot`)."""
+    """
+    A slot of `auto` or of a pool of applications for the `pick` encoder and Select `next` of its strip: its requests go
+    to the engine (see `PickSlot`).
+    """
 
     def __init__(self, engine: SlotEngine, slot: int):
         self.engine = engine
@@ -405,12 +430,12 @@ class EngineSlot:
         return self.number in self.engine.pins
 
     def position(self) -> tuple[int, int] | None:
-        candidates = self.engine.candidates()
+        candidates = self.engine.candidates(self.number)
         member = self.engine.member(self.number)
         return (candidates.index(member), len(candidates)) if isinstance(member, App) and member in candidates else None
 
     def pick(self, steps: int) -> None:
-        candidates = self.engine.candidates()
+        candidates = self.engine.candidates(self.number)
         if not candidates:
             return
         member = self.engine.member(self.number)
@@ -423,6 +448,11 @@ class EngineSlot:
             self.engine.pin(self.number, app)
         self.engine.pick(self.number, app)
         self.engine.on_request()
+
+    def pool_apps(self) -> tuple[str, ...]:
+        if self.engine.own_pool(self.number) is None:
+            return ()
+        return tuple(app.name for app in self.engine.candidates(self.number))
 
     def toggle_pin(self) -> None:
         """Pins what the slot shows (an application or a channel), or unpins it."""

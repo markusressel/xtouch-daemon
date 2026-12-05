@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- A pool of applications of your own on one slot can cycle through its applications: `[controls]` with
+  `select = "next"`, or `encoder = "pick"`, shows the next one. Mute mutes all the applications of the pool that play. With
+  `[pool.games]` on one slot, every game goes to the same strip at its own volume.
 - `xtouch-daemon status`: what the running daemon shows on each strip now (the slot, the LCD, its color, the fader,
   the meter, the ring, the LEDs and what each control does), its connections, the mode and the states that are on.
 - `--json` for `check-config`, `list-devices`, `list-apps`, `status`, `mode`, `why` and `simulate`: one JSON object

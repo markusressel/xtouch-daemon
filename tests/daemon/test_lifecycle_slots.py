@@ -429,6 +429,37 @@ def test_the_encoder_of_an_auto_slot_picks_and_pins_through_the_engine() -> None
     assert engine.picks[4] == App("mpv (mpv-bin)")
 
 
+def test_a_slot_of_a_pool_of_your_own_picks_among_its_applications() -> None:
+    config = """
+[pool.games]
+kind = "apps"
+match = ["factorio", "raft"]
+
+[slots]
+3 = "games"
+"""
+    engine = SlotEngine(parse_config(config))
+    engine.on_request = lambda: None
+    audio = AudioState(
+        streams=(stream(1, "Factorio", "factorio"), stream(2, "Raft", "raft"), stream(3, "Spotify", "spotify"))
+    )
+    engine.step(audio, frozenset(), None, frozenset(), 0)
+    slot = engine.slot(2)
+    assert app_of(engine, 2) == "Factorio"
+    # its own applications only, not those of `apps`
+    assert slot.pool_apps() == ("Factorio", "Raft")
+    assert slot.position() == (0, 2)
+
+    # Raft waits in the pool: the next one brings it, and it stays
+    slot.pick(1)
+    engine.step(audio, frozenset(), None, frozenset(), 0.1)
+    assert app_of(engine, 2) == "Raft"
+    engine.step(audio, frozenset(), None, frozenset(), 0.2)
+    assert app_of(engine, 2) == "Raft"
+    # a slot of `apps` has no pool of its own
+    assert engine.slot(0).pool_apps() == ()
+
+
 @pytest.mark.parametrize(
     ("action", "expected"),
     [("mode:gaming", ("gaming", ({}, "gaming"))), ("toggle:call", ("default", ({"call": Override.ON}, None)))],

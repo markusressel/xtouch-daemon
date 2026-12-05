@@ -748,3 +748,31 @@ async def test_the_controls_of_a_slot_say_what_the_parts_they_take_do(surface: R
     assert surface.strips[2].controls == {}
     rig.mixer.close()
     assert surface.strips[0].controls.get("fader") != "Sets a value with a program of your own."
+
+
+async def test_select_next_shows_the_next_application_of_the_slot_s_pool(surface: RecordingSurface) -> None:
+    config = """
+[pool.games]
+kind = "apps"
+match = ["factorio", "raft"]
+
+[slots]
+3 = "games"
+
+[controls]
+3 = { select = "next" }
+"""
+    rig = Rig(surface, parse_config(config))
+    games = AudioState(streams=(stream(1, "Factorio", "factorio"), stream(2, "Raft", "raft")))
+    rig.engine.on_request = lambda: rig.step(games)
+    rig.step(games)
+    assert rig.labels()[2] == "Factori"
+
+    # held, the slot keeps its game; the daemon steps once the hands are off the device
+    press(surface, 2, Button.SELECT)
+    rig.step(games)
+    assert rig.labels()[2] == "Raft"
+    press(surface, 2, Button.SELECT)
+    rig.step(games)
+    assert rig.labels()[2] == "Factori"
+    rig.mixer.close()
