@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
 ### Added
 
 - GUI: a bar asks you to close the GUI and open it again when the window runs older code than is installed, e.g.
@@ -949,7 +951,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Volumes above 153 % (`max_volume` up to 200) ended at 153 %: pulsectl limits volumes to where the sliders of
   pavucontrol end.
 
-[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.3.0...HEAD
+[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.4.0...HEAD
+[0.4.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.4.0
 [0.3.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.3.0
 [0.2.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.2.0
 [0.1.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.1.0
