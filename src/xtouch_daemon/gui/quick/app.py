@@ -16,7 +16,7 @@ import gc
 import logging
 import os
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, MutableMapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -63,6 +63,21 @@ def name_application() -> None:
     """QSettings (the theme, the zoom) go to ~/.config/xtouch-daemon/xtouch-daemon-gui.conf."""
     QCoreApplication.setOrganizationName("xtouch-daemon")
     QCoreApplication.setApplicationName("xtouch-daemon-gui")
+
+
+QML_CACHE = "QML_DISK_CACHE_PATH"
+"""Where Qt keeps the QML it compiled (by default `~/.cache/xtouch-daemon/xtouch-daemon-gui/qmlcache`)."""
+
+
+def cache_qml_in_memory(environ: MutableMapping[str, str] = os.environ) -> None:
+    """
+    Qt keeps the QML it compiled in the runtime directory (a tmpfs, emptied at each boot) instead of ~/.cache. After
+    an upgrade Qt writes all of it again, and on some file systems that takes seconds: 7 to 16 s on ZFS, against
+    0.3 s to compile it. Not where the user chose a place, or without a runtime directory.
+    """
+    runtime = environ.get("XDG_RUNTIME_DIR")
+    if runtime and QML_CACHE not in environ:
+        environ[QML_CACHE] = str(Path(runtime) / "xtouch-daemon-gui" / "qmlcache")
 
 
 def scale_for(zoom: float, own: str | None) -> str:
@@ -248,6 +263,7 @@ def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], N
 
     errors.install()
     qtlog.install()
+    cache_qml_in_memory()
     # before anything of Qt: Python's handler would raise KeyboardInterrupt in whatever runs
     signals = QuitWindows()
     document = SlotsDocument.open(path)

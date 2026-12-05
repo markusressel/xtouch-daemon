@@ -11,6 +11,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GUI: a step of the start that takes longer than 1 s shows on the splash screen under the version until it is done
   (e.g. "Reading the sound server"), and the log names it with its time. A slow start says what it waits for.
 
+### Fixed
+
+- GUI: the first start after an upgrade took 8 to 16 s on ZFS, behind the splash screen. Qt compiles the QML of the
+  window again then and wrote it to `~/.cache`, which is slow there. It keeps it in the runtime directory now
+  (`$XDG_RUNTIME_DIR`, in memory): about 1 s, also the first time.
+
 ## [0.4.0] - 2026-12-05
 
 ### Added
