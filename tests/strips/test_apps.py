@@ -89,6 +89,29 @@ async def test_a_new_stream_gets_the_volume_of_the_group(
     assert surface.strips[0].text[1] == "40%"
 
 
+async def test_streams_that_start_one_after_the_other_all_get_the_volume_of_the_group(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    # a game whose streams start at 0 %, one after the other
+    strip = group(surface, env)
+    strip.group_volume = 74
+    strip.update(state(stream(1, volume=0)))
+    # the sound server has not reported the 74 % of the first one yet
+    strip.update(state(stream(1, volume=0), stream(2, volume=0)))
+    strip.update(state(stream(1, volume=0), stream(2, volume=0), stream(3, volume=0)))
+    await settle()
+
+    assert backend.calls == [("set_stream_volume", 1, 74), ("set_stream_volume", 2, 74), ("set_stream_volume", 3, 74)]
+    assert strip.group_volume == 74
+
+    # once it has reported it, a change elsewhere is followed again
+    strip.update(state(stream(1, volume=74), stream(2, volume=74), stream(3, volume=74)))
+    strip.update(state(stream(1, volume=50), stream(2, volume=74), stream(3, volume=74)))
+    assert strip.group_volume == 74
+    strip.update(state(stream(1, volume=50), stream(2, volume=50), stream(3, volume=50)))
+    assert strip.group_volume == 50
+
+
 async def test_before_the_first_stream_a_new_stream_keeps_its_volume(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend
 ) -> None:

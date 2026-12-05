@@ -50,6 +50,11 @@ class AppStrip(VolumeStrip):
         self.streams: dict[int, Stream] = {}
         self.group_volume: int | None = None
         """The volume of the strip: set on the strip, or the loudest stream; None before the first stream."""
+        self._starting: dict[int, tuple[int, int]] = {}
+        """
+        The new streams the strip set to its volume, while the sound server still reports the volume they started
+        with: that one, and the strip's.
+        """
         self.launch: LaunchButton | None = None
         """What Select starts while the applications do not run (`launch`)."""
         self.state: AudioState | None = None
@@ -97,10 +102,23 @@ class AppStrip(VolumeStrip):
             if index not in self.streams and group_volume is not None and stream.volume != group_volume:
                 _LOGGER.info(f"{self.label}: {stream.app} starts at {group_volume}%")
                 self.run_command(self.env.backend.set_stream_volume(index, group_volume), f"volume of {stream.app}")
+                self._starting[index] = (stream.volume, group_volume)
+        # a stream whose volume changed has the strip's now (or one set elsewhere since)
+        self._starting = {
+            index: (started, given)
+            for index, (started, given) in self._starting.items()
+            if index in streams and streams[index].volume == started
+        }
         previous, self.streams = self.streams, streams
         if not streams:
             return (Level(group_volume, False) if group_volume is not None else None), self.knob.keeps_active()
-        known = [stream.volume for index, stream in streams.items() if index in previous]
+        # a stream the strip just set counts with that volume until the sound server reports it: what it reports
+        # meanwhile is the volume it started with (e.g. 0 % of a game), not one set elsewhere
+        known = [
+            self._starting[index][1] if index in self._starting else stream.volume
+            for index, stream in streams.items()
+            if index in previous
+        ]
         if known:
             # the streams that were there before show what the volume is (it may have been changed elsewhere)
             volume = max(known)
@@ -246,6 +264,7 @@ class AutoStrip(AppStrip):
         self.label = "" if app is None else self.aliases.get(app, app)
         # a new application keeps its own volume, and its own player
         self.streams = {}
+        self._starting = {}
         self.group_volume = None
         self.knob.reset()
 
