@@ -543,7 +543,7 @@ def _buttons(strip: Strip) -> tuple[Frame, ...]:
 
 def _muted_led(strip: Strip) -> str:
     """The LED of Mute while the strip is muted (`mute_led`)."""
-    return "flash" if strip.value("mute_led") == "flash" else "on"
+    return "flash" if (strip.value("mute_led") or strip.behavior.mute_led) == "flash" else "on"
 
 
 def _does(action: Action) -> str:

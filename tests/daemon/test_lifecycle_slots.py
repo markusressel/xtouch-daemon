@@ -26,7 +26,7 @@ from xtouch_daemon.daemon import lifecycle as daemon_module
 from xtouch_daemon.daemon import rig as rig_module
 from xtouch_daemon.daemon.binder import SlotMixer
 from xtouch_daemon.daemon.lifecycle import Daemon
-from xtouch_daemon.daemon.slots import SlotEngine
+from xtouch_daemon.daemon.slots import SlotEngine, focused_apps
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
 from xtouch_daemon.live.messages import (
@@ -427,6 +427,102 @@ def test_the_encoder_of_an_auto_slot_picks_and_pins_through_the_engine() -> None
     # an empty slot of auto picks from the end backwards
     engine.slot(3).pick(-1)
     assert engine.picks[4] == App("mpv (mpv-bin)")
+
+
+def test_the_window_in_focus_brings_its_application_onto_a_slot_of_its_pool() -> None:
+    config = """
+[pool.games]
+kind = "apps"
+match = ["factorio", "raft"]
+
+[slots]
+1 = "apps"
+2 = "apps"
+3 = "games"
+4 = "-"
+5 = "-"
+6 = "-"
+7 = "-"
+8 = "-"
+"""
+    engine = SlotEngine(parse_config(config))
+    engine.on_request = lambda: None
+    audio = AudioState(
+        streams=(
+            stream(1, "Factorio", "factorio"),
+            stream(2, "Raft", "raft"),
+            stream(3, "Spotify", "spotify"),
+            stream(4, "mpv", "mpv"),
+        )
+    )
+    engine.step(audio, frozenset(), None, frozenset(), 0)
+    first = [str(app_of(engine, index)) for index in (0, 1)]
+    assert set(first) == {"Spotify", "mpv"}
+    assert app_of(engine, 2) in ("Factorio", "Raft")
+    waiting = "Raft" if app_of(engine, 2) == "Factorio" else "Factorio"
+    # Firefox starts later: both slots of `apps` are taken
+    audio = dataclasses.replace(audio, streams=(*audio.streams, stream(5, "Firefox", "firefox")))
+    engine.step(audio, frozenset(), None, frozenset(), 0.05)
+    assert [str(app_of(engine, index)) for index in (0, 1)] == first
+
+    # a game that waits in its pool takes the slot of the pool
+    engine.follow_focus((waiting,))
+    engine.step(audio, frozenset(), None, frozenset(), 0.1)
+    assert app_of(engine, 2) == waiting
+    # one that has a strip stays where it is
+    engine.follow_focus((first[0],))
+    engine.step(audio, frozenset(), None, frozenset(), 0.2)
+    assert [str(app_of(engine, index)) for index in (0, 1)] == first
+    # an application of `apps` takes the slot whose application had the focus longest ago: the other one, never
+    engine.follow_focus(("Firefox",))
+    engine.step(audio, frozenset(), None, frozenset(), 0.3)
+    assert [app_of(engine, index) for index in (0, 1)] == [first[0], "Firefox"]
+
+
+def test_the_applications_of_a_window_are_those_its_processes_play(tmp_path: Path) -> None:
+    for pid, parent in ((100, 1), (200, 100), (300, 1)):
+        (tmp_path / str(pid)).mkdir()
+        (tmp_path / str(pid) / "stat").write_text(f"{pid} (p) S {parent} 1 1\n")
+    audio = AudioState(
+        streams=(
+            dataclasses.replace(stream(1, "Brave", "brave"), pid=200),
+            dataclasses.replace(stream(2, "Brave", "brave"), pid=200),
+            dataclasses.replace(stream(3, "mpv", "mpv"), pid=300),
+        )
+    )
+    assert focused_apps(audio, 100, tmp_path) == ("Brave",)
+    assert focused_apps(audio, 999, tmp_path) == ()
+
+
+def test_a_slot_of_a_pool_of_your_own_picks_among_its_applications() -> None:
+    config = """
+[pool.games]
+kind = "apps"
+match = ["factorio", "raft"]
+
+[slots]
+3 = "games"
+"""
+    engine = SlotEngine(parse_config(config))
+    engine.on_request = lambda: None
+    audio = AudioState(
+        streams=(stream(1, "Factorio", "factorio"), stream(2, "Raft", "raft"), stream(3, "Spotify", "spotify"))
+    )
+    engine.step(audio, frozenset(), None, frozenset(), 0)
+    slot = engine.slot(2)
+    assert app_of(engine, 2) == "Factorio"
+    # its own applications only, not those of `apps`
+    assert slot.pool_apps() == ("Factorio", "Raft")
+    assert slot.position() == (0, 2)
+
+    # Raft waits in the pool: the next one brings it, and it stays
+    slot.pick(1)
+    engine.step(audio, frozenset(), None, frozenset(), 0.1)
+    assert app_of(engine, 2) == "Raft"
+    engine.step(audio, frozenset(), None, frozenset(), 0.2)
+    assert app_of(engine, 2) == "Raft"
+    # a slot of `apps` has no pool of its own
+    assert engine.slot(0).pool_apps() == ()
 
 
 @pytest.mark.parametrize(

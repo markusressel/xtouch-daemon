@@ -28,6 +28,7 @@ Which modes a strip takes depends on what it shows. In each row of this table, t
 | A channel of type `output` or `input` | `balance`, `volume`, `homeassistant` |
 | A channel of type `apps` | `media`, `volume`, `balance`, `homeassistant` |
 | An application that a slot takes from the pool `apps` or `auto`, without a channel of its own | `pick`, `media`, `volume`, `balance` |
+| An application that a slot takes from a pool of applications of your own | `media`, `pick`, `volume`, `balance` |
 | An output or input that a slot takes from the pool `devices` | `balance`, `volume` |
 
 The strips of people have no encoder at all: the encoder has nothing to do there.
@@ -72,8 +73,9 @@ nothing.
 
 ## `pick`
 
-For slots that show `auto`, or the pool `apps`. A turn picks the slot's application among the **candidates**: the
-applications without a channel of their own, paused ones too (people are not). If another `auto` slot shows the
+For slots that show `auto`, the pool `apps`, or a pool of applications of your own. A turn picks the slot's
+application among the **candidates**: the applications without a channel of their own, paused ones too (people are
+not). On a slot of a pool of your own, the candidates are the applications of that pool. If another `auto` slot shows the
 application you pick, the two slots swap. On a slot without an application, a turn puts one there.
 
 A push pins the application: it stays on the slot after it stopped playing. The next push unpins it, and the slot

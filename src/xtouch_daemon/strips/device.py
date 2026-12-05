@@ -82,6 +82,8 @@ class DeviceStrip(VolumeStrip):
         self.card: Card | None = None
         """The sound card of the device shown."""
         self._switch: _Switch | None = None
+        self._default_to: str | None = None
+        """The device a press of `default` made the default, until the sound server reports it."""
 
     def _shown(self, state: AudioState) -> Device | None:
         if not self.devices:
@@ -107,6 +109,8 @@ class DeviceStrip(VolumeStrip):
     def update(self, state: AudioState) -> None:
         super().update(state)
         self.default = self.is_default(state)
+        if self._default_to is not None and state.default_name(self.direction) == self._default_to:
+            self._default_to = None
         switch = self._switch
         # the device of the profile switched to is there
         if self.card is not None and self.device is not None and switch is not None:
@@ -212,11 +216,23 @@ class DeviceStrip(VolumeStrip):
         if not self.devices or self.device is None:
             return
         target = self.device
-        if self.default and len(self.candidates) > 1:
+        # a press a moment ago counts, though the sound server has not reported the new default yet
+        default = self._default_to if self._default_to is not None else target.name if self.default else None
+        names = [device.name for device in self.candidates]
+        if default in names and len(names) > 1:
             # the next one of them
-            target = self.candidates[(self.candidates.index(target) + 1) % len(self.candidates)]
+            target = self.candidates[(names.index(default) + 1) % len(names)]
         self.pinned = None
-        self.run_command(self.env.backend.set_default(self.direction, target.name), "make default")
+        self._default_to = target.name
+        self.run_command(self._set_default(target.name), "make default")
+
+    async def _set_default(self, name: str) -> None:
+        try:
+            await self.env.backend.set_default(self.direction, name)
+        except AudioCommandError:
+            if self._default_to == name:
+                self._default_to = None
+            raise
 
     def show_next(self) -> None:
         """The strip shows the next of the devices that are there; the default stays (see `pinned`)."""

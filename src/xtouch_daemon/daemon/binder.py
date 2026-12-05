@@ -230,7 +230,7 @@ class SlotMixer:
         )
 
     def _look(self, strip: StripConfig) -> Look:
-        return look_of(strip, self.config.meter_point(strip))
+        return look_of(strip, self.config.meter_point(strip), self.config.behavior.mute_led)
 
     # -- what shows where ------------------------------------------------------------------------------------------
 

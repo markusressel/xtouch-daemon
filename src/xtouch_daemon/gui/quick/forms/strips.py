@@ -171,6 +171,7 @@ def _placeholders(context: FormContext, strip: str, where: Where) -> dict[str, C
         "lcd": lambda: lcd_default(strip),
         "min_volume": lambda: "0",
         "max_volume": lambda: f"{document.get(('behavior', 'max_volume'), 130)} (behavior)",
+        "mute_led": lambda: f"{document.get(('behavior', 'mute_led'), 'on')} (behavior)",
         # one entry per part: the program first, then each argument
         "launch": lambda: "none: Select starts nothing; the program, then each argument",
     }

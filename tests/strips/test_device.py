@@ -378,3 +378,20 @@ async def test_select_makes_the_one_shown_the_default_and_then_switches(
     strip.on_button(Button.SELECT, True)
     await settle()
     assert backend.calls[-1] == ("set_default", Direction.OUTPUT, "bluez_output.a")
+
+
+async def test_select_pressed_again_before_the_sound_server_reports_goes_on_to_the_next_one(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make(surface, env, device="bluez_output.*")
+    strip.update(HEADPHONES)
+
+    strip.on_button(Button.SELECT, True)
+    strip.on_button(Button.SELECT, False)
+    strip.on_button(Button.SELECT, True)
+    await settle()
+
+    assert backend.calls == [
+        ("set_default", Direction.OUTPUT, "bluez_output.a"),
+        ("set_default", Direction.OUTPUT, "bluez_output.b"),
+    ]

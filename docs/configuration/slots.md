@@ -169,7 +169,7 @@ talking_color = "green"
 | `people` | Not allowed. | Required: names as in `person` of a channel, ignoring case. |
 | `from` | `left` | `right` |
 | `hold` | Seconds, default 5. | Not allowed: a person stays `absent_after` seconds after they left. |
-| Look | As the `apps` places above, but the `encoder` is not [`pick`](strip/encoders.md#pick). | As the `people` places above, plus `talking_color`, `rec`, `solo` and `lit_when_idle`. |
+| Look | As the `apps` places above, but the `encoder` is `media` by default; [`pick`](strip/encoders.md#pick) picks among the pool's applications. | As the `people` places above, plus `talking_color`, `rec`, `solo` and `lit_when_idle`. |
 
 - A pool of your own takes its members first: a music player goes to `music`, not to `apps` or `auto`. An `apps`
   channel or a `person` channel that has a slot keeps its application or person.
@@ -178,6 +178,28 @@ talking_color = "green"
 - A member that finds no slot waits in its pool. With a third friend in the example, that friend has no strip until
   a slot of `friends` is free, and does not move on to `people`.
 - Like `apps`, an application keeps its slot while it plays; a pool of people fills by the order of its list.
+
+A pool of applications on one slot puts all its applications on one strip, each at its own volume. Here every
+game you start goes to slot 3:
+
+```toml
+[pool.games]
+kind = "apps"
+match = ["@games"]
+
+[slots]
+3 = ["games", "people"]
+
+[controls]
+3 = { select = "next" }      # Select: the next game
+```
+
+- The first game takes the slot. A second game that plays at the same time waits in the pool.
+- Select with the action `next` (see [Controls and the chord](#controls-and-the-chord)) shows the next game of the
+  pool on the strip, and keeps it there while it plays. `encoder = "pick"` does the same with a turn, and a push
+  pins the game.
+- Mute mutes all the games of the pool that play, not only the one on the strip. The LED shows the one on the strip.
+- Each game keeps the volume the sound server restores for it: the strip sets no volume of its own.
 
 ## States and modes
 
@@ -278,7 +300,7 @@ instead of what the shown channel does.
 6 = { fader = "homeassistant", id = "desk" }                    # the fader is number.xtouch_desk_fader
 ```
 
-`when` takes a [condition](#conditions) of states and modes. Actions: `homeassistant`, `cycle_modes`, `mode:<id>`, `toggle:<state or mode>`, and these tables:
+`when` takes a [condition](#conditions) of states and modes. Actions: `homeassistant`, `cycle_modes`, `mode:<id>`, `toggle:<state or mode>`, `next` (the next application of the slot, as a turn of [`pick`](strip/encoders.md#pick); on a slot of a pool of your own, the next one of that pool), and these tables:
 
 - `{ launch = [...] }` starts an application (see
   [Launching the application](channels/applications.md#launching-the-application)).

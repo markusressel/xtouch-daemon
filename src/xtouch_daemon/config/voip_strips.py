@@ -60,8 +60,8 @@ class VoipStripConfig(Model):
     Where the meter takes the voice: before the fader and Mute, or after them. Before, a muted participant who talks
     lights it without a level. By default `behavior.meter_point`.
     """
-    mute_led: Annotated[MuteLed, MUTE_LEDS] = "on"
-    """The LED of Mute while the participant is muted for you: lit, or flashing."""
+    mute_led: Annotated[MuteLed, MUTE_LEDS] | None = None
+    """The LED of Mute while the participant is muted for you: lit, or flashing. By default `behavior.mute_led`."""
     max_volume: Annotated[int, Field(ge=1, le=VOLUME_LIMIT)] | None = None
     """
     The volume of the participant, in percent, with the fader at the top; by default `behavior.max_volume`. Above
