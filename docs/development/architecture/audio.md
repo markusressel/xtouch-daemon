@@ -42,3 +42,20 @@ So the meters capture what they can and scale it with the volume the sound serve
 
 Reference: `spa/plugins/audioconvert/audioconvert.c` (monitor ports in `reconfigure_mode()` only for
 `SPA_DIRECTION_INPUT`; the monitor volume in `impl_node_process()`).
+
+### A muted application has no pre-fader level
+
+The pre-fader meter of a muted stream or input (or one at volume 0) stays dark, unlike on a hardware mixer. Ways
+around it, none built:
+
+- **A tiny volume instead of Mute.** Mute (and a fader at the bottom) could set a volume of about -100 dB instead:
+  below what 16 bit can play, but the audio in the graph is float, so dividing it out would give the level back.
+  `VOLUME_MIN` of audioconvert is 0, so it should keep such a volume (not measured). Other mixers (pavucontrol, the
+  application) would show the stream as not muted at 0 %, and a Mute set elsewhere still goes dark.
+- **A null sink per channel.** The streams of a channel play into a null sink at full volume, whose monitor is before
+  its volume; the sink's volume and Mute are the strip's, and a loopback plays it to the output. That is how mixers
+  of streamers (Voicemeeter, Wave Link, Sonar, Pulsemeeter) and the routing of a DAW work, but it moves streams
+  away from where WirePlumber put them and adds latency.
+- **A tap before the volume in PipeWire.** audioconvert could offer monitor ports on playback streams and sources too,
+  as it does on sinks. No issue of PipeWire asks for it (searched 2026-12-06); the nearest is
+  [#2666](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/2666), on the monitor of a null sink.

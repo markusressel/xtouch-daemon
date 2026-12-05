@@ -149,16 +149,16 @@ what the strip controls, 10 times a second: the lowest LED lights at -60 dB, the
 a peak at full scale also lights the red LED for half a second.
 
 `meter_point` says where the level is taken, like the pre-fader and post-fader meters of a hardware mixer.
-`"pre_fader"` (the default) takes it before the strip's volume and Mute, so the meter keeps showing the audio while
-the fader is down. `"post_fader"` takes it after them: what you hear, dark while muted.
+`"pre_fader"` (the default) takes it before the strip's volume, so the meter keeps showing the audio while the
+fader is down. `"post_fader"` takes it after the volume and Mute: what you hear, dark while muted.
 
 What each type of channel shows:
 
 | Type | `"pre_fader"` | `"post_fader"` |
 |---|---|---|
 | `output` | PipeWire's monitor of the output, before its volume and Mute. | The monitor level times its volume, nothing while muted. |
-| `apps`, `auto` | The audio of the streams with their volume taken out again, so the fader doesn't move the meter. **While muted the meter stays dark:** PipeWire applies Mute inside the stream, so the audio is gone. | The streams as they play. |
-| `input` | The input with its volume taken out again. Dark while muted. | The input as applications get it. |
+| `apps`, `auto` | The audio of the streams with their volume taken out again, so the fader doesn't move the meter. **Dark while muted or at volume 0:** PipeWire applies the volume and Mute inside the stream, so the audio is gone. | The streams as they play. |
+| `input` | The input with its volume taken out again. Dark while muted or at volume 0. | The input as applications get it. |
 | `person`, people | The voice before the person's volume (see the [bridge](../../reference/voice-chat-bridge.md)). | The voice after their volume, dark while muted. |
 | `homeassistant` | The meter entity, see [Home Assistant](../../guides/home-assistant.md). | |
 
@@ -168,7 +168,13 @@ speakers.
 
 Taking the volume out is exact while the volume stays the same. The audio follows a moved fader a few hundredths of
 a second late, which would show a loud peak and the red LED. So for 0.3 s after a change the meter takes out the
-highest volume of that time and shows too low for a moment instead.
+highest volume of that time and shows too low for a moment instead. The same delay is why a muted application's
+meter falls over a moment instead of at once.
+
+Only an output has a real pre-fader meter. PipeWire takes the volume and Mute of an application or an input inside
+it, and offers no audio from before them, so the daemon can only divide the volume out again. Where nothing is left
+(muted, or at 0), there is nothing to show. A hardware mixer, or a mixer program such as a DAW, measures before its
+own fader instead.
 
 ## Empty slots
 
