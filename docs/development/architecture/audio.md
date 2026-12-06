@@ -29,7 +29,8 @@ Measured with PipeWire 1.6.10: a tone into a null sink, the volume and Mute of t
 - audioconvert has monitor ports only on nodes with input ports (outputs, capture streams), not on playback streams or
   inputs, so there is no tap before the volume. `node.passive` changes only the scheduling.
 - The monitor of an output is before its volume and Mute (`monitorVolumes` and `monitorMute` stay untouched unless
-  `monitor.channel-volumes` is on).
+  `monitor.channel-volumes` is on). Hardware outputs have it off; a null sink made with `pactl load-module
+  module-null-sink` has it on, so its monitor follows its volume.
 - pipewire-pulse turns a PulseAudio volume v into the linear channel volume v³ (50 % is 0.125).
 
 So the meters capture what they can and scale it with the volume the sound server tells (`meter.scale_of()`):
@@ -50,8 +51,9 @@ around it, none built:
 
 - **A tiny volume instead of Mute.** Mute (and a fader at the bottom) could set a volume of about -100 dB instead:
   below what 16 bit can play, but the audio in the graph is float, so dividing it out would give the level back.
-  `VOLUME_MIN` of audioconvert is 0, so it should keep such a volume (not measured). Other mixers (pavucontrol, the
-  application) would show the stream as not muted at 0 %, and a Mute set elsewhere still goes dark.
+  Measured with PipeWire 1.6.12: a stream at `channelVolumes` 0.00001 delivers its audio exactly 100 dB lower, at
+  0.0 or muted it delivers silence. Other mixers (pavucontrol, the application) would show the stream as not muted
+  at 0 %, and a Mute set elsewhere still goes dark.
 - **A null sink per channel.** The streams of a channel play into a null sink at full volume, whose monitor is before
   its volume; the sink's volume and Mute are the strip's, and a loopback plays it to the output. That is how mixers
   of streamers (Voicemeeter, Wave Link, Sonar, Pulsemeeter) and the routing of a DAW work, but it moves streams
