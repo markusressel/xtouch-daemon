@@ -59,5 +59,6 @@ around it, none built:
   of streamers (Voicemeeter, Wave Link, Sonar, Pulsemeeter) and the routing of a DAW work, but it moves streams
   away from where WirePlumber put them and adds latency.
 - **A tap before the volume in PipeWire.** audioconvert could offer monitor ports on playback streams and sources too,
-  as it does on sinks. No issue of PipeWire asks for it (searched 2026-12-06); the nearest is
-  [#2666](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/2666), on the monitor of a null sink.
+  as it does on sinks. Requested in
+  [pipewire#5636](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/5636) (2026-12-06), with the
+  measurements; before it, no issue asked for it.
