@@ -61,7 +61,9 @@ position. Nothing is broken. See [Hardware](../reference/hardware.md#motor-fader
 
 **The meters stay dark.** A meter moves only while something plays to the output or an application records from the
 input: the meters never open a sound device themselves. Also check that `meters` of
-[`[behavior]`](../configuration/behavior.md) is `true` and that the channel does not set `meter = false`.
+[`[behavior]`](../configuration/behavior.md) is `true` and that the channel does not set `meter = false`. The meter of
+muted applications and inputs stays dark even with `meter_point = "pre_fader"`: PipeWire gives no audio from
+before their Mute (see [Meters](../configuration/channels/index.md#meters)).
 
 **Streams don't follow when I select another output.** The sound server sends a stream (the audio of one application)
 to the default output, and the Select button of an output strip makes that output the default. A stream that another
