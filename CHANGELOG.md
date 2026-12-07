@@ -8,9 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- A button can switch EasyEffects (the effects app for PipeWire) on and off: `press = "easyeffects"` toggles its
-  global bypass, `led = "easyeffects"` is lit while the effects are on. With the Autogain plugin this is a loudness
-  normalization of all outputs on one button. See the guide "Loudness normalization".
+- A button can switch EasyEffects (the effects app for PipeWire): `press = { easyeffects = "effects" }` switches its
+  effects on and off, `{ easyeffects = "preset", preset = "night" }` loads a preset, and `audio_sharing` and
+  `microphone_monitoring` switch those. With `led = "press"` (or `led = { easyeffects = ... }`) the LED is lit while it
+  is on, and follows a press at once. On a channel and in `[controls]`. The daemon talks to the socket of a running
+  EasyEffects and never starts it. With the Autogain plugin this is a loudness normalization of all outputs on one
+  button: see the guide "Loudness normalization".
 - GUI: a step of the start that takes longer than 1 s shows on the splash screen under the version until it is done
   (e.g. "Reading the sound server"), and the log names it with its time. A slow start says what it waits for.
 

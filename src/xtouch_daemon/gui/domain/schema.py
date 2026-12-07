@@ -21,6 +21,7 @@ from xtouch_daemon.config.base import Meanings, ShownWith
 from xtouch_daemon.config.bindings import (
     HOME_ASSISTANT,
     VALUE_PARTS,
+    EasyEffectsBinding,
     EntityBinding,
     ServiceData,
     ValueBinding,
@@ -211,7 +212,12 @@ def _binding(
     if not models:
         return None
     entities = [kind for kind, _ in branches if _is_entity(kind)]
-    words = [branch for branch in branches if not _is_binding(branch[0]) and not _is_entity(branch[0])]
+    # EasyEffects is a text of the list of a button (`forms.buttons`), no word
+    words = [
+        branch
+        for branch in branches
+        if not _is_binding(branch[0]) and not _is_entity(branch[0]) and branch[0] is not EasyEffectsBinding
+    ]
     return models[0], words, entities[0] if entities else None
 
 

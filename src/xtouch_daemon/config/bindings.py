@@ -29,7 +29,7 @@ from pydantic import (
     model_validator,
 )
 
-from xtouch_daemon.config.base import Meanings, Model
+from xtouch_daemon.config.base import Meanings, Model, ShownWith
 from xtouch_daemon.config.values import (
     COLORS,
     ENCODER_MODES,
@@ -56,6 +56,8 @@ TABLE = "~table"
 """The tag of the tables of a part (a binding)."""
 ENTITY = "~entity"
 """The tag of the tables of a part with an entity of Home Assistant (`{ entity = "..." }`)."""
+EASYEFFECTS = "~easyeffects"
+"""The tag of the tables of a part with a switch or an EasyEffects preset (`{ easyeffects = "..." }`)."""
 SWITCH = "~switch"
 """The tag of `true` and `false` of a part (the meter)."""
 HOME_ASSISTANT = "homeassistant"
@@ -489,6 +491,51 @@ class ServiceAction(_Hashed):
         return self
 
 
+EASYEFFECTS_SWITCHES = Meanings(
+    {
+        "effects": "The effects of EasyEffects: a press switches them on or off. The LED is lit while they are on.",
+        "preset": "An EasyEffects preset: a press loads it. The LED is lit while it is the one loaded last.",
+        "audio_sharing": "What you hear is also a microphone for other applications, e.g. to stream it. A press "
+        "switches it.",
+        "microphone_monitoring": "You hear your microphone on your output. A press switches it.",
+    }
+)
+"""What of EasyEffects a button switches and its LED shows."""
+EasyEffectsSwitch = Literal["effects", "preset", "audio_sharing", "microphone_monitoring"]
+
+
+class EasyEffectsBinding(Model):
+    """A switch or an EasyEffects preset: a press switches it or loads it, the LED is lit while it is on."""
+
+    easyeffects: Annotated[EasyEffectsSwitch, EASYEFFECTS_SWITCHES]
+    """What of EasyEffects the button switches and its LED shows. EasyEffects needs to run."""
+    preset: Annotated[str | None, ShownWith("easyeffects", "preset")] = Field(
+        default=None, min_length=1, max_length=100, pattern=r"^[^\n]*$"
+    )
+    """The name of the EasyEffects preset, as EasyEffects shows it. E.g. `night`."""
+    pipeline: Annotated[Literal["output", "input"], ShownWith("easyeffects", "preset")] = "output"
+    """Whether the EasyEffects preset is one of the outputs or one of the inputs (the microphone)."""
+
+    @model_validator(mode="after")
+    def _preset_with_preset(self) -> Self:
+        if self.easyeffects == "preset" and self.preset is None:
+            raise ValueError('preset: easyeffects = "preset" needs the name of the EasyEffects preset')
+        if self.easyeffects != "preset" and self.preset is not None:
+            raise ValueError(f'preset: is for easyeffects = "preset", not "{self.easyeffects}"')
+        return self
+
+
+def part_kind(value: object) -> str:
+    """The tag of a value of a part that can be EasyEffects too: `EASYEFFECTS`, else `text_or_table()`."""
+    if isinstance(value, EasyEffectsBinding) or (isinstance(value, Mapping) and "easyeffects" in value):
+        return EASYEFFECTS
+    return text_or_table(value)
+
+
+WORD_TABLE_OR_EASYEFFECTS = Discriminator(part_kind)
+"""Discriminates a union like `WORD_OR_TABLE` with an `Annotated[EasyEffectsBinding, Tag(EASYEFFECTS)]` in it."""
+
+
 def describe_part(part: object) -> str:
     """A part for people: its word, or what it is bound to (`a value from 0.1 to 1, set: ...`, `watch: ...`)."""
     match part:
@@ -509,6 +556,10 @@ def describe_part(part: object) -> str:
             return _entity_place(part)
         case ServiceAction():
             return f"call {part.service}" + (f" on {part.entity}" if part.entity is not None else "")
+        case EasyEffectsBinding(easyeffects="preset"):
+            return f"EasyEffects: the {part.pipeline} preset {part.preset}"
+        case EasyEffectsBinding():
+            return f"EasyEffects: {part.easyeffects.replace('_', ' ')}"
         case _:
             return str(part)
 
@@ -643,8 +694,10 @@ PresentPart = Annotated[
     Discriminator(lambda value: ENTITY if text_or_table(value) == ENTITY else TABLE),
 ]
 """Whether a `custom` channel is there: by the lines of a watch, or by an entity."""
-LineBinding = WatchBinding | EntityBinding
-"""A part that shows lines: of a watch, or the state of an entity (see `strips.value.open_line()`)."""
+LineBinding = WatchBinding | EntityBinding | EasyEffectsBinding
+"""
+A part that shows lines: of a watch, the state of an entity, or of EasyEffects (see `strips.entity.open_line()`).
+"""
 
 
 def color_name(color: ColorName | ColorWord | WatchBinding | EntityBinding) -> ColorName:

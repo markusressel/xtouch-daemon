@@ -54,6 +54,7 @@ type = "input"              # the default input
 # color = { entity = "light.desk" }
 # select = { press = { service = "light.toggle", entity = "light.desk" }, led = { entity = "light.desk" } }
 #
-# [channel.out]              # EasyEffects (loudness normalization for all outputs): Solo of the main output switches it
-# type = "output"            # on and off, its LED is lit while it is on
-# solo = { press = "easyeffects", led = "easyeffects" }
+# [channel.out]              # EasyEffects (e.g. loudness normalization for all outputs): Solo of the main output
+# type = "output"            # switches its effects on and off, its LED is lit while they are on; Select loads a preset
+# solo = { press = { easyeffects = "effects" }, led = "press" }
+# select = { press = { easyeffects = "preset", preset = "night" }, led = "press" }

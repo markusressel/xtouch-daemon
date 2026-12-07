@@ -10,18 +10,20 @@ import logging
 from collections.abc import Callable, Mapping
 
 from xtouch_daemon.config.bindings import (
+    EasyEffectsBinding,
     EntityBinding,
     EntityValueBinding,
+    LineBinding,
     ServiceAction,
     ValueBinding,
-    WatchBinding,
     fill_data,
 )
 from xtouch_daemon.homeassistant.client import HomeAssistantError
 from xtouch_daemon.homeassistant.domains import domain_value
 from xtouch_daemon.homeassistant.parts import LineKind, line_of, range_of, value_of
 from xtouch_daemon.strips.value import BoundValue, CommandValue, WatchedLine
-from xtouch_daemon.system.commands import Commands
+from xtouch_daemon.system.commands import CommandError, Commands
+from xtouch_daemon.system.easyeffects import is_on
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -120,27 +122,65 @@ class EntityValue(BoundValue):
             self._hass.unwatch(self.binding.entity, self._entity_changed)
 
 
-type Line = WatchedLine | EntityLine
-"""The lines a part shows: of a `watch` or a `poll`, or of an entity."""
+class EasyEffectsLine:
+    """
+    A switch or a preset of EasyEffects as the line of an LED: `on` while it is on, `off` while not; None while
+    EasyEffects does not answer (it does not run), or without a connection to it (`Commands.easyeffects`).
+    """
+
+    def __init__(self, binding: EasyEffectsBinding, commands: Commands):
+        self.binding = binding
+        self.source: tuple[object, ...] = ("easyeffects", binding)
+        self.listeners: list[Callable[[], None]] = []
+        self._easyeffects = commands.easyeffects
+        self.line: str | None = self._line()
+        if self._easyeffects is not None:
+            self._easyeffects.watch(binding, self._changed)
+
+    def _line(self) -> str | None:
+        answer = self._easyeffects.answer(self.binding) if self._easyeffects is not None else None
+        return None if answer is None else "on" if is_on(self.binding, answer) else "off"
+
+    def _changed(self) -> None:
+        line = self._line()
+        if line != self.line:
+            self.line = line
+            for listener in list(self.listeners):
+                listener()
+
+    def close(self) -> None:
+        if self._easyeffects is not None:
+            self._easyeffects.unwatch(self.binding, self._changed)
+
+
+type Line = WatchedLine | EntityLine | EasyEffectsLine
+"""The lines a part shows: of a `watch` or a `poll`, of an entity, or of EasyEffects."""
 
 
 def open_line(
-    part: WatchBinding | EntityBinding,
+    part: LineBinding,
     commands: Commands,
     what: str,
     kind: LineKind,
     placeholders: Mapping[str, str] | None = None,
 ) -> Line:
-    """The lines of a part bound to a `watch` or a `poll` (with `placeholders` filled in), or to an entity."""
+    """
+    The lines of a part bound to a `watch` or a `poll` (with `placeholders` filled in), to an entity, or to
+    EasyEffects.
+    """
     if isinstance(part, EntityBinding):
         return EntityLine(part, commands, kind)
+    if isinstance(part, EasyEffectsBinding):
+        return EasyEffectsLine(part, commands)
     return WatchedLine(part.feed.filled(**(placeholders or {})), commands, what)
 
 
-def line_source(part: WatchBinding | EntityBinding, kind: LineKind) -> tuple[object, ...]:
+def line_source(part: LineBinding, kind: LineKind) -> tuple[object, ...]:
     """What the lines of a part come from (see `WatchedLine.source`, `EntityLine.source`)."""
     if isinstance(part, EntityBinding):
         return ("entity", part.entity, part.attribute, kind)
+    if isinstance(part, EasyEffectsBinding):
+        return ("easyeffects", part)
     return ("program", part.feed)
 
 
@@ -167,3 +207,15 @@ def call_service(commands: Commands, action: ServiceAction, what: str) -> None:
             _LOGGER.warning(f"{what}: {action.service}: {e}")
 
     commands.start(call(), f"{what}: {action.service}")
+
+
+def press_easyeffects(commands: Commands, action: EasyEffectsBinding, what: str) -> None:
+    """Switches EasyEffects as a press does, in a task of `commands`; a problem is logged as a warning, for `what`."""
+
+    async def press() -> None:
+        try:
+            await commands.press_easyeffects(action)
+        except CommandError as e:
+            _LOGGER.warning(f"{what}: {e}")
+
+    commands.start(press(), f"{what}: easyeffects")

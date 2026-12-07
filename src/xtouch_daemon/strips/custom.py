@@ -26,6 +26,7 @@ from xtouch_daemon.audio.meter import Lit
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.bindings import (
     HOME_ASSISTANT,
+    EasyEffectsBinding,
     EntityLevelBinding,
     EntityValueBinding,
     LevelBinding,
@@ -47,7 +48,7 @@ from xtouch_daemon.homeassistant.parts import LineKind
 from xtouch_daemon.mqtt import MqttBridge
 from xtouch_daemon.strips.base import NOTICE_TIME, Identity, Look, StripController, StripEnv
 from xtouch_daemon.strips.describe import button_text
-from xtouch_daemon.strips.entity import EntityValue, Line, call_service, line_source, open_line
+from xtouch_daemon.strips.entity import EntityValue, Line, call_service, line_source, open_line, press_easyeffects
 from xtouch_daemon.strips.homeassistant import (
     COLORS,
     FADER_PUBLISH_INTERVAL,
@@ -728,6 +729,8 @@ class CustomStrip(StripController):
                 self._run(button, action)
             case ServiceAction():
                 call_service(self.commands, action, f"{self.identity.name}.{BUTTONS[button]}")
+            case EasyEffectsBinding():
+                press_easyeffects(self.commands, action, f"{self.identity.name}.{BUTTONS[button]}")
             case "next":
                 self.switch()
             case "homeassistant":
