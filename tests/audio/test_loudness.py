@@ -85,7 +85,17 @@ async def test_a_filter_runs_switches_and_gives_its_streams_back(
     on_filter = replace(stream(1, volume=100), sink=sink_name("browser"))
     elsewhere = replace(stream(2, "Spotify", "spotify"), sink="speaker")
     loudness.update(AudioState(streams=(on_filter, elsewhere), filters=(output,)))
+    running_while_moved: list[bool] = []
+    move = backend.move_stream
+
+    async def moved(index: int, sink: str) -> None:
+        running_while_moved.append(loudness.runs("browser"))
+        await move(index, sink)
+
+    backend.move_stream = moved  # type: ignore[method-assign]
     await loudness.close()
+    # ending, it runs no more: the strip doesn't move the browser back into it while it moves out
+    assert running_while_moved == [False]
     # as loud as through the filter, and to where it played: nothing jumps, nothing pauses
     assert backend.calls == [
         ("set_stream_volume", 1, 40),

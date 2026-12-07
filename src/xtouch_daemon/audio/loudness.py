@@ -319,13 +319,13 @@ class LoudnessFilters:
             await asyncio.sleep(RESTART_DELAY)
 
     async def _end(self, channel: str) -> None:
-        task = self._running.get(channel)
+        # it runs no more from now on: the strip stops moving streams into it while they move out
+        task = self._running.pop(channel, None)
         if task is None:
             return
+        self._applied.pop(channel, None)
         if await self._release(channel):
             await self._left(channel)
-        if self._running.get(channel) is task:
-            del self._running[channel]
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await task
