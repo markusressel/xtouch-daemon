@@ -244,15 +244,27 @@ class SlotsDocument:
                     table[str(place)] = slots[slot]
 
     def has_section(self, name: str) -> bool:
-        return name in self.values
+        """Whether the file has the section, e.g. `mqtt`, or `loudness.music` in another."""
+        values: Any = self.values
+        for key in name.split("."):
+            if not isinstance(values, dict) or key not in values:
+                return False
+            values = values[key]
+        return True
 
     def add_section(self, name: str) -> None:
         """Adds a section (without options yet), e.g. `[mqtt]`."""
-        self.values.setdefault(name, {})
+        values = self.values
+        for key in name.split("."):
+            values = values.setdefault(key, {})
 
     def remove_section(self, name: str) -> None:
         """Removes a section with all its options."""
-        self.values.pop(name, None)
+        *outer, last = name.split(".")
+        values: Any = self.values
+        for key in outer:
+            values = values.get(key, {})
+        values.pop(last, None)
 
     def _parent(self, path: OptionPath, create: bool) -> Any:
         assert path, "an option path names an option"

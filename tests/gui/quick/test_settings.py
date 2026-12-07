@@ -136,3 +136,17 @@ def test_a_preview_plays_the_sequence_of_the_values_from_its_start(ui: Ui):
     ui.app.editor.edited()
     ui.settle()
     assert model.pace.fader == 0.9
+
+
+def test_the_sections_of_loudness_share_a_page_and_write_their_own_tables(ui: Ui):
+    show(ui, "loudness.movies")
+    assert ui.shows("settings_page_loudness")
+    settings(ui).reveal(["loudness", "movies", "max_lift"])
+    ui.settle()
+    # music above it: the form of a section with defaults shows without its table in the file
+    movies = ui.items("field_max_lift")[1]
+    ui.focus(movies)
+    movies.setProperty("text", "")
+    ui.type("12")
+    assert ui.app.editor.document.get(("loudness", "movies", "max_lift")) == 12
+    assert not ui.app.editor.document.has_section("loudness.music")

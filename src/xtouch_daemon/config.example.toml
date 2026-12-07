@@ -25,6 +25,17 @@ type = "input"              # the default input
 # match = ["@voip"]
 # label = "VoIP"
 #
+# [channel.browser]          # the browsers at an even loudness (needs lsp-plugins-lv2); Solo switches it off and on
+# type = "apps"
+# match = ["@browsers"]
+# label = "Browser"
+# loudness = "on"              # or "off": the filter starts switched off
+# loudness_profile = "movies"  # or "music", or "speech" for a voice chat
+# solo = { press = "loudness", led = "press" }
+#
+# [loudness.movies]          # how the profile movies evens out (also music and speech); defaults for what is left out
+# max_lift = 12              # decibels quiet dialog comes up by at most
+#
 # [state.call]               # in a call, for slots like 6 = ["voip if call", "auto"]
 # voice_chat = true          # Mumble with the plugin; for Discord: recording = ["discord"]
 # delay_off = 5

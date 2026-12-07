@@ -24,9 +24,11 @@ from haad_mqtt_autodiscovery.entity import MQTTEntity
 
 from xtouch_daemon import __version__
 from xtouch_daemon.audio.backend import AudioBackend
+from xtouch_daemon.audio.loudness import LoudnessFilters, Wanted
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import PW_RECORD
 from xtouch_daemon.audio.model import AudioState
+from xtouch_daemon.config.audio_strips import AppsStripConfig
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import default_config_path, load_config, parse_config
 from xtouch_daemon.config.model import Config
@@ -174,6 +176,7 @@ class Daemon(Rig):
         commands: Commands | None = None,
         hass: HomeAssistant | None = None,
         easyeffects: EasyEffects | None = None,
+        loudness: LoudnessFilters | None = None,
     ):
         """
         `bridge` is by default the one of the [mqtt] section, if there is one. `capture_command` is what the meters
@@ -186,7 +189,7 @@ class Daemon(Rig):
         `commands` runs the programs of bindings and custom channels (`set`, `watch`, `run`). `hass` is the connection
         to Home Assistant for the parts bound to its entities (it connects while the configuration has some, with
         `[homeassistant]`); the twins read it too. `easyeffects` is the connection to EasyEffects for the buttons and
-        LEDs of `{ easyeffects = ... }`.
+        LEDs of `{ easyeffects = ... }`, `loudness` runs the loudness filters of the channels with `loudness`.
         """
         self.players = players
         self.config = config
@@ -238,9 +241,12 @@ class Daemon(Rig):
         """Whether the status line said Home Assistant was connected."""
         self.easyeffects = easyeffects if easyeffects is not None else EasyEffects()
         """The connection to EasyEffects, shared by the strips, the controls and the twins."""
+        self.loudness = loudness if loudness is not None else LoudnessFilters(instance.runtime_file().parent, backend)
+        """The loudness filters of the channels with `loudness` (only the device's strips play through them)."""
         commands = commands if commands is not None else Commands()
         commands.hass = self.hass
         commands.easyeffects = self.easyeffects
+        commands.loudness = self.loudness
         self.devices_seen = DeviceMemory(state_dir / DEVICES_FILE_NAME if state_dir is not None else None)
         """The devices the sound server had, for the suggestions of the GUI (see `daemon.device_memory`)."""
         super().__init__(
@@ -344,8 +350,20 @@ class Daemon(Rig):
         if config.voip != self.config.voip:
             self._replace_voip(config)
         self.reconfigure(config)
+        self._want_loudness()
         self._connect_hass()
         self._changed()
+
+    def _want_loudness(self) -> None:
+        """Runs a loudness filter for each channel with `loudness`, and none for the others."""
+        self.loudness.want(
+            {
+                name: Wanted(strip.label or name, strip.loudness == "on", strip.loudness_profile)
+                for name, strip in self.config.slots.channels.items()
+                if isinstance(strip, AppsStripConfig) and strip.loudness is not None
+            },
+            self.config.loudness,
+        )
 
     def _connect_hass(self) -> None:
         """
@@ -835,6 +853,7 @@ class Daemon(Rig):
         ]
         if self.bridge is not None:
             parts.append(asyncio.create_task(self.bridge.run(), name="mqtt"))
+        self._want_loudness()
         self._start_mixer()
         self._connect_hass()
         self._start_voip()
@@ -903,6 +922,8 @@ class Daemon(Rig):
             await self.bridge.close()
         await self.hass.close()
         await self.easyeffects.close()
+        # while the sound server is there: the streams go back to the output before their filter ends
+        await self.loudness.close()
         assert self._mixer_task is not None, "run() starts the mixer"
         others = [*parts, self._mixer_task, *self._background, *([self._voip_task] if self._voip_task else [])]
         if self._watchdog is not None:
@@ -930,6 +951,7 @@ class Daemon(Rig):
         self._mixer_task = asyncio.create_task(self.mixer.run(), name="mixer")
 
     def _on_state(self, state: AudioState) -> None:
+        self.loudness.update(state)
         was_connected = self.mixer.state.connected
         self.on_state(state)
         self._reality_changed()

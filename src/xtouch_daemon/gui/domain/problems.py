@@ -42,6 +42,8 @@ def place_of(problem: Problem) -> Place | None:
             return Place("slots", slot=int(slot))
         case ("slots" | "controls", *_):
             return Place("slots")
+        case (str(name), str(inner), *_) if f"{name}.{inner}" in SECTIONS:
+            return Place(f"{name}.{inner}")
         case (str(name), *_) if name in SECTIONS or name == "aliases":
             return Place(name)
         case _:

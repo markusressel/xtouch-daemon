@@ -158,6 +158,8 @@ class BaseStripConfig(Model):
                 return "needs launch"
             case "talk" if strip_type != "input":
                 return "is for input strips"
+            case "loudness" | "loudness_profile" if getattr(self, "loudness", None) is None:
+                return "needs loudness"
             case _:
                 return None
 

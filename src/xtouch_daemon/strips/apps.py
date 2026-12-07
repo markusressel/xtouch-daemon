@@ -5,6 +5,7 @@ import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 
+from xtouch_daemon.audio.loudness import sink_name
 from xtouch_daemon.audio.meter import CaptureTarget
 from xtouch_daemon.audio.model import AudioState, Stream
 from xtouch_daemon.config.buttons import Action
@@ -32,7 +33,11 @@ class AppStrip(VolumeStrip):
     keeps its volume: the next stream gets it. A paused media player of the applications keeps the strip active (see
     `MediaKnob`): the fader sets the volume the next stream gets.
 
-    It changes the volume of the streams themselves, like the per-application sliders of pavucontrol.
+    It changes the volume of the streams themselves, like the per-application sliders of pavucontrol. With `loudness`
+    (the id of its channel) and a filter running for it (`audio.loudness`), the streams play through the filter
+    instead, at 100 %: the strip moves them there, and the fader, Mute and the balance act on the stream
+    that comes out of the filter. The meter shows the streams before the filter (`pre_fader`), or that stream
+    (`post_fader`).
     """
 
     def __init__(
@@ -61,6 +66,14 @@ class AppStrip(VolumeStrip):
         """What Select starts while the applications do not run (`launch`)."""
         self.state: AudioState | None = None
         """The state shown last."""
+        self.loudness: str | None = None
+        """The channel whose loudness filter the streams play through (`loudness`); None for none."""
+        self._output: Stream | None = None
+        """The stream that comes out of the loudness filter, while there is one."""
+        self._moving: set[int] = set()
+        self._profile_notice: str | None = None
+        """The profile the LCD names after a press of `loudness_profile`."""
+        """The streams on their way to the loudness filter."""
 
     def streams_in(self, state: AudioState) -> tuple[Stream, ...]:
         raise NotImplementedError
@@ -82,9 +95,30 @@ class AppStrip(VolumeStrip):
             return self.launch.led(self.runs(state))
         return super().action_led(button, action, state)
 
+    def action_lit(self, action: str, state: AudioState) -> bool:
+        filters = self.env.commands.loudness
+        if action == "loudness":
+            return self.loudness is not None and filters is not None and filters.is_on(self.loudness)
+        if action == "loudness_profile":
+            # three profiles: a lit LED could not say which; it lights while the LCD names the new one
+            return self.notice is not None and self.notice == self._profile_notice
+        return super().action_lit(action, state)
+
     def do(self, action: str) -> None:
         if action == "launch" and self.launch is not None and self.state is not None:
             self.launch.press(self.runs(self.state))
+            return
+        if action == "loudness" and self.loudness is not None and (filters := self.env.commands.loudness) is not None:
+            filters.toggle(self.loudness)
+            return
+        if (
+            action == "loudness_profile"
+            and self.loudness is not None
+            and (filters := self.env.commands.loudness) is not None
+        ):
+            self._profile_notice = filters.next_profile(self.loudness)
+            self.notify(self._profile_notice)
+            self.show()
             return
         super().do(action)
 
@@ -97,7 +131,18 @@ class AppStrip(VolumeStrip):
     def playing(self, state: AudioState) -> bool:
         return any(stream.playing for stream in self.streams_in(state))
 
+    def filter_output(self, state: AudioState) -> Stream | None:
+        """The stream that comes out of the loudness filter of the strip, None without one."""
+        filters = self.env.commands.loudness
+        if self.loudness is None or filters is None or not filters.runs(self.loudness):
+            return None
+        return state.filter_of(self.loudness)
+
     def current(self, state: AudioState) -> tuple[Level | None, bool]:
+        output = self.filter_output(state)
+        if output is not None:
+            return self._through(output, state)
+        self._output = None
         streams = {stream.index: stream for stream in self.streams_in(state)}
         group_volume = self.group_volume
         for index, stream in streams.items():
@@ -141,6 +186,45 @@ class AppStrip(VolumeStrip):
         balance = streams[min(streams)].balance
         return Level(volume, all(stream.muted for stream in streams.values()), balance), True
 
+    def _through(self, output: Stream, state: AudioState) -> tuple[Level | None, bool]:
+        """`current()` with the loudness filter: the streams go to it, the strip shows the stream out of it."""
+        assert self.loudness is not None
+        sink = sink_name(self.loudness)
+        streams = {stream.index: stream for stream in self.streams_in(state)}
+        volume, muted = output.volume, output.muted
+        if self._output is None or self._output.index != output.index:
+            # a new filter (the daemon started it, or again): it plays at the volume of the strip
+            if self.group_volume is None and streams and self._output is None and output.volume == 100:
+                # its first time: as loud as the streams were
+                self.group_volume = max(stream.volume for stream in streams.values())
+            if self.group_volume is not None and output.volume != self.group_volume:
+                volume = self.group_volume
+                self.run_command(self.env.backend.set_stream_volume(output.index, volume), "volume of the filter")
+            if self._muted and not output.muted:
+                muted = True
+                self.run_command(self.env.backend.set_stream_mute(output.index, True), "mute of the filter")
+        self._output = output
+        self._moving &= {index for index, stream in streams.items() if stream.sink != sink}
+        for index, stream in streams.items():
+            if stream.sink != sink and index not in self._moving:
+                self._moving.add(index)
+                _LOGGER.info(f"{self.label}: {stream.app} plays through the loudness filter")
+                self.run_command(self._move_in(stream, sink), f"loudness filter for {stream.app}")
+        self.streams = streams
+        self.group_volume, self._muted = volume, muted
+        level = Level(volume, muted, output.balance)
+        if not streams:
+            return level, self.knob.keeps_active()
+        return level, True
+
+    async def _move_in(self, stream: Stream, sink: str) -> None:
+        """A stream goes to the loudness filter at 100 %, unmuted: the strip sets the volume after the filter."""
+        backend = self.env.backend
+        await backend.set_stream_volume(stream.index, 100)
+        if stream.muted:
+            await backend.set_stream_mute(stream.index, False)
+        await backend.move_stream(stream.index, sink)
+
     @property
     def title(self) -> str:
         return self.label
@@ -154,13 +238,27 @@ class AppStrip(VolumeStrip):
     def meter_targets(self, state: AudioState) -> set[CaptureTarget]:
         if not self.meter:
             return set()
+        if (output := self.filter_output(state)) is not None and self.look.meter_point == "post_fader":
+            # after the filter and the fader: what comes out of the filter
+            return {CaptureTarget(str(output.index), monitor=False)}
+        # before the fader: the streams as the applications play them (through the filter at 100 %)
         return {CaptureTarget(str(stream.index), monitor=False) for stream in self.streams_in(state)}
 
     def is_playing(self, target: CaptureTarget, state: AudioState) -> bool:
+        if (output := self.filter_output(state)) is not None and str(output.index) == target.node:
+            # the filter plays all the time: what plays through it is what counts
+            return any(stream.playing for stream in self.streams_in(state))
         return any(str(stream.index) == target.node and stream.playing for stream in state.streams)
 
     def target_gain(self, target: CaptureTarget, state: AudioState) -> float | None:
-        return next((stream.gain for stream in state.streams if str(stream.index) == target.node), None)
+        stream = state.stream(int(target.node)) if target.node is not None and target.node.isdigit() else None
+        if stream is None:
+            return None
+        output = self.filter_output(state)
+        if output is not None and output.muted and stream.sink == sink_name(output.loudness or ""):
+            # a stream in the muted filter: silenced, as the strip is
+            return 0.0
+        return stream.gain
 
     async def apply_volume(self, percent: int) -> None:
         self.group_volume = percent
@@ -173,7 +271,9 @@ class AppStrip(VolumeStrip):
         await self._for_all(lambda index: self.env.backend.set_stream_balance(index, balance), "balance")
 
     async def _for_all(self, command: Callable[[int], object], what: str) -> None:
-        results = await asyncio.gather(*(command(index) for index in self.streams), return_exceptions=True)  # type: ignore[arg-type]
+        # through the loudness filter, the strip sets the stream out of it
+        targets = [self._output.index] if self._output is not None else list(self.streams)
+        results = await asyncio.gather(*(command(index) for index in targets), return_exceptions=True)  # type: ignore[arg-type]
         for result in results:
             if isinstance(result, Exception):
                 _LOGGER.warning(f"{self.label}: {what}: {result}")
