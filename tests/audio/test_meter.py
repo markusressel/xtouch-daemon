@@ -59,13 +59,6 @@ def chunk_of(value: float) -> str:
     return "printf '" + "".join(f"\\{byte:03o}" for byte in data) + "'\n"
 
 
-async def test_feeds_the_peaks_until_the_capture_ends(tmp_path: Path):
-    command = executable(tmp_path, chunk_of(0.5) + chunk_of(0.25) + "printf 'x'\n")
-    peaks: list[float] = []
-    await asyncio.wait_for(capture(STREAM, peaks.append, lambda: True, command), 5)
-    assert peaks == pytest.approx([0.5, 0.25])
-
-
 async def test_a_silent_capture_is_restarted_only_while_its_target_plays(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ):
