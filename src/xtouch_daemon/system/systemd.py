@@ -40,6 +40,9 @@ ExecStart={exec_start} run
 ExecReload=kill -HUP $MAINPID
 Restart=on-failure
 RestartSec=2
+# SIGTERM to the daemon alone: it moves the streams out of its loudness filters before it ends them (a filter that
+# goes away under a stream pauses a browser); what is left gets SIGKILL after it
+KillMode=mixed
 
 [Install]
 WantedBy=default.target
