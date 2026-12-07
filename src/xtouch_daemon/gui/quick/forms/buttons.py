@@ -3,8 +3,9 @@ The logic of the field of a button (`select`, `rec`, `solo`, and `mute` of a `cu
 `[controls]`): what a press does, what a hold does and what its LED shows, each a text of a list; unset, each shows
 what the strip type does by default. A program is a table in the file and a text in the list: `launch: mumble`,
 `run: sysctrl display reset`, `watch: led-state --follow`; so is a service of Home Assistant a press calls
-(`service: light.toggle`) and an entity an LED shows (`entity: light.desk`). A button of `[controls]` (`claim`) has a
-press and an LED only, and a text or a program alone is its press.
+(`service: light.toggle`) and an entity an LED shows (`entity: light.desk`), and what of EasyEffects a press
+switches and an LED shows (`easyeffects: effects`, `easyeffects: preset night`). A button of `[controls]` (`claim`)
+has a press and an LED only, and a text or a program alone is its press.
 
 QML keeps the texts of the parts and the tables it keeps for them (`kept`); this turns the value of the file into
 those, them into the value, and says what to show.
@@ -15,9 +16,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from xtouch_daemon.config.bindings import ServiceAction
+from xtouch_daemon.config.bindings import EASYEFFECTS_SWITCHES, ServiceAction
 from xtouch_daemon.config.buttons import ButtonSetup, describe_action, table_of
-from xtouch_daemon.gui.domain.places import HOME_ASSISTANT_KEYS, PROGRAM_KEYS, program_text
+from xtouch_daemon.gui.domain.places import EASYEFFECTS_KEY, HOME_ASSISTANT_KEYS, PROGRAM_KEYS, program_text
 from xtouch_daemon.gui.domain.schema import Kind, Option
 from xtouch_daemon.gui.quick.forms.entity_table import sets_value
 from xtouch_daemon.gui.quick.forms.model import spec_of, table_columns, table_model
@@ -34,13 +35,23 @@ PROGRAM_MEANINGS = {
 }
 
 
+def _meaning_of(text: str) -> str:
+    """What a program, a service, an entity or a switch of EasyEffects typed as text means (see `program_table()`)."""
+    program = program_table(text) or {}
+    if EASYEFFECTS_KEY in program:
+        return EASYEFFECTS_SWITCHES.meanings.get(program[EASYEFFECTS_KEY], "")
+    return PROGRAM_MEANINGS.get(next(iter(program), text.removesuffix(":")), "")
+
+
 def parts_of(name: str, value: object, claim: bool = False) -> dict[str, Any]:
     """
     The parts of a button in the file (see `table_of`): {} for a value that is no table. Of a button of `[controls]`
     (`claim`), an action alone (a text, `{ launch }`, `{ run }`) is the press.
     """
     if claim:
-        if isinstance(value, str) or (isinstance(value, Mapping) and {"launch", "run", "service"} & set(value)):  # pyright: ignore[reportUnknownArgumentType]
+        if isinstance(value, str) or (
+            isinstance(value, Mapping) and {"launch", "run", "service", EASYEFFECTS_KEY} & set(value)  # pyright: ignore[reportUnknownArgumentType]
+        ):  # pyright: ignore[reportUnknownArgumentType]
             return {"press": value}
         return dict(value) if isinstance(value, Mapping) else {}  # pyright: ignore[reportUnknownArgumentType]
     table = table_of(name, value)
@@ -50,9 +61,12 @@ def parts_of(name: str, value: object, claim: bool = False) -> dict[str, Any]:
 def program_table(text: str) -> dict[str, Any] | None:
     """
     The table of a text typed as `run: prog arg` (or `launch:`, `watch:`, `poll:`), `service: light.toggle` or `entity:
-    light.desk`; None for other text.
+    light.desk`, `easyeffects: effects` or `easyeffects: preset night`; None for other text.
     """
     key, colon, rest = text.partition(":")
+    if colon and key.strip() == EASYEFFECTS_KEY:
+        switch, _, preset = rest.strip().partition(" ")
+        return {EASYEFFECTS_KEY: switch} | ({"preset": preset.strip()} if preset.strip() else {})
     if colon and key.strip() in HOME_ASSISTANT_KEYS:
         return {key.strip(): rest.strip()}
     if not colon or key.strip() not in PROGRAM_KEYS:
@@ -98,12 +112,12 @@ class ButtonLogic:
         choices = [*column.choices, *(name for name, _ in column.meanings if name not in column.choices)]
         if column.kind == Kind.ACTION:
             choices += [extra for extra in self.extra() if extra not in choices]
+        if column.kind in (Kind.ACTION, Kind.BINDING) and column.name != "hold":
+            choices += [f"{EASYEFFECTS_KEY}: {switch}" for switch in EASYEFFECTS_SWITCHES.meanings]
         if self.model_of(column) is not None:
             # a service, an entity: picked, the rest of its options shows below
             choices.append(self.marker_of(column) + ":")
-        return [
-            (choice, column.meaning(choice) or PROGRAM_MEANINGS.get(choice.removesuffix(":"), "")) for choice in choices
-        ]
+        return [(choice, column.meaning(choice) or _meaning_of(choice)) for choice in choices]
 
     @staticmethod
     def model_of(column: Option) -> object:
@@ -124,8 +138,13 @@ class ButtonLogic:
                 table[name] = held
             elif (program := program_table(text)) is not None:
                 key = next(iter(program))
-                # another service or entity typed: its other options stay
-                table[name] = {**held, **program} if held is not None and key in held else program
+                if key == EASYEFFECTS_KEY:
+                    # a preset keeps its pipeline, which the text does not show
+                    pipeline = held.get("pipeline") if held is not None and "preset" in program else None
+                    table[name] = program | ({"pipeline": pipeline} if pipeline is not None else {})
+                else:
+                    # another service or entity typed: its other options stay
+                    table[name] = {**held, **program} if held is not None and key in held else program
             elif text:
                 table[name] = text
         if self.claim:
@@ -171,7 +190,7 @@ class ButtonLogic:
             shown = text or describe_action(getattr(defaults, column.name))
             program = program_table(shown)
             meaning = column.meaning(shown) or (
-                PROGRAM_MEANINGS[next(iter(program))]
+                _meaning_of(shown)
                 if program is not None
                 else "Picks the mode."
                 if shown.startswith("mode:")

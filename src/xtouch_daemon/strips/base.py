@@ -14,6 +14,7 @@ from xtouch_daemon.audio.meter import CaptureTarget, Lit, Reading
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.bindings import (
     HOME_ASSISTANT,
+    EasyEffectsBinding,
     EntityLevelBinding,
     LevelBinding,
     LineBinding,
@@ -30,7 +31,7 @@ from xtouch_daemon.hardware.strip import Claimable, Strip
 from xtouch_daemon.mqtt import MqttBridge
 from xtouch_daemon.strips.bound import BoundParts, Parts, led_key
 from xtouch_daemon.strips.describe import button_text
-from xtouch_daemon.strips.entity import call_service
+from xtouch_daemon.strips.entity import call_service, press_easyeffects
 from xtouch_daemon.strips.knobs import BalanceKnob, CommandKnob, HomeAssistantKnob, Knob, VolumeKnob, ring_position
 from xtouch_daemon.strips.value import led_of_line, level_of_line, run_program, value_text
 from xtouch_daemon.system.commands import Commands
@@ -571,7 +572,8 @@ class VolumeStrip(StripController):
             case LaunchAction():
                 launch = self._launches[button]
                 return launch.led(launch.program_runs(self.env.processes()))
-            case "off" | "homeassistant" | RunAction() | ServiceAction():
+            case "off" | "homeassistant" | RunAction() | ServiceAction() | EasyEffectsBinding():
+                # (the LED of a press that switches EasyEffects shows its line: `config.buttons.resolved()`)
                 return Led.OFF
             case "talk" | "mute_others":
                 return Led.ON if button in self._acting else Led.OFF
@@ -864,6 +866,8 @@ class VolumeStrip(StripController):
                 self.run_action(button, action)
             case ServiceAction():
                 call_service(self.env.commands, action, f"{self.identity.name}.{button.name.lower()}")
+            case EasyEffectsBinding():
+                press_easyeffects(self.env.commands, action, f"{self.identity.name}.{button.name.lower()}")
             case "talk":
                 self.talk(down)
             case "mute_others":

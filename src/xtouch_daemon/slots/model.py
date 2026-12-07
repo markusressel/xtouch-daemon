@@ -23,6 +23,7 @@ from pydantic import (
 
 from xtouch_daemon.config.base import ConfigError, Meanings, error_message, error_path, error_place
 from xtouch_daemon.config.bindings import (
+    EASYEFFECTS,
     ENTITY,
     FADER_PUSH,
     HOME_ASSISTANT,
@@ -30,12 +31,14 @@ from xtouch_daemon.config.bindings import (
     TARGET,
     TEXT,
     VALUE,
-    WORD_OR_TABLE,
+    WORD_TABLE_OR_EASYEFFECTS,
     ColorPart,
     CustomMeterPart,
+    EasyEffectsBinding,
     EntityBinding,
     EntityValueBinding,
     LcdPart,
+    LineBinding,
     RunAction,
     ServiceAction,
     ValueBinding,
@@ -394,12 +397,14 @@ def _kind_of_action(value: object) -> str:
         return "~launch"
     if isinstance(value, ServiceAction) or (isinstance(value, Mapping) and "service" in value):
         return "~service"
+    if isinstance(value, EasyEffectsBinding) or (isinstance(value, Mapping) and "easyeffects" in value):
+        return EASYEFFECTS
     return "~run" if isinstance(value, Mapping | BaseModel) else TEXT
 
 
 def _kind_of_button(value: object) -> str:
     if isinstance(value, ButtonClaim) or (
-        isinstance(value, Mapping) and not {"launch", "run", "service"} & set(value)  # pyright: ignore[reportUnknownArgumentType]
+        isinstance(value, Mapping) and not {"launch", "run", "service", "easyeffects"} & set(value)  # pyright: ignore[reportUnknownArgumentType]
     ):  # pyright: ignore[reportUnknownArgumentType]
         return "~claim"
     return _kind_of_action(value)
@@ -420,19 +425,20 @@ type ButtonAction = Annotated[
     Annotated[str, Tag(TEXT)]
     | Annotated[Launch, Tag("~launch")]
     | Annotated[RunAction, Tag("~run")]
-    | Annotated[ServiceAction, Tag("~service")],
+    | Annotated[ServiceAction, Tag("~service")]
+    | Annotated[EasyEffectsBinding, Tag(EASYEFFECTS)],
     Discriminator(_kind_of_action),
 ]
 """
-What a press of a button of `[controls]` does: an action of the slots, an application to start, a program, or a
-service of Home Assistant.
+What a press of a button of `[controls]` does: an action of the slots, an application to start, a program, a
+service of Home Assistant, or a switch or preset of EasyEffects.
 """
 
 CLAIM_LEDS = Meanings(
     {
         "off": "The LED stays dark.",
-        "press": "Shows what the press does: lit while its mode or state is on, or while its application runs. Needs "
-        "`press`.",
+        "press": "Shows what the press does: lit while its mode or state is on, while its application runs, or while "
+        "what it switches in EasyEffects is on. Needs `press`.",
         "homeassistant": "Home Assistant sets it: a select of its own. Needs `[mqtt]`.",
     }
 )
@@ -441,10 +447,14 @@ ClaimLedWord = Literal["off", "press", "homeassistant"]
 type ClaimLed = Annotated[
     Annotated[Annotated[ClaimLedWord, CLAIM_LEDS], Tag(TEXT)]
     | Annotated[WatchBinding, Tag(TABLE)]
-    | Annotated[EntityBinding, Tag(ENTITY)],
-    WORD_OR_TABLE,
+    | Annotated[EntityBinding, Tag(ENTITY)]
+    | Annotated[EasyEffectsBinding, Tag(EASYEFFECTS)],
+    WORD_TABLE_OR_EASYEFFECTS,
 ]
-"""What the LED of a button of `[controls]` shows: a word, the lines of a program of your own, or an entity."""
+"""
+What the LED of a button of `[controls]` shows: a word, the lines of a program of your own, an entity, or
+EasyEffects.
+"""
 
 
 class ButtonClaim(_Section):
@@ -475,6 +485,7 @@ type ButtonControl = Annotated[
     | Annotated[Launch, Tag("~launch")]
     | Annotated[RunAction, Tag("~run")]
     | Annotated[ServiceAction, Tag("~service")]
+    | Annotated[EasyEffectsBinding, Tag(EASYEFFECTS)]
     | Annotated[ButtonClaim, Tag("~claim")],
     Discriminator(_kind_of_button),
 ]
@@ -555,7 +566,7 @@ class ControlsConfig(_Section):
         """The parts it claims, in the order of `CONTROL_PARTS`."""
         return tuple(name for name in CONTROL_PARTS if getattr(self, name) is not None)
 
-    def press(self, button: str) -> str | Launch | RunAction | ServiceAction | None:
+    def press(self, button: str) -> str | Launch | RunAction | ServiceAction | EasyEffectsBinding | None:
         """What a press of the button (`select`, `rec`, `solo`) does; None: the press stays with what the slot shows."""
         value = getattr(self, button)
         return value.press if isinstance(value, ButtonClaim) else value
@@ -564,12 +575,14 @@ class ControlsConfig(_Section):
         """Where the press of a button is in the entry: `select`, or `select.press` in a table."""
         return f"{button}.press" if isinstance(getattr(self, button), ButtonClaim) else button
 
-    def led(self, button: str) -> ClaimLedWord | WatchBinding | EntityBinding | None:
+    def led(self, button: str) -> ClaimLedWord | LineBinding | None:
         """What the LED of a button shows: its `led`, `press` with only a press, None while it is not claimed."""
         value = getattr(self, button)
-        if isinstance(value, ButtonClaim):
-            return value.led if value.led is not None else "press"
-        return None if value is None else "press"
+        led = value.led if isinstance(value, ButtonClaim) and value.led is not None else "press"
+        if value is None:
+            return None
+        # the LED of a press that switches EasyEffects shows what it switches
+        return press if led == "press" and isinstance(press := self.press(button), EasyEffectsBinding) else led
 
     @property
     def taken(self) -> tuple[str, ...]:

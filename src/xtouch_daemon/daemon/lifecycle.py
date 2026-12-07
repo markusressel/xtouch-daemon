@@ -76,6 +76,7 @@ from xtouch_daemon.slots.world import Names
 from xtouch_daemon.system import instance, systemd
 from xtouch_daemon.system.code import running_code
 from xtouch_daemon.system.commands import Commands, SimulatedCommands
+from xtouch_daemon.system.easyeffects import EasyEffects
 from xtouch_daemon.system.focus import FocusWatch
 from xtouch_daemon.system.processes import running_processes
 from xtouch_daemon.voip import VoipProvider, build_provider
@@ -172,6 +173,7 @@ class Daemon(Rig):
         log: LogBuffer | None = None,
         commands: Commands | None = None,
         hass: HomeAssistant | None = None,
+        easyeffects: EasyEffects | None = None,
     ):
         """
         `bridge` is by default the one of the [mqtt] section, if there is one. `capture_command` is what the meters
@@ -183,7 +185,8 @@ class Daemon(Rig):
         `instance.state_dir()`), None for nowhere. `log` keeps the records of the log for the GUI (`live.WatchLog`).
         `commands` runs the programs of bindings and custom channels (`set`, `watch`, `run`). `hass` is the connection
         to Home Assistant for the parts bound to its entities (it connects while the configuration has some, with
-        `[homeassistant]`); the twins read it too.
+        `[homeassistant]`); the twins read it too. `easyeffects` is the connection to EasyEffects for the buttons and
+        LEDs of `{ easyeffects = ... }`.
         """
         self.players = players
         self.config = config
@@ -233,8 +236,11 @@ class Daemon(Rig):
         self.hass.on_change = self._hass_changed
         self._hass_connected = False
         """Whether the status line said Home Assistant was connected."""
+        self.easyeffects = easyeffects if easyeffects is not None else EasyEffects()
+        """The connection to EasyEffects, shared by the strips, the controls and the twins."""
         commands = commands if commands is not None else Commands()
         commands.hass = self.hass
+        commands.easyeffects = self.easyeffects
         self.devices_seen = DeviceMemory(state_dir / DEVICES_FILE_NAME if state_dir is not None else None)
         """The devices the sound server had, for the suggestions of the GUI (see `daemon.device_memory`)."""
         super().__init__(
@@ -567,7 +573,9 @@ class Daemon(Rig):
         now = asyncio.get_running_loop().time()
         session = self._twins.get(client)
         if session is None:
-            twin = Twin(config, situation, self._names(), real=real, commands=SimulatedCommands(self.hass))
+            twin = Twin(
+                config, situation, self._names(), real=real, commands=SimulatedCommands(self.hass, self.easyeffects)
+            )
             twin.on_change = lambda: self._twin_changed(client)
             task = asyncio.create_task(twin.run(), name="virtual twin")
             task.add_done_callback(lambda done: self._twin_stopped(client, done))
@@ -894,6 +902,7 @@ class Daemon(Rig):
             # while it is still connected: Home Assistant sees the entities unavailable right away
             await self.bridge.close()
         await self.hass.close()
+        await self.easyeffects.close()
         assert self._mixer_task is not None, "run() starts the mixer"
         others = [*parts, self._mixer_task, *self._background, *([self._voip_task] if self._voip_task else [])]
         if self._watchdog is not None:

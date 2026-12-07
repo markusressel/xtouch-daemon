@@ -85,6 +85,7 @@ chord.
 | `{ launch = [...] }` | all | Starts the program, like a launch of [`[controls]`](../slots.md#controls-and-the-chord). `launch_when_running = true` starts it also while it runs. |
 | `{ run = [...] }` | all | Runs a program of your own to its end, e.g. `{ run = "notify-send hello" }`. See [Run a program](#run-a-program). |
 | `{ service = "...", entity = "..." }` | all | Calls a service of Home Assistant, e.g. `{ service = "light.toggle", entity = "light.desk" }`. Needs [`[homeassistant]`](../../guides/home-assistant.md#homeassistant); see [An entity of Home Assistant](bindings.md#an-entity-of-home-assistant). |
+| `{ easyeffects = "..." }` | all | Switches the effects of EasyEffects on or off, or loads an EasyEffects preset. See [EasyEffects](#easyeffects). |
 | `off` | all | Nothing. |
 
 `talk`, `mute_others` and `homeassistant` last while the button is held: they take no `hold`.
@@ -95,9 +96,10 @@ chord.
 
 | Value | Lit while |
 |---|---|
-| `press` | Lit while the result of the `press` action is true: for `default`, the output or input is the default; for `profile`, the card is in another profile than the first; for `launch`, the application runs; for `mode:` and `toggle:`, the mode or state is on; for `talk` and `mute_others`, the button is held. |
+| `press` | Lit while the result of the `press` action is true: for `default`, the output or input is the default; for `profile`, the card is in another profile than the first; for `launch`, the application runs; for `mode:` and `toggle:`, the mode or state is on; for `talk` and `mute_others`, the button is held; for `{ easyeffects = "..." }`, what it switches is on. |
 | `shown` | The strip shows another output or input than the default one (after `next`). |
 | `homeassistant` | Home Assistant says so: the LED is a select entity (`off`, `on`, `flash`) of its own. Needs [`[mqtt]`](../../guides/home-assistant.md#entities). |
+| `{ easyeffects = "..." }` | What it names in EasyEffects is on. Dark while EasyEffects does not run. See [EasyEffects](#easyeffects). |
 | `{ watch = [...] }`, `{ poll = [...], every = 10 }` | A program prints lines ([Watch or poll](bindings.md#watch-or-poll)): the newest line is `on`, `1`, `true` or `yes`; `flash` flashes the LED, any other line turns it off. Until the first line, the LED is off. |
 | `{ entity = "..." }` | The entity (or its `attribute`) is `on`, `open`, `playing` or `home`, or `1`, `true`, `yes`; `flash` flashes it. See [An entity of Home Assistant](bindings.md#an-entity-of-home-assistant). |
 
@@ -117,6 +119,33 @@ the user service of Syncthing runs, else `off`:
 #!/bin/sh
 systemctl --user is-active --quiet syncthing && echo on || echo off
 ```
+
+## EasyEffects
+
+[EasyEffects](https://github.com/wwmm/easyeffects) is an application that puts effects on the sound of all your
+outputs or inputs, e.g. an equalizer, or a plugin that evens out loudness. A button can switch it:
+
+```toml
+[channel.main.solo]
+press = { easyeffects = "effects" }   # switches the effects of EasyEffects on and off
+led = "press"                         # lit while they are on
+
+[channel.main.select]
+press = { easyeffects = "preset", preset = "night" }   # loads the EasyEffects preset night
+led = "press"                                          # lit while night is the one loaded last
+```
+
+| Option | Does |
+|---|---|
+| `easyeffects` | What of EasyEffects the button switches, and its LED shows: `effects` (all its effects, on or off), `preset` (loads the EasyEffects preset `preset`), `audio_sharing` (what you hear is also a microphone for other applications), or `microphone_monitoring` (you hear your microphone on your output). |
+| `preset` | With `easyeffects = "preset"`: the name of the EasyEffects preset, as EasyEffects shows it. |
+| `pipeline` | With `easyeffects = "preset"`: `output` (the default) for an EasyEffects preset of the outputs, `input` for one of the microphone. |
+
+The same table works as `led` alone, e.g. `led = { easyeffects = "effects" }` on a button that does something else,
+and in [`[controls]`](../slots.md#controls-and-the-chord).
+
+EasyEffects needs to run: the daemon never starts it. While it does not run, a press only writes a warning in the
+log, and the LED stays dark. [Loudness normalization](../../guides/loudness.md) sets it up from start to end.
 
 ## Run a program
 

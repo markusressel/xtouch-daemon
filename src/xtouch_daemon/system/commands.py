@@ -15,7 +15,9 @@ from typing import TYPE_CHECKING, Any
 from xtouch_daemon.homeassistant.client import HomeAssistantError
 
 if TYPE_CHECKING:
+    from xtouch_daemon.config.bindings import EasyEffectsBinding
     from xtouch_daemon.homeassistant.client import HomeAssistant
+    from xtouch_daemon.system.easyeffects import EasyEffects
 
 RUN_TIMEOUT = 10.0
 """Seconds a program that sets a value may take before it is killed."""
@@ -31,10 +33,12 @@ class Commands:
     simulated = False
     """Whether nothing is set for real (Simulate): values start in the middle, so the preview is not dark."""
 
-    def __init__(self, hass: HomeAssistant | None = None) -> None:
+    def __init__(self, hass: HomeAssistant | None = None, easyeffects: EasyEffects | None = None) -> None:
         self._tasks: set[asyncio.Task[None]] = set()
         self.hass = hass
         """The connection to Home Assistant, for the parts bound to its entities; None without one."""
+        self.easyeffects = easyeffects
+        """The connection to EasyEffects, for the buttons and LEDs of `{ easyeffects = ... }`; None without one."""
 
     def start(self, coroutine: Coroutine[Any, Any, None], name: str) -> asyncio.Task[None]:
         """A task that runs programs; it is waited for by `wait_closed()`."""
@@ -81,11 +85,17 @@ class Commands:
             raise HomeAssistantError("no connection to Home Assistant")
         await self.hass.call_service(service, data, entity_id)
 
+    async def press_easyeffects(self, action: EasyEffectsBinding) -> None:
+        """Switches EasyEffects as a press does; CommandError if it does not run."""
+        if self.easyeffects is None or not await self.easyeffects.press(action):
+            raise CommandError("EasyEffects does not run (start it with easyeffects --service-mode)")
+
 
 class SimulatedCommands(Commands):
     """
-    Runs the `watch` and `poll` programs only, never `set` and `run`, and calls no services: for the twin, whose
-    controls must not change the machine or the home. It reads the entities of `hass`, if it has one.
+    Runs the `watch` and `poll` programs only, never `set` and `run`, calls no services and switches nothing in
+    EasyEffects: for the twin, whose controls must not change the machine or the home. It reads the entities of `hass`
+    and the state of `easyeffects`, if it has them.
     """
 
     simulated = True
@@ -94,6 +104,9 @@ class SimulatedCommands(Commands):
         pass
 
     async def call_service(self, service: str, data: Mapping[str, Any] | None, entity_id: str | None) -> None:
+        pass
+
+    async def press_easyeffects(self, action: EasyEffectsBinding) -> None:
         pass
 
 
