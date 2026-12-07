@@ -98,7 +98,7 @@ chord.
 
 | Value | Lit while |
 |---|---|
-| `press` | Lit while the result of the `press` action is true: for `default`, the output or input is the default; for `profile`, the card is in another profile than the first; for `launch`, the application runs; for `mode:` and `toggle:`, the mode or state is on; for `talk` and `mute_others`, the button is held; for `loudness`, the even loudness is on; for `loudness_profile`, it has another profile than `loudness_profile`; for `{ easyeffects = "..." }`, what it switches is on. |
+| `press` | Lit while the result of the `press` action is true: for `default`, the output or input is the default; for `profile`, the card is in another profile than the first; for `launch`, the application runs; for `mode:` and `toggle:`, the mode or state is on; for `talk` and `mute_others`, the button is held; for `loudness`, the even loudness is on; for `loudness_profile`, for a moment after a press, while the LCD names the new profile; for `{ easyeffects = "..." }`, what it switches is on. |
 | `shown` | The strip shows another output or input than the default one (after `next`). |
 | `homeassistant` | Home Assistant says so: the LED is a select entity (`off`, `on`, `flash`) of its own. Needs [`[mqtt]`](../../guides/home-assistant.md#entities). |
 | `{ easyeffects = "..." }` | What it names in EasyEffects is on. Dark while EasyEffects does not run. See [EasyEffects](#easyeffects). |

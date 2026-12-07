@@ -51,9 +51,9 @@ Profile = Literal["music", "movies", "speech"]
 """How a filter evens out the loudness, for what the channel plays."""
 PROFILES: dict[Profile, dict[str, float]] = {
     # the loudness of one track like that of the next, what is loud and quiet within a track as it is: little lift,
-    # a loose cap, slow; -14 LUFS is what YouTube and Spotify play at, so it is about as loud as without the filter
+    # a loose cap, slow
     "music": {
-        "level": -14.0,
+        "level": -10.0,
         "max_amp": 4.0,
         "silence": -45.0,
         "drift": 6.0,
@@ -62,20 +62,20 @@ PROFILES: dict[Profile, dict[str, float]] = {
         "vfall_l": 2,
         "tfall_l": 1000.0,
     },
-    # night mode: quiet dialog up, explosions down to just over the level
+    # night mode: quiet dialog up, explosions down to just over the level; slow, so the gain doesn't follow each word
     "movies": {
-        "level": -16.0,
+        "level": -10.0,
         "max_amp": 9.0,
         "silence": -50.0,
-        "drift": 3.0,
-        "vgrow_l": 2,
+        "drift": 5.0,
+        "vgrow_l": 1,
         "tgrow_l": 1000.0,
-        "vfall_l": 3,
+        "vfall_l": 2,
         "tfall_l": 500.0,
     },
     # people in a voice chat: a quiet one comes up more and quicker, pauses keep their noise down
     "speech": {
-        "level": -18.0,
+        "level": -13.0,
         "max_amp": 15.0,
         "silence": -45.0,
         "drift": 6.0,
@@ -93,6 +93,10 @@ The controls of the plugin for each profile, on top of `COMMON` (see `autogain_s
 lsp-dsp-units). The gain moves by `vgrow_*`/`vfall_*` (a step of a list: 1: 0.5 dB, 2: 1 dB, 3: 3 dB, 4: 6 dB, 7: 12
 dB) per `tgrow_*`/`tfall_*` milliseconds: up slowly, down quicker (`_l`); a short loudness `drift` dB over `level`
 (LUFS) turns it down at once (`vfall_s` per `tfall_s`). Below `silence` (LUFS) the gain stays as it is.
+
+`level` is not the loudness that comes out: the cap over the short loudness (`speriod`, 20 ms) holds it lower. Each
+`level` is measured so that a video of YouTube (about -14 LUFS) comes out as loud as it goes in (within 0.5 dB, with
+`ffmpeg`'s `ebur128`): switching the filter on or off leaves the volume as it is.
 """
 COMMON: dict[str, float] = {
     "max_on": 1,
@@ -262,10 +266,6 @@ class LoudnessFilters:
     def profile(self, channel: str) -> Profile:
         """The profile the filter of the channel plays with."""
         return self._profiles.get(channel, "music")
-
-    def changed_profile(self, channel: str) -> bool:
-        """Whether the filter of the channel plays with another profile than the configuration's."""
-        return channel in self._configured and self.profile(channel) != self._configured[channel]
 
     def next_profile(self, channel: str) -> Profile:
         """Gives the filter of the channel the next profile (after `speech` the first), and tells it."""

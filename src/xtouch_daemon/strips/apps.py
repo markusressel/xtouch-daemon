@@ -71,6 +71,8 @@ class AppStrip(VolumeStrip):
         self._output: Stream | None = None
         """The stream that comes out of the loudness filter, while there is one."""
         self._moving: set[int] = set()
+        self._profile_notice: str | None = None
+        """The profile the LCD names after a press of `loudness_profile`."""
         """The streams on their way to the loudness filter."""
 
     def streams_in(self, state: AudioState) -> tuple[Stream, ...]:
@@ -98,7 +100,8 @@ class AppStrip(VolumeStrip):
         if action == "loudness":
             return self.loudness is not None and filters is not None and filters.is_on(self.loudness)
         if action == "loudness_profile":
-            return self.loudness is not None and filters is not None and filters.changed_profile(self.loudness)
+            # three profiles: a lit LED could not say which; it lights while the LCD names the new one
+            return self.notice is not None and self.notice == self._profile_notice
         return super().action_lit(action, state)
 
     def do(self, action: str) -> None:
@@ -113,7 +116,9 @@ class AppStrip(VolumeStrip):
             and self.loudness is not None
             and (filters := self.env.commands.loudness) is not None
         ):
-            self.notify(filters.next_profile(self.loudness))
+            self._profile_notice = filters.next_profile(self.loudness)
+            self.notify(self._profile_notice)
+            self.show()
             return
         super().do(action)
 

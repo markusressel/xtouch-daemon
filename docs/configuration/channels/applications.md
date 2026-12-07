@@ -77,7 +77,7 @@ led = "press"            # lit while it is on
 
 [channel.browser.rec]
 press = "loudness_profile"  # Rec switches to the next profile: music, movies, speech
-led = "press"               # lit while it is another profile than loudness_profile
+led = "press"               # lit for a moment, while the LCD names the new profile
 ```
 
 The daemon runs a filter for the channel: the Autogain of LSP Plugins, which measures how loud the sound is and turns
@@ -98,8 +98,8 @@ depends on the profile.
 | `movies` | Films, series, videos | 9 dB | Quiet dialog comes up, and explosions go down: like the night mode of a TV. |
 | `speech` | Voice chat | 15 dB | Each person sounds about as loud as the others. A quiet one comes up more, and quicker. |
 
-Each profile aims at the loudness its kind of content usually has (`music` at that of YouTube and Spotify), so
-switching the filter on or off changes the volume only a little. The action `loudness_profile` switches to the next
+A video on YouTube comes out of the filter about as loud as it goes in, with each profile: switching the filter on
+or off doesn't change the volume, it only evens it out. The action `loudness_profile` switches to the next
 profile while the daemon runs, and the second line of the LCD shows its name for a moment. A reload of the
 configuration sets `loudness_profile` again.
 

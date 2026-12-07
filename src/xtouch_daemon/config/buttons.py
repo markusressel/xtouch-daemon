@@ -67,8 +67,8 @@ LEDS = Meanings(
         **INDICATORS.meanings,
         "press": "Shows what a press does: lit while the device is the default (`default`), for every profile but the "
         "first (`profile`), while the application runs (`launch`), while the mode or state is on, while the "
-        "button is held (`talk`, `mute_others`), while the even loudness is on (`loudness`), while it has another "
-        "profile than `loudness_profile` (`loudness_profile`), while what it switches in EasyEffects is on.",
+        "button is held (`talk`, `mute_others`), while the even loudness is on (`loudness`), for a moment after a "
+        "press of `loudness_profile`, while what it switches in EasyEffects is on.",
         "shown": "Lit while the strip shows another device than the default one (after `next`).",
         "homeassistant": "Home Assistant sets it: a select of its own. Needs `[mqtt]`.",
     }

@@ -55,7 +55,7 @@ async def test_a_filter_runs_switches_and_gives_its_streams_back(
     config = (bin / "run" / "loudness-browser.conf").read_text()
     assert PLUGIN in config
     assert f'"{PROPERTY}": "browser"' in config
-    assert '"level": -14.0' in config
+    assert '"level": -10.0' in config
     assert (bin / "pipewire.log").read_text().split() == ["-c", str(bin / "run" / "loudness-browser.conf")]
 
     loudness.toggle("browser")
@@ -70,13 +70,11 @@ async def test_a_filter_runs_switches_and_gives_its_streams_back(
 
     # the next profile, set on the running filter; the configuration's again with a reload
     assert loudness.next_profile("browser") == "movies"
-    assert loudness.changed_profile("browser")
-    await until(lambda: '"ag:level" -16.0' in (bin / "pw-cli.log").read_text())
+    await until(lambda: '"ag:drift" 5.0' in (bin / "pw-cli.log").read_text())
     loudness.want({"browser": Wanted("Browser", True, "music")})
-    assert loudness.changed_profile("browser")
+    assert loudness.profile("browser") == "movies"
     loudness.want({"browser": Wanted("Browser", True, "speech")})
     assert loudness.profile("browser") == "speech"
-    assert not loudness.changed_profile("browser")
 
     output = replace(stream(50, "pipewire", volume=40, muted=True), sink="speaker", loudness="browser")
     on_filter = replace(stream(1, volume=100), sink=sink_name("browser"))
