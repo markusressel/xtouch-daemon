@@ -19,7 +19,7 @@ jobs:
       run:
         working-directory: xtouch-daemon
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: xtouch-daemon
       # a path dependency (see [tool.uv.sources]): it is checked out next to the project, at the commit the release
@@ -27,7 +27,7 @@ jobs:
       - name: Read the pinned commit of haad-mqtt-autodiscovery
         id: pin
         run: echo "rev=$(tr -d '[:space:]' < packaging/haad-mqtt-autodiscovery.rev)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: haad-org/haad-mqtt-autodiscovery
           ref: ${{ steps.pin.outputs.rev }}
@@ -62,7 +62,7 @@ jobs:
   mumble-plugin:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the Mumble plugin
         run: |
           cmake -S integrations/mumble -B integrations/mumble/build -DCMAKE_C_FLAGS=-Werror
@@ -77,7 +77,7 @@ jobs:
   teamspeak-plugin:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the TeamSpeak plugin
         run: |
           cmake -S integrations/teamspeak -B integrations/teamspeak/build -DCMAKE_C_FLAGS=-Werror
