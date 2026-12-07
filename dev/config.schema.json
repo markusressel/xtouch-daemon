@@ -1183,6 +1183,9 @@
         },
         {
           "$ref": "#/$defs/ServiceAction"
+        },
+        {
+          "$ref": "#/$defs/EasyEffectsBinding"
         }
       ]
     },
@@ -1237,6 +1240,9 @@
                 },
                 {
                   "$ref": "#/$defs/ServiceAction"
+                },
+                {
+                  "$ref": "#/$defs/EasyEffectsBinding"
                 }
               ]
             },
@@ -1263,6 +1269,9 @@
                 },
                 {
                   "$ref": "#/$defs/ServiceAction"
+                },
+                {
+                  "$ref": "#/$defs/EasyEffectsBinding"
                 }
               ]
             },
@@ -1296,6 +1305,9 @@
                 },
                 {
                   "$ref": "#/$defs/EntityBinding"
+                },
+                {
+                  "$ref": "#/$defs/EasyEffectsBinding"
                 }
               ]
             },
@@ -1324,6 +1336,9 @@
         },
         {
           "$ref": "#/$defs/ServiceAction"
+        },
+        {
+          "$ref": "#/$defs/EasyEffectsBinding"
         },
         {
           "$ref": "#/$defs/ButtonClaim"
@@ -1447,6 +1462,9 @@
         },
         {
           "$ref": "#/$defs/EntityBinding"
+        },
+        {
+          "$ref": "#/$defs/EasyEffectsBinding"
         }
       ]
     },
@@ -1765,6 +1783,54 @@
         }
       },
       "title": "DeviceConfig",
+      "type": "object"
+    },
+    "EasyEffectsBinding": {
+      "additionalProperties": false,
+      "description": "A switch or an EasyEffects preset: a press switches it or loads it, the LED is lit while it is on.",
+      "properties": {
+        "easyeffects": {
+          "description": "What of EasyEffects the button switches and its LED shows. EasyEffects needs to run.",
+          "enum": [
+            "effects",
+            "preset",
+            "audio_sharing",
+            "microphone_monitoring"
+          ],
+          "title": "Easyeffects",
+          "type": "string"
+        },
+        "preset": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^[^\\n]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The name of the EasyEffects preset, as EasyEffects shows it. E.g. `night`.",
+          "title": "Preset"
+        },
+        "pipeline": {
+          "default": "output",
+          "description": "Whether the EasyEffects preset is one of the outputs or one of the inputs (the microphone).",
+          "enum": [
+            "output",
+            "input"
+          ],
+          "title": "Pipeline",
+          "type": "string"
+        }
+      },
+      "required": [
+        "easyeffects"
+      ],
+      "title": "EasyEffectsBinding",
       "type": "object"
     },
     "EntityBinding": {

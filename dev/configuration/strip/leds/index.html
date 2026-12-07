@@ -499,6 +499,8 @@
       
         
       
+        
+      
     
     
     
@@ -585,6 +587,33 @@
     
   
   Home Assistant
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/loudness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Loudness normalization
 
     
   </span>
@@ -1192,6 +1221,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#easyeffects" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        EasyEffects
+      </span>
+    </span>
+  </a>
   
 </li>
       
@@ -2939,6 +2979,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#easyeffects" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        EasyEffects
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-a-program" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3252,6 +3303,11 @@ chord.</p>
 <td>Calls a service of Home Assistant, e.g. <code>{ service = "light.toggle", entity = "light.desk" }</code>. Needs <a href="../../../guides/home-assistant/#homeassistant"><code>[homeassistant]</code></a>; see <a href="../bindings/#an-entity-of-home-assistant">An entity of Home Assistant</a>.</td>
 </tr>
 <tr>
+<td><code>{ easyeffects = "..." }</code></td>
+<td>all</td>
+<td>Switches the effects of EasyEffects on or off, or loads an EasyEffects preset. See <a href="#easyeffects">EasyEffects</a>.</td>
+</tr>
+<tr>
 <td><code>off</code></td>
 <td>all</td>
 <td>Nothing.</td>
@@ -3271,7 +3327,7 @@ chord.</p>
 <tbody>
 <tr>
 <td><code>press</code></td>
-<td>Lit while the result of the <code>press</code> action is true: for <code>default</code>, the output or input is the default; for <code>profile</code>, the card is in another profile than the first; for <code>launch</code>, the application runs; for <code>mode:</code> and <code>toggle:</code>, the mode or state is on; for <code>talk</code> and <code>mute_others</code>, the button is held.</td>
+<td>Lit while the result of the <code>press</code> action is true: for <code>default</code>, the output or input is the default; for <code>profile</code>, the card is in another profile than the first; for <code>launch</code>, the application runs; for <code>mode:</code> and <code>toggle:</code>, the mode or state is on; for <code>talk</code> and <code>mute_others</code>, the button is held; for <code>{ easyeffects = "..." }</code>, what it switches is on.</td>
 </tr>
 <tr>
 <td><code>shown</code></td>
@@ -3280,6 +3336,10 @@ chord.</p>
 <tr>
 <td><code>homeassistant</code></td>
 <td>Home Assistant says so: the LED is a select entity (<code>off</code>, <code>on</code>, <code>flash</code>) of its own. Needs <a href="../../../guides/home-assistant/#entities"><code>[mqtt]</code></a>.</td>
+</tr>
+<tr>
+<td><code>{ easyeffects = "..." }</code></td>
+<td>What it names in EasyEffects is on. Dark while EasyEffects does not run. See <a href="#easyeffects">EasyEffects</a>.</td>
 </tr>
 <tr>
 <td><code>{ watch = [...] }</code>, <code>{ poll = [...], every = 10 }</code></td>
@@ -3302,6 +3362,43 @@ the user service of Syncthing runs, else <code>off</code>:</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="ch">#!/bin/sh</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>is-active<span class="w"> </span>--quiet<span class="w"> </span>syncthing<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>on<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>off
 </span></code></pre></div>
+<h2 id="easyeffects">EasyEffects<a class="headerlink" href="#easyeffects" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/wwmm/easyeffects">EasyEffects</a> is an application that puts effects on the sound of all your
+outputs or inputs, e.g. an equalizer, or a plugin that evens out loudness. A button can switch it:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[channel.main.solo]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">press</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">easyeffects</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"effects"</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># switches the effects of EasyEffects on and off</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">led</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"press"</span><span class="w">                         </span><span class="c1"># lit while they are on</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">[channel.main.select]</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">press</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">easyeffects</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"preset"</span><span class="p">,</span><span class="w"> </span><span class="n">preset</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"night"</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># loads the EasyEffects preset night</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">led</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"press"</span><span class="w">                                          </span><span class="c1"># lit while night is the one loaded last</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>easyeffects</code></td>
+<td>What of EasyEffects the button switches, and its LED shows: <code>effects</code> (all its effects, on or off), <code>preset</code> (loads the EasyEffects preset <code>preset</code>), <code>audio_sharing</code> (what you hear is also a microphone for other applications), or <code>microphone_monitoring</code> (you hear your microphone on your output).</td>
+</tr>
+<tr>
+<td><code>preset</code></td>
+<td>With <code>easyeffects = "preset"</code>: the name of the EasyEffects preset, as EasyEffects shows it.</td>
+</tr>
+<tr>
+<td><code>pipeline</code></td>
+<td>With <code>easyeffects = "preset"</code>: <code>output</code> (the default) for an EasyEffects preset of the outputs, <code>input</code> for one of the microphone.</td>
+</tr>
+</tbody>
+</table>
+<p>The same table works as <code>led</code> alone, e.g. <code>led = { easyeffects = "effects" }</code> on a button that does something else,
+and in <a href="../../slots/#controls-and-the-chord"><code>[controls]</code></a>.</p>
+<p>EasyEffects needs to run: the daemon never starts it. While it does not run, a press only writes a warning in the
+log, and the LED stays dark. <a href="../../../guides/loudness/">Loudness normalization</a> sets it up from start to end.</p>
 <h2 id="run-a-program">Run a program<a class="headerlink" href="#run-a-program" title="Permanent link">&para;</a></h2>
 <p><code>{ run = [...] }</code> runs a program of your own once, to its end, without a shell: see
 <a href="../bindings/#commands">Commands</a> and <a href="../bindings/#value-in-run"><code>{value}</code></a>. <a href="../bindings/#simulate">Simulate</a> never
@@ -3337,11 +3434,11 @@ runs it.</p>
 </tr>
 </tbody>
 </table>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[channel.mic]</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"input"</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Mic"</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">rec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"recording"</span><span class="w">   </span><span class="c1"># the default: lit while an application uses the microphone</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">solo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">press</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"talk"</span><span class="p">,</span><span class="w"> </span><span class="n">led</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"muted"</span><span class="w"> </span><span class="p">}</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[channel.mic]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"input"</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Mic"</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">rec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"recording"</span><span class="w">   </span><span class="c1"># the default: lit while an application uses the microphone</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">solo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">press</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"talk"</span><span class="p">,</span><span class="w"> </span><span class="n">led</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"muted"</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 
 

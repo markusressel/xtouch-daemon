@@ -499,6 +499,8 @@
       
         
       
+        
+      
     
     
     
@@ -585,6 +587,33 @@
     
   
   Home Assistant
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/loudness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Loudness normalization
 
     
   </span>
@@ -3533,6 +3562,8 @@ instead of what the shown channel does.</p>
 <li><code>{ run = [...] }</code> starts a program of your own and waits for it to end. Write it as a list or as one string split
   at the spaces: <code>run = ["notify-send", "hi"]</code> or <code>run = "notify-send hi"</code>. No shell runs it.</li>
 <li><code>{ service = "...", entity = "..." }</code> calls a service of Home Assistant (needs <code>[homeassistant]</code>).</li>
+<li><code>{ easyeffects = "..." }</code> switches the effects of EasyEffects or loads an EasyEffects preset (see
+  <a href="../strip/leds/#easyeffects">EasyEffects</a>). Its LED is lit while what it switches is on.</li>
 </ul>
 <p>A fader or an <a href="../strip/encoders/">encoder</a> takes one of these:</p>
 <ul>
