@@ -10,8 +10,7 @@ main output.
 
 ## Set up EasyEffects
 
-1. Install EasyEffects 8 (on Arch Linux, the package `easyeffects`). Version 7 has no `--bypass-toggle`, so the
-   button does not work with it.
+1. Install EasyEffects (on Arch Linux, the package `easyeffects`).
 2. Run it as a service, so it works without a window. In your session, start `easyeffects --service-mode`, or let
    your desktop start it at login.
 3. Open EasyEffects, go to the output effects, and add the **Autogain** plugin. Save it as a preset if you like.
