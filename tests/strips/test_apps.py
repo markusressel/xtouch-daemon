@@ -641,7 +641,11 @@ async def test_through_the_loudness_filter_the_fader_sets_the_volume_after_it(
         ("set_stream_volume", 1, 100),
         ("move_stream", 1, sink),
     ]
+    # before the fader, the meter shows the browser as it plays; after it, what comes out of the filter
+    assert strip.meter_targets(first) == {CaptureTarget("1", monitor=False)}
+    strip.look = replace(strip.look, meter_point="post_fader")
     assert strip.meter_targets(first) == {CaptureTarget("50", monitor=False)}
+    strip.look = replace(strip.look, meter_point="pre_fader")
 
     backend.calls.clear()
     through = replace(state(replace(stream(1, volume=100), sink=sink)), filters=(replace(output, volume=40),))
@@ -651,3 +655,7 @@ async def test_through_the_loudness_filter_the_fader_sets_the_volume_after_it(
     # nothing moves again, and the fader sets the filter's stream, not the browser's
     assert backend.calls == [("set_stream_volume", 50, 60)]
     assert surface.strips[0].text == ["Browser", "60%"]
+    # a muted filter silences the meter of the browser before it too
+    muted = replace(through, filters=(replace(output, volume=60, muted=True),))
+    assert strip.target_gain(CaptureTarget("1", monitor=False), muted) == 0.0
+    assert strip.target_gain(CaptureTarget("1", monitor=False), through) == 1.0

@@ -11,7 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - An `apps` channel can play at an even loudness: `loudness = "on"` (or `"off"`, to start it switched off) runs the
   Autogain of LSP Plugins (`lsp-plugins-lv2`) as a filter of the channel in PipeWire. The applications play into it
   at 100 %, and the fader,
-  Mute, the balance and the meter act on what comes out of it, so the fader keeps setting the volume. The action
+  Mute and the balance act on what comes out of it, so the fader keeps setting the volume. The meter shows the
+  applications before the filter (`pre_fader`), or what comes out of it (`post_fader`). The filter lifts quiet parts
+  by at most 12 dB, follows the loudness slowly, and turns a sudden loud sound down 20 ms before it plays. The action
   `loudness` switches it off and on, without moving a stream. The filter is neither an output nor an application of
   any slot; when the daemon stops, the applications go back to the output at the volume of the fader, without
   pausing a video. See the guide "Loudness normalization".

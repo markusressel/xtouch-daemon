@@ -45,6 +45,28 @@ LEAVE_SETTLE = 0.5
 """Seconds a filter waits after its streams left it, before it ends: PipeWire links them anew meanwhile."""
 SWITCH_TIMEOUT = 5.0
 """Seconds `pw-cli` may take to switch a filter."""
+TUNING: dict[str, float] = {
+    # what is quiet comes up at most 12 dB, and near silence (a pause, the noise of a room) not at all
+    "max_on": 1,
+    "max_amp": 12.0,
+    "silence": -50.0,
+    # the gain moves slowly with how loud it plays: up by 1 dB (`vgrow_l` 2) a second, down by 3 dB (`vfall_l` 3)
+    "vgrow_l": 2,
+    "tgrow_l": 1000.0,
+    "vfall_l": 3,
+    "tfall_l": 1000.0,
+    # a sudden loud sound, 6 dB over the level, turns it down at once (12 dB in 10 ms, the plugin's), 20 ms before it
+    # plays (the filter delays the sound by that), so no loud moment comes through; afterwards it comes back slowly
+    "drift": 6.0,
+    "lkahead": 20.0,
+    "vgrow_s": 3,
+    "tgrow_s": 300.0,
+}
+"""
+The controls of the plugin other than its defaults (see `autogain_stereo.ttl`): its defaults lift quiet parts by up
+to 36 dB and follow the loudness within half a second, which you hear. `vgrow_*` and `vfall_*` are steps of a list
+(2: 1 dB, 3: 3 dB, 7: 12 dB), the times milliseconds, the levels LUFS.
+"""
 
 
 def sink_name(channel: str) -> str:
@@ -78,7 +100,7 @@ def filter_config(channel: str, description: str, enabled: bool) -> str:
                             "type": "lv2",
                             "name": "ag",
                             "plugin": PLUGIN,
-                            "control": {"enabled": 1 if enabled else 0},
+                            "control": {**TUNING, "enabled": 1 if enabled else 0},
                         }
                     ],
                     "inputs": ["ag:in_l", "ag:in_r"],

@@ -35,8 +35,9 @@ class AppStrip(VolumeStrip):
 
     It changes the volume of the streams themselves, like the per-application sliders of pavucontrol. With `loudness`
     (the id of its channel) and a filter running for it (`audio.loudness`), the streams play through the filter
-    instead, at 100 %: the strip moves them there, and the fader, Mute, the balance and the meter act on the stream
-    that comes out of the filter.
+    instead, at 100 %: the strip moves them there, and the fader, Mute and the balance act on the stream
+    that comes out of the filter. The meter shows the streams before the filter (`pre_fader`), or that stream
+    (`post_fader`).
     """
 
     def __init__(
@@ -223,8 +224,10 @@ class AppStrip(VolumeStrip):
     def meter_targets(self, state: AudioState) -> set[CaptureTarget]:
         if not self.meter:
             return set()
-        if (output := self.filter_output(state)) is not None:
+        if (output := self.filter_output(state)) is not None and self.look.meter_point == "post_fader":
+            # after the filter and the fader: what comes out of the filter
             return {CaptureTarget(str(output.index), monitor=False)}
+        # before the fader: the streams as the applications play them (through the filter at 100 %)
         return {CaptureTarget(str(stream.index), monitor=False) for stream in self.streams_in(state)}
 
     def is_playing(self, target: CaptureTarget, state: AudioState) -> bool:
@@ -235,7 +238,13 @@ class AppStrip(VolumeStrip):
 
     def target_gain(self, target: CaptureTarget, state: AudioState) -> float | None:
         stream = state.stream(int(target.node)) if target.node is not None and target.node.isdigit() else None
-        return stream.gain if stream is not None else None
+        if stream is None:
+            return None
+        output = self.filter_output(state)
+        if output is not None and output.muted and stream.sink == sink_name(output.loudness or ""):
+            # a stream in the muted filter: silenced, as the strip is
+            return 0.0
+        return stream.gain
 
     async def apply_volume(self, percent: int) -> None:
         self.group_volume = percent

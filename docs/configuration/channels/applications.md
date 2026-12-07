@@ -78,9 +78,14 @@ The daemon runs a filter for the channel: the Autogain of LSP Plugins, which mea
 it up or down. It needs the package `lsp-plugins-lv2` (on Arch Linux; elsewhere the LV2 plugins of LSP). Without it,
 the daemon writes a warning in the log, and the channel plays as without `loudness`.
 
+The filter turns quiet parts up by at most 12 dB, and leaves pauses and near silence as they are. It follows the
+loudness slowly, by a few dB a second, so you don't hear it adjust. A sudden loud sound turns it down at once: the
+filter delays the sound by 20 ms, so it turns down before the loud sound plays.
+
 The applications of the channel play into the filter at 100 %. The fader sets the volume of what comes out of the
-filter, so it works as without `loudness`: down is quieter, also while only one video plays. Mute, the balance and the
-meter act there too.
+filter, so it works as without `loudness`: down is quieter, also while only one video plays. Mute and the balance act
+there too. The meter shows the applications as they play, before the filter, with `meter_point = "pre_fader"`, and
+what comes out of the filter, after the fader, with `"post_fader"`.
 
 The action `loudness` switches the filter off and on while the daemon runs. `loudness = "on"` starts it on, `"off"`
 starts it off: the channel plays through the filter as it is until a press switches it on. Without `loudness`, the
