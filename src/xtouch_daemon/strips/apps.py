@@ -97,6 +97,8 @@ class AppStrip(VolumeStrip):
         filters = self.env.commands.loudness
         if action == "loudness":
             return self.loudness is not None and filters is not None and filters.is_on(self.loudness)
+        if action == "loudness_profile":
+            return self.loudness is not None and filters is not None and filters.changed_profile(self.loudness)
         return super().action_lit(action, state)
 
     def do(self, action: str) -> None:
@@ -105,6 +107,13 @@ class AppStrip(VolumeStrip):
             return
         if action == "loudness" and self.loudness is not None and (filters := self.env.commands.loudness) is not None:
             filters.toggle(self.loudness)
+            return
+        if (
+            action == "loudness_profile"
+            and self.loudness is not None
+            and (filters := self.env.commands.loudness) is not None
+        ):
+            self.notify(filters.next_profile(self.loudness))
             return
         super().do(action)
 

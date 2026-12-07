@@ -9,7 +9,8 @@ so no channel and no pool shows them. The strip of the channel moves its streams
 sets the volume of the filter's stream, after the filter (`strips.apps`).
 
 Each filter runs as a `pipewire -c <file>` of its own, for as long as the daemon wants it; it starts again when it
-ended. A switch (the action `loudness`) turns the plugin off and on (`ag:enabled`), so no stream moves: a sink that
+ended. A switch (the action `loudness`) turns the plugin off and on (`ag:enabled`), a profile (`PROFILES`, the action
+`loudness_profile`) sets its controls, so no stream moves: a sink that
 goes away under a stream pauses a browser, a stream that moves does not. That is also why `close()` first moves the
 streams back to the output the filter played to, with the volume and Mute of the filter, and only then ends it.
 """
@@ -21,6 +22,7 @@ import logging
 import os
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Literal, NamedTuple
 
 from xtouch_daemon.audio.backend import AudioBackend, AudioCommandError
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
@@ -45,28 +47,67 @@ LEAVE_SETTLE = 0.5
 """Seconds a filter waits after its streams left it, before it ends: PipeWire links them anew meanwhile."""
 SWITCH_TIMEOUT = 5.0
 """Seconds `pw-cli` may take to switch a filter."""
-TUNING: dict[str, float] = {
-    # what is quiet comes up at most 12 dB, and near silence (a pause, the noise of a room) not at all
-    "max_on": 1,
-    "max_amp": 12.0,
-    "silence": -50.0,
-    # the gain moves slowly with how loud it plays: up by 1 dB (`vgrow_l` 2) a second, down by 3 dB (`vfall_l` 3)
-    "vgrow_l": 2,
-    "tgrow_l": 1000.0,
-    "vfall_l": 3,
-    "tfall_l": 1000.0,
-    # a sudden loud sound, 6 dB over the level, turns it down at once (12 dB in 10 ms, the plugin's), 20 ms before it
-    # plays (the filter delays the sound by that), so no loud moment comes through; afterwards it comes back slowly
-    "drift": 6.0,
-    "lkahead": 20.0,
-    "vgrow_s": 3,
-    "tgrow_s": 300.0,
+Profile = Literal["music", "movies", "speech"]
+"""How a filter evens out the loudness, for what the channel plays."""
+PROFILES: dict[Profile, dict[str, float]] = {
+    # the loudness of one track like that of the next, what is loud and quiet within a track as it is: little lift,
+    # a loose cap, slow; -14 LUFS is what YouTube and Spotify play at, so it is about as loud as without the filter
+    "music": {
+        "level": -14.0,
+        "max_amp": 4.0,
+        "silence": -45.0,
+        "drift": 6.0,
+        "vgrow_l": 1,
+        "tgrow_l": 1000.0,
+        "vfall_l": 2,
+        "tfall_l": 1000.0,
+    },
+    # night mode: quiet dialog up, explosions down to just over the level
+    "movies": {
+        "level": -16.0,
+        "max_amp": 9.0,
+        "silence": -50.0,
+        "drift": 3.0,
+        "vgrow_l": 2,
+        "tgrow_l": 1000.0,
+        "vfall_l": 3,
+        "tfall_l": 500.0,
+    },
+    # people in a voice chat: a quiet one comes up more and quicker, pauses keep their noise down
+    "speech": {
+        "level": -18.0,
+        "max_amp": 15.0,
+        "silence": -45.0,
+        "drift": 6.0,
+        "vgrow_l": 4,
+        "tgrow_l": 1000.0,
+        "vfall_l": 7,
+        "tfall_l": 1000.0,
+        "vfall_s": 4,
+        "tfall_s": 20.0,
+        "speriod": 30.0,
+    },
 }
 """
-The controls of the plugin other than its defaults (see `autogain_stereo.ttl`): its defaults lift quiet parts by up
-to 36 dB and follow the loudness within half a second, which you hear. `vgrow_*` and `vfall_*` are steps of a list
-(2: 1 dB, 3: 3 dB, 7: 12 dB), the times milliseconds, the levels LUFS.
+The controls of the plugin for each profile, on top of `COMMON` (see `autogain_stereo.ttl` and `AutoGain.cpp` of
+lsp-dsp-units). The gain moves by `vgrow_*`/`vfall_*` (a step of a list: 1: 0.5 dB, 2: 1 dB, 3: 3 dB, 4: 6 dB, 7: 12
+dB) per `tgrow_*`/`tfall_*` milliseconds: up slowly, down quicker (`_l`); a short loudness `drift` dB over `level`
+(LUFS) turns it down at once (`vfall_s` per `tfall_s`). Below `silence` (LUFS) the gain stays as it is.
 """
+COMMON: dict[str, float] = {
+    "max_on": 1,
+    "vfall_s": 7,
+    "tfall_s": 10.0,
+}
+"""
+The controls of every profile: the lift is capped (`max_amp`), and the plugin's quick turn down. Its lookahead
+(`lkahead`) stays 0: its code delays the sound and then drops the delayed sound, so it would do nothing.
+"""
+
+
+def controls(profile: Profile) -> dict[str, float]:
+    """All the controls of the plugin for a profile, but `enabled`."""
+    return {**COMMON, **PROFILES[profile]}
 
 
 def sink_name(channel: str) -> str:
@@ -81,7 +122,7 @@ def plugin_installed(dirs: tuple[str, ...] | None = None) -> bool:
     return any((Path(directory).expanduser() / PLUGIN_FILE).is_file() for directory in dirs if directory)
 
 
-def filter_config(channel: str, description: str, enabled: bool) -> str:
+def filter_config(channel: str, description: str, enabled: bool, profile: Profile) -> str:
     """The configuration of the `pipewire` that runs the filter of a channel (SPA-JSON, of which JSON is a part)."""
     name = sink_name(channel)
     modules = [
@@ -100,7 +141,7 @@ def filter_config(channel: str, description: str, enabled: bool) -> str:
                             "type": "lv2",
                             "name": "ag",
                             "plugin": PLUGIN,
-                            "control": {**TUNING, "enabled": 1 if enabled else 0},
+                            "control": {**controls(profile), "enabled": 1 if enabled else 0},
                         }
                     ],
                     "inputs": ["ag:in_l", "ag:in_r"],
@@ -134,11 +175,19 @@ def filter_config(channel: str, description: str, enabled: bool) -> str:
     )
 
 
+class Wanted(NamedTuple):
+    """A filter a channel wants: the name its sink shows, whether it starts on, and its profile."""
+
+    description: str
+    on: bool
+    profile: Profile
+
+
 class LoudnessFilters:
     """
     The filters the channels with `loudness` want (`want()`), each a `pipewire` in `directory` (where its configuration
-    is written). `update()` tells it the state of the sound server, `toggle()` switches a filter off and on, `close()`
-    ends them all, the streams moved back first.
+    is written). `update()` tells it the state of the sound server, `toggle()` switches a filter off and on,
+    `next_profile()` gives it the next profile, `close()` ends them all, the streams moved back first.
     """
 
     def __init__(
@@ -158,13 +207,17 @@ class LoudnessFilters:
         """The state of the sound server, as `update()` told it last."""
         self._running: dict[str, asyncio.Task[None]] = {}
         self._enabled: dict[str, bool] = {}
+        self._profiles: dict[str, Profile] = {}
+        """The profile each filter plays with now."""
+        self._configured: dict[str, Profile] = {}
+        """The profile of each channel in the configuration."""
         self._tasks: set[asyncio.Task[None]] = set()
         self._warned = False
 
-    def want(self, channels: Mapping[str, tuple[str, bool]]) -> None:
+    def want(self, channels: Mapping[str, Wanted]) -> None:
         """
-        Runs a filter for each of the channels (by id, with the name its sink shows and whether it starts on) and ends
-        the others. Without the plugin, none: a warning says so once.
+        Runs a filter for each of the channels (by id) and ends the others. A filter that runs already takes a profile
+        the configuration changed. Without the plugin, none: a warning says so once.
         """
         if channels and not self._installed():
             if not self._warned:
@@ -176,12 +229,16 @@ class LoudnessFilters:
             channels = {}
         for channel in [channel for channel in self._running if channel not in channels]:
             self._start(self._end(channel), f"end the loudness filter of {channel}")
-        for channel, (description, on) in channels.items():
+        for channel, wanted in channels.items():
             if channel not in self._running:
-                self._enabled[channel] = on
+                self._enabled[channel] = wanted.on
+                self._profiles[channel] = wanted.profile
                 self._running[channel] = asyncio.create_task(
-                    self._run(channel, description), name=f"loudness filter of {channel}"
+                    self._run(channel, wanted.description), name=f"loudness filter of {channel}"
                 )
+            elif self._configured.get(channel) != wanted.profile:
+                self.set_profile(channel, wanted.profile)
+            self._configured[channel] = wanted.profile
 
     def update(self, state: AudioState) -> None:
         self.state = state
@@ -200,7 +257,28 @@ class LoudnessFilters:
         self._enabled[channel] = on
         _LOGGER.info(f"loudness of {channel}: {'on' if on else 'off'}")
         if channel in self._running:
-            self._start(self._switch(channel, on), f"switch the loudness filter of {channel}")
+            self._start(self._set(channel, {ENABLED: 1.0 if on else 0.0}), f"switch the loudness filter of {channel}")
+
+    def profile(self, channel: str) -> Profile:
+        """The profile the filter of the channel plays with."""
+        return self._profiles.get(channel, "music")
+
+    def changed_profile(self, channel: str) -> bool:
+        """Whether the filter of the channel plays with another profile than the configuration's."""
+        return channel in self._configured and self.profile(channel) != self._configured[channel]
+
+    def next_profile(self, channel: str) -> Profile:
+        """Gives the filter of the channel the next profile (after `speech` the first), and tells it."""
+        names: tuple[Profile, ...] = tuple(PROFILES)
+        profile = names[(names.index(self.profile(channel)) + 1) % len(names)]
+        self.set_profile(channel, profile)
+        return profile
+
+    def set_profile(self, channel: str, profile: Profile) -> None:
+        self._profiles[channel] = profile
+        _LOGGER.info(f"loudness of {channel}: {profile}")
+        if channel in self._running:
+            self._start(self._set(channel, controls(profile)), f"set the loudness profile of {channel}")
 
     async def close(self) -> None:
         """Ends every filter, each after its streams went back to the output it played to."""
@@ -216,7 +294,7 @@ class LoudnessFilters:
         path = self.directory / f"loudness-{channel}.conf"
         while True:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(filter_config(channel, description, self.is_on(channel)))
+            path.write_text(filter_config(channel, description, self.is_on(channel), self.profile(channel)))
             try:
                 process = await asyncio.create_subprocess_exec(
                     self.pipewire,
@@ -285,8 +363,12 @@ class LoudnessFilters:
             await asyncio.sleep(0.05)
         await asyncio.sleep(LEAVE_SETTLE)
 
-    async def _switch(self, channel: str, on: bool) -> None:
-        params = f'{{ params = [ "{ENABLED}" {1.0 if on else 0.0} ] }}'
+    async def _set(self, channel: str, values: Mapping[str, float]) -> None:
+        """Sets controls of the running filter (`enabled` or those of a profile), by `pw-cli`."""
+        pairs = " ".join(
+            f'"{name if name.startswith("ag:") else "ag:" + name}" {float(value)}' for name, value in values.items()
+        )
+        params = f"{{ params = [ {pairs} ] }}"
         try:
             process = await asyncio.create_subprocess_exec(
                 self.pw_cli,
@@ -308,4 +390,4 @@ class LoudnessFilters:
         finally:
             await end(process)
         if code != 0:
-            _LOGGER.warning(f"loudness of {channel}: {self.pw_cli} could not switch the filter ({code})")
+            _LOGGER.warning(f"loudness of {channel}: {self.pw_cli} could not set the filter ({code})")

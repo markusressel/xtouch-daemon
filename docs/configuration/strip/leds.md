@@ -81,6 +81,7 @@ chord.
 | `homeassistant` | all | An event in Home Assistant for each press and release (`select_pressed`, ...). Needs [`[mqtt]`](../../guides/home-assistant.md#mqtt). As `press` only. |
 | `cycle_modes` | all | The next mode, as the chord picks it. |
 | `loudness` | apps with `loudness` | Switches the [even loudness](../channels/applications.md#even-loudness) of the channel off and on. |
+| `loudness_profile` | apps with `loudness` | Switches the even loudness of the channel to its next [profile](../channels/applications.md#profiles): `music`, `movies`, `speech`. The LCD shows its name. |
 | `mode:<id>` | all | Picks the mode. |
 | `toggle:<id>` | all | Picks the mode, or sets the state to the opposite of what it is now. The next press gives control back to the sources. See [States and modes](../slots.md#states-and-modes). |
 | `{ launch = [...] }` | all | Starts the program, like a launch of [`[controls]`](../slots.md#controls-and-the-chord). `launch_when_running = true` starts it also while it runs. |
@@ -97,7 +98,7 @@ chord.
 
 | Value | Lit while |
 |---|---|
-| `press` | Lit while the result of the `press` action is true: for `default`, the output or input is the default; for `profile`, the card is in another profile than the first; for `launch`, the application runs; for `mode:` and `toggle:`, the mode or state is on; for `talk` and `mute_others`, the button is held; for `loudness`, the even loudness is on; for `{ easyeffects = "..." }`, what it switches is on. |
+| `press` | Lit while the result of the `press` action is true: for `default`, the output or input is the default; for `profile`, the card is in another profile than the first; for `launch`, the application runs; for `mode:` and `toggle:`, the mode or state is on; for `talk` and `mute_others`, the button is held; for `loudness`, the even loudness is on; for `loudness_profile`, it has another profile than `loudness_profile`; for `{ easyeffects = "..." }`, what it switches is on. |
 | `shown` | The strip shows another output or input than the default one (after `next`). |
 | `homeassistant` | Home Assistant says so: the LED is a select entity (`off`, `on`, `flash`) of its own. Needs [`[mqtt]`](../../guides/home-assistant.md#entities). |
 | `{ easyeffects = "..." }` | What it names in EasyEffects is on. Dark while EasyEffects does not run. See [EasyEffects](#easyeffects). |

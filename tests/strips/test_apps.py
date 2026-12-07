@@ -622,6 +622,12 @@ class Filters:
         self.toggled += 1
         self.on = not self.on
 
+    def changed_profile(self, channel: str) -> bool:
+        return False
+
+    def next_profile(self, channel: str) -> str:
+        return "speech"
+
 
 async def test_through_the_loudness_filter_the_fader_sets_the_volume_after_it(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend

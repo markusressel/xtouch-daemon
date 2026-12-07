@@ -411,6 +411,7 @@ STRIP_OPTION_ORDER = (
     "choices",
     "match",
     "loudness",
+    "loudness_profile",
     "profiles",
     "person",
     # what a custom channel controls

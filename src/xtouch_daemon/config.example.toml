@@ -30,6 +30,7 @@ type = "input"              # the default input
 # match = ["@browsers"]
 # label = "Browser"
 # loudness = "on"              # or "off": the filter starts switched off
+# loudness_profile = "movies"  # or "music", or "speech" for a voice chat
 # solo = { press = "loudness", led = "press" }
 #
 # [state.call]               # in a call, for slots like 6 = ["voip if call", "auto"]

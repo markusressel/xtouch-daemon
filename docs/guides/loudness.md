@@ -28,7 +28,9 @@ led = "press"            # lit while it is on
 ```
 
 `browser` is a channel of the type `apps`. The browser plays into the filter, and the fader sets the volume of what
-comes out of it: turn it down, and the browser stays quieter. The details are in
+comes out of it: turn it down, and the browser stays quieter. For music, or for a voice chat, add
+`loudness_profile = "music"` or `"speech"`: the [profiles](../configuration/channels/applications.md#profiles) even
+out each kind in its own way. The details are in
 [Even loudness](../configuration/channels/applications.md#even-loudness).
 
 ## Everything at once: EasyEffects

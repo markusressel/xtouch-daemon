@@ -10,7 +10,7 @@ import pytest
 
 from tests.support.audio import FakeBackend, stream
 from xtouch_daemon.audio import loudness as loudness_module
-from xtouch_daemon.audio.loudness import PLUGIN, PROPERTY, LoudnessFilters, sink_name
+from xtouch_daemon.audio.loudness import PLUGIN, PROPERTY, LoudnessFilters, Wanted, sink_name
 from xtouch_daemon.audio.model import AudioState
 
 pytestmark = pytest.mark.looptime(False)
@@ -50,11 +50,12 @@ async def test_a_filter_runs_switches_and_gives_its_streams_back(
     monkeypatch.setattr(loudness_module, "LEAVE_TIMEOUT", 0.0)
     monkeypatch.setattr(loudness_module, "LEAVE_SETTLE", 0.0)
     loudness = filters(bin, backend)
-    loudness.want({"browser": ("Browser", True)})
+    loudness.want({"browser": Wanted("Browser", True, "music")})
     await until(lambda: (bin / "pipewire.log").exists())
     config = (bin / "run" / "loudness-browser.conf").read_text()
     assert PLUGIN in config
     assert f'"{PROPERTY}": "browser"' in config
+    assert '"level": -14.0' in config
     assert (bin / "pipewire.log").read_text().split() == ["-c", str(bin / "run" / "loudness-browser.conf")]
 
     loudness.toggle("browser")
@@ -66,6 +67,16 @@ async def test_a_filter_runs_switches_and_gives_its_streams_back(
         "Props",
         '{ params = [ "ag:enabled" 0.0 ] }',
     ]
+
+    # the next profile, set on the running filter; the configuration's again with a reload
+    assert loudness.next_profile("browser") == "movies"
+    assert loudness.changed_profile("browser")
+    await until(lambda: '"ag:level" -16.0' in (bin / "pw-cli.log").read_text())
+    loudness.want({"browser": Wanted("Browser", True, "music")})
+    assert loudness.changed_profile("browser")
+    loudness.want({"browser": Wanted("Browser", True, "speech")})
+    assert loudness.profile("browser") == "speech"
+    assert not loudness.changed_profile("browser")
 
     output = replace(stream(50, "pipewire", volume=40, muted=True), sink="speaker", loudness="browser")
     on_filter = replace(stream(1, volume=100), sink=sink_name("browser"))
@@ -86,8 +97,8 @@ async def test_without_the_plugin_no_filter_runs(
 ) -> None:
     loudness = filters(bin, backend, installed=False)
     with caplog.at_level(logging.WARNING):
-        loudness.want({"browser": ("Browser", True)})
-        loudness.want({"browser": ("Browser", True)})
+        loudness.want({"browser": Wanted("Browser", True, "music")})
+        loudness.want({"browser": Wanted("Browser", True, "music")})
 
     assert not loudness.runs("browser")
     assert [record.message for record in caplog.records if "lsp-plugins-lv2" in record.message][:2] == [

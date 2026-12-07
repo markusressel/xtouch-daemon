@@ -21,6 +21,7 @@ An `apps` channel controls all playback streams of a group of applications at on
 | `launch` | none | A command that Select starts while the application does not run, see [Launching the application](#launching-the-application). |
 | `launch_when_running` | `false` | Select starts `launch` also while the application runs. |
 | `loudness` | none | `"on"` or `"off"`: the applications play at an even loudness, on or off at the start, see [Even loudness](#even-loudness). |
+| `loudness_profile` | `"movies"` | `"music"`, `"movies"` or `"speech"`: how `loudness` evens out the loudness, see [Profiles](#profiles). |
 
 They also have the [options of every audio channel](index.md#options-of-every-audio-channel) and
 [`in_pool`](index.md#options-for-slots). This example puts the channel `voip` on strip 2:
@@ -68,19 +69,39 @@ type = "apps"
 match = ["@browsers"]
 label = "Browser"
 loudness = "on"          # every video in the browser plays about as loud as the others
+loudness_profile = "movies"  # quiet dialog up, explosions down
 
 [channel.browser.solo]
 press = "loudness"       # Solo switches the even loudness off and on
 led = "press"            # lit while it is on
+
+[channel.browser.rec]
+press = "loudness_profile"  # Rec switches to the next profile: music, movies, speech
+led = "press"               # lit while it is another profile than loudness_profile
 ```
 
 The daemon runs a filter for the channel: the Autogain of LSP Plugins, which measures how loud the sound is and turns
 it up or down. It needs the package `lsp-plugins-lv2` (on Arch Linux; elsewhere the LV2 plugins of LSP). Without it,
 the daemon writes a warning in the log, and the channel plays as without `loudness`.
 
-The filter turns quiet parts up by at most 12 dB, and leaves pauses and near silence as they are. It follows the
-loudness slowly, by a few dB a second, so you don't hear it adjust. A sudden loud sound turns it down at once: the
-filter delays the sound by 20 ms, so it turns down before the loud sound plays.
+The filter turns quiet parts up, by a few dB at most, and leaves pauses and near silence as they are. It follows
+the loudness slowly, so you don't hear it adjust, and turns a sudden loud sound down at once. How much and how fast
+depends on the profile.
+
+#### Profiles
+
+`loudness_profile` says what the channel plays, and the filter evens it out to suit:
+
+| Profile | For | Quiet parts come up by at most | What the filter does |
+|---|---|---|---|
+| `music` | Music | 4 dB | Each track plays about as loud as the next one. Quiet and loud parts within a track stay as they are. |
+| `movies` | Films, series, videos | 9 dB | Quiet dialog comes up, and explosions go down: like the night mode of a TV. |
+| `speech` | Voice chat | 15 dB | Each person sounds about as loud as the others. A quiet one comes up more, and quicker. |
+
+Each profile aims at the loudness its kind of content usually has (`music` at that of YouTube and Spotify), so
+switching the filter on or off changes the volume only a little. The action `loudness_profile` switches to the next
+profile while the daemon runs, and the second line of the LCD shows its name for a moment. A reload of the
+configuration sets `loudness_profile` again.
 
 The applications of the channel play into the filter at 100 %. The fader sets the volume of what comes out of the
 filter, so it works as without `loudness`: down is quieter, also while only one video plays. Mute and the balance act

@@ -24,7 +24,7 @@ from haad_mqtt_autodiscovery.entity import MQTTEntity
 
 from xtouch_daemon import __version__
 from xtouch_daemon.audio.backend import AudioBackend
-from xtouch_daemon.audio.loudness import LoudnessFilters
+from xtouch_daemon.audio.loudness import LoudnessFilters, Wanted
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import PW_RECORD
 from xtouch_daemon.audio.model import AudioState
@@ -358,7 +358,7 @@ class Daemon(Rig):
         """Runs a loudness filter for each channel with `loudness`, and none for the others."""
         self.loudness.want(
             {
-                name: (strip.label or name, strip.loudness == "on")
+                name: Wanted(strip.label or name, strip.loudness == "on", strip.loudness_profile)
                 for name, strip in self.config.slots.channels.items()
                 if isinstance(strip, AppsStripConfig) and strip.loudness is not None
             }

@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, field_validator, model_validator
 
+from xtouch_daemon.audio.loudness import Profile
 from xtouch_daemon.config import presets
 from xtouch_daemon.config.base import Meanings, Model
 from xtouch_daemon.config.buttons import BUTTON_NAMES
@@ -167,6 +168,14 @@ LOUDNESS_STARTS = Meanings(
     }
 )
 """How the even loudness of an `apps` channel starts."""
+LOUDNESS_PROFILES = Meanings(
+    {
+        "music": "Each track as loud as the next one. Within a track, quiet and loud parts stay as they are.",
+        "movies": "Quiet dialog comes up, explosions go down: like the night mode of a TV.",
+        "speech": "Each voice in a voice chat as loud as the others. Quiet ones come up more.",
+    }
+)
+"""How the even loudness of an `apps` channel evens it out."""
 
 
 class AppsStripConfig(BaseStripConfig, WithPresets):
@@ -187,6 +196,8 @@ class AppsStripConfig(BaseStripConfig, WithPresets):
     The applications play at an even loudness: a quiet video as loud as a loud one. The fader sets the volume after
     that. The action `loudness` switches it. Needs the package `lsp-plugins-lv2`.
     """
+    loudness_profile: Annotated[Profile, LOUDNESS_PROFILES] = "movies"
+    """How `loudness` evens out the loudness. The action `loudness_profile` switches to the next one."""
 
     @property
     def process_names(self) -> tuple[str, ...]:

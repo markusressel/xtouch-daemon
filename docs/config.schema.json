@@ -202,6 +202,9 @@
           "loudness": {
             "$ref": "#/$defs/strip.loudness"
           },
+          "loudness_profile": {
+            "$ref": "#/$defs/strip.loudness_profile"
+          },
           "mute": {
             "$ref": "#/$defs/strip.mute"
           },
@@ -298,6 +301,9 @@
             "loudness": {
               "$ref": "#/$defs/strip.loudness"
             },
+            "loudness_profile": {
+              "$ref": "#/$defs/strip.loudness_profile"
+            },
             "mute": {
               "$ref": "#/$defs/strip.mute"
             },
@@ -382,6 +388,9 @@
             },
             "loudness": {
               "$ref": "#/$defs/strip.loudness"
+            },
+            "loudness_profile": {
+              "$ref": "#/$defs/strip.loudness_profile"
             },
             "mute": {
               "$ref": "#/$defs/strip.mute"
@@ -495,6 +504,9 @@
             "loudness": {
               "$ref": "#/$defs/strip.loudness"
             },
+            "loudness_profile": {
+              "$ref": "#/$defs/strip.loudness_profile"
+            },
             "mute": {
               "$ref": "#/$defs/strip.mute"
             },
@@ -598,6 +610,9 @@
             },
             "loudness": {
               "$ref": "#/$defs/strip.loudness"
+            },
+            "loudness_profile": {
+              "$ref": "#/$defs/strip.loudness_profile"
             },
             "mute": {
               "$ref": "#/$defs/strip.mute"
@@ -719,6 +734,9 @@
               "loudness": {
                 "$ref": "#/$defs/strip.loudness"
               },
+              "loudness_profile": {
+                "$ref": "#/$defs/strip.loudness_profile"
+              },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
               },
@@ -822,6 +840,9 @@
               },
               "loudness": {
                 "$ref": "#/$defs/strip.loudness"
+              },
+              "loudness_profile": {
+                "$ref": "#/$defs/strip.loudness_profile"
               },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
@@ -950,6 +971,9 @@
               },
               "loudness": {
                 "$ref": "#/$defs/strip.loudness"
+              },
+              "loudness_profile": {
+                "$ref": "#/$defs/strip.loudness_profile"
               },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
@@ -3189,6 +3213,16 @@
       ],
       "default": null,
       "description": "The applications play at an even loudness: a quiet video as loud as a loud one. The fader sets the volume after\nthat. The action `loudness` switches it. Needs the package `lsp-plugins-lv2`."
+    },
+    "strip.loudness_profile": {
+      "default": "movies",
+      "description": "How `loudness` evens out the loudness. The action `loudness_profile` switches to the next one.",
+      "enum": [
+        "music",
+        "movies",
+        "speech"
+      ],
+      "type": "string"
     },
     "strip.match": {
       "description": "The applications, by a part of their name or program (any case), e.g. \"brave\", or presets like `@browsers`,\n`@voip`, `@games`. `xtouch-daemon list-apps` lists them.",
