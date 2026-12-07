@@ -305,11 +305,25 @@ class Meter:
         self._gains[target] = (gain, before)
         return max((value for _, value in before), default=None)
 
+    def _silenced(self, target: CaptureTarget) -> bool:
+        """
+        Whether the level of the target at the meter point is 0 by its volume: muted or at 0 %. Not the monitor of an
+        output before the fader: that level is before its volume and Mute.
+        """
+        if self.point == "pre_fader" and target.monitor:
+            return False
+        return self._gain(target) == 0.0
+
     def take_level(self) -> int | None:
         """
         The level since the last call, None without audio (then the device lets the meter fall by itself). For
-        CLIP_HOLD after a clip it is METER_MAX.
+        CLIP_HOLD after a clip it is METER_MAX. 0 at once when every target is silenced: a muted strip goes dark
+        instead of falling, also while it clipped.
         """
+        if self._captures and all(self._silenced(target) for target in self._captures):
+            self._peak = None
+            self._clipped = None
+            return 0
         if self._clipped is not None and self._clock() - self._clipped < CLIP_HOLD:
             self._peak = None
             return METER_MAX
