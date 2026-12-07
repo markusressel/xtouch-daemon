@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GUI: the first start after an upgrade took 8 to 16 s on ZFS, behind the splash screen. Qt compiles the QML of the
   window again then and wrote it to `~/.cache`, which is slow there. It keeps it in the runtime directory now
   (`$XDG_RUNTIME_DIR`, in memory): about 1 s, also the first time.
+- GUI: a panel (Device, Log) whose handle you let go jumped back to its size before the drag and grew to where you
+  dropped it. It stays where you dropped it now.
 
 ## [0.4.0] - 2026-12-05
 
