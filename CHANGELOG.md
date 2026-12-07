@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `peak_cap`, `rise`, `fall`, `silence`), also on the page Loudness of the GUI's settings. The
   service has `KillMode=mixed`, so a stop ends the filters after the streams left them (`xtouch-daemon
   install-service` writes it anew). The action
-  `loudness` switches it off and on, without moving a stream. The filter is neither an output nor an application of
+  `loudness` switches it off and on, without moving a stream; when it turns on, the LCD names the profile. The filter is neither an output nor an application of
   any slot; when the daemon stops, the applications go back to the output at the volume of the fader, without
   pausing a video. See the guide "Loudness normalization".
 - A button can switch EasyEffects (the effects app for PipeWire): `press = { easyeffects = "effects" }` switches its

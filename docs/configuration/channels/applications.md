@@ -72,7 +72,7 @@ loudness = "on"          # every video in the browser plays about as loud as the
 loudness_profile = "movies"  # quiet dialog up, explosions down
 
 [channel.browser.solo]
-press = "loudness"       # Solo switches the even loudness off and on
+press = "loudness"       # Solo switches the even loudness off and on; on, the LCD names the profile
 led = "press"            # lit while it is on
 
 [channel.browser.rec]

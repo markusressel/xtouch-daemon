@@ -45,7 +45,8 @@ ACTIONS = Meanings(
         "mute_others": "The other strips are muted while the button is held: a solo.",
         "homeassistant": "The button belongs to Home Assistant: an event for each press and release. Needs `[mqtt]`.",
         "cycle_modes": "The next mode, as the chord picks it.",
-        "loudness": "Switches the even loudness of the channel off and on. Needs `loudness`.",
+        "loudness": "Switches the even loudness of the channel off and on. Turned on, the LCD shows its profile. Needs "
+        "`loudness`.",
         "loudness_profile": "Switches the even loudness of the channel to its next profile: `music`, `movies`, "
         "`speech`. Needs `loudness`.",
         "off": "Nothing.",
