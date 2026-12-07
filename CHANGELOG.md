@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   (`$XDG_RUNTIME_DIR`, in memory): about 1 s, also the first time.
 - GUI: a panel (Device, Log) whose handle you let go jumped back to its size before the drag and grew to where you
   dropped it. It stays where you dropped it now.
+- A strip you mute shows its meter dark at once. Before, the meter of an application or an input fell for about
+  2 s, because the daemon sent no level for it, as it does for an end of the audio.
 
 ## [0.4.0] - 2026-12-05
 
