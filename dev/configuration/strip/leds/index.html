@@ -3278,6 +3278,16 @@ chord.</p>
 <td>The next mode, as the chord picks it.</td>
 </tr>
 <tr>
+<td><code>loudness</code></td>
+<td>apps with <code>loudness</code></td>
+<td>Switches the <a href="../../channels/applications/#even-loudness">even loudness</a> of the channel off and on.</td>
+</tr>
+<tr>
+<td><code>loudness_profile</code></td>
+<td>apps with <code>loudness</code></td>
+<td>Switches the even loudness of the channel to its next <a href="../../channels/applications/#profiles">profile</a>: <code>music</code>, <code>movies</code>, <code>speech</code>. The LCD shows its name.</td>
+</tr>
+<tr>
 <td><code>mode:&lt;id&gt;</code></td>
 <td>all</td>
 <td>Picks the mode.</td>
@@ -3327,7 +3337,7 @@ chord.</p>
 <tbody>
 <tr>
 <td><code>press</code></td>
-<td>Lit while the result of the <code>press</code> action is true: for <code>default</code>, the output or input is the default; for <code>profile</code>, the card is in another profile than the first; for <code>launch</code>, the application runs; for <code>mode:</code> and <code>toggle:</code>, the mode or state is on; for <code>talk</code> and <code>mute_others</code>, the button is held; for <code>{ easyeffects = "..." }</code>, what it switches is on.</td>
+<td>Lit while the result of the <code>press</code> action is true: for <code>default</code>, the output or input is the default; for <code>profile</code>, the card is in another profile than the first; for <code>launch</code>, the application runs; for <code>mode:</code> and <code>toggle:</code>, the mode or state is on; for <code>talk</code> and <code>mute_others</code>, the button is held; for <code>loudness</code>, the even loudness is on; for <code>loudness_profile</code>, for a moment after a press, while the LCD names the new profile; for <code>{ easyeffects = "..." }</code>, what it switches is on.</td>
 </tr>
 <tr>
 <td><code>shown</code></td>

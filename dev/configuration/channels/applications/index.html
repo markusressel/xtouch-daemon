@@ -994,6 +994,51 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="apps channels">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#even-loudness" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Even loudness
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Even loudness">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#profiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Profiles
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tuning-a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tuning a profile
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2926,6 +2971,51 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="apps channels">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#even-loudness" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Even loudness
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Even loudness">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#profiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Profiles
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tuning-a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tuning a profile
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3150,6 +3240,16 @@ There are two ways:</p>
 <td><code>false</code></td>
 <td>Select starts <code>launch</code> also while the application runs.</td>
 </tr>
+<tr>
+<td><code>loudness</code></td>
+<td>none</td>
+<td><code>"on"</code> or <code>"off"</code>: the applications play at an even loudness, on or off at the start, see <a href="#even-loudness">Even loudness</a>.</td>
+</tr>
+<tr>
+<td><code>loudness_profile</code></td>
+<td><code>"movies"</code></td>
+<td><code>"music"</code>, <code>"movies"</code> or <code>"speech"</code>: how <code>loudness</code> evens out the loudness, see <a href="#profiles">Profiles</a>.</td>
+</tr>
 </tbody>
 </table>
 <p>They also have the <a href="../#options-of-every-audio-channel">options of every audio channel</a> and
@@ -3203,23 +3303,155 @@ with names of your own: <code>match = ["@voip", "my-voice-app"]</code>.</p>
 <p>While no stream of the group is there, the backlight is dark, the LCD says <code>idle</code> and the fader glides to the bottom.
 The channel remembers its volume and its Mute while the daemon runs: when a stream comes back, the fader goes up to
 the volume, and the stream plays at that volume, muted if the channel was.</p>
+<h3 id="even-loudness">Even loudness<a class="headerlink" href="#even-loudness" title="Permanent link">&para;</a></h3>
+<p>Videos and music are mastered at different loudness: one video is quiet, the next one loud. With <code>loudness</code>, the
+daemon evens that out for the channel:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[channel.browser]</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"apps"</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"@browsers"</span><span class="p">]</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">loudness</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"on"</span><span class="w">          </span><span class="c1"># every video in the browser plays about as loud as the others</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">loudness_profile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"movies"</span><span class="w">  </span><span class="c1"># quiet dialog up, explosions down</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="k">[channel.browser.solo]</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">press</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"loudness"</span><span class="w">       </span><span class="c1"># Solo switches the even loudness off and on</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">led</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"press"</span><span class="w">            </span><span class="c1"># lit while it is on</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">[channel.browser.rec]</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="n">press</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"loudness_profile"</span><span class="w">  </span><span class="c1"># Rec switches to the next profile: music, movies, speech</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="n">led</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"press"</span><span class="w">               </span><span class="c1"># lit for a moment, while the LCD names the new profile</span>
+</span></code></pre></div>
+<p>The daemon runs a filter for the channel: the Autogain of LSP Plugins, which measures how loud the sound is and turns
+it up or down. It needs the package <code>lsp-plugins-lv2</code> (on Arch Linux; elsewhere the LV2 plugins of LSP). Without it,
+the daemon writes a warning in the log, and the channel plays as without <code>loudness</code>.</p>
+<p>The filter turns quiet parts up, by a few dB at most, and leaves pauses and near silence as they are. It follows
+the loudness slowly, so you don't hear it adjust, and turns a sudden loud sound down at once. How much and how fast
+depends on the profile.</p>
+<h4 id="profiles">Profiles<a class="headerlink" href="#profiles" title="Permanent link">&para;</a></h4>
+<p><code>loudness_profile</code> says what the channel plays, and the filter evens it out to suit:</p>
+<table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>For</th>
+<th>Quiet parts come up by at most</th>
+<th>What the filter does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>music</code></td>
+<td>Music</td>
+<td>4 dB</td>
+<td>Each track plays about as loud as the next one. Quiet and loud parts within a track stay as they are.</td>
+</tr>
+<tr>
+<td><code>movies</code></td>
+<td>Films, series, videos</td>
+<td>9 dB</td>
+<td>Quiet dialog comes up, and explosions go down, as on a TV at night.</td>
+</tr>
+<tr>
+<td><code>speech</code></td>
+<td>Voice chat</td>
+<td>15 dB</td>
+<td>Each person sounds about as loud as the others. A quiet one comes up more, and quicker.</td>
+</tr>
+</tbody>
+</table>
+<p>A video on YouTube comes out of the filter about as loud as it goes in, with each profile: switching the filter on
+or off doesn't change the volume, it only evens it out. The action <code>loudness_profile</code> switches to the next
+profile while the daemon runs, and the second line of the LCD shows its name for a moment. A reload of the
+configuration sets <code>loudness_profile</code> again.</p>
+<h4 id="tuning-a-profile">Tuning a profile<a class="headerlink" href="#tuning-a-profile" title="Permanent link">&para;</a></h4>
+<p>The section <code>[loudness]</code> changes how a profile evens out, for every channel that uses it. In the GUI, it is the page
+"Loudness" of the settings. Each profile has a table of its own, and an option you leave out keeps its default:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[loudness.movies]</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">max_lift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">12</span><span class="w">      </span><span class="c1"># quiet dialog comes up by up to 12 dB, not 9</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">peak_cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">       </span><span class="c1"># explosions go down sooner</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th><code>music</code></th>
+<th><code>movies</code></th>
+<th><code>speech</code></th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>level</code></td>
+<td>-10</td>
+<td>-10</td>
+<td>-13</td>
+<td>The loudness, in LUFS, the filter aims at. Higher is louder. What comes out is a few LUFS lower: the defaults bring a YouTube video out as loud as it goes in.</td>
+</tr>
+<tr>
+<td><code>max_lift</code></td>
+<td>4</td>
+<td>9</td>
+<td>15</td>
+<td>Decibels a quiet part comes up by at most. 0 only turns loud parts down.</td>
+</tr>
+<tr>
+<td><code>peak_cap</code></td>
+<td>6</td>
+<td>5</td>
+<td>6</td>
+<td>Decibels a sudden loud part may stand over <code>level</code> before the filter turns it down at once. Smaller evens out more, and makes it quieter.</td>
+</tr>
+<tr>
+<td><code>rise</code></td>
+<td>0.5</td>
+<td>0.5</td>
+<td>6</td>
+<td>Decibels a second the volume comes up by while it plays quieter than <code>level</code>. Slower is less audible.</td>
+</tr>
+<tr>
+<td><code>fall</code></td>
+<td>1</td>
+<td>2</td>
+<td>12</td>
+<td>Decibels a second the volume goes down by while it plays louder than <code>level</code>.</td>
+</tr>
+<tr>
+<td><code>silence</code></td>
+<td>-45</td>
+<td>-50</td>
+<td>-45</td>
+<td>The loudness, in LUFS, below which the volume stays as it is: a pause, the noise of a room.</td>
+</tr>
+</tbody>
+</table>
+<p>A reload of the configuration sets the new values on the running filters, without a gap in the sound.</p>
+<p>The applications of the channel play into the filter at 100 %. The fader sets the volume of what comes out of the
+filter, so it works as without <code>loudness</code>: down is quieter, also while only one video plays. Mute and the balance act
+there too. The meter shows the applications as they play, before the filter, with <code>meter_point = "pre_fader"</code>, and
+what comes out of the filter, after the fader, with <code>"post_fader"</code>.</p>
+<p>The action <code>loudness</code> switches the filter off and on while the daemon runs. <code>loudness = "on"</code> starts it on, <code>"off"</code>
+starts it off: the channel plays through the filter as it is until a press switches it on. Without <code>loudness</code>, the
+channel has no filter. The filter shows up in
+pavucontrol as an output named after the <code>label</code>, and its stream as a stream. No slot and no channel shows them.
+When the daemon stops, the applications go back to your output, at the volume of the fader.</p>
 <h2 id="apps-and-auto"><code>apps</code> and <code>auto</code><a class="headerlink" href="#apps-and-auto" title="Permanent link">&para;</a></h2>
 <p>A <a href="../../slots/#slots">pool</a> hands out applications that you don't list one by one:
 <code>apps</code> hands out the applications that play, one per slot. <code>auto</code> hands out the same applications and the people of
 the voice chat: the people fill its slots from the right, the applications from the left (see
 <a href="../people/#where-people-sit">People</a>). A slot without an entry shows <code>auto</code>.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[pool.apps]</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">from</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"left"</span><span class="w">                 </span><span class="c1"># the side the applications fill their slots from (also in auto)</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">hold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="w">                      </span><span class="c1"># seconds an application keeps its slot after it stopped playing</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"notification"</span><span class="p">]</span><span class="w">    </span><span class="c1"># never these, in apps and auto (replaces the default, speech-dispatcher)</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cyan"</span><span class="w">                </span><span class="c1"># the look of every apps slot</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="k">[pool.auto]</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cyan"</span><span class="w">                </span><span class="c1"># the look of the applications on every auto slot</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="k">[slots]</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">show</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="p">,</span><span class="w"> </span><span class="n">encoder</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"media"</span><span class="p">,</span><span class="w"> </span><span class="n">max_volume</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">}]</span><span class="w">   </span><span class="c1"># the options of one place</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="n">6</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"people"</span><span class="p">,</span><span class="w"> </span><span class="s2">"apps"</span><span class="p">]</span><span class="w">        </span><span class="c1"># a person, else an application</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[pool.apps]</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">from</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"left"</span><span class="w">                 </span><span class="c1"># the side the applications fill their slots from (also in auto)</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">hold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="w">                      </span><span class="c1"># seconds an application keeps its slot after it stopped playing</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"notification"</span><span class="p">]</span><span class="w">    </span><span class="c1"># never these, in apps and auto (replaces the default, speech-dispatcher)</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cyan"</span><span class="w">                </span><span class="c1"># the look of every apps slot</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">[pool.auto]</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cyan"</span><span class="w">                </span><span class="c1"># the look of the applications on every auto slot</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="k">[slots]</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">show</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="p">,</span><span class="w"> </span><span class="n">encoder</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"media"</span><span class="p">,</span><span class="w"> </span><span class="n">max_volume</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">}]</span><span class="w">   </span><span class="c1"># the options of one place</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">6</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"people"</span><span class="p">,</span><span class="w"> </span><span class="s2">"apps"</span><span class="p">]</span><span class="w">        </span><span class="c1"># a person, else an application</span>
 </span></code></pre></div>
 <p>What a pool can set:</p>
 <ul>
@@ -3232,8 +3464,8 @@ the voice chat: the people fill its slots from the right, the applications from 
 <li>To give the encoder or fader of such a slot to <a href="../../../guides/home-assistant/">Home Assistant</a>, use
   <a href="../../slots/#controls-and-the-chord"><code>[controls]</code></a>, not the place:</li>
 </ul>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[controls]</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">encoder</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"homeassistant"</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># the encoder of slot 5 is an entity in Home Assistant</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[controls]</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">encoder</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"homeassistant"</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># the encoder of slot 5 is an entity in Home Assistant</span>
 </span></code></pre></div>
 <p>How <code>apps</code> and <code>auto</code> get their applications:</p>
 <ul>
@@ -3259,17 +3491,17 @@ is dark and does nothing.</p>
 or your music player. Any slot can do it with <a href="../../slots/#controls-and-the-chord"><code>[controls]</code></a>, whatever it
 shows. Here Select on strip 7 starts Mumble while the <a href="../../slots/#states-and-modes">state</a> <code>call</code> is off (in
 <code>[controls]</code> a condition is <code>when = "..."</code>):</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[controls]</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">7</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">select</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">launch</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mumble"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">when</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"not call"</span><span class="w"> </span><span class="p">}</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[controls]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">7</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">select</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">launch</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mumble"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">when</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"not call"</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 <p>On a channel, Select of its strip starts Mumble and connects it to a server:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[channel.voip]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"apps"</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"@voip"</span><span class="p">]</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"VoIP"</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"yellow"</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">lit_when_idle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">launch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mumble"</span><span class="p">,</span><span class="w"> </span><span class="s2">"mumble://markus@voice.example.org/Gaming"</span><span class="p">]</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[channel.voip]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"apps"</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"@voip"</span><span class="p">]</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"VoIP"</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"yellow"</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">lit_when_idle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">launch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mumble"</span><span class="p">,</span><span class="w"> </span><span class="s2">"mumble://markus@voice.example.org/Gaming"</span><span class="p">]</span>
 </span></code></pre></div>
 <ul>
 <li><code>launch</code> is the program and its arguments, as a list. A single string works too and is split like a shell
@@ -3295,7 +3527,7 @@ shows. Here Select on strip 7 starts Mumble while the <a href="../../slots/#stat
 <h3 id="mumble">Mumble<a class="headerlink" href="#mumble" title="Permanent link">&para;</a></h3>
 <p><a href="../../../guides/mumble/">Mumble</a> connects to a server and joins a channel when it gets a <code>mumble://</code> URL
 (<a href="https://www.mumble.info/documentation/user/mumble-url/">Mumble's documentation</a>):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mumble://[username[:password]@]&lt;address&gt;[:port]/[channel[/subchannel...]]
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mumble://[username[:password]@]&lt;address&gt;[:port]/[channel[/subchannel...]]
 </span></code></pre></div>
 <ul>
 <li>The port is 64738 by default. Encode special characters of channel names (<code>Gaming%20Night</code>). If the channel can't
