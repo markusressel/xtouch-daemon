@@ -16,7 +16,8 @@ strip of your main output.
 3. Open EasyEffects, go to the output effects, and add the **Autogain** plugin.
 
 The button only works while EasyEffects runs. Without it, a press only writes a warning in the log, and the LED stays
-dark.
+dark. Let EasyEffects run all the time: when it quits, the applications move to another output, and a browser may
+pause its video.
 
 ## Map the button
 
@@ -33,6 +34,13 @@ led = "press"                         # lit while they are on
 
 `main` is the channel of your main output. A press switches all effects of EasyEffects on or off, not only Autogain.
 The LED also follows a switch you make in the window of EasyEffects.
+
+## Which fader sets the volume
+
+Autogain evens out everything that plays, together. The fader of your main output comes after EasyEffects: it sets
+how loud everything is, as before. The faders of applications come before it: they only set how loud the applications
+are against each other. Turn the browser down while only the browser plays, and Autogain brings it back up within a
+few seconds. While Autogain is on, use the fader of your main output for the volume.
 
 ## EasyEffects presets for different situations
 
