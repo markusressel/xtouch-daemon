@@ -20,7 +20,7 @@ An `apps` channel controls all playback streams of a group of applications at on
 | `encoder` | `"media"` | `media`, `volume`, `balance` or `homeassistant`, see [Encoders](../strip/encoders.md). |
 | `launch` | none | A command that Select starts while the application does not run, see [Launching the application](#launching-the-application). |
 | `launch_when_running` | `false` | Select starts `launch` also while the application runs. |
-| `loudness` | `false` | The applications play at an even loudness, see [Even loudness](#even-loudness). |
+| `loudness` | none | `"on"` or `"off"`: the applications play at an even loudness, on or off at the start, see [Even loudness](#even-loudness). |
 
 They also have the [options of every audio channel](index.md#options-of-every-audio-channel) and
 [`in_pool`](index.md#options-for-slots). This example puts the channel `voip` on strip 2:
@@ -59,15 +59,15 @@ the volume, and the stream plays at that volume, muted if the channel was.
 
 ### Even loudness
 
-Videos and music are mastered at different loudness: one video is quiet, the next one loud. With `loudness = true`,
-the daemon evens that out for the channel:
+Videos and music are mastered at different loudness: one video is quiet, the next one loud. With `loudness`, the
+daemon evens that out for the channel:
 
 ```toml
 [channel.browser]
 type = "apps"
 match = ["@browsers"]
 label = "Browser"
-loudness = true          # every video in the browser plays about as loud as the others
+loudness = "on"          # every video in the browser plays about as loud as the others
 
 [channel.browser.solo]
 press = "loudness"       # Solo switches the even loudness off and on
@@ -82,7 +82,9 @@ The applications of the channel play into the filter at 100 %. The fader sets th
 filter, so it works as without `loudness`: down is quieter, also while only one video plays. Mute, the balance and the
 meter act there too.
 
-The action `loudness` switches the filter off and on while the daemon runs; it starts on. The filter shows up in
+The action `loudness` switches the filter off and on while the daemon runs. `loudness = "on"` starts it on, `"off"`
+starts it off: the channel plays through the filter as it is until a press switches it on. Without `loudness`, the
+channel has no filter. The filter shows up in
 pavucontrol as an output named after the `label`, and its stream as a stream. No slot and no channel shows them.
 When the daemon stops, the applications go back to your output, at the volume of the fader.
 

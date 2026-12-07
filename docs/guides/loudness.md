@@ -13,14 +13,14 @@ that out, both with a button of the control surface to switch it off and on:
 
 1. Install the LV2 plugins of LSP Plugins (on Arch Linux, the package `lsp-plugins-lv2`). The daemon uses their
    Autogain, which measures how loud the sound is and turns it up or down.
-2. Give the channel `loudness = true`, and a button that switches it:
+2. Give the channel `loudness = "on"` (or `"off"`, to start it switched off), and a button that switches it:
 
 ```toml
 [channel.browser]
 type = "apps"
 match = ["@browsers"]
 label = "Browser"
-loudness = true          # every video plays about as loud as the others
+loudness = "on"          # every video plays about as loud as the others
 
 [channel.browser.solo]
 press = "loudness"       # Solo switches the even loudness off and on

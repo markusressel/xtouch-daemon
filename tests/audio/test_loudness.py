@@ -50,7 +50,7 @@ async def test_a_filter_runs_switches_and_gives_its_streams_back(
     monkeypatch.setattr(loudness_module, "LEAVE_TIMEOUT", 0.0)
     monkeypatch.setattr(loudness_module, "LEAVE_SETTLE", 0.0)
     loudness = filters(bin, backend)
-    loudness.want({"browser": "Browser"})
+    loudness.want({"browser": ("Browser", True)})
     await until(lambda: (bin / "pipewire.log").exists())
     config = (bin / "run" / "loudness-browser.conf").read_text()
     assert PLUGIN in config
@@ -86,8 +86,8 @@ async def test_without_the_plugin_no_filter_runs(
 ) -> None:
     loudness = filters(bin, backend, installed=False)
     with caplog.at_level(logging.WARNING):
-        loudness.want({"browser": "Browser"})
-        loudness.want({"browser": "Browser"})
+        loudness.want({"browser": ("Browser", True)})
+        loudness.want({"browser": ("Browser", True)})
 
     assert not loudness.runs("browser")
     assert [record.message for record in caplog.records if "lsp-plugins-lv2" in record.message][:2] == [

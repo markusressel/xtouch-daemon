@@ -3175,9 +3175,20 @@
       "type": "boolean"
     },
     "strip.loudness": {
-      "default": false,
-      "description": "The applications play at an even loudness: a quiet video as loud as a loud one. The fader sets the volume after\nthat. Needs the package `lsp-plugins-lv2`.",
-      "type": "boolean"
+      "anyOf": [
+        {
+          "enum": [
+            "on",
+            "off"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The applications play at an even loudness: a quiet video as loud as a loud one. The fader sets the volume after\nthat. The action `loudness` switches it. Needs the package `lsp-plugins-lv2`."
     },
     "strip.match": {
       "description": "The applications, by a part of their name or program (any case), e.g. \"brave\", or presets like `@browsers`,\n`@voip`, `@games`. `xtouch-daemon list-apps` lists them.",

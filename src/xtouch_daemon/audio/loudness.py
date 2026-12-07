@@ -1,5 +1,5 @@
 """
-The loudness normalization of channels (`loudness = true` of an `apps` channel): a filter of its own per channel, the
+The loudness normalization of channels (`loudness` of an `apps` channel): a filter of its own per channel, the
 Autogain Stereo of LSP Plugins (`lsp-plugins-lv2`) in a filter-chain of PipeWire. It measures how loud what plays is
 and turns it up or down to the same loudness.
 
@@ -139,10 +139,10 @@ class LoudnessFilters:
         self._tasks: set[asyncio.Task[None]] = set()
         self._warned = False
 
-    def want(self, channels: Mapping[str, str]) -> None:
+    def want(self, channels: Mapping[str, tuple[str, bool]]) -> None:
         """
-        Runs a filter for each of the channels (by id, with the name its sink shows) and ends the others. Without the
-        plugin, none: a warning says so once.
+        Runs a filter for each of the channels (by id, with the name its sink shows and whether it starts on) and ends
+        the others. Without the plugin, none: a warning says so once.
         """
         if channels and not self._installed():
             if not self._warned:
@@ -154,8 +154,9 @@ class LoudnessFilters:
             channels = {}
         for channel in [channel for channel in self._running if channel not in channels]:
             self._start(self._end(channel), f"end the loudness filter of {channel}")
-        for channel, description in channels.items():
+        for channel, (description, on) in channels.items():
             if channel not in self._running:
+                self._enabled[channel] = on
                 self._running[channel] = asyncio.create_task(
                     self._run(channel, description), name=f"loudness filter of {channel}"
                 )

@@ -66,7 +66,7 @@ class AppStrip(VolumeStrip):
         self.state: AudioState | None = None
         """The state shown last."""
         self.loudness: str | None = None
-        """The channel whose loudness filter the streams play through (`loudness = true`); None for none."""
+        """The channel whose loudness filter the streams play through (`loudness`); None for none."""
         self._output: Stream | None = None
         """The stream that comes out of the loudness filter, while there is one."""
         self._moving: set[int] = set()
