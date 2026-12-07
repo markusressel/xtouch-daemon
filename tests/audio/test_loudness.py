@@ -10,8 +10,9 @@ import pytest
 
 from tests.support.audio import FakeBackend, stream
 from xtouch_daemon.audio import loudness as loudness_module
-from xtouch_daemon.audio.loudness import PLUGIN, PROPERTY, LoudnessFilters, Wanted, sink_name
+from xtouch_daemon.audio.loudness import PLUGIN, PROPERTY, LoudnessFilters, Wanted, sink_name, speed
 from xtouch_daemon.audio.model import AudioState
+from xtouch_daemon.config.loudness import LoudnessConfig, SpeechConfig
 
 pytestmark = pytest.mark.looptime(False)
 
@@ -75,6 +76,10 @@ async def test_a_filter_runs_switches_and_gives_its_streams_back(
     assert loudness.profile("browser") == "movies"
     loudness.want({"browser": Wanted("Browser", True, "speech")})
     assert loudness.profile("browser") == "speech"
+    # changed settings of its profile: set on the running filter
+    louder = LoudnessConfig(speech=SpeechConfig(level=-7.0))
+    loudness.want({"browser": Wanted("Browser", True, "speech")}, louder)
+    await until(lambda: '"ag:level" -7.0' in (bin / "pw-cli.log").read_text())
 
     output = replace(stream(50, "pipewire", volume=40, muted=True), sink="speaker", loudness="browser")
     on_filter = replace(stream(1, volume=100), sink=sink_name("browser"))
@@ -104,3 +109,13 @@ async def test_without_the_plugin_no_filter_runs(
         "without it"
     ]
     await loudness.close()
+
+
+@pytest.mark.parametrize(
+    ("decibels_per_second", "plugin"),
+    [(0.5, (1, 1000.0)), (2.0, (3, 1500.0)), (12.0, (7, 1000.0)), (100.0, (12, 240.0)), (0.1, (0, 1000.0))],
+)
+def test_a_speed_is_an_amount_over_a_time(decibels_per_second: float, plugin: tuple[int, float]) -> None:
+    index, milliseconds = speed(decibels_per_second)
+    assert (index, milliseconds) == plugin
+    assert loudness_module.AMOUNTS[index] / milliseconds * 1000 == pytest.approx(decibels_per_second)

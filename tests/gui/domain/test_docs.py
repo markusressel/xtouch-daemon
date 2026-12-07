@@ -84,6 +84,7 @@ def test_every_page_and_strip_type_has_its_docs():
         "states",
         "switching",
         "voip",
+        "loudness",
     }
     assert set(docs.STRIP_TYPES) == set(STRIP_TYPES)
 

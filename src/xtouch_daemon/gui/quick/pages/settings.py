@@ -43,13 +43,25 @@ PAGE_TITLES = {
     "voip": "Voice chat",
 }
 """The names of the settings for people, in the navigation."""
-SECTION_TITLES = {"mqtt": "MQTT broker", "homeassistant": "API"}
+SECTION_TITLES = {
+    "mqtt": "MQTT broker",
+    "homeassistant": "API",
+    "loudness.music": "Music",
+    "loudness.movies": "Movies",
+    "loudness.speech": "Speech",
+}
 """The headings of sections that share a page: the MQTT broker is how Home Assistant is reached, its API how the
 entities are."""
-SETTINGS_PAGES = ("behavior", "aliases", "mqtt", "homeassistant", "switching", "voip", "device")
+SETTINGS_PAGES = ("behavior", "aliases", "mqtt", "homeassistant", "switching", "voip", "loudness", "device")
 """The settings, the ones changed most often first: `[device]` is set once, if ever."""
-SETTINGS_GROUPS = {"mqtt": ("mqtt", "homeassistant")}
-"""Sections that share an entry of the navigation and a page, one below the other, by the first of them."""
+SETTINGS_GROUPS = {
+    "mqtt": ("mqtt", "homeassistant"),
+    "loudness": ("loudness.music", "loudness.movies", "loudness.speech"),
+}
+"""
+Sections that share an entry of the navigation and a page, one below the other: by the first of them, or by the
+section they are in (`[loudness]`).
+"""
 NO_ANSWER = "Fix the problems of the settings first."
 TEST_TIP = "Connect once with the settings below, also unsaved ones, and disconnect again"
 TEST_TIP_ENTITIES = "Connect once with the settings below, also unsaved ones, read the entities, and disconnect again"
@@ -172,11 +184,11 @@ class SectionBackend(QObject):
                 )
                 for option in options(section.model)
             ],
-            base=(name,),
-            present=lambda: self.editor.document.has_section(name),
+            base=section.path,
+            present=self._in_file,
             parent=self,
         )
-        self._present = self.editor.document.has_section(name)
+        self._present = self._in_file()
         self.editor.changed.connect(self._changed)
         self.connection: Connection | None = None
 
@@ -194,7 +206,7 @@ class SectionBackend(QObject):
 
     @pyqtProperty(str, constant=True)
     def link(self) -> str:  # pyright: ignore[reportRedeclaration]
-        return docs.page_link(self.section.name) or ""
+        return docs.page_link(self.section.name) or docs.page_link(self.section.path[0]) or ""
 
     @pyqtProperty(bool, constant=True)
     def optional(self) -> bool:  # pyright: ignore[reportRedeclaration]
@@ -227,8 +239,12 @@ class SectionBackend(QObject):
         """How the connection of the section is doing and its test; None for a section with none."""
         return self.connection
 
+    def _in_file(self) -> bool:
+        """Whether the form shows: an optional section while the file has it, another one always (its defaults)."""
+        return not self.section.optional or self.editor.document.has_section(self.section.name)
+
     def _changed(self, change: Change) -> None:
-        present = self.editor.document.has_section(self.section.name)
+        present = self._in_file()
         if present != self._present:
             self._present = present
             self.presentChanged.emit()

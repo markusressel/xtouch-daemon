@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from pydantic import PrivateAttr
 
 from xtouch_daemon.config.base import Model
+from xtouch_daemon.config.loudness import LoudnessConfig
 from xtouch_daemon.config.sections import (
     BehaviorConfig,
     DeviceConfig,
@@ -39,6 +40,8 @@ class Config(Model):
     switching: SwitchingConfig = SwitchingConfig()
     voip: VoipConfig | None = None
     """The participants of the voice chat, who share the `auto` slots: without the section, its defaults (`bridge`)."""
+    loudness: LoudnessConfig = LoudnessConfig()
+    """How the even loudness of channels (`loudness`) evens out, by profile."""
     _slots: SlotsSetup | None = PrivateAttr(default=None)
 
     @property

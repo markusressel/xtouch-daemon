@@ -10,6 +10,7 @@ PAGE_ICONS = {
     "mqtt": "home-assistant",
     "switching": "gesture-tap-button",
     "voip": "headset",
+    "loudness": "waveform",
     "device": "tune-vertical",
 }
 """The icon of each entry of the navigation, by its name."""

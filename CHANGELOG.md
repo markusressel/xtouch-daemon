@@ -14,7 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Mute and the balance act on what comes out of it, so the fader keeps setting the volume. The meter shows the
   applications before the filter (`pre_fader`), or what comes out of it (`post_fader`). `loudness_profile`
   (`music`, `movies`, `speech`) says how it evens out the loudness; the action `loudness_profile` switches to the
-  next one. The action
+  next one. `[loudness.music]`, `[loudness.movies]` and `[loudness.speech]` tune them (`level`, `max_lift`,
+  `peak_cap`, `rise`, `fall`, `silence`), also on the page Loudness of the GUI's settings. The action
   `loudness` switches it off and on, without moving a stream. The filter is neither an output nor an application of
   any slot; when the daemon stops, the applications go back to the output at the volume of the fader, without
   pausing a video. See the guide "Loudness normalization".

@@ -369,24 +369,44 @@ def options(model: type[BaseModel], skip: tuple[str, ...] = ()) -> tuple[Option,
 
 @dataclass(frozen=True)
 class Section:
-    """A section of the configuration with options of its own, like `[behavior]`."""
+    """A section of the configuration with options of its own, like `[behavior]`, or `[loudness.music]` in another."""
 
     name: str
+    """Its name, with dots in another section: `loudness.music`."""
     model: type[BaseModel]
     optional: bool
     """Whether the section may be missing (`[mqtt]`), rather than having defaults for all its options."""
     help: str
 
+    @property
+    def path(self) -> tuple[str, ...]:
+        """Where it is in the document: `("loudness", "music")`."""
+        return tuple(self.name.split("."))
+
+
+def _model_of(field: FieldInfo) -> type[BaseModel] | None:
+    annotation, _ = _unwrap(field.annotation)
+    return annotation if isinstance(annotation, type) and issubclass(annotation, BaseModel) else None
+
 
 def sections() -> tuple[Section, ...]:
-    """The sections of the configuration with options of their own, in the order `Config` declares them."""
+    """
+    The sections of the configuration with options of their own, in the order `Config` declares them. A section whose
+    options are all sections (`[loudness]`) is its sections instead (`[loudness.music]`, ...).
+    """
     result: list[Section] = []
     for name, field in Config.model_fields.items():
-        annotation, _ = _unwrap(field.annotation)
-        if isinstance(annotation, type) and issubclass(annotation, BaseModel):
-            optional = type(None) in get_args(field.annotation)
-            help_text = " ".join((annotation.__doc__ or "").split())
-            result.append(Section(name, annotation, optional, help_text))
+        model = _model_of(field)
+        if model is None:
+            continue
+        inner = {key: _model_of(each) for key, each in model.model_fields.items()}
+        if inner and all(each is not None for each in inner.values()):
+            for key, each in inner.items():
+                assert each is not None
+                result.append(Section(f"{name}.{key}", each, False, " ".join((each.__doc__ or "").split())))
+            continue
+        optional = type(None) in get_args(field.annotation)
+        result.append(Section(name, model, optional, " ".join((model.__doc__ or "").split())))
     return tuple(result)
 
 

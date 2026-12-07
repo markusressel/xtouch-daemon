@@ -361,7 +361,8 @@ class Daemon(Rig):
                 name: Wanted(strip.label or name, strip.loudness == "on", strip.loudness_profile)
                 for name, strip in self.config.slots.channels.items()
                 if isinstance(strip, AppsStripConfig) and strip.loudness is not None
-            }
+            },
+            self.config.loudness,
         )
 
     def _connect_hass(self) -> None:
