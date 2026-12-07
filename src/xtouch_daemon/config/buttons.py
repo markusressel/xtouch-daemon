@@ -45,6 +45,7 @@ ACTIONS = Meanings(
         "mute_others": "The other strips are muted while the button is held: a solo.",
         "homeassistant": "The button belongs to Home Assistant: an event for each press and release. Needs `[mqtt]`.",
         "cycle_modes": "The next mode, as the chord picks it.",
+        "loudness": "Switches the even loudness of the channel off and on. Needs `loudness`.",
         "off": "Nothing.",
     }
 )
@@ -64,7 +65,8 @@ LEDS = Meanings(
         **INDICATORS.meanings,
         "press": "Shows what a press does: lit while the device is the default (`default`), for every profile but the "
         "first (`profile`), while the application runs (`launch`), while the mode or state is on, while the "
-        "button is held (`talk`, `mute_others`), while what it switches in EasyEffects is on.",
+        "button is held (`talk`, `mute_others`), while the even loudness is on (`loudness`), while what it switches in "
+        "EasyEffects is on.",
         "shown": "Lit while the strip shows another device than the default one (after `next`).",
         "homeassistant": "Home Assistant sets it: a select of its own. Needs `[mqtt]`.",
     }

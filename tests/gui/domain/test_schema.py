@@ -82,7 +82,7 @@ def test_the_options_of_a_strip_start_with_what_it_controls_and_go_down_the_devi
     assert names[:3] == ["device", "choices", "profiles"]
     assert names.index("encoder") < names.index("label") < names.index("rec") < names.index("fader")
     assert names[-3:] == ["fader", "min_volume", "max_volume"]
-    assert [o.name for o in strip_options("apps")][:3] == ["match", "encoder", "label"]
+    assert [o.name for o in strip_options("apps")][:3] == ["match", "loudness", "encoder"]
     assert strip_options("empty") == ()
 
 

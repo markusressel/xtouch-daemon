@@ -36,6 +36,10 @@ class AudioBackend(Protocol):
 
     async def set_stream_balance(self, index: int, balance: float) -> None: ...
 
+    async def move_stream(self, index: int, sink: str) -> None:
+        """Lets the stream play to the output `sink` (a node name)."""
+        ...
+
 
 class AudioCommandError(Exception):
     """A command the sound server did not carry out, e.g. because the device went away meanwhile."""

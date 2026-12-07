@@ -14,6 +14,7 @@ import pulsectl_asyncio
 from pulsectl import _pulsectl
 
 from xtouch_daemon.audio.backend import AudioCommandError
+from xtouch_daemon.audio.loudness import PROPERTY as LOUDNESS_PROPERTY
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Capture, Card, Device, Direction, Profile, Stream
 
 _LOGGER = logging.getLogger(__name__)
@@ -99,7 +100,7 @@ def _card(info: Any) -> Card:
     )
 
 
-def _stream(info: Any) -> Stream:
+def _stream(info: Any, sinks: dict[int, str]) -> Stream:
     properties = info.proplist
     binary = properties.get("application.process.binary", "")
     return Stream(
@@ -112,7 +113,14 @@ def _stream(info: Any) -> Stream:
         balance=balance_of(info),
         pid=int(pid) if (pid := properties.get("application.process.id", "")).isdigit() else None,
         fraction=_fraction(info.volume),
+        sink=sinks.get(getattr(info, "sink", -1)),
+        loudness=properties.get(LOUDNESS_PROPERTY) or None,
     )
+
+
+def _is_filter(info: Any) -> bool:
+    """Whether a sink or a stream belongs to a loudness filter of a channel (see `audio.loudness`)."""
+    return bool(getattr(info, "proplist", {}).get(LOUDNESS_PROPERTY))
 
 
 def _is_passive(info: Any) -> bool:
@@ -231,11 +239,14 @@ class PulseBackend:
             for source in sources
             if not _is_monitor(source) or source.monitor_of_sink in sink_names
         }
+        streams = tuple(_stream(sink_input, sink_names) for sink_input in sink_inputs)
         return AudioState(
-            outputs=tuple(_device(sink, Direction.OUTPUT, card_names) for sink in sinks),
+            # the sinks of the loudness filters are no outputs of yours
+            outputs=tuple(_device(sink, Direction.OUTPUT, card_names) for sink in sinks if not _is_filter(sink)),
             # the monitors of the outputs are sources too, they are not inputs
             inputs=tuple(_device(source, Direction.INPUT, card_names) for source in sources if not _is_monitor(source)),
-            streams=tuple(_stream(sink_input) for sink_input in sink_inputs),
+            streams=tuple(stream for stream in streams if stream.loudness is None),
+            filters=tuple(stream for stream in streams if stream.loudness is not None),
             captures=tuple(_capture(output, targets) for output in source_outputs if not _is_passive(output)),
             cards=tuple(_card(card) for card in cards),
             default_output=server.default_sink_name or None,
@@ -309,6 +320,14 @@ class PulseBackend:
     async def set_stream_mute(self, index: int, muted: bool) -> None:
         info = await self._stream_info(index)
         await self._call(f"muting stream #{index}", self._connected().mute(info, muted))
+
+    async def move_stream(self, index: int, sink: str) -> None:
+        pulse = self._connected()
+        try:
+            target = await pulse.get_sink_by_name(sink)
+        except PULSE_ERRORS as e:
+            raise AudioCommandError(f"no output {sink!r}: {e}") from e
+        await self._call(f"moving stream #{index} to {sink}", pulse.sink_input_move(index, target.index))
 
 
 class SoundServerError(Exception):

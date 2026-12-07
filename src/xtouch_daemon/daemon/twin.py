@@ -124,6 +124,10 @@ class TwinBackend:
     async def set_stream_balance(self, index: int, balance: float) -> None:
         self._stream(index, balance=balance)
 
+    async def move_stream(self, index: int, sink: str) -> None:
+        # a twin has no loudness filters: nothing to move to
+        pass
+
 
 def _kept[T: (Stream, Device)](new: T, **changes: object) -> T:
     return dataclasses.replace(new, **changes)

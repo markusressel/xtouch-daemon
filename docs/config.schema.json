@@ -199,6 +199,9 @@
           "launch_when_running": {
             "$ref": "#/$defs/strip.launch_when_running"
           },
+          "loudness": {
+            "$ref": "#/$defs/strip.loudness"
+          },
           "mute": {
             "$ref": "#/$defs/strip.mute"
           },
@@ -292,6 +295,9 @@
             "launch_when_running": {
               "$ref": "#/$defs/strip.launch_when_running"
             },
+            "loudness": {
+              "$ref": "#/$defs/strip.loudness"
+            },
             "mute": {
               "$ref": "#/$defs/strip.mute"
             },
@@ -373,6 +379,9 @@
             },
             "launch_when_running": {
               "$ref": "#/$defs/strip.launch_when_running"
+            },
+            "loudness": {
+              "$ref": "#/$defs/strip.loudness"
             },
             "mute": {
               "$ref": "#/$defs/strip.mute"
@@ -483,6 +492,9 @@
             "launch_when_running": {
               "$ref": "#/$defs/strip.launch_when_running"
             },
+            "loudness": {
+              "$ref": "#/$defs/strip.loudness"
+            },
             "mute": {
               "$ref": "#/$defs/strip.mute"
             },
@@ -583,6 +595,9 @@
             },
             "launch_when_running": {
               "$ref": "#/$defs/strip.launch_when_running"
+            },
+            "loudness": {
+              "$ref": "#/$defs/strip.loudness"
             },
             "mute": {
               "$ref": "#/$defs/strip.mute"
@@ -701,6 +716,9 @@
               "launch_when_running": {
                 "$ref": "#/$defs/strip.launch_when_running"
               },
+              "loudness": {
+                "$ref": "#/$defs/strip.loudness"
+              },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
               },
@@ -801,6 +819,9 @@
               },
               "launch_when_running": {
                 "$ref": "#/$defs/strip.launch_when_running"
+              },
+              "loudness": {
+                "$ref": "#/$defs/strip.loudness"
               },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
@@ -926,6 +947,9 @@
               },
               "launch_when_running": {
                 "$ref": "#/$defs/strip.launch_when_running"
+              },
+              "loudness": {
+                "$ref": "#/$defs/strip.loudness"
               },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
@@ -3148,6 +3172,11 @@
     "strip.lit_when_idle": {
       "default": false,
       "description": "Keeps the LCD lit while the strip has nothing to control, e.g. no application plays or the device is not there.\nThe fader stays down.",
+      "type": "boolean"
+    },
+    "strip.loudness": {
+      "default": false,
+      "description": "The applications play at an even loudness: a quiet video as loud as a loud one. The fader sets the volume after\nthat. Needs the package `lsp-plugins-lv2`.",
       "type": "boolean"
     },
     "strip.match": {

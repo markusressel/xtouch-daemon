@@ -173,6 +173,11 @@ class AppsStripConfig(BaseStripConfig, WithPresets):
     """The top line of the LCD, e.g. "VoIP"."""
     launch: Command | None = Field(default=None, description=LAUNCH_HELP)
     launch_when_running: bool = Field(default=False, description=LAUNCH_WHEN_RUNNING_HELP)
+    loudness: bool = False
+    """
+    The applications play at an even loudness: a quiet video as loud as a loud one. The fader sets the volume after
+    that. Needs the package `lsp-plugins-lv2`.
+    """
 
     @property
     def process_names(self) -> tuple[str, ...]:

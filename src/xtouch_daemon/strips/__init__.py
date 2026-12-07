@@ -185,6 +185,7 @@ def build_strip(
                 controls,
                 config.process_names,
             )
+            controller.loudness = identity.id if config.loudness else None
         case AutoStripConfig():
             controller = AutoStrip(
                 strip,

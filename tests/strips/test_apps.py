@@ -7,6 +7,7 @@ from tests.support.hardware import RecordingSurface
 from tests.support.launch import FakeLauncher
 from tests.support.strips import ID, build, leds
 from tests.support.tasks import settle
+from xtouch_daemon.audio.loudness import sink_name
 from xtouch_daemon.audio.meter import CaptureTarget
 from xtouch_daemon.audio.model import AudioState, Capture, Direction
 from xtouch_daemon.config.audio_strips import AppsStripConfig, AutoStripConfig
@@ -599,3 +600,54 @@ def test_mute_flashes_as_behavior_says_unless_the_strip_has_its_own() -> None:
     assert look_of(plain, mute_led="flash").muted_led == Led.FLASH
     assert look_of(own, mute_led="flash").muted_led == Led.ON
     assert look_of(plain).muted_led == Led.ON
+
+
+# -- through a loudness filter --------------------------------------------------------------------------------------
+
+
+class Filters:
+    """The loudness filters as the strip sees them: one runs for the channel `ID.id`."""
+
+    def __init__(self) -> None:
+        self.on = True
+        self.toggled = 0
+
+    def runs(self, channel: str) -> bool:
+        return channel == ID.id
+
+    def is_on(self, channel: str) -> bool:
+        return self.on
+
+    def toggle(self, channel: str) -> None:
+        self.toggled += 1
+        self.on = not self.on
+
+
+async def test_through_the_loudness_filter_the_fader_sets_the_volume_after_it(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    env.commands.loudness = Filters()  # type: ignore[assignment]
+    strip = group(surface, env)
+    strip.loudness = ID.id
+    sink = sink_name(ID.id)
+    output = replace(stream(50, "pipewire", "pipewire", volume=100), sink="speaker", loudness=ID.id)
+
+    first = replace(state(replace(stream(1, volume=40), sink="speaker")), filters=(output,))
+    strip.update(first)
+    await settle()
+    # the first time, the filter plays as loud as the browser did; the browser goes through it at 100 %
+    assert backend.calls == [
+        ("set_stream_volume", 50, 40),
+        ("set_stream_volume", 1, 100),
+        ("move_stream", 1, sink),
+    ]
+    assert strip.meter_targets(first) == {CaptureTarget("50", monitor=False)}
+
+    backend.calls.clear()
+    through = replace(state(replace(stream(1, volume=100), sink=sink)), filters=(replace(output, volume=40),))
+    strip.update(through)
+    strip.on_fader(0.6)
+    await settle()
+    # nothing moves again, and the fader sets the filter's stream, not the browser's
+    assert backend.calls == [("set_stream_volume", 50, 60)]
+    assert surface.strips[0].text == ["Browser", "60%"]

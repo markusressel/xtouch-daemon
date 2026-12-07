@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- An `apps` channel can play at an even loudness: `loudness = true` runs the Autogain of LSP Plugins
+  (`lsp-plugins-lv2`) as a filter of the channel in PipeWire. The applications play into it at 100 %, and the fader,
+  Mute, the balance and the meter act on what comes out of it, so the fader keeps setting the volume. The action
+  `loudness` switches it off and on, without moving a stream. The filter is neither an output nor an application of
+  any slot; when the daemon stops, the applications go back to the output at the volume of the fader, without
+  pausing a video. See the guide "Loudness normalization".
 - A button can switch EasyEffects (the effects app for PipeWire): `press = { easyeffects = "effects" }` switches its
   effects on and off, `{ easyeffects = "preset", preset = "night" }` loads a preset, and `audio_sharing` and
   `microphone_monitoring` switch those. With `led = "press"` (or `led = { easyeffects = ... }`) the LED is lit while it

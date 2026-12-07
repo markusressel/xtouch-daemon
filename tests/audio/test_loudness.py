@@ -1,0 +1,97 @@
+"""Loudness filters: a `pipewire` per filter, switched by `pw-cli`, its streams moved back at the end."""
+
+import asyncio
+import logging
+import stat
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from tests.support.audio import FakeBackend, stream
+from xtouch_daemon.audio import loudness as loudness_module
+from xtouch_daemon.audio.loudness import PLUGIN, PROPERTY, LoudnessFilters, sink_name
+from xtouch_daemon.audio.model import AudioState
+
+pytestmark = pytest.mark.looptime(False)
+
+
+def script(path: Path, body: str) -> None:
+    path.write_text(f"#!/bin/sh\n{body}\n")
+    path.chmod(path.stat().st_mode | stat.S_IEXEC)
+
+
+@pytest.fixture
+def bin(tmp_path: Path) -> Path:
+    """A `pipewire` that logs how it was started and runs until killed, a `pw-cli` that logs its arguments."""
+    script(tmp_path / "pipewire", f'echo "$@" >> {tmp_path}/pipewire.log; exec sleep 60')
+    script(tmp_path / "pw-cli", f'for a in "$@"; do echo "$a"; done >> {tmp_path}/pw-cli.log')
+    return tmp_path
+
+
+def filters(bin: Path, backend: FakeBackend, installed: bool = True) -> LoudnessFilters:
+    return LoudnessFilters(
+        bin / "run", backend, str(bin / "pipewire"), str(bin / "pw-cli"), installed=lambda: installed
+    )
+
+
+async def until(condition: object) -> None:
+    for _ in range(500):
+        if condition():  # type: ignore[operator]
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("the condition did not come true")
+
+
+async def test_a_filter_runs_switches_and_gives_its_streams_back(
+    bin: Path, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # (the state here never tells that the streams left: no waiting for it)
+    monkeypatch.setattr(loudness_module, "LEAVE_TIMEOUT", 0.0)
+    monkeypatch.setattr(loudness_module, "LEAVE_SETTLE", 0.0)
+    loudness = filters(bin, backend)
+    loudness.want({"browser": "Browser"})
+    await until(lambda: (bin / "pipewire.log").exists())
+    config = (bin / "run" / "loudness-browser.conf").read_text()
+    assert PLUGIN in config
+    assert f'"{PROPERTY}": "browser"' in config
+    assert (bin / "pipewire.log").read_text().split() == ["-c", str(bin / "run" / "loudness-browser.conf")]
+
+    loudness.toggle("browser")
+    await until(lambda: (bin / "pw-cli.log").exists())
+    assert not loudness.is_on("browser")
+    assert (bin / "pw-cli.log").read_text().splitlines() == [
+        "set-param",
+        sink_name("browser"),
+        "Props",
+        '{ params = [ "ag:enabled" 0.0 ] }',
+    ]
+
+    output = replace(stream(50, "pipewire", volume=40, muted=True), sink="speaker", loudness="browser")
+    on_filter = replace(stream(1, volume=100), sink=sink_name("browser"))
+    elsewhere = replace(stream(2, "Spotify", "spotify"), sink="speaker")
+    loudness.update(AudioState(streams=(on_filter, elsewhere), filters=(output,)))
+    await loudness.close()
+    # as loud as through the filter, and to where it played: nothing jumps, nothing pauses
+    assert backend.calls == [
+        ("set_stream_volume", 1, 40),
+        ("set_stream_mute", 1, True),
+        ("move_stream", 1, "speaker"),
+    ]
+    assert not loudness.runs("browser")
+
+
+async def test_without_the_plugin_no_filter_runs(
+    bin: Path, backend: FakeBackend, caplog: pytest.LogCaptureFixture
+) -> None:
+    loudness = filters(bin, backend, installed=False)
+    with caplog.at_level(logging.WARNING):
+        loudness.want({"browser": "Browser"})
+        loudness.want({"browser": "Browser"})
+
+    assert not loudness.runs("browser")
+    assert [record.message for record in caplog.records if "lsp-plugins-lv2" in record.message][:2] == [
+        "loudness of browser: the Autogain of LSP Plugins is not installed (lsp-plugins-lv2): the channels play "
+        "without it"
+    ]
+    await loudness.close()

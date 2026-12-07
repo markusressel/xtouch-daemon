@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from xtouch_daemon.homeassistant.client import HomeAssistantError
 
 if TYPE_CHECKING:
+    from xtouch_daemon.audio.loudness import LoudnessFilters
     from xtouch_daemon.config.bindings import EasyEffectsBinding
     from xtouch_daemon.homeassistant.client import HomeAssistant
     from xtouch_daemon.system.easyeffects import EasyEffects
@@ -39,6 +40,8 @@ class Commands:
         """The connection to Home Assistant, for the parts bound to its entities; None without one."""
         self.easyeffects = easyeffects
         """The connection to EasyEffects, for the buttons and LEDs of `{ easyeffects = ... }`; None without one."""
+        self.loudness: LoudnessFilters | None = None
+        """The loudness filters of the channels with `loudness`; None without them (a twin, Simulate)."""
 
     def start(self, coroutine: Coroutine[Any, Any, None], name: str) -> asyncio.Task[None]:
         """A task that runs programs; it is waited for by `wait_closed()`."""
