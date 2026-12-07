@@ -30,6 +30,7 @@ nav = [
   { "Guides" = [
     { "GUI" = "guides/gui.md" },
     { "Home Assistant" = "guides/home-assistant.md" },
+    { "Loudness normalization" = "guides/loudness.md" },
     { "Mumble" = "guides/mumble.md" },
     { "TeamSpeak" = "guides/teamspeak.md" },
     { "Troubleshooting" = "guides/troubleshooting.md" },

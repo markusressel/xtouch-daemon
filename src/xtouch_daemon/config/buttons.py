@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, BeforeValidator, Discriminator, Field, Tag
+from pydantic import BaseModel, BeforeValidator, Discriminator, Field, Tag, field_validator
 
 from xtouch_daemon.config.base import Meanings, Model
 from xtouch_daemon.config.bindings import (
@@ -42,6 +42,7 @@ ACTIONS = Meanings(
         "mute_others": "The other strips are muted while the button is held: a solo.",
         "homeassistant": "The button belongs to Home Assistant: an event for each press and release. Needs `[mqtt]`.",
         "cycle_modes": "The next mode, as the chord picks it.",
+        "easyeffects": "Switches EasyEffects on or off (its global bypass), for all outputs. It must run as a service.",
         "off": "Nothing.",
     }
 )
@@ -49,6 +50,26 @@ ACTIONS = Meanings(
 The actions of a button that are a word; `mode:<id>`, `toggle:<state>`, `{ launch = [...] }` and `{ run = [...] }` come
 on top.
 """
+EASYEFFECTS_TOGGLE: tuple[str, ...] = (
+    "sh",
+    "-c",
+    "pgrep -x easyeffects >/dev/null || { echo 'EasyEffects does not run (easyeffects --service-mode)' >&2; exit 1; }; "
+    "exec easyeffects --bypass-toggle",
+)
+"""
+What `easyeffects` as an action runs. EasyEffects starts itself when none runs (and a `-b 3` then waits for ever), so
+the program looks first.
+"""
+EASYEFFECTS_STATE: tuple[str, ...] = (
+    "sh",
+    "-c",
+    'pgrep -x easyeffects >/dev/null && [ "$(easyeffects -b 3)" = 2 ] && echo on || echo off',
+)
+"""
+What `easyeffects` as an LED polls: `easyeffects -b 3` prints 2 while the effects are on, 1 while they are bypassed.
+"""
+EASYEFFECTS_EVERY = 2.0
+"""Seconds between the polls of `easyeffects` as an LED."""
 PATTERN_ACTIONS = re.compile(r"(mode|toggle):[a-z0-9_]+")
 """The actions that name a mode or a state."""
 WHILE_HELD = frozenset({"talk", "mute_others", "homeassistant"})
@@ -64,12 +85,13 @@ LEDS = Meanings(
         "button is held (`talk`, `mute_others`).",
         "shown": "Lit while the strip shows another device than the default one (after `next`).",
         "homeassistant": "Home Assistant sets it: a select of its own. Needs `[mqtt]`.",
+        "easyeffects": "Lit while EasyEffects is on (not bypassed). Dark while it is off or does not run.",
     }
 )
 """What the LED of a button can show: an indicator, what its press or `next` does, or Home Assistant."""
 LedShows = Literal["off", "recording", "playing", "default", "muted", "press", "shown"]
-LedWord = Literal[LedShows, "homeassistant"]
-"""What the LED of a button can show as a word: `LedShows`, or `homeassistant`."""
+LedWord = Literal[LedShows, "homeassistant", "easyeffects"]
+"""What the LED of a button can show as a word: `LedShows`, `homeassistant` or `easyeffects`."""
 LedPart = Annotated[
     Annotated[Annotated[LedWord, LEDS], Tag(TEXT)]
     | Annotated[WatchBinding, Tag(TABLE)]
@@ -83,6 +105,8 @@ What the LED of a button shows: a word, a program of your own that watches or po
 
 
 def _an_action(value: object) -> object:
+    if value == "easyeffects":
+        return {"run": EASYEFFECTS_TOGGLE}
     if isinstance(value, str) and value not in ACTIONS.meanings and not PATTERN_ACTIONS.fullmatch(value):
         raise ValueError(
             f"{value} is no action ({', '.join(ACTIONS.meanings)}, mode:<id>, toggle:<state>, {{ launch = [...] }}, "
@@ -145,6 +169,12 @@ class ButtonConfig(Model):
     What its LED shows. A `watch` or a `poll` lights it with each line `on`, `1`, `true` or `yes`, and flashes it on
     `flash`. An entity lights it while it is `on`, `open`, `playing` or `home`.
     """
+
+    @field_validator("led", mode="before")
+    @classmethod
+    def _easyeffects_led(cls, value: object) -> object:
+        # `easyeffects` is a poll of the state of EasyEffects
+        return {"poll": EASYEFFECTS_STATE, "every": EASYEFFECTS_EVERY} if value == "easyeffects" else value
 
 
 def table_of(name: str, value: object) -> object:
@@ -217,7 +247,7 @@ def resolved(button: ButtonConfig, default: ButtonSetup) -> ButtonSetup:
 def indicator(led: LedWord | WatchBinding | EntityBinding) -> Indicator | None:
     """The indicator an LED shows, None for `press`, `shown`, and a binding (`homeassistant`, a watch, an entity)."""
     match led:
-        case "press" | "shown" | "homeassistant" | WatchBinding() | EntityBinding():
+        case "press" | "shown" | "homeassistant" | "easyeffects" | WatchBinding() | EntityBinding():
             return None
         case _:
             return led

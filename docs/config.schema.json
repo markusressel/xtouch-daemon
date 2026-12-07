@@ -1287,7 +1287,8 @@
                     "muted",
                     "press",
                     "shown",
-                    "homeassistant"
+                    "homeassistant",
+                    "easyeffects"
                   ],
                   "type": "string"
                 },
@@ -3208,7 +3209,8 @@
             "muted",
             "press",
             "shown",
-            "homeassistant"
+            "homeassistant",
+            "easyeffects"
           ],
           "type": "string"
         },
@@ -3292,7 +3294,8 @@
             "muted",
             "press",
             "shown",
-            "homeassistant"
+            "homeassistant",
+            "easyeffects"
           ],
           "type": "string"
         },
@@ -3321,7 +3324,8 @@
             "muted",
             "press",
             "shown",
-            "homeassistant"
+            "homeassistant",
+            "easyeffects"
           ],
           "type": "string"
         },
@@ -3347,7 +3351,8 @@
             "muted",
             "press",
             "shown",
-            "homeassistant"
+            "homeassistant",
+            "easyeffects"
           ],
           "type": "string"
         },

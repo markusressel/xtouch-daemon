@@ -80,6 +80,7 @@ chord.
 | `mute_others` | all | The other strips are muted while the button is held, and unmuted again when you let go. |
 | `homeassistant` | all | An event in Home Assistant for each press and release (`select_pressed`, ...). Needs [`[mqtt]`](../../guides/home-assistant.md#mqtt). As `press` only. |
 | `cycle_modes` | all | The next mode, as the chord picks it. |
+| `easyeffects` | all | Switches [EasyEffects](../../guides/loudness.md) on or off, for all outputs. It must run as a service. |
 | `mode:<id>` | all | Picks the mode. |
 | `toggle:<id>` | all | Picks the mode, or sets the state to the opposite of what it is now. The next press gives control back to the sources. See [States and modes](../slots.md#states-and-modes). |
 | `{ launch = [...] }` | all | Starts the program, like a launch of [`[controls]`](../slots.md#controls-and-the-chord). `launch_when_running = true` starts it also while it runs. |
@@ -98,6 +99,7 @@ chord.
 | `press` | Lit while the result of the `press` action is true: for `default`, the output or input is the default; for `profile`, the card is in another profile than the first; for `launch`, the application runs; for `mode:` and `toggle:`, the mode or state is on; for `talk` and `mute_others`, the button is held. |
 | `shown` | The strip shows another output or input than the default one (after `next`). |
 | `homeassistant` | Home Assistant says so: the LED is a select entity (`off`, `on`, `flash`) of its own. Needs [`[mqtt]`](../../guides/home-assistant.md#entities). |
+| `easyeffects` | EasyEffects runs and is on (not bypassed). Dark while it is off or does not run. The daemon asks it every 2 seconds. See [Loudness normalization](../../guides/loudness.md). |
 | `{ watch = [...] }`, `{ poll = [...], every = 10 }` | A program prints lines ([Watch or poll](bindings.md#watch-or-poll)): the newest line is `on`, `1`, `true` or `yes`; `flash` flashes the LED, any other line turns it off. Until the first line, the LED is off. |
 | `{ entity = "..." }` | The entity (or its `attribute`) is `on`, `open`, `playing` or `home`, or `1`, `true`, `yes`; `flash` flashes it. See [An entity of Home Assistant](bindings.md#an-entity-of-home-assistant). |
 

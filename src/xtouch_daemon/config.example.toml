@@ -53,3 +53,7 @@ type = "input"              # the default input
 # fader = { entity = "light.desk" }
 # color = { entity = "light.desk" }
 # select = { press = { service = "light.toggle", entity = "light.desk" }, led = { entity = "light.desk" } }
+#
+# [channel.out]              # EasyEffects (loudness normalization for all outputs): Solo of the main output switches it
+# type = "output"            # on and off, its LED is lit while it is on
+# solo = { press = "easyeffects", led = "easyeffects" }
