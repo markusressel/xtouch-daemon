@@ -25,8 +25,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Switching the profile of a sound card (`choices`, `profiles`) no longer pauses the media of browsers: a browser
-  pauses when the default output goes away, so the daemon holds the default on a short-lived null output
-  meanwhile.
+  pauses when the output at the end of its sound goes away (also behind a loudness filter), so the daemon moves the
+  default and the streams of the card to a short-lived null output meanwhile, and back to the new output.
+- Select pressed quickly on a strip with choices ends on the choice the strip shows last: a switch asked for again
+  while the card still switches is no longer lost, and one that a later press made obsolete is skipped.
+- The fader of a strip with choices no longer jumps while the card switches to an output with another `max_volume`:
+  it keeps the range of the output it still shows.
 - A choice in another profile no longer turns its strip dark for a moment: while the card switches, the strip keeps
   its backlight, fader and volume, and takes no input until the new output is there.
 

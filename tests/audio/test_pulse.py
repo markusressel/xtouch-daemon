@@ -68,9 +68,12 @@ def source(index: int, name: str, monitor_of_sink: int | None = PA_INVALID_INDEX
     return info
 
 
-def sink_input(index: int, properties: dict[str, str], name: str = "", corked=0, values=(0.6, 0.6), mute=0):
+def sink_input(
+    index: int, properties: dict[str, str], name: str = "", corked=0, values=(0.6, 0.6), mute=0, sink: int = 2
+):
     return SimpleNamespace(
         index=index,
+        sink=sink,
         name=name,
         proplist=properties,
         corked=corked,
@@ -117,7 +120,7 @@ class FakePulse:
                 {"application.name": "Brave", "application.process.binary": "brave", "application.process.id": "42"},
                 values=(0.6, 0.3),
             ),
-            sink_input(11, {"application.process.binary": "mpv"}, corked=1),
+            sink_input(11, {"application.process.binary": "mpv"}, corked=1, sink=1),
             sink_input(12, {}, name="stream name"),
             sink_input(13, {}),
         ]
@@ -170,12 +173,12 @@ class FakePulse:
         if profile not in [p.name for p in card.profile_list]:
             raise pulsectl.PulseIndexError(profile)
         self.calls.append(("profile", card.name, profile))
+        card.profile_active = next(p for p in card.profile_list if p.name == profile)
         if self.replaces_sinks:
-            # the sinks of the old profile go, the new one comes later
-            self.sinks = [s for s in self.sinks if s.card != card.index]
-            asyncio.get_running_loop().call_later(
-                0.5, lambda: self.sinks.append(sink(50, "digital_out", card=card.index))
-            )
+            # the sinks of the old profile go a while after the switch, the new one comes later
+            loop = asyncio.get_running_loop()
+            loop.call_later(0.2, lambda: setattr(self, "sinks", [s for s in self.sinks if s.card != card.index]))
+            loop.call_later(0.5, lambda: self.sinks.append(sink(50, "digital_out", card=card.index)))
 
     async def module_load(self, name: str, args: str = "") -> int:
         self.calls.append(("load", name, args))
@@ -222,6 +225,12 @@ class FakePulse:
 
     async def mute(self, obj: Any, muted: bool) -> None:
         self.calls.append(("mute", obj.name or obj.index, muted))
+
+    async def sink_input_move(self, index: int, sink: int) -> None:
+        self.calls.append(("move", index, sink))
+        for item in self.sink_inputs:
+            if item.index == index:
+                item.sink = sink
 
     async def default_set(self, obj: Any) -> None:
         if obj.name == "broken":
@@ -383,17 +392,35 @@ async def test_a_profile_switch_holds_the_default_on_a_null_sink_so_browsers_do_
 
     await backend.set_card_profile("onboard", "digital")
 
-    # the default is on the card: the hold sink is the default before the switch, a real sink before it goes
+    # the default is on the card: the hold sink is the default and has its streams before the switch; a real sink
+    # gets both before the hold sink goes, a while after
     assert fake.calls == [
         ("load", "module-null-sink", fake.calls[0][2]),
         ("default", "xtouch_hold", None),
+        ("move", 11, 99),
         ("profile", "onboard", "digital"),
         ("default", "digital_out", None),
+        ("move", 11, 50),
         ("unload", 7, None),
     ]
     assert fake.server.default_sink_name == "digital_out"
     state = await PulseBackend.snapshot(fake)
     assert [o.name for o in state.outputs] == ["buds", "digital_out"]
+    task.cancel()
+
+
+async def test_switches_asked_for_quickly_skip_the_ones_that_are_obsolete():
+    backend, fake, task = await connected_backend()
+    fake.replaces_sinks = True
+
+    # pressed three times while the first switch still runs: the second is obsolete, the third the card is in
+    await asyncio.gather(
+        backend.set_card_profile("onboard", "digital"),
+        backend.set_card_profile("onboard", "analog"),
+        backend.set_card_profile("onboard", "digital"),
+    )
+
+    assert [call for call in fake.calls if call[0] == "profile"] == [("profile", "onboard", "digital")]
     task.cancel()
 
 

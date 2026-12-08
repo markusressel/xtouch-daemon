@@ -160,10 +160,13 @@ the card name without `alsa_card.`, a dot, and the output part of the profile: f
   back. While the card switches, the strip stays lit with the volume it showed, and the fader does nothing until the
   new output is there. Quick presses step through the choices. Pressed on a choice that is shown but isn't the default, it makes
   that one the default first.
-- **Browsers keep playing:** a browser pauses when the default output goes away, even if it plays elsewhere. When
-  a switch would remove the default output, the daemon makes a short-lived null output (`xtouch_hold`, never shown
-  as an output) the default first. Once the card has its new output, that becomes the default, and the null output
-  goes. The same holds for Rec with `profiles`.
+- **Browsers keep playing:** a browser pauses when the output its sound ends on goes away, also when it plays
+  through a loudness filter. When a switch would remove the default output, the daemon first makes a short-lived
+  null output (`xtouch_hold`, never shown as an output) the default and moves the streams of the card's output to
+  it. Once the card has its new output, that becomes the default and gets the streams, and the null output goes
+  a moment later. The same holds for Rec with `profiles`.
+- **Quick presses:** pressing Select several times while the card switches ends on the choice the strip shows
+  last. Switches that a later press made obsolete are skipped.
 - **The LED** of Select is on while the output of the choice is the default. Rec keeps its
   [indicator](../strip/leds.md#indicators).
 - **Without making it the default:** give Select the action `next`, e.g. `select = { hold = "next" }` (`press` does

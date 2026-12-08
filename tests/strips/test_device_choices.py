@@ -202,6 +202,41 @@ async def test_a_press_during_a_switch_goes_on_from_where_it_goes(
     assert s.text[0] == "Buds"
 
 
+async def test_a_press_back_during_a_switch_switches_the_profile_back(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env)
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False))
+    backend.gate = asyncio.Event()
+
+    # Speaker, Phones, Speaker again before the card left the profile of the speaker: the last one wins
+    strip.on_button(Button.SELECT, True)
+    strip.on_button(Button.SELECT, True)
+    assert surface.strips[0].text[0] == "Speaker"
+    backend.gate.set()
+    await settle()
+    assert backend.calls == [
+        ("set_card_profile", CARD, PHONES_PROFILE.name),
+        ("set_card_profile", CARD, SPEAKER_PROFILE.name),
+    ]
+
+
+async def test_the_fader_stays_while_the_output_of_a_switch_is_on_its_way(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env)
+    # the speaker goes up to 200 %, the phones to 130 %: the same volume is higher on the fader of the phones
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False, volume=100))
+    await asyncio.sleep(1)
+    before = surface.faders(0)[-1]
+
+    strip.on_button(Button.SELECT, True)
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False, volume=100))
+    await asyncio.sleep(1)
+    assert surface.strips[0].text[0] == "Phones"
+    assert surface.faders(0)[-1] == before
+
+
 async def test_the_strip_follows_a_default_set_elsewhere(surface: RecordingSurface, env: StripEnv) -> None:
     strip = make_choices(surface, env)
     s = surface.strips[0]
