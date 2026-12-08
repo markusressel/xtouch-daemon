@@ -107,8 +107,10 @@ see [Even volume of people](people.md#even-volume-of-people).
 
 A video on YouTube comes out of the filter about as loud as it goes in, with each profile: switching the filter on
 or off doesn't change the volume, it only evens it out. The action `loudness_profile` switches to the next
-profile while the daemon runs, and the second line of the LCD shows its name for a moment. A reload of the
-configuration sets `loudness_profile` again.
+profile, and the second line of the LCD shows its name for a moment.
+
+What you switch with the buttons (`loudness` off or on, and the profile) stays after a restart of the daemon. When you
+change `loudness` or `loudness_profile` of the channel in the configuration, the configuration counts again.
 
 #### Tuning a profile
 

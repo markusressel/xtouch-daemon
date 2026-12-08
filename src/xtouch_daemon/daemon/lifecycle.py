@@ -24,7 +24,7 @@ from haad_mqtt_autodiscovery.entity import MQTTEntity
 
 from xtouch_daemon import __version__
 from xtouch_daemon.audio.backend import AudioBackend
-from xtouch_daemon.audio.loudness import LoudnessFilters, Wanted, leveling
+from xtouch_daemon.audio.loudness import LOUDNESS_FILE_NAME, LoudnessFilters, Wanted, leveling
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import PW_RECORD
 from xtouch_daemon.audio.model import AudioState
@@ -251,7 +251,15 @@ class Daemon(Rig):
         """Whether the status line said Home Assistant was connected."""
         self.easyeffects = easyeffects if easyeffects is not None else EasyEffects()
         """The connection to EasyEffects, shared by the strips, the controls and the twins."""
-        self.loudness = loudness if loudness is not None else LoudnessFilters(instance.runtime_file().parent, backend)
+        self.loudness = (
+            loudness
+            if loudness is not None
+            else LoudnessFilters(
+                instance.runtime_file().parent,
+                backend,
+                memory=state_dir / LOUDNESS_FILE_NAME if state_dir is not None else None,
+            )
+        )
         """The loudness filters of the channels with `loudness` (only the device's strips play through them)."""
         commands = commands if commands is not None else Commands()
         commands.hass = self.hass
