@@ -14,7 +14,7 @@ from xtouch_daemon.audio.meter import CaptureTarget
 from xtouch_daemon.audio.model import AudioState, Card, Direction, Profile
 from xtouch_daemon.config.audio_strips import ChoiceConfig
 from xtouch_daemon.config.buttons import ButtonSetup
-from xtouch_daemon.hardware.protocol import Button, Led
+from xtouch_daemon.hardware.protocol import Button, Color, Led
 from xtouch_daemon.strips.base import Look, StripEnv
 from xtouch_daemon.strips.device import ChoiceStrip
 
@@ -98,11 +98,18 @@ async def test_select_cycles_through_the_choices_with_the_profile_first(
     # the card first, the label at once
     assert backend.calls == [("set_card_profile", CARD, SPEAKER_PROFILE.name)]
     assert s.text[0] == "Speaker"
-    # the card switches: for a moment its output is gone, then the one of the profile is there
+    # the card switches: for a moment its output is gone, then the one of the profile is there; the strip stays lit
+    # with the volume it showed, and takes no input
     strip.update(AudioState(cards=sound().cards, default_output=None))
-    assert s.text[0] == "Speaker"
+    assert s.text == ["Speaker", "50%"]
     strip.update(AudioState(cards=sound(SPEAKER_PROFILE).cards, default_output=None))
-    assert s.text == ["Speaker", "off"]
+    assert s.text == ["Speaker", "50%"]
+    assert s.color == Color.CYAN
+    await surface.settled()
+    assert surface.faders(0)[-1] != 0  # not parked
+    strip.on_fader(0.9)
+    await settle()
+    assert backend.calls == [("set_card_profile", CARD, SPEAKER_PROFILE.name)]
     strip.update(sound(SPEAKER_PROFILE, default=BUDS))
     await settle()
     assert backend.calls[-1] == ("set_default", Direction.OUTPUT, SPEAKER)

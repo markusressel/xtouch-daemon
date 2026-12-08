@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   step says which plugin the client has. The result of an install is a banner in its tone, with what is left to
   do in the client.
 
+### Fixed
+
+- A choice in another profile no longer turns its strip dark for a moment: while the card switches, the strip keeps
+  its backlight, fader and volume, and takes no input until the new output is there.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
