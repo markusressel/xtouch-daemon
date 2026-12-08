@@ -31,7 +31,8 @@
       "default": {
         "glide": 100,
         "slow_glide": 300,
-        "ease_in": 50
+        "ease_in": 50,
+        "bottom_clearance": 2
       }
     },
     "behavior": {
@@ -2130,6 +2131,14 @@
           "maximum": 500,
           "minimum": 0,
           "title": "Ease In",
+          "type": "integer"
+        },
+        "bottom_clearance": {
+          "default": 2,
+          "description": "Percent of the travel at the bottom that the faders keep clear of. A fader at volume 0 rests above it, so its\nmotor doesn't knock against the end stop when it starts. Below it, a fader reads 0. 0 uses the whole travel.",
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Bottom Clearance",
           "type": "integer"
         }
       },

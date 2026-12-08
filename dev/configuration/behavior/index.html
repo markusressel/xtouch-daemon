@@ -3394,6 +3394,7 @@ drag the volume of your headphones in the desktop, becomes one even movement.</p
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w">        </span><span class="c1"># milliseconds to a new volume, about</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">slow_glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span><span class="w">   </span><span class="c1"># milliseconds to the bottom, about, and to its place after a connect</span>
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">ease_in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="w">       </span><span class="c1"># milliseconds to come up to speed when a fader starts or turns around</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">bottom_clearance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w">   </span><span class="c1"># percent of the travel at the bottom the faders keep clear of</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -3418,6 +3419,11 @@ drag the volume of your headphones in the desktop, becomes one even movement.</p
 <td><code>ease_in</code></td>
 <td><code>50</code></td>
 <td>Milliseconds a fader takes to come up to speed when it starts or turns around, 0 to 500. Longer starts more softly and quietly, but the fader then moves faster in the middle. <code>0</code> starts at full force.</td>
+</tr>
+<tr>
+<td><code>bottom_clearance</code></td>
+<td><code>2</code></td>
+<td>Percent of the travel at the bottom that the faders keep clear of, 0 to 10. A fader at volume 0 rests this far above the bottom, so its motor doesn't knock against the end stop when it starts. A fader you pull below it reads 0 and stays there. <code>0</code> uses the whole travel.</td>
 </tr>
 </tbody>
 </table>

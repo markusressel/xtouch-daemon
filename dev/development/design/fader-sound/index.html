@@ -2517,6 +2517,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#test-4-resting-above-the-bottom" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Test 4: resting above the bottom
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-5-resting-below-the-top" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Test 5: resting below the top
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conclusions" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3029,6 +3051,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#test-4-resting-above-the-bottom" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Test 4: resting above the bottom
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-5-resting-below-the-top" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Test 5: resting below the top
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conclusions" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3239,7 +3283,8 @@
 
 
 <h1 id="design-the-sound-of-the-motor-faders">Design: the sound of the motor faders<a class="headerlink" href="#design-the-sound-of-the-motor-faders" title="Permanent link">&para;</a></h1>
-<p>Status: measured on 2026-12-08; the results are built into the glide (<code>FADER_SNAP</code>, <code>[faders] ease_in</code>). How the
+<p>Status: measured on 2026-12-08; the results are built into the glide (<code>FADER_SNAP</code>, <code>[faders] ease_in</code>,
+<code>[faders] bottom_clearance</code>). How the
 glide works: <a href="../../../reference/hardware/#fader-motion">Fader motion</a>.</p>
 <p>A motor fader of the X-Touch Extender makes noise while it moves. Some of it comes from the hardware, some from how the
 daemon drives the motor. To tell them apart, we recorded the faders with a microphone while a script moved them in
@@ -3498,17 +3543,114 @@ stops stayed quiet (+2.8 dB).</p>
 </table>
 <p>A wait doesn't help, so the motor isn't still settling. A longer ease-in makes it worse. The share of clicks can't be
 compared with the 0 % of turns in test 1: this window is longer and catches more of the motor starting up.</p>
+<h2 id="test-4-resting-above-the-bottom">Test 4: resting above the bottom<a class="headerlink" href="#test-4-resting-above-the-bottom" title="Permanent link">&para;</a></h2>
+<p>Test 1 showed a knock when a fader leaves the bottom. To see whether the end stop causes it, faders rested at 0, 0.5,
+1, 2 or 3 % of the travel (for 1.5 s and more), glided to 50 % and slowly back (<code>slow_glide</code>, 300 ms). 10 times
+each, on strips 2 to 6, with ease-in 50 ms and a snap of 4 steps. The windows are those of test 1.</p>
+<table>
+<thead>
+<tr>
+<th>Rest position</th>
+<th>Click when leaving</th>
+<th>Peak level when leaving</th>
+<th>Click when arriving</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 %</td>
+<td>70 %</td>
+<td>+19.4 dB</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>0.5 %</td>
+<td>80 %</td>
+<td>+19.9 dB</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>1 %</td>
+<td>60 %</td>
+<td>+15.2 dB</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td><strong>2 %</strong></td>
+<td><strong>0 %</strong></td>
+<td><strong>+9.5 dB</strong></td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>3 %</td>
+<td>0 %</td>
+<td>+9.7 dB</td>
+<td>0 %</td>
+</tr>
+</tbody>
+</table>
+<p>The end stop causes the knock: from 2 % above it, a fader leaves without a click and about 10 dB more quietly. 1 % is
+not enough. On channel 0, 2 % had no click either, 3 % had 3 in 10. Arriving at the rest position clicked in no case.
+So <code>[faders] bottom_clearance</code> is 2 % by default.</p>
+<h2 id="test-5-resting-below-the-top">Test 5: resting below the top<a class="headerlink" href="#test-5-resting-below-the-top" title="Permanent link">&para;</a></h2>
+<p>The same as test 4 at the other end: rest at 100, 99.5, 99, 98 or 97 %, glide to 50 % and back.</p>
+<table>
+<thead>
+<tr>
+<th>Rest position</th>
+<th>Click when leaving</th>
+<th>Peak level when leaving</th>
+<th>Click when arriving</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100 %</td>
+<td>90 %</td>
+<td>+19.5 dB</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>99.5 %</td>
+<td>90 %</td>
+<td>+18.4 dB</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>99 %</td>
+<td>80 %</td>
+<td>+19.5 dB</td>
+<td>10 %</td>
+</tr>
+<tr>
+<td>98 %</td>
+<td>40 %</td>
+<td>+16.4 dB</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>97 %</td>
+<td>70 %</td>
+<td>+18.4 dB</td>
+<td>10 %</td>
+</tr>
+</tbody>
+</table>
+<p>No clearance helps at the top: 97 % clicks as often as 100 %. The 40 % at 98 % didn't show on channel 0 (80 %), so it
+is chance. A fader that starts downwards from rest seems to click wherever it starts. There is no top clearance.</p>
 <h2 id="conclusions">Conclusions<a class="headerlink" href="#conclusions" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>FADER_SNAP</code> is 4 steps (was 48): the stop no longer clicks in a fifth of the moves.</li>
 <li><code>[faders] ease_in</code> is 50 ms by default: a softer start, and no click when a fader turns around at speed. Longer
   ease-ins make the fader louder in the middle and at turns.</li>
-<li>What the glide can't change: the knock when a fader leaves the bottom, a turn from rest or right after arriving
-  (about 70 % click with any curve or wait), and the rattle of single strips.</li>
+<li><code>[faders] bottom_clearance</code> is 2 % by default: a fader at volume 0 rests above its end stop and leaves it without
+  the knock.</li>
+<li>What the glide can't change: a start downwards from rest, a turn from rest or right after arriving (about 70 %
+  click with any curve or wait), and the rattle of single strips.</li>
 </ul>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Whether the knock at the bottom goes away when a fader parks a little above its end stop.</li>
+<li>Why a start downwards clicks wherever it starts, and a start upwards (from 2 % on) doesn't.</li>
 <li>Test 1 had 32 moves per variant, tests 2 and 3 only 5 and 10 per combination: enough for the big differences, not
   for small ones.</li>
 </ul>
