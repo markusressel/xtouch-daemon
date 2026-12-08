@@ -26,6 +26,7 @@ from xtouch_daemon.config.values import (
     SHUTDOWN_SEQUENCES,
     STARTUP_SEQUENCES,
     VOLUME_LIMIT,
+    EaseTime,
     FaderMotion,
     FaderNumber,
     GlideTime,
@@ -120,8 +121,14 @@ class FadersConfig(Model):
     bottom.
     """
 
+    ease_in: EaseTime = 50
+    """
+    Milliseconds a fader takes to come up to speed when it starts or turns around. Longer starts more softly and
+    quietly, but the fader then moves faster in the middle. 0 starts at full force.
+    """
+
     def motion(self) -> FaderMotion:
-        return FaderMotion(self.glide / 1000, self.slow_glide / 1000)
+        return FaderMotion(self.glide / 1000, self.slow_glide / 1000, self.ease_in / 1000)
 
 
 class BehaviorConfig(WithPresets):

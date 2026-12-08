@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `[faders]` sets how fast the motor faders glide: `glide` (milliseconds to a new volume, 100 by default) and
   `slow_glide` (to the bottom and after a connect, 300), on the GUI's page Extender under "Fader motion". The
   virtual device glides with the same times.
+- `[faders] ease_in` (50 ms by default): a fader comes up to speed over this time when it starts or turns around,
+  instead of starting with an audible kick.
 
 ### Changed
 
@@ -23,6 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   do in the client.
 
 ### Fixed
+
+- A motor fader no longer clicks as often when it stops: the glide goes to within 4 steps of its target before it
+  sends the target, not 48.
 
 - Switching the profile of a sound card (`choices`, `profiles`) no longer pauses the media of browsers: a browser
   pauses when the output at the end of its sound goes away (also behind a loudness filter), so the daemon moves the

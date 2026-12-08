@@ -30,7 +30,8 @@
       "$ref": "#/$defs/FadersConfig",
       "default": {
         "glide": 100,
-        "slow_glide": 300
+        "slow_glide": 300,
+        "ease_in": 50
       }
     },
     "behavior": {
@@ -2121,6 +2122,14 @@
           "maximum": 2000,
           "minimum": 20,
           "title": "Slow Glide",
+          "type": "integer"
+        },
+        "ease_in": {
+          "default": 50,
+          "description": "Milliseconds a fader takes to come up to speed when it starts or turns around. Longer starts more softly and\nquietly, but the fader then moves faster in the middle. 0 starts at full force.",
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Ease In",
           "type": "integer"
         }
       },
