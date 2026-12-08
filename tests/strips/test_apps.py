@@ -745,6 +745,7 @@ async def test_through_the_loudness_filter_a_group_lit_when_idle_keeps_its_fader
     env.commands.loudness = Filters()  # type: ignore[assignment]
     config = AppsStripConfig(type="apps", match=("mumble",), label="VoIP", color="yellow", lit_when_idle=True)
     strip = build(config, surface.strips[0], env, {})
+    assert isinstance(strip, AppGroupStrip)
     strip.loudness = ID.id
     output = replace(stream(50, "pipewire", "pipewire", volume=70), sink="speaker", loudness=ID.id)
     mumble = replace(stream(1, "Mumble", "mumble", volume=100), sink=sink_name(ID.id))
