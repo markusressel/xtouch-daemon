@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A `custom` channel with a `watch` or `poll` no longer stops the daemon at its start ("no running event loop");
+  only a reload started it before.
+
 - A channel with `lit_when_idle` and a loudness filter (e.g. VoIP with `loudness = "on"`) keeps its fader too when
   its application quits, as long as a slot shows it: only channels without a filter did.
 

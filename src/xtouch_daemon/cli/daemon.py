@@ -41,23 +41,28 @@ def run(config_path: Path | None, log_level: str, virtual_device: bool) -> None:
 
 def _run(config_path: Path | None, virtual_device: bool, log: LogBuffer) -> None:
     config = load_or_fail(config_path)
-    try:
-        daemon = Daemon(
-            config,
-            PulseBackend(),
-            surface=device_surface(config.device.name, virtual=True) if virtual_device else None,
-            config_path=config_path,
-            live_socket=instance.socket_file(),
-            players=MprisPlayers(),
-            state_dir=instance.state_dir(),
-            log=log,
-        )
-    except ConfigError as e:
-        # e.g. the file with the MQTT password is missing
-        raise click.ClickException(str(e)) from e
+
+    async def serve() -> None:
+        # built in the event loop: the strips start their programs (the `watch` of a custom channel) right away
+        try:
+            daemon = Daemon(
+                config,
+                PulseBackend(),
+                surface=device_surface(config.device.name, virtual=True) if virtual_device else None,
+                config_path=config_path,
+                live_socket=instance.socket_file(),
+                players=MprisPlayers(),
+                state_dir=instance.state_dir(),
+                log=log,
+            )
+        except ConfigError as e:
+            # e.g. the file with the MQTT password is missing
+            raise click.ClickException(str(e)) from e
+        await daemon.run()
+
     try:
         with instance.registered(config_path or default_config_path()):
-            asyncio.run(daemon.run())
+            asyncio.run(serve())
     except instance.AlreadyRunning as e:
         raise click.ClickException(str(e)) from e
 
