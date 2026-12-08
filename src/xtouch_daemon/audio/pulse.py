@@ -27,6 +27,16 @@ EVENT_FACILITIES = ("sink", "source", "sink_input", "source_output", "server", "
 
 PA_INVALID_INDEX = 0xFFFFFFFF
 
+HOLD_SINK = "xtouch_hold"
+"""
+The node name of the hold sink: a null sink that is the default while a card switches its profile (see
+`PulseBackend.set_card_profile`). Like the sinks of the loudness filters, it is no output of yours.
+"""
+HOLD_TIMEOUT = 4.0
+"""Seconds a switch waits for a new sink of the card before it falls back to another output."""
+HOLD_POLL = 0.1
+"""Seconds between looks at the sinks, while a switch waits for the new sink."""
+
 PULSE_ERRORS = (pulsectl.PulseError, pulsectl.PulseDisconnected)
 """What pulsectl raises: `PulseDisconnected` (a lost connection) is not a `PulseError`."""
 
@@ -175,6 +185,7 @@ class PulseBackend:
         self._factory = pulse_factory
         self._client_name = client_name
         self._pulse: Any = None
+        self._switching = asyncio.Lock()
 
     async def run(self, on_state: Callable[[AudioState], None]) -> None:
         was_connected = True
@@ -242,7 +253,11 @@ class PulseBackend:
         streams = tuple(_stream(sink_input, sink_names) for sink_input in sink_inputs)
         return AudioState(
             # the sinks of the loudness filters are no outputs of yours
-            outputs=tuple(_device(sink, Direction.OUTPUT, card_names) for sink in sinks if not _is_filter(sink)),
+            outputs=tuple(
+                _device(sink, Direction.OUTPUT, card_names)
+                for sink in sinks
+                if not _is_filter(sink) and sink.name != HOLD_SINK
+            ),
             # the monitors of the outputs are sources too, they are not inputs
             inputs=tuple(_device(source, Direction.INPUT, card_names) for source in sources if not _is_monitor(source)),
             streams=tuple(stream for stream in streams if stream.loudness is None),
@@ -310,7 +325,71 @@ class PulseBackend:
             info = await pulse.get_card_by_name(card)
         except PULSE_ERRORS as e:
             raise AudioCommandError(f"no card {card!r}: {e}") from e
-        await self._call(f"switching {card} to {profile}", pulse.card_profile_set(info, profile))
+        async with self._switching:
+            hold = await self._hold_default(pulse, info)
+            try:
+                await self._call(f"switching {card} to {profile}", pulse.card_profile_set(info, profile))
+            finally:
+                if hold is not None:
+                    # a real output is the default before the hold sink goes, also after a failed switch
+                    try:
+                        await self._leave_hold(pulse, info)
+                    finally:
+                        await self._unload_hold(pulse, hold)
+
+    async def _hold_default(self, pulse: Any, card: Any) -> int | None:
+        """
+        Loads the hold sink and makes it the default, when the default output is one of the card: a browser pauses
+        when the default sink goes away, even if it plays to another one. Returns the module, None without a hold.
+        """
+        try:
+            server = await pulse.server_info()
+            sinks = await pulse.sink_list()
+            if not any(s.name == server.default_sink_name and s.card == card.index for s in sinks):
+                return None
+            module = await pulse.module_load(
+                "module-null-sink", f"sink_name={HOLD_SINK} sink_properties=device.description={HOLD_SINK}"
+            )
+        except PULSE_ERRORS as e:
+            _LOGGER.warning(f"no hold sink for the switch of {card.name}: {e}")
+            return None
+        try:
+            await pulse.default_set(await pulse.get_sink_by_name(HOLD_SINK))
+        except PULSE_ERRORS as e:
+            _LOGGER.warning(f"the hold sink can't be the default: {e}")
+            await self._unload_hold(pulse, module)
+            return None
+        return module
+
+    async def _leave_hold(self, pulse: Any, card: Any) -> None:
+        """Makes a real output the default again: the new one of the card, else any, before the hold sink goes."""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + HOLD_TIMEOUT
+        target = None
+        while True:
+            try:
+                sinks = [s for s in await pulse.sink_list() if s.name != HOLD_SINK and not _is_filter(s)]
+            except PULSE_ERRORS as e:
+                _LOGGER.warning(f"no sinks to leave the hold sink for: {e}")
+                return
+            target = next((s for s in sinks if s.card == card.index), None)
+            if target is not None or loop.time() >= deadline:
+                break
+            await asyncio.sleep(HOLD_POLL)
+        target = target or (sinks[0] if sinks else None)
+        if target is None:
+            return
+        try:
+            await pulse.default_set(target)
+        except PULSE_ERRORS as e:
+            _LOGGER.warning(f"{target.name} can't be the default: {e}")
+
+    @staticmethod
+    async def _unload_hold(pulse: Any, module: int) -> None:
+        try:
+            await pulse.module_unload(module)
+        except PULSE_ERRORS as e:
+            _LOGGER.warning(f"the hold sink stays: {e}")
 
     async def set_stream_volume(self, index: int, percent: int) -> None:
         info = await self._stream_info(index)

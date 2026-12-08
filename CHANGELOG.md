@@ -24,6 +24,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Switching the profile of a sound card (`choices`, `profiles`) no longer pauses the media of browsers: a browser
+  pauses when the default output goes away, so the daemon holds the default on a short-lived null output
+  meanwhile.
 - A choice in another profile no longer turns its strip dark for a moment: while the card switches, the strip keeps
   its backlight, fader and volume, and takes no input until the new output is there.
 
