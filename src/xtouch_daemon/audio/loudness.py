@@ -9,9 +9,10 @@ so no channel and no pool shows them. The strip of the channel moves its streams
 sets the volume of the filter's stream, after the filter (`strips.apps`).
 
 Each filter runs as a `pipewire -c <file>` of its own, for as long as the daemon wants it; it starts again when it
-ended. A switch (the action `loudness`) turns the plugin off and on (`ag:enabled`), a profile (`[loudness]`, the action
-`loudness_profile`) sets its controls, so no stream moves: a sink that
-goes away under a stream pauses a browser, a stream that moves does not. That is also why `close()` first moves the
+ended, and at once when the sound server comes back after it was lost: a filter keeps running when PipeWire restarts,
+but its sink went with the old PipeWire. A switch (the action `loudness`) turns the plugin off and on
+(`ag:enabled`), a profile (`[loudness]`, the action `loudness_profile`) sets its controls, so no stream moves: a sink
+that goes away under a stream pauses a browser, a stream that moves does not. That is also why `close()` first moves the
 streams back to the output the filter played to, with the volume and Mute of the filter, and only then ends it.
 """
 
@@ -224,6 +225,12 @@ class LoudnessFilters:
         """The controls each running filter got last."""
         self._tasks: set[asyncio.Task[None]] = set()
         self._warned = False
+        self._processes: dict[str, asyncio.subprocess.Process] = {}
+        """The `pipewire` of each filter that runs now."""
+        self._restarting: set[str] = set()
+        """The filters ended to start again at once, with the sound server that came back."""
+        self._lost = False
+        """Whether the sound server was lost since the daemon was connected to it."""
 
     def want(self, channels: Mapping[str, Wanted], settings: LoudnessConfig | None = None) -> None:
         """
@@ -257,6 +264,16 @@ class LoudnessFilters:
             self._configured[channel] = wanted.profile
 
     def update(self, state: AudioState) -> None:
+        if self.state.connected and not state.connected:
+            self._lost = True
+        elif state.connected and self._lost:
+            # a new PipeWire: the filters still run, but their sinks were the old one's
+            self._lost = False
+            for channel, process in self._processes.items():
+                _LOGGER.info(f"loudness of {channel}: the sound server is back, the filter starts again")
+                self._restarting.add(channel)
+                with contextlib.suppress(ProcessLookupError):
+                    process.terminate()
         self.state = state
 
     def runs(self, channel: str) -> bool:
@@ -331,10 +348,15 @@ class LoudnessFilters:
             except OSError as e:
                 _LOGGER.warning(f"loudness of {channel}: can't start {self.pipewire}: {e.strerror or e}")
                 return
+            self._processes[channel] = process
             try:
                 code = await process.wait()
             finally:
+                self._processes.pop(channel, None)
                 await end(process)
+            if channel in self._restarting:
+                self._restarting.discard(channel)
+                continue
             _LOGGER.warning(f"loudness of {channel}: the filter ended ({code}), it starts again in {RESTART_DELAY:g} s")
             await asyncio.sleep(RESTART_DELAY)
 

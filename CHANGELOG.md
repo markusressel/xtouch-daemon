@@ -38,6 +38,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The loudness filters start again at once when PipeWire restarts. They kept running without their sinks before,
+  and the channels played without them until the daemon restarted.
 - `mumble-plugin --install` and `teamspeak-plugin --install` of a git clone install the plugin built from its sources,
   not the one of a release that is installed too, which may speak an older protocol.
 - GUI: the first start after an upgrade took 8 to 16 s on ZFS, behind the splash screen. Qt compiles the QML of the

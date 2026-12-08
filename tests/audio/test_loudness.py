@@ -11,7 +11,7 @@ import pytest
 from tests.support.audio import FakeBackend, stream
 from xtouch_daemon.audio import loudness as loudness_module
 from xtouch_daemon.audio.loudness import PLUGIN, PROPERTY, LoudnessFilters, Wanted, sink_name, speed
-from xtouch_daemon.audio.model import AudioState
+from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.config.loudness import LoudnessConfig, SpeechConfig
 
 pytestmark = pytest.mark.looptime(False)
@@ -129,3 +129,24 @@ def test_a_speed_is_an_amount_over_a_time(decibels_per_second: float, plugin: tu
     index, milliseconds = speed(decibels_per_second)
     assert (index, milliseconds) == plugin
     assert loudness_module.AMOUNTS[index] / milliseconds * 1000 == pytest.approx(decibels_per_second)
+
+
+async def test_a_filter_starts_again_at_once_when_the_sound_server_comes_back(
+    bin: Path, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # a filter that ended by itself would wait that long
+    monkeypatch.setattr(loudness_module, "RESTART_DELAY", 60.0)
+    loudness = filters(bin, backend)
+    loudness.update(AudioState())
+    loudness.want({"browser": Wanted("Browser", True, "music")})
+    await until(lambda: (bin / "pipewire.log").exists())
+    # PipeWire restarted: the filter still runs, but its sink went with the old one
+    loudness.update(DISCONNECTED)
+    loudness.update(AudioState())
+    # at once, not after RESTART_DELAY
+    await until(lambda: len((bin / "pipewire.log").read_text().splitlines()) == 2)
+    # the start of the daemon is no comeback
+    loudness.update(AudioState())
+    await asyncio.sleep(0.1)
+    assert len((bin / "pipewire.log").read_text().splitlines()) == 2
+    await loudness.close()
