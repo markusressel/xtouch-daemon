@@ -31,8 +31,9 @@ class AppStrip(VolumeStrip):
 
     While none of them is there, the strip shows "idle" on a dark LCD, its fader is down and does nothing. The strip
     keeps its volume: the next stream gets it. A paused media player of the applications keeps the strip active (see
-    `MediaKnob`): the fader sets the volume the next stream gets. So does an application that a slot still holds
-    (`holds_volume`, e.g. after a notification sound): the fader and Mute set what its next stream gets.
+    `MediaKnob`): the fader sets the volume the next stream gets. So do a strip with `lit_when_idle` and an
+    application that a slot still holds (`holds_volume`, e.g. after a notification sound): the fader and Mute set
+    what the next stream gets.
 
     It changes the volume of the streams themselves, like the per-application sliders of pavucontrol. With `loudness`
     (the id of its channel) and a filter running for it (`audio.loudness`), the streams play through the filter
@@ -141,8 +142,11 @@ class AppStrip(VolumeStrip):
 
     @property
     def holds_volume(self) -> bool:
-        """Whether the strip stays active without streams, so its volume can be set for the next one."""
-        return False
+        """
+        Whether the strip stays active without streams, so its volume can be set for the next one: with
+        `lit_when_idle`, as long as a slot shows it.
+        """
+        return self.look.lit_when_idle
 
     def filter_output(self, state: AudioState) -> Stream | None:
         """The stream that comes out of the loudness filter of the strip, None without one."""
@@ -392,7 +396,10 @@ class AutoStrip(AppStrip):
 
     @property
     def holds_volume(self) -> bool:
-        """While a slot holds its application (it played, or is picked): the fader sets what it plays at next."""
+        """
+        While a slot holds its application (it played, or is picked): the fader sets what it plays at next, whatever
+        `lit_when_idle` says.
+        """
         return self.app is not None
 
     def current(self, state: AudioState) -> tuple[Level | None, bool]:

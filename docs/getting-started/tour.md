@@ -84,7 +84,7 @@ type = "apps"
 match = ["@voip"]
 label = "VoIP"
 color = "yellow"
-lit_when_idle = true        # the LCD stays lit while no VoIP application plays, e.g. in a call that is quiet
+lit_when_idle = true        # the LCD stays lit, and the fader at its volume, while no VoIP application plays
 ```
 
 ## 4. The microphone

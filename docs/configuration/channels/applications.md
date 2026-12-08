@@ -58,6 +58,10 @@ While no stream of the group is there, the backlight is dark, the LCD says `idle
 The channel remembers its volume and its Mute while the daemon runs: when a stream comes back, the fader goes up to
 the volume, and the stream plays at that volume, muted if the channel was.
 
+With `lit_when_idle = true`, the strip stays as it was instead: lit, with the fader at the volume. Move the fader or
+press Mute, and the next stream plays at that volume. For example, turn down Mumble before you start it again. A
+channel that has not played yet has no volume to show, so its fader stays at the bottom.
+
 ### Even loudness
 
 Videos and music are mastered at different loudness: one video is quiet, the next one loud. With `loudness`, the
