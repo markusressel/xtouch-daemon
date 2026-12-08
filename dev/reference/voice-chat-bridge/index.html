@@ -3102,7 +3102,7 @@ times a second:</p>
 </tr>
 <tr>
 <td><code>capabilities</code></td>
-<td>What the plugin can do besides telling who is there and who talks: <code>volume</code> (a fader sets the volume of a person: the daemon may send <code>set_volume</code>), <code>mute</code> (the Mute button mutes a person: the daemon may send <code>set_muted</code>), <code>levels</code> (the plugin sends <code>level</code>, and the meter shows it). A strip of a person has no fader function or no Mute function when the plugin does not list the capability.</td>
+<td>What the plugin can do besides telling who is there and who talks: <code>volume</code> (a fader sets the volume of a person: the daemon may send <code>set_volume</code>), <code>mute</code> (the Mute button mutes a person: the daemon may send <code>set_muted</code>), <code>levels</code> (the plugin sends <code>level</code>, and the meter shows it), <code>leveling</code> (the plugin evens out the people: the daemon sends <code>set_leveling</code>). A strip of a person has no fader function or no Mute function when the plugin does not list the capability.</td>
 </tr>
 <tr>
 <td><code>participants</code></td>
@@ -3160,11 +3160,20 @@ is not JSON, or that has a participant without <code>id</code> or <code>name</co
 can parse them with any JSON reader):</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">"set_volume"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"12"</span><span class="p">,</span><span class="w"> </span><span class="nt">"volume"</span><span class="p">:</span><span class="w"> </span><span class="mi">80</span><span class="p">}}</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="p">{</span><span class="nt">"set_muted"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"12"</span><span class="p">,</span><span class="w"> </span><span class="nt">"muted"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}}</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">{</span><span class="nt">"set_leveling"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"on"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"controls"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"level"</span><span class="p">:</span><span class="w"> </span><span class="mf">-13.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"max_amp"</span><span class="p">:</span><span class="w"> </span><span class="mf">15.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"drift"</span><span class="p">:</span><span class="w"> </span><span class="mf">6.0</span><span class="p">}}}</span>
 </span></code></pre></div>
 <p><code>set_volume</code> needs the capability <code>volume</code>, <code>set_muted</code> needs <code>mute</code>. A command goes to the plugin that reported the
 participant, with the <code>id</code> that this plugin sent (as text, also if it sent a number). The daemon sends a command only
 if the plugin of that person lists the capability; otherwise the fader or Mute of the strip does nothing to the
 voice chat.</p>
+<p><code>set_leveling</code> needs the capability <code>leveling</code>. It turns on the <a href="../../configuration/channels/people/#even-volume-of-people">even volume of
+people</a>: the plugin runs the Autogain Stereo of LSP Plugins
+(<code>http://lsp-plug.in/plugins/lv2/autogain_stereo</code>) for each person, on their voice before their volume. <code>controls</code>
+has the controls of the Autogain by their LV2 symbols, all the daemon sets; the plugin ignores one the Autogain does
+not have. <code>"on": false</code> plays the people as they come. A plugin starts without leveling. The daemon sends
+<code>set_leveling</code> after the first state line of the plugin, if <code>[voip] leveling</code> is on, and again when the configuration
+changes it. A plugin lists <code>leveling</code> only if it can run the Autogain; the plugins of xtouch-daemon load it through
+lilv when they start.</p>
 <p>When a user changes the volume in the client itself, the plugin reports it in its next state line (<code>volume</code>).</p>
 <h2 id="versions">Versions<a class="headerlink" href="#versions" title="Permanent link">&para;</a></h2>
 <p>Both sides ignore keys they don't know, so a new optional key keeps the version. A change that an older side would

@@ -1054,6 +1054,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Voice chat">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#even-volume-of-people" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Even volume of people
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -2953,6 +2970,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Voice chat">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#even-volume-of-people" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Even volume of people
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -3237,12 +3271,37 @@ its own look; <code>in_pool = false</code> keeps it out.</p>
 <td><code>["Alice", "Bob", "Carol", "Dave", "Eve"]</code></td>
 <td>The names of the <code>demo</code> people.</td>
 </tr>
+<tr>
+<td><code>leveling</code></td>
+<td><code>true</code></td>
+<td>Each person plays about as loud as the others (see below). <code>false</code> plays them as they come.</td>
+</tr>
 </tbody>
 </table>
 <p>Voice chat clients mix everyone into one stream, so the daemon can't read each person's voice from PipeWire. A
 plugin in the client tells the daemon each person's level and sets each person's volume. There is a plugin for
 <a href="../../../guides/mumble/">Mumble</a> (the GUI installs it with a click) and for <a href="../../../guides/teamspeak/">TeamSpeak</a>.
 Other clients, e.g. Discord, are not supported yet.</p>
+<h3 id="even-volume-of-people">Even volume of people<a class="headerlink" href="#even-volume-of-people" title="Permanent link">&para;</a></h3>
+<p>One person in a call talks close to the microphone, another one far away. With <code>leveling</code>, the plugin evens them out:
+a quiet person comes up, by 15 dB at most, and a loud one goes down. Each person plays 10 dB below the <code>level</code> of
+<code>[loudness.speech]</code> (at -23 LUFS by default): the voice chat client cuts peaks above full scale, and the peaks of
+speech are well above its loudness. To bring the voice chat up to the loudness of your other channels, give its
+channel <code>loudness = "on"</code> and <code>loudness_profile = "speech"</code> (see <a href="../applications/#even-loudness">even loudness</a>). Each person gets a filter of their own, the
+Autogain of LSP Plugins, the same filter that <a href="../applications/#even-loudness">even loudness</a> runs for a channel. The
+profile <code>speech</code> sets how it works, and <code>[loudness.speech]</code> tunes it, see <a href="../applications/#tuning-a-profile">Tuning a
+profile</a>.</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[voip]</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">leveling</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">          </span><span class="c1"># the default: each person plays about as loud as the others</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">[loudness.speech]</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">max_lift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">            </span><span class="c1"># a quiet person comes up by 10 dB at most</span>
+</span></code></pre></div>
+<p>Your volume of a person (the fader) comes on top of the leveling, and the fader stays where you put it. The meter
+of a person shows their voice after the leveling. When someone stops talking and talks again, or leaves and comes
+back, they start at the level the filter had for them.</p>
+<p>The plugin needs the package <code>lsp-plugins-lv2</code> (on Arch Linux; elsewhere the LV2 plugins of LSP) and lilv, which
+PipeWire installs. Without them, the plugin plays people as they come, and the daemon writes a warning in the log.</p>
 <p>The state <code>voice_chat = true</code> (see <a href="../../slots/#states-and-modes">States and modes</a>) is on while you are in a voice
 chat channel. With plugins of several clients connected, the strips show the people of all of them. A plugin for
 another client speaks the <a href="../../../reference/voice-chat-bridge/">bridge protocol</a>.</p>

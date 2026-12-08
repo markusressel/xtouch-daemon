@@ -3314,7 +3314,7 @@ daemon evens that out for the channel:</p>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">loudness_profile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"movies"</span><span class="w">  </span><span class="c1"># quiet dialog up, explosions down</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="k">[channel.browser.solo]</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">press</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"loudness"</span><span class="w">       </span><span class="c1"># Solo switches the even loudness off and on</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">press</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"loudness"</span><span class="w">       </span><span class="c1"># Solo switches the even loudness off and on; on, the LCD names the profile</span>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">led</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"press"</span><span class="w">            </span><span class="c1"># lit while it is on</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">[channel.browser.rec]</span>
@@ -3359,6 +3359,8 @@ depends on the profile.</p>
 </tr>
 </tbody>
 </table>
+<p>For a voice chat, the plugin of Mumble or TeamSpeak can even out each person on their own, with the profile <code>speech</code>:
+see <a href="../people/#even-volume-of-people">Even volume of people</a>.</p>
 <p>A video on YouTube comes out of the filter about as loud as it goes in, with each profile: switching the filter on
 or off doesn't change the volume, it only evens it out. The action <code>loudness_profile</code> switches to the next
 profile while the daemon runs, and the second line of the LCD shows its name for a moment. A reload of the
