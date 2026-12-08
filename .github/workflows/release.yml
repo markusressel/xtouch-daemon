@@ -68,7 +68,7 @@ jobs:
           "${root}/xtouch-daemon-${VERSION}-x86_64/usr/bin/xtouch-daemon" --version
           "${root}/xtouch-daemon-${VERSION}-x86_64/usr/bin/xtouch-daemon" check-config \
             -c "${root}/xtouch-daemon-${VERSION}-x86_64/usr/share/xtouch-daemon/config.example.toml"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release
           path: xtouch-daemon/dist/
@@ -85,7 +85,7 @@ jobs:
       - name: Install the dependencies
         run: pacman -Syu --noconfirm --needed git pacman-contrib libpulse pipewire python python-pyqt6 qt6-base qt6-declarative
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release
           path: dist
@@ -127,7 +127,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release
           path: dist

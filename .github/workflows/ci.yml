@@ -67,7 +67,7 @@ jobs:
         run: |
           cmake -S integrations/mumble -B integrations/mumble/build -DCMAKE_C_FLAGS=-Werror
           cmake --build integrations/mumble/build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: xtouch-daemon.mumble_plugin
           path: integrations/mumble/build/xtouch-daemon.mumble_plugin
@@ -82,7 +82,7 @@ jobs:
         run: |
           cmake -S integrations/teamspeak -B integrations/teamspeak/build -DCMAKE_C_FLAGS=-Werror
           cmake --build integrations/teamspeak/build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: xtouch-daemon_linux_amd64.so
           path: integrations/teamspeak/build/xtouch-daemon_linux_amd64.so
