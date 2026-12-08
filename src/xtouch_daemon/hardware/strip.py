@@ -236,7 +236,7 @@ class Strip:
         )
         for line, text in enumerate(self.shown_text):
             if text != before[line]:
-                self._send(protocol.lcd_text(self.index, line, text))
+                self._send(self._lcd(line, text))
 
     def reset(self, to_end: bool = False) -> None:
         """
@@ -325,7 +325,19 @@ class Strip:
             return
         self.text[line] = text
         if self.overlay is None:
-            self._send(protocol.lcd_text(self.index, line, text))
+            self._send(self._lcd(line, text))
+
+    def send_text(self) -> None:
+        """Sends what the LCD shows again, e.g. after the alignment of its lines changed."""
+        for line, text in enumerate(self.shown_text):
+            if text.strip():
+                self._send(self._lcd(line, text))
+
+    def _lcd(self, line: int, text: str) -> bytes:
+        """The message that shows `text` on a line of the LCD, where `Surface.lcd_align` puts it."""
+        if self._surface.lcd_align[line] == "center":
+            text = protocol.centered(text)
+        return protocol.lcd_text(self.index, line, text)
 
     def set_ring(self, position: int, mode: RingMode = RingMode.DOT, center: bool = False) -> None:
         if (self.ring, self.ring_center) == ((position, mode), center):
@@ -430,7 +442,7 @@ class Strip:
         self._velocity = 0.0
         return [
             *(protocol.led(self.index, button, state) for button, state in self.leds.items()),
-            *(protocol.lcd_text(self.index, line, text) for line, text in enumerate(self.shown_text)),
+            *(self._lcd(line, text) for line, text in enumerate(self.shown_text)),
             protocol.ring(self.index, *self.ring, self.ring_center),
         ]
 

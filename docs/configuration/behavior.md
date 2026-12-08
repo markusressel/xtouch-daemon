@@ -17,6 +17,8 @@ The [GUI](../guides/gui.md) has them on the page Settings.
 | `virtual` | `false` | Drive the [virtual device](../getting-started/without-a-device.md) (the control surface drawn in the GUI) instead of the physical control surface (`xtouch-daemon run --virtual-device` does the same for one run). |
 | `touch_required` | `true` | Whether a fader changes a value only while the control surface reports a touch. `false` makes every move count, see [below](#faders-without-a-touch-sensor). |
 | `touchless_faders` | `[]` | Faders whose touch sensor does not work, numbered from 1 on the left, see [below](#faders-without-a-touch-sensor). |
+| `lcd_top` | `"center"` | Where the top line of each LCD puts its text, the label of the strip: `"center"` in the middle, `"left"` at the left edge. |
+| `lcd_bottom` | `"left"` | Where the bottom line puts its text, e.g. the volume: `"left"` or `"center"`. |
 | `startup` | `"sweep"` | How the strips light up after a connect, see [below](#startup-and-shutdown-sequences). |
 | `shutdown` | `"sweep"` | How the strips go dark when the daemon stops, see [below](#startup-and-shutdown-sequences). |
 | `startup_sweep_delay`, `shutdown_sweep_delay` | `80` | Milliseconds from one strip to the next in `sweep`, see [below](#the-pace-of-a-sequence). |

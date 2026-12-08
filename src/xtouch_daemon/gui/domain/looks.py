@@ -86,7 +86,7 @@ def faces_of(strips: tuple[StripState, ...], slots: SlotsState | None) -> tuple[
         view = next((view for view in views if view.slot == index + 1), None)
         printed = (view.channel or view.pool or "-") if view is not None else ""
         detail = f"Shows {shown(view)}" if view is not None else ""
-        look = StripLook("slot", state.text[0], detail, state.color, printed=printed)
+        look = StripLook("slot", state.text[0].strip(), detail, state.color, printed=printed)
         result.append(StripFace(look, state, live=True, dimmed=state.color == "off"))
     return tuple(result)
 

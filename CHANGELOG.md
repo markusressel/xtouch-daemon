@@ -15,8 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   its motor no longer knocks against it when it starts. When the daemon stops, the faders still go all the way down.
 - `[faders] ease_in` (50 ms by default): a fader comes up to speed over this time when it starts or turns around,
   instead of starting with an audible kick.
+- `[device] lcd_top` and `lcd_bottom` put the text of each line of the LCDs at the left edge or in the middle. The
+  top line, with the label of the strip, is centered by default; the bottom line stays left.
 
 ### Changed
+
+- When a slot shows something else, its flash says why only when one state decides it (`gaming`, `not call`). For
+  `present` or a combined condition, the bottom line stays empty instead of showing a cut-off text.
 
 - `lit_when_idle` on an `apps` channel keeps its fader too: while no application of the channel plays, the fader
   stays at its volume, and the fader and Mute set what its next stream plays at. Without it, the fader still goes

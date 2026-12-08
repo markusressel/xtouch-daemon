@@ -79,10 +79,10 @@ async def test_a_twin_shows_its_configuration_in_its_situation_and_touches_nothi
 
     assert daemon.on_request(gui, StartPreview(GAME, GAMING, on_device=False)) == Reply("preview", True)
     # sent as it changes, without asking
-    await until(lambda: views.of(gui) and views.of(gui)[-1].strips[1].text[0] == "Game")
+    await until(lambda: views.of(gui) and views.of(gui)[-1].strips[1].text[0].strip() == "Game")
     view = views.of(gui)[-1]
     assert view.slots.mode == "gaming"
-    assert view.strips[0].text[0] == "Speaker"
+    assert view.strips[0].text[0].strip() == "Speaker"
     # the real strips, the sound server and the real state are as they were
     assert [list(strip.text) for strip in surface.strips] == texts
     assert surface.sent == real

@@ -56,6 +56,15 @@ MeterPoint = Literal["pre_fader", "post_fader"]
 MuteLed = Literal["on", "flash"]
 """How the LED of Mute shows that the strip is muted, see `MUTE_LEDS`."""
 
+LcdAlign = Literal["left", "center"]
+"""Where a line of the LCD of a strip puts its text, see `LCD_ALIGNS`."""
+LCD_ALIGNS = Meanings(
+    {
+        "left": "At the left edge.",
+        "center": "In the middle.",
+    }
+)
+
 MUTE_LEDS = Meanings(
     {
         "on": "Lit while muted.",

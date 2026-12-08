@@ -31,6 +31,22 @@ def test_unchanged_leds_texts_rings_and_colors_are_not_sent_again(surface: Recor
     ]
 
 
+def test_each_line_of_the_lcd_puts_its_text_where_it_is_aligned(surface: RecordingSurface) -> None:
+    strip = surface.strips[0]
+    strip.set_text(0, "Out")
+    strip.set_text(1, "50%")
+    surface.sent.clear()
+
+    surface.align_lcds(("center", "left"))
+    strip.set_text(0, "Phones")
+
+    assert surface.sent == [
+        protocol.lcd_text(0, 0, "  Out  "),
+        protocol.lcd_text(0, 1, "50%"),
+        protocol.lcd_text(0, 0, "Phones "),
+    ]
+
+
 async def test_a_reset_strip_is_dark_and_its_fader_goes_down(surface: RecordingSurface) -> None:
     strip = surface.strips[1]
     strip.set_color(Color.GREEN)

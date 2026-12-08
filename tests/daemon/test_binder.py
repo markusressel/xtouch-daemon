@@ -22,6 +22,7 @@ from xtouch_daemon.daemon.binder import SlotMixer
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.hardware.strip import VirtualStrip
 from xtouch_daemon.mqtt import MqttBridge
+from xtouch_daemon.slots.expressions import parse
 from xtouch_daemon.strips.apps import AutoStrip
 
 CONFIG = """
@@ -171,15 +172,25 @@ async def test_a_slot_that_shows_another_candidate_flashes_what_and_why(surface:
     # the first step: nothing to flash
     assert all(strip.overlay is None for strip in surface.strips)
     rig.step(STATE, frozenset({"mygame"}), flash=1.0)
-    assert surface.strips[0].overlay == ("Speaker", "gaming".center(7))
-    assert surface.strips[1].overlay == ("Game".center(7), "gaming".center(7))
+    assert surface.strips[0].overlay == ("Speaker", "gaming ")
+    assert surface.strips[1].overlay == (" Game  ", "gaming ")
     # the same application on the other candidate of slot 3 flashes too, the slots that stay don't
     assert surface.strips[2].overlay is not None
     assert surface.strips[3].overlay is None
     rig.step(STATE, flash=1.0)
-    assert surface.strips[0].overlay == ("Mic".center(7), "not gam")
+    assert surface.strips[0].overlay == ("  Mic  ", "not gam")
     assert rig.mixer._why(4, 0, 0) == ""
     rig.mixer.close()
+
+
+def test_the_reason_of_a_flash_is_a_state_or_nothing() -> None:
+    reason = binder_module._reason
+    assert reason(parse("gaming").expr) == "gaming"
+    assert reason(parse("not call").expr) == "not call"
+    # the lit strip says as much as `present`, and a longer condition doesn't fit on the LCD
+    assert reason(parse("present").expr) == ""
+    assert reason(parse("present or in_call").expr) == ""
+    assert reason(parse("gaming and not call").expr) == ""
 
 
 CUSTOM = """

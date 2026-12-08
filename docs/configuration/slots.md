@@ -53,8 +53,8 @@ The id (`out`, `voip`) names the channel in slots, conditions and the entities i
 - A slot without an entry is `auto`, and so is a slot whose candidates all don't hold. `-` is nothing: the slot is
   dark.
 - The table form `{ show = ..., when = ..., ... }` takes options of the look at this place, see [Places](#places).
-- When a slot shows something else, its LCD flashes the new label and why (`gaming`, `not call`) for
-  `switching.banner` seconds.
+- When a slot shows something else, its LCD flashes the new label for `switching.banner` seconds. When one state
+  decides it, the bottom line says which (`gaming`, `not call`).
 - To see why a slot shows what it shows, use [`why`](../reference/commands.md#why); the
   [GUI](../guides/gui.md)'s page Slots simulates other modes and states.
 

@@ -97,6 +97,7 @@ class Rig:
         """The options of the [device] and [faders] sections that apply without a restart."""
         self.surface.touchless = touchless(config)
         self.surface.motion = config.faders.motion()
+        self.surface.align_lcds((config.device.lcd_top, config.device.lcd_bottom))
 
     def _processes(self, now: float) -> frozenset[str]:
         """The processes that run, for the states."""

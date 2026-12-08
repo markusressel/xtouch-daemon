@@ -229,6 +229,12 @@ def meter(strip: int, level: int) -> bytes:
     return bytes([0xD0, strip << 4 | level])
 
 
+def centered(text: str, width: int = LCD_CELL_WIDTH) -> str:
+    """`text` in the middle of `width` characters; an odd space goes to the right ("Phones" is "Phones ")."""
+    text = text[:width]
+    return (" " * ((width - len(text)) // 2) + text).ljust(width)
+
+
 def lcd_text(strip: int, line: int, text: str) -> bytes:
     """The text of one strip on line 0 (top) or 1 (bottom): up to LCD_CELL_WIDTH characters of ASCII."""
     _check_strip(strip)
