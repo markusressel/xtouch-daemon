@@ -65,6 +65,11 @@ class ChoiceConfig(Model):
     The volume, in percent, with the fader at the top while this choice is active; by default that of the strip.
     E.g. 200 for weak speakers.
     """
+    switch_on_connect: bool = False
+    """
+    The strip switches to this choice when its device connects, e.g. Bluetooth headphones. When it disconnects
+    again, the strip switches back to the choice before.
+    """
 
     @field_validator("device")
     @classmethod

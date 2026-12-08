@@ -289,3 +289,40 @@ async def test_a_switch_to_a_device_that_is_not_there_yet_shows_its_name(
     strip.update(sound(default=BUDS))
     strip.on_button(Button.SELECT, True)
     assert surface.strips[0].text[0] == "alsa_ou"
+
+
+async def test_headphones_that_connect_take_over_and_give_back_when_they_leave(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    choices = (*CHOICES[:2], CHOICES[2].model_copy(update={"switch_on_connect": True}))
+    strip = make_choices(surface, env, choices)
+    # there at the start: no switch, what was the default stays
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER))
+    await settle()
+    assert backend.calls == []
+
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False))
+    await settle()
+    assert backend.calls == []
+    # they connect: they become the default
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER))
+    await settle()
+    assert backend.calls == [("set_default", Direction.OUTPUT, BUDS)]
+    strip.update(sound(SPEAKER_PROFILE, default=BUDS))
+    # they leave (the sound server picked another default meanwhile): back to the speaker
+    backend.calls.clear()
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False))
+    await settle()
+    assert backend.calls == [("set_default", Direction.OUTPUT, SPEAKER)]
+
+    # chosen by hand while they are there: no way back when they leave
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER))
+    await settle()
+    strip.update(sound(SPEAKER_PROFILE, default=BUDS))
+    strip.choose(1)
+    await settle()
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER))
+    backend.calls.clear()
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False))
+    await settle()
+    assert backend.calls == []

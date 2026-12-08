@@ -1527,6 +1527,12 @@
           "default": null,
           "description": "The volume, in percent, with the fader at the top while this choice is active; by default that of the strip.\nE.g. 200 for weak speakers.",
           "title": "Max Volume"
+        },
+        "switch_on_connect": {
+          "default": false,
+          "description": "The strip switches to this choice when its device connects, e.g. Bluetooth headphones. When it disconnects\nagain, the strip switches back to the choice before.",
+          "title": "Switch On Connect",
+          "type": "boolean"
         }
       },
       "required": [
