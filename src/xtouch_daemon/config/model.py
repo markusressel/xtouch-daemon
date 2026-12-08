@@ -11,6 +11,7 @@ from xtouch_daemon.config.loudness import LoudnessConfig
 from xtouch_daemon.config.sections import (
     BehaviorConfig,
     DeviceConfig,
+    FadersConfig,
     HomeAssistantConfig,
     MqttConfig,
     SwitchingConfig,
@@ -27,6 +28,8 @@ if TYPE_CHECKING:
 
 class Config(Model):
     device: DeviceConfig = DeviceConfig()
+    faders: FadersConfig = FadersConfig()
+    """How the motors move the faders."""
     behavior: BehaviorConfig = BehaviorConfig()
     aliases: dict[str, Label] = {}  # noqa: RUF012 - a pydantic model, which copies the default
     """

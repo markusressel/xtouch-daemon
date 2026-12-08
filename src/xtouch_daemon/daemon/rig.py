@@ -94,8 +94,9 @@ class Rig:
         raise NotImplementedError
 
     def _configure_surface(self, config: Config) -> None:
-        """The options of the [device] section that apply without a restart."""
+        """The options of the [device] and [faders] sections that apply without a restart."""
         self.surface.touchless = touchless(config)
+        self.surface.motion = config.faders.motion()
 
     def _processes(self, now: float) -> frozenset[str]:
         """The processes that run, for the states."""

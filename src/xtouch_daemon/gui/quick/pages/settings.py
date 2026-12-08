@@ -49,6 +49,7 @@ SECTION_TITLES = {
     "loudness.music": "Music",
     "loudness.movies": "Movies",
     "loudness.speech": "Speech",
+    "faders": "Fader motion",
 }
 """The headings of sections that share a page: the MQTT broker is how Home Assistant is reached, its API how the
 entities are."""
@@ -57,6 +58,7 @@ SETTINGS_PAGES = ("behavior", "aliases", "mqtt", "homeassistant", "switching", "
 SETTINGS_GROUPS = {
     "mqtt": ("mqtt", "homeassistant"),
     "loudness": ("loudness.music", "loudness.movies", "loudness.speech"),
+    "device": ("device", "faders"),
 }
 """
 Sections that share an entry of the navigation and a page, one below the other: by the first of them, or by the

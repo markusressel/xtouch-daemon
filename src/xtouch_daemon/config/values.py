@@ -165,6 +165,20 @@ INSTANT = Pace("instant", 0, 0, 0)
 """A sequence without options of its own."""
 
 
+@dataclass(frozen=True)
+class FaderMotion:
+    """How fast the motor faders glide (see `FadersConfig`): the smooth times of the springs, in seconds."""
+
+    glide: float
+    """Of a move to a new value."""
+    slow_glide: float
+    """Of a big move: a fader put away, the first move after a connect."""
+
+
+GlideTime = Annotated[int, Field(ge=20, le=2000)]
+"""Milliseconds a fader takes to glide to its target, about."""
+
+
 Slug = Annotated[str, Field(pattern=r"^[a-z0-9_]+$", max_length=64)]
 """Part of entity IDs and MQTT topics: lower case letters, digits and underscores."""
 

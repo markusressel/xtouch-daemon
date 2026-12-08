@@ -26,7 +26,9 @@ from xtouch_daemon.config.values import (
     SHUTDOWN_SEQUENCES,
     STARTUP_SEQUENCES,
     VOLUME_LIMIT,
+    FaderMotion,
     FaderNumber,
+    GlideTime,
     MeterPoint,
     MuteLed,
     Pace,
@@ -101,6 +103,25 @@ class DeviceConfig(Model):
         return Pace(
             sequence, value("delay", INSTANT) / 1000, value("step", INSTANT) / 1000, value("fader", INSTANT) / 100
         )
+
+
+class FadersConfig(Model):
+    """How the motors move the faders."""
+
+    glide: GlideTime = 100
+    """
+    Milliseconds, about, a fader takes to glide to a new volume. Shorter follows a change more closely, longer moves
+    more calmly. A volume that changes in small steps becomes one even movement.
+    """
+    slow_glide: GlideTime = 300
+    """
+    Milliseconds, about, of the big moves: a fader goes to the bottom when its strip has nothing left to control or
+    the daemon stops, and to its place after the device connects. Below about 200, a motor may stop short of the
+    bottom.
+    """
+
+    def motion(self) -> FaderMotion:
+        return FaderMotion(self.glide / 1000, self.slow_glide / 1000)
 
 
 class BehaviorConfig(WithPresets):

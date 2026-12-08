@@ -75,6 +75,10 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "shutdown_show_step": _STEP,
         "shutdown_show_fader": _FADER,
     },
+    "faders": {
+        "glide": "speedometer",
+        "slow_glide": "speedometer-slow",
+    },
 }
 """The icon of each option of the sections of the page Settings, by section and option."""
 

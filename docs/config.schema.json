@@ -26,6 +26,13 @@
         "shutdown_show_fader": 60
       }
     },
+    "faders": {
+      "$ref": "#/$defs/FadersConfig",
+      "default": {
+        "glide": 100,
+        "slow_glide": 300
+      }
+    },
     "behavior": {
       "$ref": "#/$defs/BehaviorConfig",
       "default": {
@@ -2094,6 +2101,30 @@
         "entity"
       ],
       "title": "EntityValueBinding",
+      "type": "object"
+    },
+    "FadersConfig": {
+      "additionalProperties": false,
+      "description": "How the motors move the faders.",
+      "properties": {
+        "glide": {
+          "default": 100,
+          "description": "Milliseconds, about, a fader takes to glide to a new volume. Shorter follows a change more closely, longer moves\nmore calmly. A volume that changes in small steps becomes one even movement.",
+          "maximum": 2000,
+          "minimum": 20,
+          "title": "Glide",
+          "type": "integer"
+        },
+        "slow_glide": {
+          "default": 300,
+          "description": "Milliseconds, about, of the big moves: a fader goes to the bottom when its strip has nothing left to control or\nthe daemon stops, and to its place after the device connects. Below about 200, a motor may stop short of the\nbottom.",
+          "maximum": 2000,
+          "minimum": 20,
+          "title": "Slow Glide",
+          "type": "integer"
+        }
+      },
+      "title": "FadersConfig",
       "type": "object"
     },
     "HomeAssistantConfig": {
