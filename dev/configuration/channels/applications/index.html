@@ -3482,7 +3482,11 @@ the voice chat: the people fill its slots from the right, the applications from 
 <li>When the pool has no application for a slot, the slot shows its next candidate.</li>
 <li>An application keeps its slot while it plays and for <code>hold</code> seconds after it stopped, so a music player does not
   jump to another strip between two tracks.</li>
-<li>A newly assigned application keeps its own volume.</li>
+<li>During <code>hold</code>, the strip stays lit and its fader stays at the volume of the application. Moving the fader or
+  pressing Mute sets what the next sound of the application plays at, even when that sound comes after <code>hold</code> and
+  on another strip. That is how you turn down a notification sound, which ends before you can reach the fader.
+  The daemon sets the new volume as the sound starts, so its first few milliseconds may play at the old volume.</li>
+<li>A newly assigned application keeps its own volume, unless you set one during <code>hold</code>.</li>
 </ul>
 <p>With the default <code>encoder = "pick"</code>, the encoder chooses the application and a push pins it, so it stays after it
 stopped playing. See <a href="../../strip/encoders/#pick">Encoders</a>.</p>
