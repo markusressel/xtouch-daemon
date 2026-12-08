@@ -126,7 +126,9 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
 X-Touch Extender, not from the positions sent: a perfectly even 14-bit ramp at 100 Hz sounds the same. The motor control
 works in small steps (the positions the X-Touch Extender reports are multiples of 4, so 12 bits), and the slider has
 play on its rail: the belt tilts it one way going up and the other way going down, which clicks. Don't grease it:
-the touch sensing goes through the knob and slider.
+the touch sensing goes through the knob and slider. Some strips rattle more than others with any curve, and a fader
+that leaves the bottom knocks against its end stop. The measurements behind this section and the defaults of
+`[faders]`: [The sound of the motor faders](../development/design/fader-sound.md).
 
 ## The virtual device
 
