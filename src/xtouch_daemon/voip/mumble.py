@@ -40,8 +40,11 @@ def build_dir(source: Path | None = None) -> Path:
 
 
 def bundle_candidates(source: Path | None = None) -> list[Path]:
-    """Where a bundle may be, in this order: the one of a release, then one built from the sources."""
-    return [*(directory / BUNDLE_NAME for directory in SHARE_DIRS), build_dir(source) / BUNDLE_NAME]
+    """
+    Where a bundle may be, in this order: one built from the sources of this checkout, then the one of a release. A
+    daemon that runs from a checkout speaks the protocol of its sources, which a release installed too may not.
+    """
+    return [build_dir(source) / BUNDLE_NAME, *(directory / BUNDLE_NAME for directory in SHARE_DIRS)]
 
 
 def find_bundle(candidates: list[Path] | None = None) -> Path | None:

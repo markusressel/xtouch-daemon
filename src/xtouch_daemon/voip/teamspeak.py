@@ -33,8 +33,11 @@ def build_dir(source: Path | None = None) -> Path:
 
 
 def library_candidates(source: Path | None = None) -> list[Path]:
-    """Where the plugin may be, in this order: the one of a release, then one built from the sources."""
-    return [*(directory / LIBRARY_NAME for directory in SHARE_DIRS), build_dir(source) / LIBRARY_NAME]
+    """
+    Where the plugin may be, in this order: one built from the sources of this checkout, then the one of a release. A
+    daemon that runs from a checkout speaks the protocol of its sources, which a release installed too may not.
+    """
+    return [build_dir(source) / LIBRARY_NAME, *(directory / LIBRARY_NAME for directory in SHARE_DIRS)]
 
 
 def find_library(candidates: list[Path] | None = None) -> Path | None:

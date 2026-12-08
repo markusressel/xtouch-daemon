@@ -37,6 +37,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `mumble-plugin --install` and `teamspeak-plugin --install` of a git clone install the plugin built from its sources,
+  not the one of a release that is installed too, which may speak an older protocol.
 - GUI: the first start after an upgrade took 8 to 16 s on ZFS, behind the splash screen. Qt compiles the QML of the
   window again then and wrote it to `~/.cache`, which is slow there. It keeps it in the runtime directory now
   (`$XDG_RUNTIME_DIR`, in memory): about 1 s, also the first time.
