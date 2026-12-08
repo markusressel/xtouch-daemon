@@ -148,6 +148,24 @@ The same as test 4 at the other end: rest at 100, 99.5, 99, 98 or 97 %, glide to
 No clearance helps at the top: 97 % clicks as often as 100 %. The 40 % at 98 % didn't show on channel 0 (80 %), so it
 is chance. A fader that starts downwards from rest seems to click wherever it starts. There is no top clearance.
 
+## Test 6: rubber feet
+
+Rubber feet under the X-Touch Extender, to keep the desk from sounding along. All 8 strips moved as in test 1, 4
+times each, with the glide as built (ease-in 50 ms, snap 4 steps), and were compared with the moves of test 1 that
+used a similar curve (ease-in 50, 60 and 75 ms). The microphone stood about where it did, the background was the
+same (-87.6 against -87.2 dBFS).
+
+| Noise while moving | Strips 2 to 6 | Strip 1 | Strip 7 | Strip 8 |
+|---|---|---|---|---|
+| 60 to 300 Hz, before | +3.3 dB | +3.8 dB | +2.4 dB | +2.5 dB |
+| 60 to 300 Hz, with feet | +1.5 dB | +2.1 dB | +1.4 dB | +2.0 dB |
+| above 300 Hz, before | +6.0 dB | +9.9 dB | +11.8 dB | +15.2 dB |
+| above 300 Hz, with feet | +5.4 dB | +10.6 dB | +12.7 dB | +14.7 dB |
+
+The feet take about 2 dB of the low rumble out, on every strip: that is the desk. They don't change the rattle of
+strips 1, 7 and 8, which is above 300 Hz and stays 5 to 9 dB louder than the other strips: it comes from those
+faders themselves.
+
 ## Conclusions
 
 - `FADER_SNAP` is 4 steps (was 48): the stop no longer clicks in a fifth of the moves.
@@ -155,6 +173,7 @@ is chance. A fader that starts downwards from rest seems to click wherever it st
   ease-ins make the fader louder in the middle and at turns.
 - `[faders] bottom_clearance` is 2 % by default: a fader at volume 0 rests above its end stop and leaves it without
   the knock.
+- Rubber feet under the X-Touch Extender take about 2 dB of low rumble out; the rattle of single strips stays.
 - What the glide can't change: a start downwards from rest, a turn from rest or right after arriving (about 70 %
   click with any curve or wait), and the rattle of single strips.
 
