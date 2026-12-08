@@ -3354,6 +3354,10 @@ the card name without <code>alsa_card.</code>, a dot, and the output part of the
   back. While the card switches, the strip stays lit with the volume it showed, and the fader does nothing until the
   new output is there. Quick presses step through the choices. Pressed on a choice that is shown but isn't the default, it makes
   that one the default first.</li>
+<li><strong>Browsers keep playing:</strong> a browser pauses when the default output goes away, even if it plays elsewhere. When
+  a switch would remove the default output, the daemon makes a short-lived null output (<code>xtouch_hold</code>, never shown
+  as an output) the default first. Once the card has its new output, that becomes the default, and the null output
+  goes. The same holds for Rec with <code>profiles</code>.</li>
 <li><strong>The LED</strong> of Select is on while the output of the choice is the default. Rec keeps its
   <a href="../../strip/leds/#indicators">indicator</a>.</li>
 <li><strong>Without making it the default:</strong> give Select the action <code>next</code>, e.g. <code>select = { hold = "next" }</code> (<code>press</code> does
