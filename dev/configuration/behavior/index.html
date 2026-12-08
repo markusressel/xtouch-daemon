@@ -3364,6 +3364,7 @@ drag the volume of your headphones in the desktop, becomes one even movement.</p
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[faders]</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w">        </span><span class="c1"># milliseconds to a new volume, about</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">slow_glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span><span class="w">   </span><span class="c1"># milliseconds to the bottom, about, and to its place after a connect</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">ease_in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="w">       </span><span class="c1"># milliseconds to come up to speed when a fader starts or turns around</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -3383,6 +3384,11 @@ drag the volume of your headphones in the desktop, becomes one even movement.</p
 <td><code>slow_glide</code></td>
 <td><code>300</code></td>
 <td>Milliseconds, about, of the big moves, 20 to 2000: a fader goes to the bottom when its strip has nothing left to control or the daemon stops, and to its place after the X-Touch Extender connects.</td>
+</tr>
+<tr>
+<td><code>ease_in</code></td>
+<td><code>50</code></td>
+<td>Milliseconds a fader takes to come up to speed when it starts or turns around, 0 to 500. Longer starts more softly and quietly, but the fader then moves faster in the middle. <code>0</code> starts at full force.</td>
 </tr>
 </tbody>
 </table>
