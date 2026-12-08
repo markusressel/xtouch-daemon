@@ -142,7 +142,7 @@ The GUI's virtual device glides with the same times. A change applies when the d
 | `meters` | `true` | Whether the LED meters show audio levels at all. The `meter` option of a channel turns off a single one. |
 | `mute_led` | `"on"` | The [LED](strip/leds.md) of Mute while a strip is muted: `"on"` lights it, `"flash"` makes it flash, so nothing muted goes unnoticed. A channel, a pool or the entry of one slot may have its own `mute_led`. |
 | `follow_focus` | `true` | The window you switch to brings its application onto a strip, if it plays but waits in its pool without one. See [below](#the-window-in-focus). |
-| `meter_point` | `"pre_fader"` | Where the meters take the level: `"pre_fader"` before the volume and Mute of each strip, so the meter shows what the application plays, even when you turned it down. `"post_fader"` after them, so the meter shows what you hear. A channel, or the entry of one slot in `[slots]`, may have its own, see [Meters](channels/index.md#meters). |
+| `meter_point` | `"pre_fader"` | Where the meters take the level: `"pre_fader"` before the volume of each strip, so the meter shows what the application plays, even when you turned it down (but not to 0); a muted application or input goes dark, see [Meters](channels/index.md#meters). `"post_fader"` after them, so the meter shows what you hear. A channel, or the entry of one slot in `[slots]`, may have its own, see [Meters](channels/index.md#meters). |
 
 `hold` and `exclude` of the strips of applications are in [`[pool.apps]`](channels/applications.md#apps-and-auto).
 

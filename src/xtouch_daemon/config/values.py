@@ -66,7 +66,7 @@ MUTE_LEDS = Meanings(
 METER_POINTS = Meanings(
     {
         "pre_fader": "The level before the volume, like on a hardware mixer: the meter stays up while the fader is "
-        "down. A muted output still shows its level; muted applications and inputs go dark.",
+        "down. A muted output still shows its level; applications and inputs go dark while muted or at 0.",
         "post_fader": "The level after the volume and Mute: what you hear, or what applications get from the input. "
         "Dark while muted.",
     }
