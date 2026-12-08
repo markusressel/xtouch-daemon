@@ -3439,7 +3439,7 @@
     },
     "strip.lit_when_idle": {
       "default": false,
-      "description": "Keeps the LCD lit while the strip has nothing to control, e.g. no application plays or the device is not there.\nThe fader stays down.",
+      "description": "Keeps the LCD lit while the strip has nothing to control, e.g. no application plays or the device is not there.\nOn an `apps` channel, the fader stays at the volume too: it sets what the next stream plays at.",
       "type": "boolean"
     },
     "strip.loudness": {
