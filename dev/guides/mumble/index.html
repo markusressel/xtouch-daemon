@@ -3116,11 +3116,14 @@ default (<code>[voip]</code> has <code>provider = "bridge"</code>). Set <code>pr
    replacing an older one. From a git clone of the source, the button builds the plugin first: that needs <code>cmake</code> and
    a C compiler. The button does not use Mumble's own installer: while Mumble runs, that installer starts a second
    Mumble, which crashed.</li>
-<li>In Mumble: <strong>Settings</strong>, <strong>Plugins</strong>, click <strong>Reload plugins</strong> (or restart Mumble), tick <strong>Enable</strong> of
-   "xtouch-daemon", and <strong>Apply</strong>.</li>
-<li>Join a channel. The status label (the "pill") in the box says <strong>Mumble connected</strong> and how many people are in
-   the channel.</li>
 </ol>
+<p>The button says what Mumble has: <strong>Install Mumble plugin</strong> without the plugin, <strong>Update Mumble plugin</strong> when
+   Mumble has a plugin of another version (e.g. after an update of xtouch-daemon), and <strong>Reinstall Mumble plugin</strong>
+   when it has the plugin of this version. After an update, do step 2 again.
+2. In Mumble: <strong>Settings</strong>, <strong>Plugins</strong>, click <strong>Reload plugins</strong> (or restart Mumble), tick <strong>Enable</strong> of
+   "xtouch-daemon", and <strong>Apply</strong>.
+3. Join a channel. The status label (the "pill") in the box says <strong>Mumble connected</strong> and how many people are in
+   the channel.</p>
 <p>"waiting for Mumble" means that the plugin is not connected: Mumble is not running, or the plugin is not enabled.
 "not in use" means that the daemon is an old version: update it.</p>
 <h2 id="setup-on-the-command-line">Setup on the command line<a class="headerlink" href="#setup-on-the-command-line" title="Permanent link">&para;</a></h2>

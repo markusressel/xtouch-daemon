@@ -3071,11 +3071,14 @@ default (<code>[voip]</code> has <code>provider = "bridge"</code>). Set <code>pr
 <li>Click <strong>Install TeamSpeak plugin</strong>. It copies <code>xtouch-daemon_linux_amd64.so</code> into <code>~/.ts3client/plugins</code>,
    replacing an older one. From a git clone of the source, the button builds the plugin first. That needs <code>cmake</code>, a
    C compiler and, the first time, the internet: the build downloads the headers of TeamSpeak's plugin SDK.</li>
-<li>In TeamSpeak: <strong>Tools</strong>, <strong>Options</strong>, <strong>Addons</strong>. Click <strong>Reload All</strong> (or restart TeamSpeak), find
-   "xtouch-daemon" under the plugins, and enable it.</li>
-<li>Connect to a server and join a channel. The status label (the "pill") in the box says <strong>TeamSpeak connected</strong> and
-   how many people are in the channel.</li>
 </ol>
+<p>The button says what TeamSpeak has: <strong>Install TeamSpeak plugin</strong> without the plugin, <strong>Update TeamSpeak plugin</strong>
+   when TeamSpeak has a plugin of another version (e.g. after an update of xtouch-daemon), and <strong>Reinstall TeamSpeak
+   plugin</strong> when it has the plugin of this version. After an update, do step 2 again.
+2. In TeamSpeak: <strong>Tools</strong>, <strong>Options</strong>, <strong>Addons</strong>. Click <strong>Reload All</strong> (or restart TeamSpeak), find
+   "xtouch-daemon" under the plugins, and enable it.
+3. Connect to a server and join a channel. The status label (the "pill") in the box says <strong>TeamSpeak connected</strong> and
+   how many people are in the channel.</p>
 <p>To pin a person or the program itself to a strip, use the <a href="../mumble/#slots-for-mumble">example for Mumble</a>. In its
 <code>[channel.voip]</code>, write <code>match = ["teamspeak", "ts3client"]</code>.</p>
 <p>The pill says "waiting for TeamSpeak" while no plugin is connected, and "not connected" while only the plugin of
