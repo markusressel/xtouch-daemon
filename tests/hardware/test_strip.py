@@ -247,6 +247,15 @@ async def test_a_fader_left_below_the_bottom_clearance_by_hand_stays_there(surfa
     strip.set_fader(0.0)
     await surface.settled()
     assert strip.fader == 40
+    # already at volume 0: the volume doesn't change, the release keeps it where the hand left it
+    strip.set_fader(0.0)
+    await surface.settled()
+    strip.touch(True)
+    strip.moved_by_hand(20)
+    strip.touch(False)
+    await surface.settled()
+    assert strip.fader == 20
+    assert surface.faders(0)[-1] == 20
     strip.set_fader(0.5)
     await surface.settled()
     assert strip.fader == strip_module.to_device(0.5, surface.motion)

@@ -357,6 +357,10 @@ class Strip:
     def touch(self, touched: bool) -> None:
         self.touched = touched
         if not touched and self.fader is not None:
+            rest = to_device(0.0, self._surface.motion)
+            if self.fader <= rest and self._position is not None and self._position < rest:
+                # at volume 0, a hand left it below the bottom clearance: it stays there (see `set_fader()`)
+                self.fader = round(self._position)
             # back to the value the fader stands for (usually the one that was set last). Also when the hand left it
             # there: let go, the device moves the fader back to the value it got last, from before the touch
             now = asyncio.get_running_loop().time()
