@@ -62,6 +62,8 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "virtual": "monitor",
         "touch_required": "gesture-tap",
         "touchless_faders": "hand-back-left-off-outline",
+        "lcd_top": "format-align-top",
+        "lcd_bottom": "format-align-bottom",
         "startup": "power",
         "startup_sweep_delay": _DELAY,
         "startup_curtain_delay": _DELAY,

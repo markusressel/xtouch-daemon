@@ -10,7 +10,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from xtouch_daemon.config.values import FaderMotion, Pace, Sequence
+from xtouch_daemon.config.values import FaderMotion, LcdAlign, Pace, Sequence
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.hardware.strip import FADER_REST, FADER_TICK, Strip
@@ -142,6 +142,8 @@ class Surface:
         self.motion: FaderMotion | None = None
         """How fast the faders glide (`[faders]`); None for the built-in smooth times (see `strip.smooth_time()`)."""
         self.touchless: frozenset[int] = frozenset()
+        self.lcd_align: tuple[LcdAlign, LcdAlign] = ("left", "left")
+        """Where the top and the bottom line of the LCDs put their text (`[device] lcd_top`, `lcd_bottom`)."""
         """
         The strips (from 0) whose fader has no working touch sensor: a move counts as a touch, a pause of
         TOUCHLESS_LET_GO as letting go.
@@ -228,6 +230,14 @@ class Surface:
             self._gliding.discard(borrowed)
             strip.reveal(borrowed.position)
         self.on_change()
+
+    def align_lcds(self, align: tuple[LcdAlign, LcdAlign]) -> None:
+        """Puts the text of the LCDs where `align` says, at once on what they show."""
+        if align == self.lcd_align:
+            return
+        self.lcd_align = align
+        for strip in self.strips:
+            strip.send_text()
 
     def banner(self, top: str, bottom: str, seconds: float) -> None:
         """

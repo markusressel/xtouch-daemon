@@ -151,6 +151,6 @@ class PartPreviewModel(QObject):
 
     def show_state(self, state: StripState) -> None:
         """Draws the strip as it shows `state`."""
-        look = StripLook("preview", state.text[0], "", state.color, printed=" ")
+        look = StripLook("preview", state.text[0].strip(), "", state.color, printed=" ")
         self.view.show_face(StripFace(look, state, live=True, dimmed=state.color == "off"), False)
         self.view.set_tip("")

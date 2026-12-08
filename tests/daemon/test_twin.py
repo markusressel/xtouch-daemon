@@ -47,8 +47,8 @@ async def test_a_twin_steps_and_shows_its_strips():
         await until(lambda: twin.view() is not None)
         view = twin.view()
         assert view is not None
-        assert view.strips[0].text[0] == "Out"
-        assert view.strips[1].text[0] == "Firefox"
+        assert view.strips[0].text[0].strip() == "Out"
+        assert view.strips[1].text[0].strip() == "Firefox"
         # and what its controls do now, as the controllers of the strips say it
         assert (view.strips[0].controls or {})["mute"] == "Mutes Out; again unmutes it."
         assert (view.strips[0].controls or {})["fader"] == "The volume of Out."
@@ -77,10 +77,12 @@ async def test_a_twin_follows_a_new_situation_configuration_and_names():
         await until(lambda: (view := twin.view()) is not None and view.slots.mode == "gaming")
         twin.set_names(Names(apps=("Spotify",)))
         await until(
-            lambda: (view := twin.view()) is not None and any(strip.text[0] == "Spotify" for strip in view.strips)
+            lambda: (
+                (view := twin.view()) is not None and any(strip.text[0].strip() == "Spotify" for strip in view.strips)
+            )
         )
         twin.reconfigure(parse_config(CONFIG.replace('"Out"', '"Boxes"')))
-        await until(lambda: (view := twin.view()) is not None and view.strips[0].text[0] == "Boxes")
+        await until(lambda: (view := twin.view()) is not None and view.strips[0].text[0].strip() == "Boxes")
         # the chord changes nothing: the situation is the GUI's
         twin._on_chord()
         assert twin.slots.mode == "gaming"
@@ -97,17 +99,17 @@ async def test_a_made_up_situation_alone_says_whether_a_custom_channel_is_there(
     twin = Twin(parse_config(config), Situation(), clock=asyncio.get_running_loop().time, commands=commands)
     task = asyncio.create_task(twin.run())
     try:
-        await until(lambda: (view := twin.view()) is not None and view.strips[0].text[0] == "Lamp")
+        await until(lambda: (view := twin.view()) is not None and view.strips[0].text[0].strip() == "Lamp")
         # the real watch says the lamp is gone: the situation says it is there, and it is
         commands.print_to("lamp --watch", "")
         await until(lambda: twin.slots.absent == {"lamp"})
         await asyncio.sleep(2)
         view = twin.view()
         assert view is not None
-        assert view.strips[0].text[0] == "Lamp"
+        assert view.strips[0].text[0].strip() == "Lamp"
         # the world of now (no Simulate): the watch counts
         twin.set_situation(Situation(), real=True)
-        await until(lambda: (view := twin.view()) is not None and view.strips[0].text[0] == "Out")
+        await until(lambda: (view := twin.view()) is not None and view.strips[0].text[0].strip() == "Out")
     finally:
         task.cancel()
         twin.close()
@@ -157,12 +159,12 @@ async def test_a_twin_shows_parts_in_home_assistant_as_offline():
     twin = Twin(config, HOME)
     task = asyncio.create_task(twin.run())
     try:
-        await until(lambda: (view := twin.view()) is not None and tuple(view.strips[0].text) == ("Out", "offline"))
+        await until(lambda: (view := twin.view()) is not None and tuple(view.strips[0].text) == ("  Out", "offline"))
         twin.play(protocol.EncoderTurned(0, 1))
         await asyncio.sleep(0.05)
         view = twin.view()
         assert view is not None
-        assert tuple(view.strips[0].text) == ("Out", "offline")
+        assert tuple(view.strips[0].text) == ("  Out", "offline")
     finally:
         task.cancel()
         twin.close()

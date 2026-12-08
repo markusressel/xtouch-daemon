@@ -21,6 +21,7 @@ from xtouch_daemon.config.names import WithPresets
 from xtouch_daemon.config.permissions import warn_if_readable
 from xtouch_daemon.config.values import (
     INSTANT,
+    LCD_ALIGNS,
     METER_POINTS,
     MUTE_LEDS,
     SHUTDOWN_SEQUENCES,
@@ -31,6 +32,7 @@ from xtouch_daemon.config.values import (
     FaderMotion,
     FaderNumber,
     GlideTime,
+    LcdAlign,
     MeterPoint,
     MuteLed,
     Pace,
@@ -63,6 +65,10 @@ class DeviceConfig(Model):
     Faders whose touch sensor is broken, numbered from 1 on the left. A move counts as a touch, half a second
     without a move as letting go.
     """
+    lcd_top: Annotated[LcdAlign, LCD_ALIGNS] = "center"
+    """Where the top line of each LCD puts its text: the label of the strip."""
+    lcd_bottom: Annotated[LcdAlign, LCD_ALIGNS] = "left"
+    """Where the bottom line of each LCD puts its text: the volume, or what the strip shows there."""
     startup: Annotated[Sequence, STARTUP_SEQUENCES] = "sweep"
     """How the strips light up after the device connects."""
     startup_sweep_delay: Annotated[SequenceDelay, ShownWith("startup", "sweep")] = 80

@@ -12,6 +12,8 @@
         "virtual": false,
         "touch_required": true,
         "touchless_faders": [],
+        "lcd_top": "center",
+        "lcd_bottom": "left",
         "startup": "sweep",
         "startup_sweep_delay": 80,
         "startup_curtain_delay": 80,
@@ -1762,6 +1764,26 @@
           },
           "title": "Touchless Faders",
           "type": "array"
+        },
+        "lcd_top": {
+          "default": "center",
+          "description": "Where the top line of each LCD puts its text: the label of the strip.",
+          "enum": [
+            "left",
+            "center"
+          ],
+          "title": "Lcd Top",
+          "type": "string"
+        },
+        "lcd_bottom": {
+          "default": "left",
+          "description": "Where the bottom line of each LCD puts its text: the volume, or what the strip shows there.",
+          "enum": [
+            "left",
+            "center"
+          ],
+          "title": "Lcd Bottom",
+          "type": "string"
         },
         "startup": {
           "default": "sweep",

@@ -79,7 +79,9 @@ Conditions never look at the result, so the steps run once each, in this order: 
 ## Telling what changed
 
 A slot that shows something else flashes the new label on the top line and why on the bottom line (the `when` of the
-new candidate, or `not <when>` of the old one) for `switching.banner` seconds. A new mode shows its label across all
+new candidate, or `not <when>` of the old one) for `switching.banner` seconds. The reason shows only when it is one
+state or its `not` (`gaming`, `not call`): `present` and combined conditions don't fit in 7 characters and say
+little, so the bottom line stays empty for them. A new mode shows its label across all
 LCDs instead. The motor fader moves to the new volume, as with banking in a DAW. The log has one line per change with
 the reasons.
 

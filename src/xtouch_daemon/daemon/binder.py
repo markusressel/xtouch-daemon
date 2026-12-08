@@ -26,6 +26,7 @@ from xtouch_daemon.daemon.slots import SlotEngine
 from xtouch_daemon.hardware.strip import Claimable, Maskable, VirtualStrip
 from xtouch_daemon.hardware.surface import Surface
 from xtouch_daemon.mqtt import MqttBridge
+from xtouch_daemon.slots.expressions import Expr, Name, Not
 from xtouch_daemon.slots.inputs import App, Device, Person
 from xtouch_daemon.slots.resolver import SLOTS, Result, Shown
 from xtouch_daemon.strips import build_strip, look_of
@@ -297,9 +298,9 @@ class SlotMixer:
         """Why a slot shows another candidate, in a word: the `when` of the new one, or the one that ended."""
         stack = self.setup.scene.stacks[slot]
         if now is not None and (when := stack[now].when) is not None:
-            return when.text
+            return _reason(when.expr)
         if before is not None and (when := stack[before].when) is not None:
-            return f"not {when.text}"
+            return _reason(Not(when.expr))
         return ""
 
     def _at(self, slot: int) -> StripController | None:
@@ -440,3 +441,19 @@ class SlotMixer:
             assert isinstance(controller.strip, VirtualStrip)
             # the next mixer draws on the device
             controller.strip.target = None
+
+
+def _reason(expr: Expr) -> str:
+    """
+    A condition as the reason on the LCD: a state (`gaming`, `not call`). "" for the others: `present` says no more
+    than the lit strip, and a longer condition doesn't fit on the LCD.
+    """
+    match expr:
+        case Name(name=name):
+            return name
+        case Not(operand=Name(name=name)):
+            return f"not {name}"
+        case Not(operand=Not(operand=inner)):
+            return _reason(inner)
+        case _:
+            return ""
