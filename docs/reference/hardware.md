@@ -61,16 +61,7 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
   or when 3 or more faders moved within 1 s of each other: then the X-Touch Extender moved them, not a hand. After 3
   such moves of one fader, with no touch of it in between, the daemon logs a warning, and the GUI offers to add the
   fader to `touchless_faders`. A touch of the fader resets its count.
-- **Smooth motion:** a fader glides to a new value instead of jumping there. It follows its target like a critically
-  damped spring (no overshoot) that gets there in about 100 ms, starting from where it is, also from where a hand left
-  it. The spring keeps its speed when the target moves on, so a volume dragged in another mixer, which arrives in small
-  steps, becomes one even movement.
-- **Arriving:** once a fader is there, the daemon sends its value twice more (after 0.15 s and 0.4 s), in case the
-  motor stopped short of it. Stopping the daemon waits for that.
-- **Slow moves:** the daemon moves a fader three times slower than usual, until it has arrived, in two cases: when
-  the strip goes dark and its fader is put away (the daemon stops, an application ended, a reload), and for the first
-  move after a connect. Both are long moves, to or from the bottom. After a fast move the motor stops a little short
-  of the bottom; a slow one gets there. Sending the value again, or a nudge (a little up, then down), worked less well.
+- **Motion:** a fader glides to a new value instead of jumping there; see [Fader motion](#fader-motion).
 - **Startup and shutdown sequences:** after a connect the strips light up and their faders come up; when the daemon
   stops they go dark and their faders go down. By default the strips come one after the other from the left at
   startup, and from the right at shutdown; `[device] startup` and `shutdown` choose others, see
@@ -88,13 +79,46 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
   bottom, where the daemon leaves the faders when it stops, and glides from there. If it was moved while the daemon
   did not run, the fader is not at the bottom, and the volume that its first move sets jumps from where the fader
   really is.
-- **Motor noise:** slight steps can be heard while a fader moves, more above about 70 %. They come from the X-Touch Extender,
-  not from the values sent: a perfectly even 14-bit ramp at 100 Hz sounds the same. The motor control works in small
-  steps (the positions the X-Touch Extender reports are multiples of 4, so 12 bits), and the slider has play on its rail: the
-  belt tilts it one way going up and the other way going down, which clicks. Don't grease it: the touch sensing goes
-  through the knob and slider.
 - **Fast moves:** the X-Touch Extender sends many positions per second. Only the latest one is set when the previous command
   finished, so a slow sound server does not build a queue.
+
+## Fader motion
+
+The X-Touch Extender moves a motor fader straight to each position it gets, as fast as the motor can. Sent only the
+new volume, a fader would jump, and a volume that changes in small steps (dragged in the volume control of your
+desktop) would jerk along, stopping and starting at each step. So the daemon drives each motor itself, in small steps:
+
+- **Steps:** while a fader moves, the daemon sends it a new position every 10 ms (100 times a second). Fewer would
+  look jerky; more would only fill the MIDI connection, as the motor can't follow them.
+- **A spring:** the fader follows its target like a weight on a spring that is damped just enough not to swing past
+  it (critically damped). It starts gently, is fastest in the middle and slows down before it arrives, so it never
+  overshoots. `[faders] glide` is how long it takes, about: 100 ms by default (see
+  [`[faders]`](../configuration/behavior.md#faders)).
+- **Speed carries over:** when the target moves on while the fader is on its way, the spring keeps its speed and
+  turns to the new target. A volume dragged elsewhere, which arrives in steps of 1-2 %, becomes one even movement.
+  A hand that lets go of a fader starts the next glide from where the hand left it.
+- **Slow moves:** two moves use `[faders] slow_glide` (300 ms by default) instead, until the fader has arrived: a
+  fader put away to the bottom (its strip goes dark: the daemon stops, an application ended, a reload), and the first
+  move after a connect, from the bottom. Both are long moves to or from the bottom. After a fast move the motor stops
+  a little short of the bottom; a slow one gets there. Sending the position again, or a nudge (a little up, then
+  down), worked less well.
+- **Arriving:** a glide counts as arrived once the fader is within about 0.3 % of its target and barely moves. Then
+  the daemon sends the exact target, and sends it twice more, after 0.15 s and 0.4 s, in case the motor stopped
+  short of it. Stopping the daemon waits for that.
+- **Hands first:** while a finger is on a fader, its motor stays still (see [Motor faders](#motor-faders)).
+- **The startup and shutdown sequence `show`:** the faders rise and fall with the light of their strips, at the pace
+  of the sequence (`startup_show_step`), not with the spring.
+- **The virtual device:** the daemon tells the GUI where each gliding fader is, how fast it goes, where to and with
+  which smooth time. The GUI draws the rest of the glide with the same steps, so the faders in the window move as
+  the real ones do.
+- **No overshoot, no speed limit:** a spring that swings past its target makes a motor fader look broken, so the
+  damping is fixed. A speed limit would make long jumps calmer, but `glide` already sets the pace of every move.
+
+**Motor noise:** slight steps can be heard while a fader moves, more above about 70 %. They come from the X-Touch
+Extender, not from the positions sent: a perfectly even 14-bit ramp at 100 Hz sounds the same. The motor control
+works in small steps (the positions the X-Touch Extender reports are multiples of 4, so 12 bits), and the slider has
+play on its rail: the belt tilts it one way going up and the other way going down, which clicks. Don't grease it:
+the touch sensing goes through the knob and slider.
 
 ## The virtual device
 

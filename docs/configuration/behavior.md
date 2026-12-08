@@ -120,6 +120,7 @@ Below about 200 for `slow_glide`, a fader may stay a few millimeters above the b
 sequence `show` moves the faders at its own pace (`startup_show_step`).
 
 The GUI's virtual device glides with the same times. A change applies when the daemon loads the file again.
+[Fader motion](../reference/hardware.md#fader-motion) explains how the faders move, and why.
 
 ## `[behavior]`
 
