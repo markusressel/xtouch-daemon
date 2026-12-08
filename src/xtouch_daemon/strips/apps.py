@@ -31,7 +31,8 @@ class AppStrip(VolumeStrip):
 
     While none of them is there, the strip shows "idle" on a dark LCD, its fader is down and does nothing. The strip
     keeps its volume: the next stream gets it. A paused media player of the applications keeps the strip active (see
-    `MediaKnob`): the fader sets the volume the next stream gets.
+    `MediaKnob`): the fader sets the volume the next stream gets. So does an application that a slot still holds
+    (`holds_volume`, e.g. after a notification sound): the fader and Mute set what its next stream gets.
 
     It changes the volume of the streams themselves, like the per-application sliders of pavucontrol. With `loudness`
     (the id of its channel) and a filter running for it (`audio.loudness`), the streams play through the filter
@@ -57,6 +58,8 @@ class AppStrip(VolumeStrip):
         """The volume of the strip: set on the strip, or the loudest stream; None before the first stream."""
         self._muted = False
         """Whether the strip is muted: all its streams were, the last time it had any (as `group_volume`)."""
+        self._unmute_next = False
+        """Unmuted while it had no stream: the next stream starts unmuted, though the sound server restores it muted."""
         self._starting: dict[int, tuple[int, int]] = {}
         """
         The new streams the strip set to its volume, while the sound server still reports the volume they started
@@ -136,6 +139,11 @@ class AppStrip(VolumeStrip):
     def playing(self, state: AudioState) -> bool:
         return any(stream.playing for stream in self.streams_in(state))
 
+    @property
+    def holds_volume(self) -> bool:
+        """Whether the strip stays active without streams, so its volume can be set for the next one."""
+        return False
+
     def filter_output(self, state: AudioState) -> Stream | None:
         """The stream that comes out of the loudness filter of the strip, None without one."""
         filters = self.env.commands.loudness
@@ -159,6 +167,9 @@ class AppStrip(VolumeStrip):
                 # the strip is muted: so is what joins it (e.g. a game started again)
                 _LOGGER.info(f"{self.label}: {stream.app} starts muted")
                 self.run_command(self.env.backend.set_stream_mute(index, True), f"mute of {stream.app}")
+            if index not in self.streams and self._unmute_next and stream.muted:
+                _LOGGER.info(f"{self.label}: {stream.app} starts unmuted")
+                self.run_command(self.env.backend.set_stream_mute(index, False), f"mute of {stream.app}")
         # a stream whose volume changed has the strip's now (or one set elsewhere since)
         self._starting = {
             index: (started, given)
@@ -167,7 +178,13 @@ class AppStrip(VolumeStrip):
         }
         previous, self.streams = self.streams, streams
         if not streams:
-            return (Level(group_volume, False) if group_volume is not None else None), self.knob.keeps_active()
+            if group_volume is None:
+                return None, self.knob.keeps_active()
+            if previous and self.level is not None:
+                # as the streams were the last time the strip showed them
+                self._muted = self.level.muted
+            return Level(group_volume, self._muted), self.knob.keeps_active() or self.holds_volume
+        self._unmute_next = False
         # a stream the strip just set counts with that volume until the sound server reports it: what it reports
         # meanwhile is the volume it started with (e.g. 0 % of a game), not one set elsewhere
         known = [
@@ -270,6 +287,9 @@ class AppStrip(VolumeStrip):
         await self._for_all(lambda index: self.env.backend.set_stream_volume(index, percent), "volume")
 
     async def apply_mute(self, muted: bool) -> None:
+        if self._output is None and not self.streams:
+            # for the next stream (`holds_volume`)
+            self._muted, self._unmute_next = muted, not muted
         await self._for_all(lambda index: self.env.backend.set_stream_mute(index, muted), "mute")
 
     async def apply_balance(self, balance: float) -> None:
@@ -370,9 +390,31 @@ class AutoStrip(AppStrip):
     def make_knob(self, encoder: EncoderMode) -> Knob:
         return PickKnob(self) if encoder == "pick" else super().make_knob(encoder)
 
+    @property
+    def holds_volume(self) -> bool:
+        """While a slot holds its application (it played, or is picked): the fader sets what it plays at next."""
+        return self.app is not None
+
+    def current(self, state: AudioState) -> tuple[Level | None, bool]:
+        level, active = super().current(state)
+        if self.streams and self.app is not None:
+            # it plays again: what was set meanwhile is applied
+            self.env.held_volumes.pop(self.app, None)
+        return level, active
+
+    def _keep_for_next(self) -> None:
+        """Set without a stream: the next stream of the application gets it, on whatever strip it plays then."""
+        if self.app is not None and not self.streams and self.group_volume is not None:
+            self.env.held_volumes[self.app] = (self.group_volume, self._muted)
+
+    async def apply_volume(self, percent: int) -> None:
+        await super().apply_volume(percent)
+        self._keep_for_next()
+
     async def apply_mute(self, muted: bool) -> None:
         """Mutes its application; on a slot of a pool of your own, all the applications of the pool that play."""
         await super().apply_mute(muted)
+        self._keep_for_next()
         others = [app for app in (self.slot.pool_apps() if self.slot is not None else ()) if app != self.app]
         if not others or self.state is None:
             return
@@ -398,7 +440,12 @@ class AutoStrip(AppStrip):
         self.streams = {}
         self._starting = {}
         self._muted = False
+        self._unmute_next = False
         self.group_volume = None
+        if app is not None and (held := self.env.held_volumes.get(app)) is not None:
+            # set while it played nothing: its next stream gets it
+            self.group_volume, self._muted = held
+            self._unmute_next = not self._muted
         self.knob.reset()
 
     def streams_in(self, state: AudioState) -> tuple[Stream, ...]:

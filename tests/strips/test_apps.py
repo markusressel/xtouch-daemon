@@ -275,6 +275,58 @@ async def test_an_auto_strip_is_idle_while_its_application_holds_it(surface: Rec
     assert surface.strips[0].text == ["Brave", "idle"]
 
 
+async def test_a_held_application_keeps_its_fader_for_its_next_sound(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = auto(surface, env)
+    strip.assign("Telegram")
+    strip.update(state(stream(1, "Telegram", "telegram", volume=70)))
+    # the notification sound ends at once, the slot holds the application
+    strip.update(state())
+    await surface.settled()
+    assert surface.strips[0].text == ["Telegra", "70%"]
+    assert surface.strips[0].color == Color.CYAN
+    assert surface.faders(0)[-1] == protocol.fader_value(0.7)
+
+    strip.on_fader(0.3)
+    strip.on_button(Button.MUTE, True)
+    await settle()
+    assert backend.calls == []
+    assert surface.strips[0].text == ["Telegra", "muted"]
+
+    # the next sound, on this strip
+    strip.update(state(stream(2, "Telegram", "telegram", volume=70)))
+    await settle()
+    assert sorted(backend.calls) == [("set_stream_mute", 2, True), ("set_stream_volume", 2, 30)]
+
+
+async def test_what_is_set_while_held_waits_for_the_next_sound_after_the_hold(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = auto(surface, env)
+    strip.assign("Telegram")
+    strip.update(state(stream(1, "Telegram", "telegram", volume=70, muted=True)))
+    strip.update(state())
+    strip.on_fader(0.3)
+    strip.on_button(Button.MUTE, True)  # unmutes
+    await settle()
+    # the hold ends; the next sound comes long after, on another strip, as the sound server restores it
+    strip.assign(None)
+    other = AutoStrip(surface.strips[1], env, ID, {}, Look())
+    other.assign("Telegram")
+    other.update(state(stream(2, "Telegram", "telegram", volume=70, muted=True)))
+    await settle()
+    assert sorted(backend.calls) == [("set_stream_mute", 2, False), ("set_stream_volume", 2, 30)]
+
+    # applied once: the sound after it keeps what it has
+    backend.calls.clear()
+    other.assign(None)
+    strip.assign("Telegram")
+    strip.update(state(stream(3, "Telegram", "telegram", volume=55)))
+    await settle()
+    assert backend.calls == []
+
+
 async def test_an_auto_strip_without_application_ignores_the_fader(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend
 ) -> None:
