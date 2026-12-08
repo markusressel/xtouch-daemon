@@ -3364,6 +3364,11 @@ every 0.1 seconds: Play in the GUI opens it, and the daemon connects to it right
 </tr>
 </tbody>
 </table>
+<p><strong>Pacing:</strong> the X-Touch Extender loses the end of a burst that is too large. Measured (2026-12-08): 921 bytes at
+once (all strips dark, then the start of the test of the control surface) lost the colors and texts of strips 6 to 8; the same
+messages with 3 ms after each SysEx all arrived. A burst of about 460 bytes arrived whole. So the daemon sends up to
+384 bytes at once, then 4000 bytes a second, and a newer message for the same LCD line, the colors, a fader, an LED, a
+ring or a meter replaces an older one that still waits (<code>hardware/pacing.py</code>). The virtual device is not paced.</p>
 <p>The codec is in
 <a href="https://github.com/markusressel/xtouch-daemon/blob/main/src/xtouch_daemon/hardware/protocol.py"><code>hardware/protocol.py</code></a>: pure
 functions that decode the messages of the X-Touch Extender into events and build the messages that drive it.</p>
