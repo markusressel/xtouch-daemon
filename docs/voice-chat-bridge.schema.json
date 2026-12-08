@@ -17,7 +17,8 @@
       "enum": [
         "volume",
         "mute",
-        "levels"
+        "levels",
+        "leveling"
       ],
       "title": "Capability",
       "type": "string"
@@ -36,6 +37,9 @@
         },
         {
           "$ref": "#/$defs/SetMuted"
+        },
+        {
+          "$ref": "#/$defs/SetLeveling"
         }
       ]
     },
@@ -73,6 +77,30 @@
         "protocol"
       ],
       "title": "Greeting",
+      "type": "object"
+    },
+    "LevelingChange": {
+      "description": "How the plugin levels the participants.",
+      "properties": {
+        "on": {
+          "description": "True plays each participant about as loud as the others, before their volume. False plays them as they come.",
+          "title": "On",
+          "type": "boolean"
+        },
+        "controls": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "description": "The controls of the leveler, by their LV2 symbols, e.g. `{\"level\": -13.0, \"max_amp\": 15.0}`. The leveler is the\nAutogain Stereo of LSP Plugins (`http://lsp-plug.in/plugins/lv2/autogain_stereo`), one per participant. The\nplugin ignores a control the Autogain does not have.",
+          "title": "Controls",
+          "type": "object"
+        }
+      },
+      "required": [
+        "on"
+      ],
+      "title": "LevelingChange",
       "type": "object"
     },
     "MuteChange": {
@@ -211,7 +239,7 @@
         },
         "capabilities": {
           "default": [],
-          "description": "What the plugin can do besides telling who is there and who talks: `volume` (the fader sets volumes), `mute`\n(Mute mutes) and `levels` (it sends `level`, the meter shows it).",
+          "description": "What the plugin can do besides telling who is there and who talks: `volume` (the fader sets volumes), `mute`\n(Mute mutes), `levels` (it sends `level`, the meter shows it) and `leveling` (it takes `set_leveling`).",
           "items": {
             "$ref": "#/$defs/Capability"
           },
@@ -246,6 +274,20 @@
         "error"
       ],
       "title": "Refusal",
+      "type": "object"
+    },
+    "SetLeveling": {
+      "description": "A command of the daemon: level the participants, or stop. Needs the capability `leveling`. The daemon sends it\nafter the first state line of the plugin, and again when its configuration changes.",
+      "properties": {
+        "set_leveling": {
+          "$ref": "#/$defs/LevelingChange",
+          "description": "The leveling, with all its controls."
+        }
+      },
+      "required": [
+        "set_leveling"
+      ],
+      "title": "SetLeveling",
       "type": "object"
     },
     "SetMuted": {

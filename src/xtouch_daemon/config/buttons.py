@@ -13,11 +13,14 @@ from pydantic import BaseModel, BeforeValidator, Discriminator, Field, Tag
 
 from xtouch_daemon.config.base import Meanings, Model
 from xtouch_daemon.config.bindings import (
+    EASYEFFECTS,
     ENTITY,
     TABLE,
     TEXT,
-    WORD_OR_TABLE,
+    WORD_TABLE_OR_EASYEFFECTS,
+    EasyEffectsBinding,
     EntityBinding,
+    LineBinding,
     RunAction,
     ServiceAction,
     WatchBinding,
@@ -42,6 +45,10 @@ ACTIONS = Meanings(
         "mute_others": "The other strips are muted while the button is held: a solo.",
         "homeassistant": "The button belongs to Home Assistant: an event for each press and release. Needs `[mqtt]`.",
         "cycle_modes": "The next mode, as the chord picks it.",
+        "loudness": "Switches the even loudness of the channel off and on. Turned on, the LCD shows its profile. Needs "
+        "`loudness`.",
+        "loudness_profile": "Switches the even loudness of the channel to its next profile: `music`, `movies`, "
+        "`speech`. Needs `loudness`.",
         "off": "Nothing.",
     }
 )
@@ -61,7 +68,8 @@ LEDS = Meanings(
         **INDICATORS.meanings,
         "press": "Shows what a press does: lit while the device is the default (`default`), for every profile but the "
         "first (`profile`), while the application runs (`launch`), while the mode or state is on, while the "
-        "button is held (`talk`, `mute_others`).",
+        "button is held (`talk`, `mute_others`), while the even loudness is on (`loudness`), for a moment after a "
+        "press of `loudness_profile`, while what it switches in EasyEffects is on.",
         "shown": "Lit while the strip shows another device than the default one (after `next`).",
         "homeassistant": "Home Assistant sets it: a select of its own. Needs `[mqtt]`.",
     }
@@ -73,12 +81,13 @@ LedWord = Literal[LedShows, "homeassistant"]
 LedPart = Annotated[
     Annotated[Annotated[LedWord, LEDS], Tag(TEXT)]
     | Annotated[WatchBinding, Tag(TABLE)]
-    | Annotated[EntityBinding, Tag(ENTITY)],
-    WORD_OR_TABLE,
+    | Annotated[EntityBinding, Tag(ENTITY)]
+    | Annotated[EasyEffectsBinding, Tag(EASYEFFECTS)],
+    WORD_TABLE_OR_EASYEFFECTS,
 ]
 """
 What the LED of a button shows: a word, a program of your own that watches or polls it (`{ watch = [...] }`,
-`{ poll = [...] }`), or an entity of Home Assistant (`{ entity = "..." }`).
+`{ poll = [...] }`), an entity of Home Assistant (`{ entity = "..." }`), or EasyEffects (`{ easyeffects = "..." }`).
 """
 
 
@@ -86,7 +95,7 @@ def _an_action(value: object) -> object:
     if isinstance(value, str) and value not in ACTIONS.meanings and not PATTERN_ACTIONS.fullmatch(value):
         raise ValueError(
             f"{value} is no action ({', '.join(ACTIONS.meanings)}, mode:<id>, toggle:<state>, {{ launch = [...] }}, "
-            '{ run = [...] }, or { service = "..." })'
+            '{ run = [...] }, { service = "..." }, or { easyeffects = "..." })'
         )
     return value
 
@@ -104,6 +113,8 @@ def _kind_of_action(value: object) -> str:
         return "~launch"
     if isinstance(value, ServiceAction) or (isinstance(value, Mapping) and "service" in value):
         return SERVICE_TAG
+    if isinstance(value, EasyEffectsBinding) or (isinstance(value, Mapping) and "easyeffects" in value):
+        return EASYEFFECTS
     return "~run" if isinstance(value, Mapping | BaseModel) else TEXT
 
 
@@ -114,20 +125,22 @@ ActionValue = (
     | Annotated[LaunchAction, Tag("~launch")]
     | Annotated[RunAction, Tag("~run")]
     | Annotated[ServiceAction, Tag(SERVICE_TAG)]
+    | Annotated[EasyEffectsBinding, Tag(EASYEFFECTS)]
 )
 Action = Annotated[ActionValue, Discriminator(_kind_of_action), BeforeValidator(_an_action)]
 """
 An action of a button: a word of `ACTIONS`, `mode:<id>`, `toggle:<state>`, a program to start (`launch`), a
-program of your own to run (`run`), or a service of Home Assistant to call (`service`).
+program of your own to run (`run`), a service of Home Assistant to call (`service`), or a switch or preset of
+EasyEffects (`easyeffects`).
 """
 
 
-def describe_action(action: str | LaunchAction | RunAction | ServiceAction) -> str:
+def describe_action(action: str | LaunchAction | RunAction | ServiceAction | EasyEffectsBinding) -> str:
     """An action for people: the word, the program a launch starts, the one it runs, or the service it calls."""
     match action:
         case LaunchAction():
             return f"launch {' '.join(action.launch)}"
-        case RunAction() | ServiceAction():
+        case RunAction() | ServiceAction() | EasyEffectsBinding():
             return describe_part(action)
         case _:
             return action
@@ -178,7 +191,7 @@ class ButtonSetup:
 
     press: Action = "off"
     hold: Action = "off"
-    led: LedWord | WatchBinding | EntityBinding = "off"
+    led: LedWord | LineBinding = "off"
 
     @property
     def acts(self) -> bool:
@@ -206,18 +219,21 @@ def default_setup(
 
 
 def resolved(button: ButtonConfig, default: ButtonSetup) -> ButtonSetup:
-    """The setup of a button: what its table says, the rest from `default`."""
-    return ButtonSetup(
-        default.press if button.press is None else button.press,
-        default.hold if button.hold is None else button.hold,
-        default.led if button.led is None else button.led,
-    )
+    """
+    The setup of a button: what its table says, the rest from `default`. The LED of a press that switches EasyEffects
+    shows what it switches.
+    """
+    press = default.press if button.press is None else button.press
+    led = default.led if button.led is None else button.led
+    if led == "press" and isinstance(press, EasyEffectsBinding):
+        led = press
+    return ButtonSetup(press, default.hold if button.hold is None else button.hold, led)
 
 
-def indicator(led: LedWord | WatchBinding | EntityBinding) -> Indicator | None:
+def indicator(led: LedWord | LineBinding) -> Indicator | None:
     """The indicator an LED shows, None for `press`, `shown`, and a binding (`homeassistant`, a watch, an entity)."""
     match led:
-        case "press" | "shown" | "homeassistant" | WatchBinding() | EntityBinding():
+        case "press" | "shown" | "homeassistant" | WatchBinding() | EntityBinding() | EasyEffectsBinding():
             return None
         case _:
             return led

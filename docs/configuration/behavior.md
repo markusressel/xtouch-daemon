@@ -1,8 +1,13 @@
 # General settings
 
-Three sections that you only need when the defaults do not fit: `[device]` is about the control surface itself,
-`[behavior]` about the faders, encoders and meters of all strips, and `[aliases]` about the names that application
-strips show. The [GUI](../guides/gui.md) has them on the page Settings.
+Four sections that you only need when the defaults do not fit:
+
+- `[device]` is about the control surface itself.
+- `[faders]` sets how fast the motors move the faders.
+- `[behavior]` sets the volume scale of the faders, the steps of the encoders and the meters of all strips.
+- `[aliases]` sets the names that application strips show.
+
+The [GUI](../guides/gui.md) has them on the page Settings.
 
 ## `[device]`
 
@@ -97,6 +102,34 @@ What it can't do:
   from under your finger.
 - **The first 3 seconds after a connect:** the X-Touch Extender moves all its faders down by itself, so in these 3 seconds a
   fader counts a move only with a real touch.
+
+## `[faders]`
+
+How the motors move the faders. A motor fader doesn't jump to a new volume: it glides there, like a weight on a
+spring that slows down before it arrives and never overshoots. A volume that changes in small steps, e.g. when you
+drag the volume of your headphones in the desktop, becomes one even movement.
+
+```toml
+[faders]
+glide = 100        # milliseconds to a new volume, about
+slow_glide = 300   # milliseconds to the bottom, about, and to its place after a connect
+ease_in = 50       # milliseconds to come up to speed when a fader starts or turns around
+bottom_clearance = 2   # percent of the travel at the bottom the faders keep clear of
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `glide` | `100` | Milliseconds, about, a fader takes to glide to a new volume: 20 to 2000. Shorter follows a change more closely; longer moves more calmly. |
+| `slow_glide` | `300` | Milliseconds, about, of the big moves, 20 to 2000: a fader goes to the bottom when its strip has nothing left to control or the daemon stops, and to its place after the X-Touch Extender connects. |
+| `ease_in` | `50` | Milliseconds a fader takes to come up to speed when it starts or turns around, 0 to 500. Longer starts more softly and quietly, but the fader then moves faster in the middle. `0` starts at full force. |
+| `bottom_clearance` | `2` | Percent of the travel at the bottom that the faders keep clear of, 0 to 10. A fader at volume 0 rests this far above the bottom, so its motor doesn't knock against the end stop when it starts. A fader you pull below it reads 0 and stays there. `0` uses the whole travel. |
+
+The big moves are slower for a reason: after a fast move to the bottom, a motor may stop a little short of it.
+Below about 200 for `slow_glide`, a fader may stay a few millimeters above the bottom. The startup and shutdown
+sequence `show` moves the faders at its own pace (`startup_show_step`).
+
+The GUI's virtual device glides with the same times. A change applies when the daemon loads the file again.
+[Fader motion](../reference/hardware.md#fader-motion) explains how the faders move, and why.
 
 ## `[behavior]`
 

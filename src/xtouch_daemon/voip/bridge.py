@@ -15,10 +15,11 @@ while someone talks needs nothing else):
      "participants": [{"id": "12", "name": "Alice", "talking": true, "muted": false, "volume": 100, "level": 0.4,
                        "pre_fader_level": 0.8}]}
 
-To the plugin (`SetVolume`, `SetMuted`):
+To the plugin (`SetVolume`, `SetMuted`, and `SetLeveling` to a plugin with the capability `leveling`):
 
     {"set_volume":{"id":"12","volume":80}}
     {"set_muted":{"id":"12","muted":true}}
+    {"set_leveling":{"on":true,"controls":{"level":-13.0,"max_amp":15.0}}}
 
 A new protocol version means lines that an older side would get wrong; new optional keys don't need one, and both
 sides ignore keys they don't know. The daemon ignores the lines of a protocol it does not know (and says so), and the
@@ -37,7 +38,7 @@ import contextlib
 import dataclasses
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -48,10 +49,12 @@ from xtouch_daemon import __version__
 from xtouch_daemon.voip.protocol import (
     PROTOCOL,
     Greeting,
+    LevelingChange,
     Message,
     MuteChange,
     PluginState,
     Refusal,
+    SetLeveling,
     SetMuted,
     SetVolume,
     VolumeChange,
@@ -109,6 +112,10 @@ def _problem(error: ValidationError, state: dict[str, Any]) -> str:
             return first["msg"]
 
 
+_OFF = LevelingChange(on=False)
+"""No leveling: how a plugin starts."""
+
+
 @dataclass(eq=False)
 class _Plugin:
     """A connection of a plugin: what it sent last, with the ids of the client."""
@@ -119,6 +126,8 @@ class _Plugin:
     channel: str | None = None
     capabilities: frozenset[Capability] = frozenset()
     participants: tuple[Participant, ...] = ()
+    leveling: LevelingChange = _OFF
+    """The leveling the plugin has: off when it connects, then what it was sent last."""
 
 
 class BridgeProvider(VoipProvider):
@@ -204,10 +213,37 @@ class BridgeProvider(VoipProvider):
             self._plugins.append(plugin)
             _LOGGER.info(f"Voice chat plugin connected ({client})")
         plugin.channel = state.channel
+        if Capability.LEVELING not in state.capabilities and plugin.capabilities != frozenset(state.capabilities):
+            self._cannot_level(plugin)
         plugin.capabilities = frozenset(state.capabilities)
+        self._send_leveling(plugin)
         plugin.participants = tuple(each.participant() for each in state.participants)
         self._publish()
         return True
+
+    def set_leveling(self, controls: Mapping[str, float] | None) -> None:
+        super().set_leveling(controls)
+        for plugin in self._plugins:
+            self._send_leveling(plugin)
+
+    def _wanted_leveling(self) -> LevelingChange:
+        controls = self.leveling
+        return LevelingChange(on=controls is not None, controls=dict(controls or {}))
+
+    def _send_leveling(self, plugin: _Plugin) -> None:
+        """Sends the leveling to a plugin that can level, if it changed since it was sent last."""
+        wanted = self._wanted_leveling()
+        if Capability.LEVELING in plugin.capabilities and wanted != plugin.leveling:
+            plugin.leveling = wanted
+            with contextlib.suppress(ConnectionError):
+                plugin.writer.write(encode(SetLeveling(set_leveling=wanted)))
+
+    def _cannot_level(self, plugin: _Plugin) -> None:
+        if self.leveling is not None:
+            _LOGGER.warning(
+                f"The voice chat plugin of {plugin.client} can't level the participants: it needs lilv and the LV2 "
+                "plugins of LSP (lsp-plugins-lv2), and a plugin of this version"
+            )
 
     def _refuse(self, plugin: _Plugin, client: str) -> None:
         # the one that is there stays: two clients with the plugin would take the socket from each other forever

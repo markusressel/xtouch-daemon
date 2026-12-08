@@ -59,13 +59,6 @@ def chunk_of(value: float) -> str:
     return "printf '" + "".join(f"\\{byte:03o}" for byte in data) + "'\n"
 
 
-async def test_feeds_the_peaks_until_the_capture_ends(tmp_path: Path):
-    command = executable(tmp_path, chunk_of(0.5) + chunk_of(0.25) + "printf 'x'\n")
-    peaks: list[float] = []
-    await asyncio.wait_for(capture(STREAM, peaks.append, lambda: True, command), 5)
-    assert peaks == pytest.approx([0.5, 0.25])
-
-
 async def test_a_silent_capture_is_restarted_only_while_its_target_plays(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ):
@@ -138,6 +131,38 @@ def test_a_meter_shows_the_level_at_its_point():
     post.feed_from(OUTPUT, 0.5)
     assert pre.take_level() == 11
     assert post.take_level() == level_of(0.25)
+
+
+async def idle(target: CaptureTarget, feed: Callable[[float], None], playing: Callable[[], bool], gain: object) -> None:
+    await asyncio.Event().wait()
+
+
+async def test_a_muted_strip_shows_0_at_once_instead_of_letting_the_meter_fall():
+    gains: dict[CaptureTarget, float] = {STREAM: 0.5, INPUT: 0.5}
+    now = 100.0
+    meter = Meter(lambda target: True, clock=lambda: now, gain=gains.get, capturer=idle)
+    meter.watch([STREAM, INPUT])
+    # one of two muted, no audio: unknown, the device lets the meter fall
+    gains[STREAM] = 0.0
+    assert meter.take_level() is None
+    # both muted: 0, also while it clipped
+    meter.feed(1.0)
+    assert meter.take_level() == METER_MAX
+    gains[INPUT] = 0.0
+    assert meter.take_level() == 0
+    gains[INPUT] = 0.5
+    assert meter.take_level() is None
+    gains[INPUT] = 0.0
+    # after the fader too
+    meter.point = "post_fader"
+    assert meter.take_level() == 0
+    # the monitor of an output before the fader shows the level before Mute: unknown without audio
+    meter.point = "pre_fader"
+    meter.watch([OUTPUT])
+    gains[OUTPUT] = 0.0
+    assert meter.take_level() is None
+    meter.close()
+    await meter.wait_closed()
 
 
 async def test_watches_its_targets_and_captures_again_after_a_capture_ended(

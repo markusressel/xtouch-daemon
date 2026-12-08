@@ -26,6 +26,15 @@
         "shutdown_show_fader": 60
       }
     },
+    "faders": {
+      "$ref": "#/$defs/FadersConfig",
+      "default": {
+        "glide": 100,
+        "slow_glide": 300,
+        "ease_in": 50,
+        "bottom_clearance": 2
+      }
+    },
     "behavior": {
       "$ref": "#/$defs/BehaviorConfig",
       "default": {
@@ -96,6 +105,35 @@
       ],
       "default": null,
       "description": "The participants of the voice chat, who share the `auto` slots: without the section, its defaults (`bridge`)."
+    },
+    "loudness": {
+      "$ref": "#/$defs/LoudnessConfig",
+      "default": {
+        "music": {
+          "fall": 1.0,
+          "level": -10.0,
+          "max_lift": 4.0,
+          "peak_cap": 6.0,
+          "rise": 0.5,
+          "silence": -45.0
+        },
+        "movies": {
+          "fall": 2.0,
+          "level": -10.0,
+          "max_lift": 9.0,
+          "peak_cap": 5.0,
+          "rise": 0.5,
+          "silence": -50.0
+        },
+        "speech": {
+          "fall": 12.0,
+          "level": -13.0,
+          "max_lift": 15.0,
+          "peak_cap": 6.0,
+          "rise": 6.0,
+          "silence": -45.0
+        }
+      }
     },
     "channel": {
       "type": "object",
@@ -199,6 +237,12 @@
           "launch_when_running": {
             "$ref": "#/$defs/strip.launch_when_running"
           },
+          "loudness": {
+            "$ref": "#/$defs/strip.loudness"
+          },
+          "loudness_profile": {
+            "$ref": "#/$defs/strip.loudness_profile"
+          },
           "mute": {
             "$ref": "#/$defs/strip.mute"
           },
@@ -292,6 +336,12 @@
             "launch_when_running": {
               "$ref": "#/$defs/strip.launch_when_running"
             },
+            "loudness": {
+              "$ref": "#/$defs/strip.loudness"
+            },
+            "loudness_profile": {
+              "$ref": "#/$defs/strip.loudness_profile"
+            },
             "mute": {
               "$ref": "#/$defs/strip.mute"
             },
@@ -373,6 +423,12 @@
             },
             "launch_when_running": {
               "$ref": "#/$defs/strip.launch_when_running"
+            },
+            "loudness": {
+              "$ref": "#/$defs/strip.loudness"
+            },
+            "loudness_profile": {
+              "$ref": "#/$defs/strip.loudness_profile"
             },
             "mute": {
               "$ref": "#/$defs/strip.mute"
@@ -483,6 +539,12 @@
             "launch_when_running": {
               "$ref": "#/$defs/strip.launch_when_running"
             },
+            "loudness": {
+              "$ref": "#/$defs/strip.loudness"
+            },
+            "loudness_profile": {
+              "$ref": "#/$defs/strip.loudness_profile"
+            },
             "mute": {
               "$ref": "#/$defs/strip.mute"
             },
@@ -583,6 +645,12 @@
             },
             "launch_when_running": {
               "$ref": "#/$defs/strip.launch_when_running"
+            },
+            "loudness": {
+              "$ref": "#/$defs/strip.loudness"
+            },
+            "loudness_profile": {
+              "$ref": "#/$defs/strip.loudness_profile"
             },
             "mute": {
               "$ref": "#/$defs/strip.mute"
@@ -701,6 +769,12 @@
               "launch_when_running": {
                 "$ref": "#/$defs/strip.launch_when_running"
               },
+              "loudness": {
+                "$ref": "#/$defs/strip.loudness"
+              },
+              "loudness_profile": {
+                "$ref": "#/$defs/strip.loudness_profile"
+              },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
               },
@@ -801,6 +875,12 @@
               },
               "launch_when_running": {
                 "$ref": "#/$defs/strip.launch_when_running"
+              },
+              "loudness": {
+                "$ref": "#/$defs/strip.loudness"
+              },
+              "loudness_profile": {
+                "$ref": "#/$defs/strip.loudness_profile"
               },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
@@ -926,6 +1006,12 @@
               },
               "launch_when_running": {
                 "$ref": "#/$defs/strip.launch_when_running"
+              },
+              "loudness": {
+                "$ref": "#/$defs/strip.loudness"
+              },
+              "loudness_profile": {
+                "$ref": "#/$defs/strip.loudness_profile"
               },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
@@ -1100,7 +1186,7 @@
   "$defs": {
     "BehaviorConfig": {
       "additionalProperties": false,
-      "description": "How the faders, encoders, meters and `auto` strips behave.",
+      "description": "The volume scale of the faders, the steps of the encoders, the meters and the Mute LED of all strips.",
       "properties": {
         "max_volume": {
           "default": 130,
@@ -1183,6 +1269,9 @@
         },
         {
           "$ref": "#/$defs/ServiceAction"
+        },
+        {
+          "$ref": "#/$defs/EasyEffectsBinding"
         }
       ]
     },
@@ -1237,6 +1326,9 @@
                 },
                 {
                   "$ref": "#/$defs/ServiceAction"
+                },
+                {
+                  "$ref": "#/$defs/EasyEffectsBinding"
                 }
               ]
             },
@@ -1263,6 +1355,9 @@
                 },
                 {
                   "$ref": "#/$defs/ServiceAction"
+                },
+                {
+                  "$ref": "#/$defs/EasyEffectsBinding"
                 }
               ]
             },
@@ -1296,6 +1391,9 @@
                 },
                 {
                   "$ref": "#/$defs/EntityBinding"
+                },
+                {
+                  "$ref": "#/$defs/EasyEffectsBinding"
                 }
               ]
             },
@@ -1324,6 +1422,9 @@
         },
         {
           "$ref": "#/$defs/ServiceAction"
+        },
+        {
+          "$ref": "#/$defs/EasyEffectsBinding"
         },
         {
           "$ref": "#/$defs/ButtonClaim"
@@ -1447,6 +1548,9 @@
         },
         {
           "$ref": "#/$defs/EntityBinding"
+        },
+        {
+          "$ref": "#/$defs/EasyEffectsBinding"
         }
       ]
     },
@@ -1767,6 +1871,54 @@
       "title": "DeviceConfig",
       "type": "object"
     },
+    "EasyEffectsBinding": {
+      "additionalProperties": false,
+      "description": "A switch or an EasyEffects preset: a press switches it or loads it, the LED is lit while it is on.",
+      "properties": {
+        "easyeffects": {
+          "description": "What of EasyEffects the button switches and its LED shows. EasyEffects needs to run.",
+          "enum": [
+            "effects",
+            "preset",
+            "audio_sharing",
+            "microphone_monitoring"
+          ],
+          "title": "Easyeffects",
+          "type": "string"
+        },
+        "preset": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^[^\\n]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The name of the EasyEffects preset, as EasyEffects shows it. E.g. `night`.",
+          "title": "Preset"
+        },
+        "pipeline": {
+          "default": "output",
+          "description": "Whether the EasyEffects preset is one of the outputs or one of the inputs (the microphone).",
+          "enum": [
+            "output",
+            "input"
+          ],
+          "title": "Pipeline",
+          "type": "string"
+        }
+      },
+      "required": [
+        "easyeffects"
+      ],
+      "title": "EasyEffectsBinding",
+      "type": "object"
+    },
     "EntityBinding": {
       "additionalProperties": false,
       "description": "A part that shows an entity of Home Assistant: its state, or one of its attributes.",
@@ -1951,6 +2103,46 @@
         "entity"
       ],
       "title": "EntityValueBinding",
+      "type": "object"
+    },
+    "FadersConfig": {
+      "additionalProperties": false,
+      "description": "How the motors move the faders.",
+      "properties": {
+        "glide": {
+          "default": 100,
+          "description": "Milliseconds, about, a fader takes to glide to a new volume. Shorter follows a change more closely, longer moves\nmore calmly. A volume that changes in small steps becomes one even movement.",
+          "maximum": 2000,
+          "minimum": 20,
+          "title": "Glide",
+          "type": "integer"
+        },
+        "slow_glide": {
+          "default": 300,
+          "description": "Milliseconds, about, of the big moves: a fader goes to the bottom when its strip has nothing left to control or\nthe daemon stops, and to its place after the device connects. Below about 200, a motor may stop short of the\nbottom.",
+          "maximum": 2000,
+          "minimum": 20,
+          "title": "Slow Glide",
+          "type": "integer"
+        },
+        "ease_in": {
+          "default": 50,
+          "description": "Milliseconds a fader takes to come up to speed when it starts or turns around. Longer starts more softly and\nquietly, but the fader then moves faster in the middle. 0 starts at full force.",
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Ease In",
+          "type": "integer"
+        },
+        "bottom_clearance": {
+          "default": 2,
+          "description": "Percent of the travel at the bottom that the faders keep clear of. A fader at volume 0 rests above it, so its\nmotor doesn't knock against the end stop when it starts. Below it, a fader reads 0. 0 uses the whole travel.",
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Bottom Clearance",
+          "type": "integer"
+        }
+      },
+      "title": "FadersConfig",
       "type": "object"
     },
     "HomeAssistantConfig": {
@@ -2149,6 +2341,103 @@
       "title": "LevelBinding",
       "type": "object"
     },
+    "LoudnessConfig": {
+      "additionalProperties": false,
+      "description": "How the even loudness of channels (`loudness`) evens out, by profile.",
+      "properties": {
+        "music": {
+          "$ref": "#/$defs/MusicConfig",
+          "default": {
+            "level": -10.0,
+            "max_lift": 4.0,
+            "peak_cap": 6.0,
+            "rise": 0.5,
+            "fall": 1.0,
+            "silence": -45.0
+          }
+        },
+        "movies": {
+          "$ref": "#/$defs/MoviesConfig",
+          "default": {
+            "level": -10.0,
+            "max_lift": 9.0,
+            "peak_cap": 5.0,
+            "rise": 0.5,
+            "fall": 2.0,
+            "silence": -50.0
+          }
+        },
+        "speech": {
+          "$ref": "#/$defs/SpeechConfig",
+          "default": {
+            "level": -13.0,
+            "max_lift": 15.0,
+            "peak_cap": 6.0,
+            "rise": 6.0,
+            "fall": 12.0,
+            "silence": -45.0
+          }
+        }
+      },
+      "title": "LoudnessConfig",
+      "type": "object"
+    },
+    "MoviesConfig": {
+      "additionalProperties": false,
+      "description": "Quiet dialog comes up, explosions go down, as on a TV at night.",
+      "properties": {
+        "level": {
+          "default": -10.0,
+          "description": "The loudness, in LUFS, the filter aims at. What comes out is a few LUFS lower, by `peak_cap`. Higher is louder.",
+          "maximum": 0.0,
+          "minimum": -40.0,
+          "title": "Level",
+          "type": "number"
+        },
+        "max_lift": {
+          "default": 9.0,
+          "description": "Decibels a quiet part comes up by at most. 0 only turns loud parts down.",
+          "maximum": 36.0,
+          "minimum": 0.0,
+          "title": "Max Lift",
+          "type": "number"
+        },
+        "peak_cap": {
+          "default": 5.0,
+          "description": "Decibels a sudden loud part may stand over `level` before the filter turns it down at once. Smaller evens out more.",
+          "maximum": 24.0,
+          "minimum": 1.0,
+          "title": "Peak Cap",
+          "type": "number"
+        },
+        "rise": {
+          "default": 0.5,
+          "description": "Decibels a second the volume comes up by while it plays quieter than `level`. Slower is less audible.",
+          "maximum": 100.0,
+          "minimum": 0.1,
+          "title": "Rise",
+          "type": "number"
+        },
+        "fall": {
+          "default": 2.0,
+          "description": "Decibels a second the volume goes down by while it plays louder than `level`.",
+          "maximum": 100.0,
+          "minimum": 0.1,
+          "title": "Fall",
+          "type": "number"
+        },
+        "silence": {
+          "default": -50.0,
+          "description": "The loudness, in LUFS, below which the volume stays as it is: a pause, the noise of a room.",
+          "maximum": -36.0,
+          "minimum": -84.0,
+          "title": "Silence",
+          "type": "number"
+        }
+      },
+      "title": "MoviesConfig",
+      "type": "object"
+    },
     "MqttConfig": {
       "additionalProperties": false,
       "description": "The MQTT broker Home Assistant uses, for `homeassistant` strips.",
@@ -2246,6 +2535,62 @@
         "host"
       ],
       "title": "MqttConfig",
+      "type": "object"
+    },
+    "MusicConfig": {
+      "additionalProperties": false,
+      "description": "Each track as loud as the next one. Within a track, quiet and loud parts stay as they are.",
+      "properties": {
+        "level": {
+          "default": -10.0,
+          "description": "The loudness, in LUFS, the filter aims at. What comes out is a few LUFS lower, by `peak_cap`. Higher is louder.",
+          "maximum": 0.0,
+          "minimum": -40.0,
+          "title": "Level",
+          "type": "number"
+        },
+        "max_lift": {
+          "default": 4.0,
+          "description": "Decibels a quiet part comes up by at most. 0 only turns loud parts down.",
+          "maximum": 36.0,
+          "minimum": 0.0,
+          "title": "Max Lift",
+          "type": "number"
+        },
+        "peak_cap": {
+          "default": 6.0,
+          "description": "Decibels a sudden loud part may stand over `level` before the filter turns it down at once. Smaller evens out more.",
+          "maximum": 24.0,
+          "minimum": 1.0,
+          "title": "Peak Cap",
+          "type": "number"
+        },
+        "rise": {
+          "default": 0.5,
+          "description": "Decibels a second the volume comes up by while it plays quieter than `level`. Slower is less audible.",
+          "maximum": 100.0,
+          "minimum": 0.1,
+          "title": "Rise",
+          "type": "number"
+        },
+        "fall": {
+          "default": 1.0,
+          "description": "Decibels a second the volume goes down by while it plays louder than `level`.",
+          "maximum": 100.0,
+          "minimum": 0.1,
+          "title": "Fall",
+          "type": "number"
+        },
+        "silence": {
+          "default": -45.0,
+          "description": "The loudness, in LUFS, below which the volume stays as it is: a pause, the noise of a room.",
+          "maximum": -36.0,
+          "minimum": -84.0,
+          "title": "Silence",
+          "type": "number"
+        }
+      },
+      "title": "MusicConfig",
       "type": "object"
     },
     "ProfileConfig": {
@@ -2371,6 +2716,62 @@
         "service"
       ],
       "title": "ServiceAction",
+      "type": "object"
+    },
+    "SpeechConfig": {
+      "additionalProperties": false,
+      "description": "Each voice in a voice chat as loud as the others. Quiet ones come up more, and quicker.",
+      "properties": {
+        "level": {
+          "default": -13.0,
+          "description": "The loudness, in LUFS, the filter aims at. What comes out is a few LUFS lower, by `peak_cap`. Higher is louder.",
+          "maximum": 0.0,
+          "minimum": -40.0,
+          "title": "Level",
+          "type": "number"
+        },
+        "max_lift": {
+          "default": 15.0,
+          "description": "Decibels a quiet part comes up by at most. 0 only turns loud parts down.",
+          "maximum": 36.0,
+          "minimum": 0.0,
+          "title": "Max Lift",
+          "type": "number"
+        },
+        "peak_cap": {
+          "default": 6.0,
+          "description": "Decibels a sudden loud part may stand over `level` before the filter turns it down at once. Smaller evens out more.",
+          "maximum": 24.0,
+          "minimum": 1.0,
+          "title": "Peak Cap",
+          "type": "number"
+        },
+        "rise": {
+          "default": 6.0,
+          "description": "Decibels a second the volume comes up by while it plays quieter than `level`. Slower is less audible.",
+          "maximum": 100.0,
+          "minimum": 0.1,
+          "title": "Rise",
+          "type": "number"
+        },
+        "fall": {
+          "default": 12.0,
+          "description": "Decibels a second the volume goes down by while it plays louder than `level`.",
+          "maximum": 100.0,
+          "minimum": 0.1,
+          "title": "Fall",
+          "type": "number"
+        },
+        "silence": {
+          "default": -45.0,
+          "description": "The loudness, in LUFS, below which the volume stays as it is: a pause, the noise of a room.",
+          "maximum": -36.0,
+          "minimum": -84.0,
+          "title": "Silence",
+          "type": "number"
+        }
+      },
+      "title": "SpeechConfig",
       "type": "object"
     },
     "StateCommand": {
@@ -2792,6 +3193,12 @@
           },
           "title": "Participants",
           "type": "array"
+        },
+        "leveling": {
+          "default": true,
+          "description": "On, each participant plays about as loud as the others, as `[loudness.speech]` says. Your volume of each comes on\ntop. Needs the plugin and `lsp-plugins-lv2`.",
+          "title": "Leveling",
+          "type": "boolean"
         }
       },
       "title": "VoipConfig",
@@ -3081,8 +3488,34 @@
     },
     "strip.lit_when_idle": {
       "default": false,
-      "description": "Keeps the LCD lit while the strip has nothing to control, e.g. no application plays or the device is not there.\nThe fader stays down.",
+      "description": "Keeps the LCD lit while the strip has nothing to control, e.g. no application plays or the device is not there.\nOn an `apps` channel, the fader stays at the volume too: it sets what the next stream plays at.",
       "type": "boolean"
+    },
+    "strip.loudness": {
+      "anyOf": [
+        {
+          "enum": [
+            "on",
+            "off"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The applications play at an even loudness: a quiet video as loud as a loud one. The fader sets the volume after\nthat. The action `loudness` switches it. Needs the package `lsp-plugins-lv2`."
+    },
+    "strip.loudness_profile": {
+      "default": "movies",
+      "description": "How `loudness` evens out the loudness, as `[loudness]` sets each profile. The action `loudness_profile` switches to\nthe next one.",
+      "enum": [
+        "music",
+        "movies",
+        "speech"
+      ],
+      "type": "string"
     },
     "strip.match": {
       "description": "The applications, by a part of their name or program (any case), e.g. \"brave\", or presets like `@browsers`,\n`@voip`, `@games`. `xtouch-daemon list-apps` lists them.",

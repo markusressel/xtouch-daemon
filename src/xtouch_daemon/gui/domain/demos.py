@@ -12,10 +12,12 @@ from pydantic import ValidationError
 
 from xtouch_daemon.config.bindings import (
     HOME_ASSISTANT,
+    EasyEffectsBinding,
     EntityBinding,
     EntityLevelBinding,
     EntityValueBinding,
     LevelBinding,
+    LineBinding,
     RunAction,
     ServiceAction,
     ValueBinding,
@@ -236,10 +238,12 @@ class Strip:
         )
 
 
-def _led(value: object, default: LedWord | WatchBinding | EntityBinding) -> LedWord | WatchBinding | EntityBinding:
+def _led(value: object, default: LedWord | LineBinding) -> LedWord | LineBinding:
     """What an LED of the form shows, `default` for none or for one that shows nothing (the form shows its problem)."""
     if isinstance(value, Mapping):
         try:
+            if "easyeffects" in value:
+                return EasyEffectsBinding.model_validate(value)
             return EntityBinding.model_validate(value) if "entity" in value else WatchBinding.model_validate(value)
         except ValidationError:
             return default
@@ -295,6 +299,8 @@ def _action(value: object, default: Action) -> Action:
         try:
             if "service" in value:
                 return ServiceAction.model_validate(value)
+            if "easyeffects" in value:
+                return EasyEffectsBinding.model_validate(value)
             return RunAction.model_validate(value) if "run" in value else LaunchAction.model_validate(value)
         except ValidationError:
             return default
@@ -521,6 +527,8 @@ def _buttons(strip: Strip) -> tuple[Frame, ...]:
             break
     if HOME_ASSISTANT in leds:
         situations.append(("Home Assistant turns an LED on", {"playing", "homeassistant"}))
+    if any(isinstance(led, EasyEffectsBinding) for led in leds):
+        situations.append(("EasyEffects is on", {"playing", "easyeffects"}))
     for name, setup in setups.items():
         for part, action in (("pressed", setup.press), ("held", setup.hold)):
             if action != "off":
@@ -552,6 +560,8 @@ def _does(action: Action) -> str:
         return f"starts {action.launch[0]}"
     if isinstance(action, ServiceAction):
         return f"calls {action.service}"
+    if isinstance(action, EasyEffectsBinding):
+        return f"loads {action.preset}" if action.preset is not None else f"EasyEffects {action.easyeffects}"
     if not isinstance(action, str):
         return f"runs {action.run[0]}"
     if action.startswith("mode:"):
@@ -585,6 +595,8 @@ def _lit(name: str, setup: ButtonSetup, flags: set[str]) -> bool:
         return "watch" in flags
     if isinstance(setup.led, EntityBinding):
         return "entity" in flags
+    if isinstance(setup.led, EasyEffectsBinding):
+        return "easyeffects" in flags
     if setup.led in ("shown", HOME_ASSISTANT):
         return setup.led in flags
     match setup.press:

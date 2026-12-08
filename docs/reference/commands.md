@@ -306,7 +306,7 @@ In Mumble: /home/me/.local/share/Mumble/Mumble/Plugins/libxtouch-daemon.so
 | `--install` | Copies the plugin into Mumble's plugin directory (native, else the Flatpak's), replacing an older one; then Mumble needs "Reload plugins". Without a plugin it builds one first. |
 | `--build` | Builds the plugin from `integrations/mumble` in a git clone of the project (needs `cmake` and a C compiler) into `integrations/mumble/build/`. With `--install`: builds it again first. |
 
-A release has the plugin built in `/usr/share/xtouch-daemon/`; a git clone builds it.
+A release has the plugin built in `/usr/share/xtouch-daemon/`; a git clone builds it, and takes its own build first.
 
 ## `teamspeak-plugin`
 
@@ -328,7 +328,8 @@ In TeamSpeak: /home/me/.ts3client/plugins/xtouch-daemon_linux_amd64.so
 | `--install` | Copies the plugin into `~/.ts3client/plugins`, replacing an older one; then TeamSpeak needs "Reload All" (Tools, Options, Addons) or a restart. Without a plugin it builds one first. |
 | `--build` | Builds the plugin from `integrations/teamspeak` in a git clone of the project (needs `cmake` and a C compiler) into `integrations/teamspeak/build/`. The first build downloads the headers of TeamSpeak's plugin SDK into `integrations/teamspeak/sdk/`. With `--install`: builds it again first. |
 
-A release has the plugin built in `/usr/share/xtouch-daemon/`; a git clone builds it. TeamSpeak counts as installed
+A release has the plugin built in `/usr/share/xtouch-daemon/`; a git clone builds it, and takes its own build first.
+TeamSpeak counts as installed
 with a `teamspeak3` command, `/opt/teamspeak3` or `~/.ts3client`.
 
 ## `install-service`

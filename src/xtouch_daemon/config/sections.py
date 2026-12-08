@@ -26,7 +26,11 @@ from xtouch_daemon.config.values import (
     SHUTDOWN_SEQUENCES,
     STARTUP_SEQUENCES,
     VOLUME_LIMIT,
+    Clearance,
+    EaseTime,
+    FaderMotion,
     FaderNumber,
+    GlideTime,
     MeterPoint,
     MuteLed,
     Pace,
@@ -103,8 +107,39 @@ class DeviceConfig(Model):
         )
 
 
+class FadersConfig(Model):
+    """How the motors move the faders."""
+
+    glide: GlideTime = 100
+    """
+    Milliseconds, about, a fader takes to glide to a new volume. Shorter follows a change more closely, longer moves
+    more calmly. A volume that changes in small steps becomes one even movement.
+    """
+    slow_glide: GlideTime = 300
+    """
+    Milliseconds, about, of the big moves: a fader goes to the bottom when its strip has nothing left to control or
+    the daemon stops, and to its place after the device connects. Below about 200, a motor may stop short of the
+    bottom.
+    """
+
+    ease_in: EaseTime = 50
+    """
+    Milliseconds a fader takes to come up to speed when it starts or turns around. Longer starts more softly and
+    quietly, but the fader then moves faster in the middle. 0 starts at full force.
+    """
+
+    bottom_clearance: Clearance = 2
+    """
+    Percent of the travel at the bottom that the faders keep clear of. A fader at volume 0 rests above it, so its
+    motor doesn't knock against the end stop when it starts. Below it, a fader reads 0. 0 uses the whole travel.
+    """
+
+    def motion(self) -> FaderMotion:
+        return FaderMotion(self.glide / 1000, self.slow_glide / 1000, self.ease_in / 1000, self.bottom_clearance / 100)
+
+
 class BehaviorConfig(WithPresets):
-    """How the faders, encoders, meters and `auto` strips behave."""
+    """The volume scale of the faders, the steps of the encoders, the meters and the Mute LED of all strips."""
 
     max_volume: Annotated[int, Field(ge=100, le=VOLUME_LIMIT)] = 130
     """
@@ -321,3 +356,8 @@ class VoipConfig(Model):
     """Who tells the daemon the participants of the voice chat."""
     participants: tuple[str, ...] = ("Alice", "Bob", "Carol", "Dave", "Eve")
     """The names of the participants of the `demo` provider."""
+    leveling: bool = True
+    """
+    On, each participant plays about as loud as the others, as `[loudness.speech]` says. Your volume of each comes on
+    top. Needs the plugin and `lsp-plugins-lv2`.
+    """

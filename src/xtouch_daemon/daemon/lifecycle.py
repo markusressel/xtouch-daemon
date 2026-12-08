@@ -24,9 +24,11 @@ from haad_mqtt_autodiscovery.entity import MQTTEntity
 
 from xtouch_daemon import __version__
 from xtouch_daemon.audio.backend import AudioBackend
+from xtouch_daemon.audio.loudness import LoudnessFilters, Wanted, leveling
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import PW_RECORD
 from xtouch_daemon.audio.model import AudioState
+from xtouch_daemon.config.audio_strips import AppsStripConfig
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import default_config_path, load_config, parse_config
 from xtouch_daemon.config.model import Config
@@ -76,6 +78,7 @@ from xtouch_daemon.slots.world import Names
 from xtouch_daemon.system import instance, systemd
 from xtouch_daemon.system.code import running_code
 from xtouch_daemon.system.commands import Commands, SimulatedCommands
+from xtouch_daemon.system.easyeffects import EasyEffects
 from xtouch_daemon.system.focus import FocusWatch
 from xtouch_daemon.system.processes import running_processes
 from xtouch_daemon.voip import VoipProvider, build_provider
@@ -126,6 +129,16 @@ def homeassistant_state(hass: HomeAssistant) -> HomeAssistantState | None:
     )
 
 
+def _leveling(config: Config) -> dict[str, float] | None:
+    """The controls of the leveler of each participant in the voice chat; None without `[voip] leveling`."""
+    return leveling(config.loudness.speech) if config.voip is not None and config.voip.leveling else None
+
+
+def _voip_source(config: Config) -> dict[str, object] | None:
+    """What `[voip]` says about where the participants come from: all of it but the leveling."""
+    return None if config.voip is None else config.voip.model_dump(exclude={"leveling"})
+
+
 def device_port(name: str, virtual: bool) -> Port:
     """How to reach the device named `name`, or the virtual device (`[device] virtual`)."""
     return SocketPort(instance.virtual_device_socket_file()) if virtual else AlsaPort(name)
@@ -172,6 +185,8 @@ class Daemon(Rig):
         log: LogBuffer | None = None,
         commands: Commands | None = None,
         hass: HomeAssistant | None = None,
+        easyeffects: EasyEffects | None = None,
+        loudness: LoudnessFilters | None = None,
     ):
         """
         `bridge` is by default the one of the [mqtt] section, if there is one. `capture_command` is what the meters
@@ -183,7 +198,8 @@ class Daemon(Rig):
         `instance.state_dir()`), None for nowhere. `log` keeps the records of the log for the GUI (`live.WatchLog`).
         `commands` runs the programs of bindings and custom channels (`set`, `watch`, `run`). `hass` is the connection
         to Home Assistant for the parts bound to its entities (it connects while the configuration has some, with
-        `[homeassistant]`); the twins read it too.
+        `[homeassistant]`); the twins read it too. `easyeffects` is the connection to EasyEffects for the buttons and
+        LEDs of `{ easyeffects = ... }`, `loudness` runs the loudness filters of the channels with `loudness`.
         """
         self.players = players
         self.config = config
@@ -233,8 +249,14 @@ class Daemon(Rig):
         self.hass.on_change = self._hass_changed
         self._hass_connected = False
         """Whether the status line said Home Assistant was connected."""
+        self.easyeffects = easyeffects if easyeffects is not None else EasyEffects()
+        """The connection to EasyEffects, shared by the strips, the controls and the twins."""
+        self.loudness = loudness if loudness is not None else LoudnessFilters(instance.runtime_file().parent, backend)
+        """The loudness filters of the channels with `loudness` (only the device's strips play through them)."""
         commands = commands if commands is not None else Commands()
         commands.hass = self.hass
+        commands.easyeffects = self.easyeffects
+        commands.loudness = self.loudness
         self.devices_seen = DeviceMemory(state_dir / DEVICES_FILE_NAME if state_dir is not None else None)
         """The devices the sound server had, for the suggestions of the GUI (see `daemon.device_memory`)."""
         super().__init__(
@@ -335,11 +357,25 @@ class Daemon(Rig):
         Runs `config` (the file's, or a preview while one runs): its VoIP provider, then like `reconfigure()`, on the
         same broker too; and its connection to Home Assistant.
         """
-        if config.voip != self.config.voip:
+        # the provider stays for a change of the leveling: its plugins stay connected
+        if _voip_source(config) != _voip_source(self.config):
             self._replace_voip(config)
+        self.voip.set_leveling(_leveling(config))
         self.reconfigure(config)
+        self._want_loudness()
         self._connect_hass()
         self._changed()
+
+    def _want_loudness(self) -> None:
+        """Runs a loudness filter for each channel with `loudness`, and none for the others."""
+        self.loudness.want(
+            {
+                name: Wanted(strip.label or name, strip.loudness == "on", strip.loudness_profile)
+                for name, strip in self.config.slots.channels.items()
+                if isinstance(strip, AppsStripConfig) and strip.loudness is not None
+            },
+            self.config.loudness,
+        )
 
     def _connect_hass(self) -> None:
         """
@@ -370,6 +406,7 @@ class Daemon(Rig):
     def _build_voip(self, config: Config) -> VoipProvider:
         assert config.voip is not None, "people share the slots of auto in every configuration"
         provider = build_provider(config.voip, self._voip_socket)
+        provider.set_leveling(_leveling(config))
         provider.subscribe(self.wake_slots)
         provider.subscribe(self._reality_changed)
         return provider
@@ -567,7 +604,9 @@ class Daemon(Rig):
         now = asyncio.get_running_loop().time()
         session = self._twins.get(client)
         if session is None:
-            twin = Twin(config, situation, self._names(), real=real, commands=SimulatedCommands(self.hass))
+            twin = Twin(
+                config, situation, self._names(), real=real, commands=SimulatedCommands(self.hass, self.easyeffects)
+            )
             twin.on_change = lambda: self._twin_changed(client)
             task = asyncio.create_task(twin.run(), name="virtual twin")
             task.add_done_callback(lambda done: self._twin_stopped(client, done))
@@ -827,6 +866,7 @@ class Daemon(Rig):
         ]
         if self.bridge is not None:
             parts.append(asyncio.create_task(self.bridge.run(), name="mqtt"))
+        self._want_loudness()
         self._start_mixer()
         self._connect_hass()
         self._start_voip()
@@ -894,6 +934,9 @@ class Daemon(Rig):
             # while it is still connected: Home Assistant sees the entities unavailable right away
             await self.bridge.close()
         await self.hass.close()
+        await self.easyeffects.close()
+        # while the sound server is there: the streams go back to the output before their filter ends
+        await self.loudness.close()
         assert self._mixer_task is not None, "run() starts the mixer"
         others = [*parts, self._mixer_task, *self._background, *([self._voip_task] if self._voip_task else [])]
         if self._watchdog is not None:
@@ -921,6 +964,7 @@ class Daemon(Rig):
         self._mixer_task = asyncio.create_task(self.mixer.run(), name="mixer")
 
     def _on_state(self, state: AudioState) -> None:
+        self.loudness.update(state)
         was_connected = self.mixer.state.connected
         self.on_state(state)
         self._reality_changed()

@@ -256,3 +256,14 @@ def test_a_file_created_on_disk_is_a_change(tmp_path: Path) -> None:
     assert not doc.changed_on_disk()
     (tmp_path / "config.toml").write_text(TEXT)
     assert doc.changed_on_disk()
+
+
+def test_a_section_in_a_section(tmp_path: Path) -> None:
+    doc = document(tmp_path)
+    assert not doc.has_section("loudness.movies")
+    doc.set(("loudness", "movies", "max_lift"), 12.0)
+    assert doc.has_section("loudness.movies")
+    assert "[loudness.movies]\nmax_lift = 12.0" in doc.render()
+    assert doc.validate().problems == []
+    doc.remove_section("loudness.movies")
+    assert not doc.has_section("loudness.movies")

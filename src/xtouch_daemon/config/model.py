@@ -7,9 +7,11 @@ from typing import TYPE_CHECKING
 from pydantic import PrivateAttr
 
 from xtouch_daemon.config.base import Model
+from xtouch_daemon.config.loudness import LoudnessConfig
 from xtouch_daemon.config.sections import (
     BehaviorConfig,
     DeviceConfig,
+    FadersConfig,
     HomeAssistantConfig,
     MqttConfig,
     SwitchingConfig,
@@ -26,6 +28,8 @@ if TYPE_CHECKING:
 
 class Config(Model):
     device: DeviceConfig = DeviceConfig()
+    faders: FadersConfig = FadersConfig()
+    """How the motors move the faders."""
     behavior: BehaviorConfig = BehaviorConfig()
     aliases: dict[str, Label] = {}  # noqa: RUF012 - a pydantic model, which copies the default
     """
@@ -39,6 +43,8 @@ class Config(Model):
     switching: SwitchingConfig = SwitchingConfig()
     voip: VoipConfig | None = None
     """The participants of the voice chat, who share the `auto` slots: without the section, its defaults (`bridge`)."""
+    loudness: LoudnessConfig = LoudnessConfig()
+    """How the even loudness of channels (`loudness`) evens out, by profile."""
     _slots: SlotsSetup | None = PrivateAttr(default=None)
 
     @property

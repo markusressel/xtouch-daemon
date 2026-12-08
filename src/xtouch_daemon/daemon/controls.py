@@ -19,7 +19,7 @@ from haad_mqtt_autodiscovery.entity.text import MQTTText
 
 from xtouch_daemon.audio.meter import Lit
 from xtouch_daemon.config.bindings import (
-    EntityBinding,
+    EasyEffectsBinding,
     EntityLevelBinding,
     EntityValueBinding,
     LevelBinding,
@@ -27,7 +27,6 @@ from xtouch_daemon.config.bindings import (
     RunAction,
     ServiceAction,
     ValueBinding,
-    WatchBinding,
     fill,
     placeholders_of,
 )
@@ -40,7 +39,7 @@ from xtouch_daemon.slots.model import DEFAULT, ChannelControl, ControlsConfig, L
 from xtouch_daemon.strips.base import OFFLINE_TEXT, Identity, SlotActions
 from xtouch_daemon.strips.bound import kind_of
 from xtouch_daemon.strips.describe import action_text, sentence
-from xtouch_daemon.strips.entity import Line, call_service, open_line, open_value
+from xtouch_daemon.strips.entity import Line, call_service, open_line, open_value, press_easyeffects
 from xtouch_daemon.strips.homeassistant import COLORS, LEDS, EncoderLink, FaderLink, StripEntities, lit_of
 from xtouch_daemon.strips.value import (
     BoundValue,
@@ -206,7 +205,7 @@ class SlotClaim:
         watches: dict[str, object] = {part: getattr(config, part) for part in DISPLAYS}
         watches |= {f"{name}.led": config.led(name) for name in BUTTONS}
         for part, binding in watches.items():
-            if isinstance(binding, WatchBinding | EntityBinding):
+            if isinstance(binding, LineBinding):
                 line = self.lines[part] = open_line(binding, commands, f"{self.what}.{part}", kind_of(part))
                 line.listeners.append(self._watched)
         self._color: ColorName = WATCHED_COLOR
@@ -257,7 +256,7 @@ class SlotClaim:
         self._subscribe()
         self._on_change()
 
-    def action(self, button: Button) -> str | Launch | RunAction | ServiceAction | None:
+    def action(self, button: Button) -> str | Launch | RunAction | ServiceAction | EasyEffectsBinding | None:
         """What a press of the button does; None for one it leaves to what the slot shows."""
         return self.config.press(CLAIMABLE_BUTTONS[button]) if button in CLAIMABLE_BUTTONS else None
 
@@ -327,7 +326,7 @@ class SlotClaim:
         if self.config.lcd is not None:
             self.strip.set_text(1, self._second_line())
 
-    def _led(self, button: Button, name: str, led: str | WatchBinding | EntityBinding) -> Led:
+    def _led(self, button: Button, name: str, led: str | LineBinding) -> Led:
         if isinstance(led, LineBinding):
             line = self.lines[f"{name}.led"].line
             return led_of_line(line) if line is not None else Led.OFF
@@ -344,9 +343,10 @@ class SlotClaim:
         state = self.entities.leds[button].target_state
         return LEDS.get(state or "", Led.OFF) if self.entities.bridge.ready else Led.OFF
 
-    def _press_led(self, button: Button, action: str | Launch | RunAction | ServiceAction) -> Led:
+    def _press_led(self, button: Button, action: str | Launch | RunAction | ServiceAction | EasyEffectsBinding) -> Led:
         """What the LED shows for what the press does."""
-        if isinstance(action, RunAction | ServiceAction):
+        if isinstance(action, RunAction | ServiceAction | EasyEffectsBinding):
+            # (the LED of a press that switches EasyEffects shows its line: `ControlsConfig.led()`)
             return Led.OFF
         if isinstance(action, Launch):
             launch = self.launches[button]
@@ -460,6 +460,8 @@ class SlotClaim:
             self._run(button, action)
         elif isinstance(action, ServiceAction):
             call_service(self.commands, action, f"{self.what}.{button.name.lower()}")
+        elif isinstance(action, EasyEffectsBinding):
+            press_easyeffects(self.commands, action, f"{self.what}.{button.name.lower()}")
         elif isinstance(action, Launch):
             launch = self.launches[button]
             launch.press(launch.program_runs(self.processes()))

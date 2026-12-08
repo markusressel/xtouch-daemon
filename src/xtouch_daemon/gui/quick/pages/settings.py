@@ -22,7 +22,7 @@ from xtouch_daemon.gui.domain.schema import SECTIONS, Section, options
 from xtouch_daemon.gui.domain.setting_icons import PAGE_ICONS, option_icon
 from xtouch_daemon.gui.domain.status import Status, Tone
 from xtouch_daemon.gui.domain.tokens import THEMES, ThemeMode
-from xtouch_daemon.gui.domain.voip import client_status, connected_here, install_hint, install_steps
+from xtouch_daemon.gui.domain.voip import client_status, connected_here, install_hint, install_label, install_steps
 from xtouch_daemon.gui.quick.forms.context import FormContext, forms_of
 from xtouch_daemon.gui.quick.forms.form import Form
 from xtouch_daemon.gui.quick.forms.row_spec import RowSpec
@@ -43,13 +43,27 @@ PAGE_TITLES = {
     "voip": "Voice chat",
 }
 """The names of the settings for people, in the navigation."""
-SECTION_TITLES = {"mqtt": "MQTT broker", "homeassistant": "API"}
+SECTION_TITLES = {
+    "mqtt": "MQTT broker",
+    "homeassistant": "API",
+    "loudness.music": "Music",
+    "loudness.movies": "Movies",
+    "loudness.speech": "Speech",
+    "faders": "Fader motion",
+}
 """The headings of sections that share a page: the MQTT broker is how Home Assistant is reached, its API how the
 entities are."""
-SETTINGS_PAGES = ("behavior", "aliases", "mqtt", "homeassistant", "switching", "voip", "device")
+SETTINGS_PAGES = ("behavior", "aliases", "mqtt", "homeassistant", "switching", "voip", "loudness", "device")
 """The settings, the ones changed most often first: `[device]` is set once, if ever."""
-SETTINGS_GROUPS = {"mqtt": ("mqtt", "homeassistant")}
-"""Sections that share an entry of the navigation and a page, one below the other, by the first of them."""
+SETTINGS_GROUPS = {
+    "mqtt": ("mqtt", "homeassistant"),
+    "loudness": ("loudness.music", "loudness.movies", "loudness.speech"),
+    "device": ("device", "faders"),
+}
+"""
+Sections that share an entry of the navigation and a page, one below the other: by the first of them, or by the
+section they are in (`[loudness]`).
+"""
 NO_ANSWER = "Fix the problems of the settings first."
 TEST_TIP = "Connect once with the settings below, also unsaved ones, and disconnect again"
 TEST_TIP_ENTITIES = "Connect once with the settings below, also unsaved ones, read the entities, and disconnect again"
@@ -172,11 +186,11 @@ class SectionBackend(QObject):
                 )
                 for option in options(section.model)
             ],
-            base=(name,),
-            present=lambda: self.editor.document.has_section(name),
+            base=section.path,
+            present=self._in_file,
             parent=self,
         )
-        self._present = self.editor.document.has_section(name)
+        self._present = self._in_file()
         self.editor.changed.connect(self._changed)
         self.connection: Connection | None = None
 
@@ -194,7 +208,7 @@ class SectionBackend(QObject):
 
     @pyqtProperty(str, constant=True)
     def link(self) -> str:  # pyright: ignore[reportRedeclaration]
-        return docs.page_link(self.section.name) or ""
+        return docs.page_link(self.section.name) or docs.page_link(self.section.path[0]) or ""
 
     @pyqtProperty(bool, constant=True)
     def optional(self) -> bool:  # pyright: ignore[reportRedeclaration]
@@ -227,8 +241,12 @@ class SectionBackend(QObject):
         """How the connection of the section is doing and its test; None for a section with none."""
         return self.connection
 
+    def _in_file(self) -> bool:
+        """Whether the form shows: an optional section while the file has it, another one always (its defaults)."""
+        return not self.section.optional or self.editor.document.has_section(self.section.name)
+
     def _changed(self, change: Change) -> None:
-        present = self.editor.document.has_section(self.section.name)
+        present = self._in_file()
         if present != self._present:
             self._present = present
             self.presentChanged.emit()
@@ -372,8 +390,14 @@ class PluginBackend(QObject):
             "compact": compact,
             "steps": steps,
             "installEnabled": setup.installable and not self.installing,
+            "installLabel": install_label(client, setup),
+            # an update stands out; a reinstall of the plugin of this version is there, but quiet
+            "installIcon": "restart" if setup.installed is not None and setup.current is not False else "download",
+            "installUrgent": setup.installed is not None and setup.current is False,
+            "installQuiet": setup.current is True,
             "installTip": hint,
-            "outcome": status_view(self.outcome, neutral="text") if self.outcome is not None else None,
+            "outcome": status_view(self.outcome or Status("", Tone.NEUTRAL)),
+            "outcomeShown": self.outcome is not None,
             "installing": self.installing,
         }
         if view != self._view:

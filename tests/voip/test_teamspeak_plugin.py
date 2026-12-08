@@ -16,7 +16,10 @@ from typing import Any
 import jsonschema
 import pytest
 
+from tests.support.leveling import CAN_LEVEL, leveled, peak
 from tests.support.waiting import until
+from xtouch_daemon.audio.loudness import leveling
+from xtouch_daemon.config.loudness import SpeechConfig
 from xtouch_daemon.voip import teamspeak
 from xtouch_daemon.voip.bridge import BridgeProvider
 from xtouch_daemon.voip.protocol import bridge_schema
@@ -136,7 +139,9 @@ async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[
     # connected before TeamSpeak is
     await until(lambda: provider.connected, seconds=5)
     assert provider.client == "teamspeak"
-    assert provider.capabilities == {Capability.VOLUME, Capability.MUTE, Capability.LEVELS}
+    assert provider.capabilities == {Capability.VOLUME, Capability.MUTE, Capability.LEVELS} | (
+        {Capability.LEVELING} if CAN_LEVEL else set()
+    )
     assert provider.participants == ()
 
     await host.do("connect 1 1 5")
@@ -267,3 +272,23 @@ async def test_a_mute_or_volume_teamspeak_refuses_goes_back(setup: tuple[Recordi
     )
     await until(lambda: provider.participant("teamspeak:2") == quiet("teamspeak:2", "Alice"))
     assert await host.do("audio 1 2 0.5") == ["audio 0.500"]
+
+
+@pytest.mark.skipif(not CAN_LEVEL, reason="needs lilv and lsp-plugins-lv2")
+async def test_the_plugin_levels_each_participant(setup: tuple[RecordingBridge, FakeTeamSpeak]):
+    provider, host = setup
+    provider.set_leveling(leveling(SpeechConfig()))
+    await host.do("connect 1 1 5")
+    await host.do("user 1 2 5 Alice")
+    await host.do("user 1 3 5 Bob")
+    await until(lambda: len(provider.participants) == 2, seconds=5)
+    await leveled(host.do, "tone 1 2 0.03 100", lambda level: level > 0.035)
+    # a quiet and a loud talker, after 4 seconds: the quiet one comes up, the loud one goes down, to about the same
+    quiet = await peak(host.do, "tone 1 2 0.03 4000")
+    loud = await peak(host.do, "tone 1 3 0.9 4000")
+    assert quiet > 0.05
+    assert loud < 0.2
+    assert loud == pytest.approx(quiet, rel=0.5)
+    # off: as they come
+    provider.set_leveling(None)
+    await leveled(host.do, "tone 1 2 0.03 100", lambda level: level == pytest.approx(0.03, abs=0.001))

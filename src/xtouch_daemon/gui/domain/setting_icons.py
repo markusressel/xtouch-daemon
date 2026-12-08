@@ -10,6 +10,7 @@ PAGE_ICONS = {
     "mqtt": "home-assistant",
     "switching": "gesture-tap-button",
     "voip": "headset",
+    "loudness": "waveform",
     "device": "tune-vertical",
 }
 """The icon of each entry of the navigation, by its name."""
@@ -54,6 +55,7 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
     "voip": {
         "provider": "headset",
         "participants": "account-group-outline",
+        "leveling": "account-voice",
     },
     "device": {
         "name": "label-outline",
@@ -72,6 +74,12 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "shutdown_show_delay": _DELAY,
         "shutdown_show_step": _STEP,
         "shutdown_show_fader": _FADER,
+    },
+    "faders": {
+        "glide": "speedometer",
+        "slow_glide": "speedometer-slow",
+        "ease_in": "chart-bell-curve-cumulative",
+        "bottom_clearance": "arrow-collapse-down",
     },
 }
 """The icon of each option of the sections of the page Settings, by section and option."""

@@ -209,7 +209,7 @@ async def test_the_bridge_takes_a_plugin_of_each_client(short_dir: Path, caplog:
     quiet_reader, quiet_writer = await _plugin(path)
     mumble_reader, mumble_writer = await _plugin(
         path,
-        b'{"client": "mumble", "channel": "Lobby", "capabilities": ["volume", "mute", "levels"], '
+        b'{"client": "mumble", "channel": "Lobby", "capabilities": ["volume", "mute", "levels", "leveling"], '
         b'"participants": [{"id": 12, "name": "Alice"}]}',
     )
     await _wait(lambda: len(provider.participants) == 1)
@@ -242,6 +242,11 @@ async def test_the_bridge_takes_a_plugin_of_each_client(short_dir: Path, caplog:
     await provider.set_volume("mumble:12", 80)
     assert json.loads(await teamspeak_reader.readline()) == {"set_muted": {"id": "3", "muted": False}}
     assert json.loads(await mumble_reader.readline()) == {"set_volume": {"id": "12", "volume": 80}}
+    # the leveling goes to the plugin that can level, with all its controls
+    provider.set_leveling({"level": -13.0, "max_amp": 15.0})
+    assert json.loads(await mumble_reader.readline()) == {
+        "set_leveling": {"on": True, "controls": {"level": -13.0, "max_amp": 15.0}}
+    }
 
     # a line changes the people of its client only
     teamspeak_writer.write(

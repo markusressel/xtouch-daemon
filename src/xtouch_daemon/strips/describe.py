@@ -4,11 +4,11 @@ acts describes itself, so the window computes nothing. Written as the help of an
 it.
 """
 
-from xtouch_daemon.config.bindings import RunAction, ServiceAction
+from xtouch_daemon.config.bindings import EasyEffectsBinding, RunAction, ServiceAction
 from xtouch_daemon.config.buttons import ButtonSetup, LaunchAction
 from xtouch_daemon.slots.model import Launch
 
-type ButtonAction = str | LaunchAction | Launch | RunAction | ServiceAction
+type ButtonAction = str | LaunchAction | Launch | RunAction | ServiceAction | EasyEffectsBinding
 
 
 def action_text(action: ButtonAction) -> str | None:
@@ -20,6 +20,12 @@ def action_text(action: ButtonAction) -> str | None:
             return "runs a program of your own"
         case ServiceAction():
             return f"calls {action.service} in Home Assistant"
+        case EasyEffectsBinding(easyeffects="preset"):
+            return f"loads the preset {action.preset} in EasyEffects"
+        case EasyEffectsBinding(easyeffects="effects"):
+            return "switches the effects of EasyEffects on or off"
+        case EasyEffectsBinding():
+            return f"switches {action.easyeffects.replace('_', ' ')} of EasyEffects"
         case "off":
             return None
         case "default":

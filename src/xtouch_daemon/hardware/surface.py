@@ -10,7 +10,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from xtouch_daemon.config.values import Pace, Sequence
+from xtouch_daemon.config.values import FaderMotion, Pace, Sequence
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.hardware.strip import FADER_REST, FADER_TICK, Strip
@@ -139,6 +139,8 @@ class Surface:
         self.startup = Pace()
         self.shutdown = Pace()
         """How the strips light up after a connect and go dark at the end, and how fast (see `steps()`)."""
+        self.motion: FaderMotion | None = None
+        """How fast the faders glide (`[faders]`); None for the built-in smooth times (see `strip.smooth_time()`)."""
         self.touchless: frozenset[int] = frozenset()
         """
         The strips (from 0) whose fader has no working touch sensor: a move counts as a touch, a pause of
@@ -348,7 +350,7 @@ class Surface:
                     elif startup:
                         self.strips[index].reveal()
                     else:
-                        self.strips[index].reset()
+                        self.strips[index].reset(to_end=True)
 
     async def _wave(self, strip: Strip, pace: Pace, startup: bool) -> None:
         """
@@ -388,7 +390,7 @@ class Surface:
             if strip.color == Color.BLACK:
                 # reset() sends the colors only for a strip that changes its own
                 self.send_colors()
-            strip.reset()
+            strip.reset(to_end=True)
         strip.arrived(sent_fader)
 
     def _light(self, index: int, step: int, lit: list[bool]) -> None:

@@ -159,7 +159,7 @@ class PluginState(Message):
     capabilities: tuple[Capability, ...] = ()
     """
     What the plugin can do besides telling who is there and who talks: `volume` (the fader sets volumes), `mute`
-    (Mute mutes) and `levels` (it sends `level`, the meter shows it).
+    (Mute mutes), `levels` (it sends `level`, the meter shows it) and `leveling` (it takes `set_leveling`).
     """
     participants: tuple[ParticipantState, ...]
     """The participants in the channel of the user, without the user, in the order they came."""
@@ -197,7 +197,30 @@ class SetMuted(Message):
     """The participant and their new mute."""
 
 
-FROM_DAEMON: tuple[type[Message], ...] = (Greeting, Refusal, SetVolume, SetMuted)
+class LevelingChange(Message):
+    """How the plugin levels the participants."""
+
+    on: bool
+    """True plays each participant about as loud as the others, before their volume. False plays them as they come."""
+    controls: dict[str, float] = {}
+    """
+    The controls of the leveler, by their LV2 symbols, e.g. `{"level": -13.0, "max_amp": 15.0}`. The leveler is the
+    Autogain Stereo of LSP Plugins (`http://lsp-plug.in/plugins/lv2/autogain_stereo`), one per participant. The
+    plugin ignores a control the Autogain does not have.
+    """
+
+
+class SetLeveling(Message):
+    """
+    A command of the daemon: level the participants, or stop. Needs the capability `leveling`. The daemon sends it
+    after the first state line of the plugin, and again when its configuration changes.
+    """
+
+    set_leveling: LevelingChange
+    """The leveling, with all its controls."""
+
+
+FROM_DAEMON: tuple[type[Message], ...] = (Greeting, Refusal, SetVolume, SetMuted, SetLeveling)
 """What the daemon sends to a plugin."""
 FROM_PLUGIN: tuple[type[Message], ...] = (PluginState,)
 """What a plugin sends to the daemon."""

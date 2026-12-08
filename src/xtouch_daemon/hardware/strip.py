@@ -8,6 +8,7 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Literal
 
+from xtouch_daemon.config.values import FaderMotion
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 
@@ -45,9 +46,17 @@ startup and shutdown sequences look calmer.
 """
 
 
-FADER_SNAP = 48
+FADER_SNAP = 4
 FADER_SNAP_SPEED = 2000
-"""The fader is put at its target once it is this close (about 0.3 %) and this slow (fader steps per second)."""
+"""
+The fader is put at its target once it is this close (fader steps, about 0.02 %) and this slow (steps per second).
+Closer is quieter: a last jump of 48 steps made the motor click when it stopped in a fifth of the moves, 4 in few.
+"""
+FADER_EASE_IN = 0.05
+"""
+Seconds a fader takes to come up to speed when it starts from rest or turns around (`[faders] ease_in`): the step the
+spring asks for grows from 0 to all of it (smoothstep), so the motor doesn't start with a kick.
+"""
 FADER_CONFIRM_DELAYS = (0.15, 0.4)
 """
 Seconds after a fader arrived at which its target is sent again, in case its motor stopped short of it.
@@ -78,25 +87,76 @@ GLIDE_TICKS_MAX = 1000
 """The most ticks `glided()` takes (10 s): a glide arrives long before, this only bounds a stale one."""
 
 
-def glide_step(position: float, velocity: float, target: float, slow: bool) -> tuple[float, float, bool]:
+def smooth_time(slow: bool, motion: FaderMotion | None = None) -> float:
+    """The smooth time of a glide: of `motion` (the configuration), else FADER_SMOOTH_TIME or FADER_SLOW_SMOOTH_TIME."""
+    if motion is None:
+        return FADER_SLOW_SMOOTH_TIME if slow else FADER_SMOOTH_TIME
+    return motion.slow_glide if slow else motion.glide
+
+
+def to_device(fraction: float, motion: FaderMotion | None = None) -> int:
     """
-    One FADER_TICK of a fader that glides to `target` (fader steps, 0..FADER_MAX): the new position and velocity, and
-    whether it arrived (then it is at `target`, at rest).
+    The position of the motor for 0.0..1.0 of a fader: above the bottom clearance of `motion` (`[faders]`), so a
+    fader at 0 doesn't rest against its end stop.
     """
-    smooth_time = FADER_SLOW_SMOOTH_TIME if slow else FADER_SMOOTH_TIME
-    position, velocity = smooth_damp(position, velocity, target, smooth_time, FADER_TICK)
+    bottom = _bottom(motion)
+    return bottom + round(max(0.0, min(1.0, fraction)) * (protocol.FADER_MAX - bottom))
+
+
+def from_device(value: int, motion: FaderMotion | None = None) -> float:
+    """The fader, 0.0..1.0, at a position of the motor (see `to_device()`): 0 at the bottom clearance and below."""
+    bottom = _bottom(motion)
+    return max(0.0, (value - bottom) / (protocol.FADER_MAX - bottom))
+
+
+def _bottom(motion: FaderMotion | None) -> int:
+    """The position of the motor at the bottom clearance."""
+    return 0 if motion is None else round(motion.bottom_clearance * protocol.FADER_MAX)
+
+
+def ease_in(motion: FaderMotion | None = None) -> float:
+    """The ease-in of a glide: of `motion` (the configuration), else FADER_EASE_IN."""
+    return FADER_EASE_IN if motion is None else motion.ease_in
+
+
+def glide_step(
+    position: float, velocity: float, target: float, smooth: float, ease: float = 0.0, ramp: float = 1.0
+) -> tuple[float, float, float, bool]:
+    """
+    One FADER_TICK of a fader that glides to `target` (fader steps, 0..FADER_MAX) with the smooth time `smooth`: the
+    new position, velocity and ramp, and whether it arrived (then it is at `target`, at rest). `ramp` (0..1) is how
+    far the fader came up to speed, over `ease` seconds (see FADER_EASE_IN); it starts again from rest and when the
+    fader turns around.
+    """
+    spring, spring_velocity = smooth_damp(position, velocity, target, smooth, FADER_TICK)
+    starts = velocity == 0.0 or (spring - position) * velocity < 0.0
+    if ease > 0.0 and (starts or ramp < 1.0):
+        ramp = min(1.0, (0.0 if starts else ramp) + FADER_TICK / ease)
+        eased = position + (spring - position) * ramp * ramp * (3.0 - 2.0 * ramp)
+        velocity = (eased - position) / FADER_TICK
+        position = eased
+    else:
+        position, velocity, ramp = spring, spring_velocity, 1.0
     if abs(target - position) <= FADER_SNAP and abs(velocity) <= FADER_SNAP_SPEED:
-        return float(target), 0.0, True
-    return position, velocity, False
+        return float(target), 0.0, 0.0, True
+    return position, velocity, ramp, False
 
 
-def glided(position: float, velocity: float, target: float, slow: bool, seconds: float) -> float:
+def glided(
+    position: float,
+    velocity: float,
+    target: float,
+    smooth: float,
+    seconds: float,
+    ease: float = 0.0,
+    ramp: float = 1.0,
+) -> float:
     """Where a gliding fader is `seconds` later, in the ticks of the daemon (see `glide_step()`)."""
     ticks = int(seconds / FADER_TICK)
     if ticks > GLIDE_TICKS_MAX:
         return float(target)
     for _ in range(ticks):
-        position, velocity, arrived = glide_step(position, velocity, target, slow)
+        position, velocity, ramp, arrived = glide_step(position, velocity, target, smooth, ease, ramp)
         if arrived:
             break
     return position
@@ -123,6 +183,8 @@ class Strip:
         self._position: float | None = None
         """Where the fader is: what was sent to the motor last, or where a finger put it."""
         self._velocity = 0.0
+        self._ramp = 0.0
+        """How far the fader came up to speed, 0..1 (see `glide_step()`)."""
         self._slow = False
         """Whether the fader moves slowly (see FADER_SLOW_SMOOTH_TIME) until it arrives."""
         self._confirm_at: list[float] = []
@@ -176,8 +238,11 @@ class Strip:
             if text != before[line]:
                 self._send(protocol.lcd_text(self.index, line, text))
 
-    def reset(self) -> None:
-        """Dark and empty, the fader at the bottom (e.g. before another strip configuration takes over)."""
+    def reset(self, to_end: bool = False) -> None:
+        """
+        Dark and empty, the fader at the bottom (e.g. before another strip configuration takes over); with `to_end`
+        down to its end stop (the daemon stops), not only to the bottom clearance.
+        """
         self.set_color(Color.BLACK)
         self.set_text(0, "")
         self.set_text(1, "")
@@ -185,18 +250,31 @@ class Strip:
             self.set_led(button, Led.OFF)
         self.set_ring(0)
         self.set_controls({})
-        self.park()
+        self.park(to_end)
 
-    def park(self) -> None:
-        """Puts the fader away: slowly to the bottom (see FADER_SLOW_SMOOTH_TIME)."""
-        self.set_fader(0.0, slow=True)
+    def park(self, to_end: bool = False) -> None:
+        """
+        Puts the fader away: slowly to the bottom (see FADER_SLOW_SMOOTH_TIME), above the bottom clearance; with
+        `to_end` down to its end stop, where the device starts with its faders after it was switched off and on.
+        """
+        if to_end:
+            self._move(0, slow=True)
+        else:
+            self.set_fader(0.0, slow=True)
 
     def set_fader(self, fraction: float, slow: bool = False) -> None:
         """
         Moves the fader to 0.0..1.0, unless a finger is on it: then it moves there when it is let go. A `slow` move
         stays slow until the fader arrived, even when the target changes on the way.
         """
-        value = protocol.fader_value(fraction)
+        value = to_device(fraction, self._surface.motion)
+        if fraction <= 0.0 and self._position is not None and self._position < value:
+            # a hand left it below the bottom clearance: lifting it there would knock against the end stop now
+            value = round(self._position)
+        self._move(value, slow)
+
+    def _move(self, value: int, slow: bool) -> None:
+        """Moves the fader to a position of its motor (see `set_fader()`)."""
         if value != self.fader:
             _LOGGER.debug(f"Fader {self.index + 1}: to {value}{' (touched)' if self.touched else ''}")
         self.fader = value
@@ -279,6 +357,10 @@ class Strip:
     def touch(self, touched: bool) -> None:
         self.touched = touched
         if not touched and self.fader is not None:
+            rest = to_device(0.0, self._surface.motion)
+            if self.fader <= rest and self._position is not None and self._position < rest:
+                # at volume 0, a hand left it below the bottom clearance: it stays there (see `set_fader()`)
+                self.fader = round(self._position)
             # back to the value the fader stands for (usually the one that was set last). Also when the hand left it
             # there: let go, the device moves the fader back to the value it got last, from before the touch
             now = asyncio.get_running_loop().time()
@@ -286,17 +368,18 @@ class Strip:
             self._surface.glide(self)
 
     @property
-    def glide(self) -> tuple[float, float, int, bool] | None:
+    def glide(self) -> tuple[float, float, int, float, float, float] | None:
         """
-        How the fader glides now: its position and velocity (fader steps, per second), its target and whether it
-        moves slowly; None while it doesn't (a finger holds it, it is at its target, or it is not known yet), and while
-        the wave of `show` drives it.
+        How the fader glides now: its position and velocity (fader steps, per second), its target, its smooth time and
+        ease-in (seconds) and how far it came up to speed (0..1); None while it doesn't (a finger holds it, it is at
+        its target, or it is not known yet), and while the wave of `show` drives it.
         """
         if self.touched or self.held or self.fader is None or self._position is None or self._surface.in_wave(self):
             return None
         if self._position == self.fader and self._velocity == 0.0:
             return None
-        return self._position, self._velocity, self.fader, self._slow
+        motion = self._surface.motion
+        return self._position, self._velocity, self.fader, smooth_time(self._slow, motion), ease_in(motion), self._ramp
 
     def moved_by_hand(self, value: int) -> None:
         self._position = value
@@ -326,7 +409,10 @@ class Strip:
                 self._confirm_at.pop(0)
                 self._surface.send(protocol.fader(self.index, self.fader))
             return bool(self._confirm_at)
-        self._position, self._velocity, arrived = glide_step(self._position, self._velocity, self.fader, self._slow)
+        motion = self._surface.motion
+        self._position, self._velocity, self._ramp, arrived = glide_step(
+            self._position, self._velocity, self.fader, smooth_time(self._slow, motion), ease_in(motion), self._ramp
+        )
         if arrived:
             self._slow = False
             self._confirm_at = [now + delay for delay in FADER_CONFIRM_DELAYS]
@@ -366,10 +452,11 @@ class Strip:
         self.set_controls(other._described, other.named)
         if "fader" in skip:
             return
-        if other.fader is None or other.fader == 0:
+        fraction = 0.0 if other.fader is None else from_device(other.fader, other._surface.motion)
+        if fraction == 0.0:
             self.park()
         else:
-            self.set_fader(protocol.fader_fraction(other.fader))
+            self.set_fader(fraction)
 
 
 class VirtualStrip(Strip):

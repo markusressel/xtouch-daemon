@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from tests.support.hardware import CARDS, RecordingSurface
-from xtouch_daemon.config.values import Pace
+from xtouch_daemon.config.values import FaderMotion, Pace
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware import strip as strip_module
 from xtouch_daemon.hardware import surface as surface_module
@@ -190,6 +190,35 @@ async def test_a_fader_that_is_put_away_goes_down_slowly(
     fast, slow = surface.faders(0), surface.faders(1)
     assert fast[-1] == slow[-1] == 0
     assert len(slow) > 1.5 * len(fast)
+
+
+async def test_the_faders_glide_as_fast_as_the_configuration_says(surface: RecordingSurface) -> None:
+    for strip in surface.strips[:2]:
+        strip.set_fader(0.0)
+    await surface.settled()
+
+    async def glide(motion: FaderMotion | None, slow: bool) -> int:
+        """The steps the motor gets for a move to the top (or put away), with `motion`."""
+        surface.motion = motion
+        surface.sent.clear()
+        if slow:
+            surface.strips[1].set_fader(1.0)
+            await surface.settled()
+            surface.sent.clear()
+            surface.strips[1].park()
+        else:
+            surface.strips[0].set_fader(1.0 if surface.strips[0].fader == 0 else 0.0)
+        await surface.settled()
+        return len(surface.faders(1 if slow else 0))
+
+    built_in = await glide(None, slow=False)
+    assert (
+        await glide(FaderMotion(0.1, 0.3, bottom_clearance=0.0), slow=False) == built_in
+    )  # the defaults are the built-in times
+    assert await glide(FaderMotion(0.4, 0.3, bottom_clearance=0.0), slow=False) > 2 * built_in
+    assert await glide(FaderMotion(0.1, 1.0, bottom_clearance=0.0), slow=True) > 2 * await glide(
+        FaderMotion(0.1, 0.3, bottom_clearance=0.0), slow=True
+    )
 
 
 async def test_after_a_connect_the_strips_light_up_one_after_the_other(

@@ -57,7 +57,7 @@ times a second:
 | `protocol` | The version of the protocol that the plugin speaks. Optional: the daemon takes 1 if the key is missing. |
 | `client` | The name of the voice chat client, e.g. `mumble`. Any text; the log and the GUI show it, and the daemon uses it to allow one plugin for each client. Send the same name every time. |
 | `channel` | The channel the user is in. The GUI shows it. |
-| `capabilities` | What the plugin can do besides telling who is there and who talks: `volume` (a fader sets the volume of a person: the daemon may send `set_volume`), `mute` (the Mute button mutes a person: the daemon may send `set_muted`), `levels` (the plugin sends `level`, and the meter shows it). A strip of a person has no fader function or no Mute function when the plugin does not list the capability. |
+| `capabilities` | What the plugin can do besides telling who is there and who talks: `volume` (a fader sets the volume of a person: the daemon may send `set_volume`), `mute` (the Mute button mutes a person: the daemon may send `set_muted`), `levels` (the plugin sends `level`, and the meter shows it), `leveling` (the plugin evens out the people: the daemon sends `set_leveling`). A strip of a person has no fader function or no Mute function when the plugin does not list the capability. |
 | `participants` | The participants in the channel of the user, without the user, in the order they came. Needed. |
 
 A participant:
@@ -88,12 +88,22 @@ can parse them with any JSON reader):
 ```json
 {"set_volume": {"id": "12", "volume": 80}}
 {"set_muted": {"id": "12", "muted": true}}
+{"set_leveling": {"on": true, "controls": {"level": -13.0, "max_amp": 15.0, "drift": 6.0}}}
 ```
 
 `set_volume` needs the capability `volume`, `set_muted` needs `mute`. A command goes to the plugin that reported the
 participant, with the `id` that this plugin sent (as text, also if it sent a number). The daemon sends a command only
 if the plugin of that person lists the capability; otherwise the fader or Mute of the strip does nothing to the
 voice chat.
+
+`set_leveling` needs the capability `leveling`. It turns on the [even volume of
+people](../configuration/channels/people.md#even-volume-of-people): the plugin runs the Autogain Stereo of LSP Plugins
+(`http://lsp-plug.in/plugins/lv2/autogain_stereo`) for each person, on their voice before their volume. `controls`
+has the controls of the Autogain by their LV2 symbols, all the daemon sets; the plugin ignores one the Autogain does
+not have. `"on": false` plays the people as they come. A plugin starts without leveling. The daemon sends
+`set_leveling` after the first state line of the plugin, if `[voip] leveling` is on, and again when the configuration
+changes it. A plugin lists `leveling` only if it can run the Autogain; the plugins of xtouch-daemon load it through
+lilv when they start.
 
 When a user changes the volume in the client itself, the plugin reports it in its next state line (`volume`).
 

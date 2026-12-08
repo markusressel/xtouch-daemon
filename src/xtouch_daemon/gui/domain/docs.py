@@ -16,6 +16,7 @@ releases), the site forwards to the same page of the latest release (see `pages/
 
 PAGES: dict[str, str] = {
     "device": "configuration/behavior/#device",
+    "faders": "configuration/behavior/#faders",
     "behavior": "configuration/behavior/#behavior",
     "aliases": "configuration/behavior/#aliases",
     "mqtt": "guides/home-assistant/#mqtt",
@@ -24,6 +25,7 @@ PAGES: dict[str, str] = {
     "states": "configuration/slots/#states-and-modes",
     "switching": "configuration/slots/#controls-and-the-chord",
     "voip": "configuration/channels/people/#voice-chat",
+    "loudness": "configuration/channels/applications/#profiles",
 }
 """The pages, and the settings by page."""
 

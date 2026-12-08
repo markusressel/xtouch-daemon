@@ -73,15 +73,19 @@ def test_the_plugin_is_installed_with_a_click(
     ui.settle()
     name = client.name.lower()
     assert ui.item(f"install_{name}").property("enabled") is True
-    assert ui.text(f"plugin_result_{name}") == ""
+    assert ui.text(f"install_{name}") == f"Install {client.name} plugin"
+    assert ui.find(f"plugin_result_{name}") is None  # built when it first shows
 
     ui.click(f"install_{name}")
-    ui.wait_until(lambda: ui.text(f"plugin_result_{name}").startswith("Installed into"))
+    ui.wait_until(lambda: ui.text(f"plugin_result_{name}") == f"Installed. {client.enable}")
     assert installs == ["install"]
+    assert ui.item(f"plugin_result_{name}").property("tone") == "good"
     assert ui.item(f"install_{name}").property("enabled") is True
+    assert ui.text(f"install_{name}") == f"Reinstall {client.name} plugin"
 
     ui.click(f"install_{name}")
     ui.wait_until(lambda: ui.text(f"plugin_result_{name}") == "cmake --build failed: boom")
+    assert ui.item(f"plugin_result_{name}").property("tone") == "bad"
     # the result stays when the document changes
     ui.app.editor.edited()
     ui.settle()

@@ -26,6 +26,10 @@ The page Settings, Voice chat (the `[voip]` section) has a box "Mumble":
    replacing an older one. From a git clone of the source, the button builds the plugin first: that needs `cmake` and
    a C compiler. The button does not use Mumble's own installer: while Mumble runs, that installer starts a second
    Mumble, which crashed.
+
+   The button says what Mumble has: **Install Mumble plugin** without the plugin, **Update Mumble plugin** when
+   Mumble has a plugin of another version (e.g. after an update of xtouch-daemon), and **Reinstall Mumble plugin**
+   when it has the plugin of this version. After an update, do step 2 again.
 2. In Mumble: **Settings**, **Plugins**, click **Reload plugins** (or restart Mumble), tick **Enable** of
    "xtouch-daemon", and **Apply**.
 3. Join a channel. The status label (the "pill") in the box says **Mumble connected** and how many people are in

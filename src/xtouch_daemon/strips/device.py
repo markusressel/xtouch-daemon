@@ -304,7 +304,8 @@ class ChoiceStrip(DeviceStrip):
     whose device is the default, or else the one it showed last, or else the first one there is. Select goes to the
     next choice there is (one whose device is there, or whose card has its profile): it switches the card to the
     profile first, if it is in another one, and then makes the device the default. The label shows the choice at
-    once; a switch that fails goes back. A press while a switch is on its way goes on from where it goes.
+    once; a switch that fails goes back. A press while a switch is on its way goes on from where it goes. Until the
+    device of the choice is there, the strip keeps the backlight, fader and volume it showed, and takes no input.
 
     With [mqtt], `select.<ns>_<id>_output` (or `_input`) in Home Assistant chooses too.
     """
@@ -345,6 +346,8 @@ class ChoiceStrip(DeviceStrip):
         self._devices: dict[int, Device] = {}
         """The device of each choice that is there."""
         self._choosing: _Choosing | None = None
+        self._range: tuple[int, int] | None = None
+        """The volume range of the output shown last: kept while the output of a switch is on its way."""
         self.pinned_choice: int | None = None
         """The choice `next` went to, shown instead of the default one; None: the default one."""
         self._state = AudioState()
@@ -407,8 +410,16 @@ class ChoiceStrip(DeviceStrip):
         self._update_label()
         self._publish_choice()
         if self.device is None:
+            if self._choosing is not None and self.level is not None:
+                # the output of the choice is on its way (its card switches profile): the strip stays as it was,
+                # instead of going dark for that moment
+                return self.level, True
             return None, False
         return Level(self.device.volume, self.device.muted, self.device.balance), True
+
+    def accepts_input(self) -> bool:
+        """Not while the output of a switch is on its way: there is nothing to set yet."""
+        return super().accepts_input() and self.device is not None
 
     def _follow_switch(self, state: AudioState) -> None:
         """Carries a switch on: the profile first, then the default, until the device is the default."""
@@ -450,14 +461,16 @@ class ChoiceStrip(DeviceStrip):
             self.label = choice.device[:LCD_CELL_WIDTH]
 
     def volume_range(self) -> tuple[int, int]:
+        if self.device is None and self._choosing is not None and self._range is not None:
+            # the strip still shows the volume of the output before: on its range, or the fader jumps
+            return self._range
         bottom, top = VolumeStrip.volume_range(self)
         choice = self._choice_config()
-        if choice is None:
-            return bottom, top
-        return (
-            bottom if choice.min_volume is None else choice.min_volume,
-            top if choice.max_volume is None else choice.max_volume,
-        )
+        if choice is not None:
+            bottom = bottom if choice.min_volume is None else choice.min_volume
+            top = top if choice.max_volume is None else choice.max_volume
+        self._range = (bottom, top)
+        return bottom, top
 
     def meter_targets(self, state: AudioState) -> set[CaptureTarget]:
         if not self.meter or self.device is None:
@@ -499,7 +512,13 @@ class ChoiceStrip(DeviceStrip):
         device = self._devices.get(index)
         card = state.card_matching(choice.card) if choice.card is not None else None
         profile = card.profile_named(choice.profile) if card is not None and choice.profile is not None else None
-        if card is not None and profile is not None and card.profile != profile.name:
+        # the profile the card is going to, during a switch the state doesn't show yet
+        going = (
+            self._choosing.profile
+            if self._choosing is not None and card is not None and self._choosing.card == card.name
+            else None
+        )
+        if card is not None and profile is not None and (going or card.profile) != profile.name:
             choosing = _Choosing(index, self.choice, card.name, profile.name)
             self._choosing = choosing
             self.run_command(self._set_choice_profile(choosing, card.name, profile.name), f"switch to {choice.title}")

@@ -14,7 +14,7 @@ from xtouch_daemon.audio.meter import CaptureTarget
 from xtouch_daemon.audio.model import AudioState, Card, Direction, Profile
 from xtouch_daemon.config.audio_strips import ChoiceConfig
 from xtouch_daemon.config.buttons import ButtonSetup
-from xtouch_daemon.hardware.protocol import Button, Led
+from xtouch_daemon.hardware.protocol import Button, Color, Led
 from xtouch_daemon.strips.base import Look, StripEnv
 from xtouch_daemon.strips.device import ChoiceStrip
 
@@ -98,11 +98,18 @@ async def test_select_cycles_through_the_choices_with_the_profile_first(
     # the card first, the label at once
     assert backend.calls == [("set_card_profile", CARD, SPEAKER_PROFILE.name)]
     assert s.text[0] == "Speaker"
-    # the card switches: for a moment its output is gone, then the one of the profile is there
+    # the card switches: for a moment its output is gone, then the one of the profile is there; the strip stays lit
+    # with the volume it showed, and takes no input
     strip.update(AudioState(cards=sound().cards, default_output=None))
-    assert s.text[0] == "Speaker"
+    assert s.text == ["Speaker", "50%"]
     strip.update(AudioState(cards=sound(SPEAKER_PROFILE).cards, default_output=None))
-    assert s.text == ["Speaker", "off"]
+    assert s.text == ["Speaker", "50%"]
+    assert s.color == Color.CYAN
+    await surface.settled()
+    assert surface.faders(0)[-1] != 0  # not parked
+    strip.on_fader(0.9)
+    await settle()
+    assert backend.calls == [("set_card_profile", CARD, SPEAKER_PROFILE.name)]
     strip.update(sound(SPEAKER_PROFILE, default=BUDS))
     await settle()
     assert backend.calls[-1] == ("set_default", Direction.OUTPUT, SPEAKER)
@@ -193,6 +200,41 @@ async def test_a_press_during_a_switch_goes_on_from_where_it_goes(
     assert len(backend.calls) == 2
     strip.update(sound(SPEAKER_PROFILE, default=BUDS))
     assert s.text[0] == "Buds"
+
+
+async def test_a_press_back_during_a_switch_switches_the_profile_back(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env)
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False))
+    backend.gate = asyncio.Event()
+
+    # Speaker, Phones, Speaker again before the card left the profile of the speaker: the last one wins
+    strip.on_button(Button.SELECT, True)
+    strip.on_button(Button.SELECT, True)
+    assert surface.strips[0].text[0] == "Speaker"
+    backend.gate.set()
+    await settle()
+    assert backend.calls == [
+        ("set_card_profile", CARD, PHONES_PROFILE.name),
+        ("set_card_profile", CARD, SPEAKER_PROFILE.name),
+    ]
+
+
+async def test_the_fader_stays_while_the_output_of_a_switch_is_on_its_way(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env)
+    # the speaker goes up to 200 %, the phones to 130 %: the same volume is higher on the fader of the phones
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False, volume=100))
+    await asyncio.sleep(1)
+    before = surface.faders(0)[-1]
+
+    strip.on_button(Button.SELECT, True)
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False, volume=100))
+    await asyncio.sleep(1)
+    assert surface.strips[0].text[0] == "Phones"
+    assert surface.faders(0)[-1] == before
 
 
 async def test_the_strip_follows_a_default_set_elsewhere(surface: RecordingSurface, env: StripEnv) -> None:

@@ -40,7 +40,8 @@ TERMS = (
     ),
     Term("encoder", r"\b[Ee]ncoders?\b", ("configuration/strip/encoders.md",)),
     Term("LED", r"\bLEDs?\b", ("configuration/strip/leds.md",)),
-    Term("preset", r"\b[Pp]resets?\b|`@[a-z]+`", ("configuration/presets.md",)),
+    # (an EasyEffects preset is another thing, and so is its option `preset`)
+    Term("preset", r"(?<!EasyEffects )(?<![`\"])\b[Pp]resets?\b(?![`\"])|`@[a-z]+`", ("configuration/presets.md",)),
     Term("behavior", r"`\[behavior\]`|`behavior\.", ("configuration/behavior.md",)),
     Term("aliases", r"`\[aliases\]`|\b[Aa]lias(es)?\b", ("configuration/behavior.md",)),
     Term("Home Assistant", r"Home Assistant", ("guides/home-assistant.md",)),
