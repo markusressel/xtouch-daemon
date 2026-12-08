@@ -240,7 +240,7 @@ class AppStrip(VolumeStrip):
         self.group_volume, self._muted = volume, muted
         level = Level(volume, muted, output.balance)
         if not streams:
-            return level, self.knob.keeps_active()
+            return level, self.knob.keeps_active() or self.holds_volume
         return level, True
 
     async def _move_in(self, stream: Stream, sink: str) -> None:
