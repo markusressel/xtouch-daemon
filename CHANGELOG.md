@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `lit_when_idle` on an `apps` channel keeps its fader too: while no application of the channel plays, the fader
+  stays at its volume, and the fader and Mute set what its next stream plays at. Without it, the fader still goes
+  to the bottom.
 - GUI: the boxes of Mumble and TeamSpeak on the page Voice chat compare the plugin in the client with the one of
   this version. The button says **Install**, **Update** (it stands out) or **Reinstall** (quiet), and the first
   step says which plugin the client has. The result of an install is a banner in its tone, with what is left to

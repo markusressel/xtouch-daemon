@@ -51,8 +51,28 @@ async def test_a_group_lit_when_idle_keeps_its_backlight(surface: RecordingSurfa
     s = surface.strips[0]
     assert s.color == Color.YELLOW
     assert s.text == ["Browser", "idle"]
-    # nothing to control: the fader stays down
+    # it never played: no volume to show, the fader stays down
     assert surface.faders(0)[-1] == 0
+
+
+async def test_a_group_lit_when_idle_keeps_its_fader_for_the_next_stream(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    config = AppsStripConfig(type="apps", match=("mumble",), label="VoIP", color="yellow", lit_when_idle=True)
+    strip = build(config, surface.strips[0], env, {})
+    strip.update(state(stream(1, "Mumble", "mumble", volume=70)))
+    # Mumble quits, the slot still shows the channel
+    strip.update(state())
+    await surface.settled()
+    assert surface.strips[0].text == ["VoIP", "70%"]
+    assert surface.faders(0)[-1] == protocol.fader_value(0.7)
+
+    strip.on_fader(0.4)
+    await settle()
+    assert backend.calls == []
+    strip.update(state(stream(2, "Mumble", "mumble", volume=70)))
+    await settle()
+    assert backend.calls == [("set_stream_volume", 2, 40)]
 
 
 async def test_a_group_shows_its_loudest_stream(surface: RecordingSurface, env: StripEnv) -> None:
