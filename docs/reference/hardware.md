@@ -185,6 +185,12 @@ The Mackie Control protocol; the X-Touch Extender is an MCU XT (model id `0x15`)
 | LCD text | `F0 00 00 66 15 12 <offset> <ASCII> F7`, offset `line * 56 + n * 7`, `line` 0 (top) or 1 (bottom). The daemon always sends the 7 characters of a strip, padded with spaces (on both sides for a line that `[device] lcd_top` or `lcd_bottom` centers, an odd space on the right), e.g. `F0 00 00 66 15 12 4D 48 65 6C 6C 6F 20 20 F7` for "Hello" on the bottom line of strip 4 (`n` 3). |
 | LCD colors | `F0 00 00 66 15 72 <8 colors> F7` (a Behringer extension, works in MC mode): 0 black (the backlight is off), 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white. The picture at the top shows the same colors in another order. |
 
+**Pacing:** the X-Touch Extender loses the end of a burst that is too large. Measured (2026-12-08): 921 bytes at
+once (all strips dark, then the start of the test of the control surface) lost the colors and texts of strips 6 to 8; the same
+messages with 3 ms after each SysEx all arrived. A burst of about 460 bytes arrived whole. So the daemon sends up to
+384 bytes at once, then 4000 bytes a second, and a newer message for the same LCD line, the colors, a fader, an LED, a
+ring or a meter replaces an older one that still waits (`hardware/pacing.py`). The virtual device is not paced.
+
 The codec is in
 [`hardware/protocol.py`](https://github.com/markusressel/xtouch-daemon/blob/main/src/xtouch_daemon/hardware/protocol.py): pure
 functions that decode the messages of the X-Touch Extender into events and build the messages that drive it.
