@@ -17,7 +17,7 @@ from xtouch_daemon.config.model import Config
 from xtouch_daemon.config.values import MeterPoint
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
-from xtouch_daemon.hardware.strip import CLAIMABLE_BUTTONS, Claimable, Maskable
+from xtouch_daemon.hardware.strip import CLAIMABLE_BUTTONS, Claimable, Maskable, from_device
 from xtouch_daemon.hardware.surface import Surface
 
 type Control = Button | None
@@ -184,7 +184,7 @@ class Desk:
         match event:
             case protocol.FaderMoved(strip=strip, value=value):
                 if (owner := self._owner(strip, "fader")) is not None:
-                    owner.on_fader(protocol.fader_fraction(value))
+                    owner.on_fader(from_device(value, self.surface.motion))
             case protocol.FaderTouched(strip=strip, touched=touched):
                 if (owner := self._press((strip, FADER), "fader", touched)) is not None:
                     owner.on_touch(touched)

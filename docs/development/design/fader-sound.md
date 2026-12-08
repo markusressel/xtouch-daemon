@@ -1,6 +1,7 @@
 # Design: the sound of the motor faders
 
-Status: measured on 2026-12-08; the results are built into the glide (`FADER_SNAP`, `[faders] ease_in`). How the
+Status: measured on 2026-12-08; the results are built into the glide (`FADER_SNAP`, `[faders] ease_in`,
+`[faders] bottom_clearance`). How the
 glide works: [Fader motion](../../reference/hardware.md#fader-motion).
 
 A motor fader of the X-Touch Extender makes noise while it moves. Some of it comes from the hardware, some from how the
@@ -114,16 +115,51 @@ To see whether the motor still settles after a stop, a fader glided from 20 % to
 A wait doesn't help, so the motor isn't still settling. A longer ease-in makes it worse. The share of clicks can't be
 compared with the 0 % of turns in test 1: this window is longer and catches more of the motor starting up.
 
+## Test 4: resting above the bottom
+
+Test 1 showed a knock when a fader leaves the bottom. To see whether the end stop causes it, faders rested at 0, 0.5,
+1, 2 or 3 % of the travel (for 1.5 s and more), glided to 50 % and slowly back (`slow_glide`, 300 ms). 10 times
+each, on strips 2 to 6, with ease-in 50 ms and a snap of 4 steps. The windows are those of test 1.
+
+| Rest position | Click when leaving | Peak level when leaving | Click when arriving |
+|---|---|---|---|
+| 0 % | 70 % | +19.4 dB | 0 % |
+| 0.5 % | 80 % | +19.9 dB | 0 % |
+| 1 % | 60 % | +15.2 dB | 0 % |
+| **2 %** | **0 %** | **+9.5 dB** | 0 % |
+| 3 % | 0 % | +9.7 dB | 0 % |
+
+The end stop causes the knock: from 2 % above it, a fader leaves without a click and about 10 dB more quietly. 1 % is
+not enough. On channel 0, 2 % had no click either, 3 % had 3 in 10. Arriving at the rest position clicked in no case.
+So `[faders] bottom_clearance` is 2 % by default.
+
+## Test 5: resting below the top
+
+The same as test 4 at the other end: rest at 100, 99.5, 99, 98 or 97 %, glide to 50 % and back.
+
+| Rest position | Click when leaving | Peak level when leaving | Click when arriving |
+|---|---|---|---|
+| 100 % | 90 % | +19.5 dB | 0 % |
+| 99.5 % | 90 % | +18.4 dB | 0 % |
+| 99 % | 80 % | +19.5 dB | 10 % |
+| 98 % | 40 % | +16.4 dB | 0 % |
+| 97 % | 70 % | +18.4 dB | 10 % |
+
+No clearance helps at the top: 97 % clicks as often as 100 %. The 40 % at 98 % didn't show on channel 0 (80 %), so it
+is chance. A fader that starts downwards from rest seems to click wherever it starts. There is no top clearance.
+
 ## Conclusions
 
 - `FADER_SNAP` is 4 steps (was 48): the stop no longer clicks in a fifth of the moves.
 - `[faders] ease_in` is 50 ms by default: a softer start, and no click when a fader turns around at speed. Longer
   ease-ins make the fader louder in the middle and at turns.
-- What the glide can't change: the knock when a fader leaves the bottom, a turn from rest or right after arriving
-  (about 70 % click with any curve or wait), and the rattle of single strips.
+- `[faders] bottom_clearance` is 2 % by default: a fader at volume 0 rests above its end stop and leaves it without
+  the knock.
+- What the glide can't change: a start downwards from rest, a turn from rest or right after arriving (about 70 %
+  click with any curve or wait), and the rattle of single strips.
 
 ## Open questions
 
-- Whether the knock at the bottom goes away when a fader parks a little above its end stop.
+- Why a start downwards clicks wherever it starts, and a start upwards (from 2 % on) doesn't.
 - Test 1 had 32 moves per variant, tests 2 and 3 only 5 and 10 per combination: enough for the big differences, not
   for small ones.

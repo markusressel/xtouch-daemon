@@ -350,7 +350,7 @@ class Surface:
                     elif startup:
                         self.strips[index].reveal()
                     else:
-                        self.strips[index].reset()
+                        self.strips[index].reset(to_end=True)
 
     async def _wave(self, strip: Strip, pace: Pace, startup: bool) -> None:
         """
@@ -390,7 +390,7 @@ class Surface:
             if strip.color == Color.BLACK:
                 # reset() sends the colors only for a strip that changes its own
                 self.send_colors()
-            strip.reset()
+            strip.reset(to_end=True)
         strip.arrived(sent_fader)
 
     def _light(self, index: int, step: int, lit: list[bool]) -> None:

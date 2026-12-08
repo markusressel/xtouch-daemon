@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `[faders]` sets how fast the motor faders glide: `glide` (milliseconds to a new volume, 100 by default) and
   `slow_glide` (to the bottom and after a connect, 300), on the GUI's page Extender under "Fader motion". The
   virtual device glides with the same times.
+- `[faders] bottom_clearance` (2 % by default): a fader at volume 0 rests this far above its bottom end stop, so
+  its motor no longer knocks against it when it starts. When the daemon stops, the faders still go all the way down.
 - `[faders] ease_in` (50 ms by default): a fader comes up to speed over this time when it starts or turns around,
   instead of starting with an audible kick.
 
