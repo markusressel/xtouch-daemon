@@ -36,6 +36,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GUI: a step of the start that takes longer than 1 s shows on the splash screen under the version until it is done
   (e.g. "Reading the sound server"), and the log names it with its time. A slow start says what it waits for.
 
+### Changed
+
+- An application that an `apps` or `auto` slot holds after it stopped (`hold`) keeps its fader: the strip stays
+  lit, and the fader and Mute set what its next sound plays at, also after `hold` and on another strip. A
+  notification sound, which ends before you reach the fader, can be turned down that way.
+
 ### Fixed
 
 - The loudness filters start again at once when PipeWire restarts. They kept running without their sinks before,

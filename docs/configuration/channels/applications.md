@@ -190,7 +190,11 @@ How `apps` and `auto` get their applications:
 - When the pool has no application for a slot, the slot shows its next candidate.
 - An application keeps its slot while it plays and for `hold` seconds after it stopped, so a music player does not
   jump to another strip between two tracks.
-- A newly assigned application keeps its own volume.
+- During `hold`, the strip stays lit and its fader stays at the volume of the application. Moving the fader or
+  pressing Mute sets what the next sound of the application plays at, even when that sound comes after `hold` and
+  on another strip. That is how you turn down a notification sound, which ends before you can reach the fader.
+  The daemon sets the new volume as the sound starts, so its first few milliseconds may play at the old volume.
+- A newly assigned application keeps its own volume, unless you set one during `hold`.
 
 With the default `encoder = "pick"`, the encoder chooses the application and a push pins it, so it stays after it
 stopped playing. See [Encoders](../strip/encoders.md#pick).

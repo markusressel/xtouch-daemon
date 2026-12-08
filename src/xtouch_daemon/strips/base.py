@@ -88,6 +88,11 @@ class StripEnv:
     """Mutes the strips but this one (True), and unmutes them again (False): `mute_others`."""
     commands: Commands = field(default_factory=Commands)
     """Runs the programs of bindings and custom channels (`set`, `watch`, `run`)."""
+    held_volumes: dict[str, tuple[int, bool]] = field(default_factory=dict)
+    """
+    The volume and mute set on the strip of an application while it played nothing (`hold`), by application: its
+    next stream gets them, also after its slot let it go.
+    """
 
 
 @dataclass(frozen=True)
