@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The test of the control surface sends the colors of all LCDs again after its bursts: the last strips (7 and 8)
+  sometimes stayed dark, because the X-Touch Extender may lose the last messages of a burst.
+
 - GUI: the options inside an entry of a list (e.g. a choice of `choices`) and inside a binding show their names
   again, left of their fields.
 

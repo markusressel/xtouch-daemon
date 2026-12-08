@@ -64,6 +64,12 @@ def describe(event: protocol.StripEvent) -> str:
             assert_never(unreachable)
 
 
+COLORS_AGAIN = 0.1
+"""
+Seconds after the start of the bench when it sends the colors of all strips again: the device may lose the last
+messages of the burst of the start, the colors of the last strips.
+"""
+
 @dataclass
 class StripTest:
     """What the test shows on one strip."""
@@ -114,10 +120,12 @@ class TestBench:
     __test__ = False
     """Not a test class of pytest, despite its name."""
 
-    def __init__(self, strips: Sequence[Strip], echo: Callable[[str], None]):
+    def __init__(self, surface: Surface, strips: Sequence[Strip], echo: Callable[[str], None]):
         """`strips`: those of the device (`Surface.strips`), or those it lends a test (`Surface.lend()`)."""
+        self.surface = surface
         self.strips = strips
         self.echo = echo
+        self._colors_again: asyncio.TimerHandle | None = None
         self.tests = [StripTest(Color(index % 7 + 1)) for index in range(protocol.STRIPS)]
         self._meters: asyncio.Task[None] | None = None
 
@@ -131,6 +139,8 @@ class TestBench:
             strip.set_fader(test.fader / FADER_STEPS)
             strip.set_text(0, f"strip {strip.index + 1}")
             strip.set_text(1, test.value())
+        # the colors again, all at once, after the burst (see `sweep`)
+        self._colors_again = asyncio.get_running_loop().call_later(COLORS_AGAIN, self.surface.send_colors)
         self._meters = asyncio.create_task(self._keep_meters(), name="test meters")
 
     def close(self) -> None:
@@ -142,6 +152,9 @@ class TestBench:
         meters, self._meters = self._meters, None
         if meters is not None:
             meters.cancel()
+        colors, self._colors_again = self._colors_again, None
+        if colors is not None:
+            colors.cancel()
 
     def handle(self, event: protocol.StripEvent) -> None:
         """An input on the device (or a hand on its drawing): its strip answers."""
@@ -237,6 +250,9 @@ async def sweep(surface: Surface, step: float = STEP, strips: Sequence[Strip] | 
         strip.set_text(1, f"strip {strip.index + 1}")
         for button in Button:
             strip.set_led(button, Led.ON)
+    await asyncio.sleep(step)
+    # the colors again, all at once: the device may lose the last messages of a burst, the colors of the last strips
+    surface.send_colors()
     for position in range(1, protocol.RING_MAX + 1):
         for strip in strips:
             strip.set_ring(position, RingMode.DOT)
@@ -272,7 +288,7 @@ async def run_selftest(
                 " on, flashing, off. Encoder: turn to change, push for the next of ring, mode, color, fader. Ctrl+C"
                 " stops."
             )
-            bench = TestBench(surface.strips, echo)
+            bench = TestBench(surface, surface.strips, echo)
             bench.start()
             surface.on_event = bench.handle
             surface.on_unknown = lambda message: echo(f"unknown message: {message.hex(' ')}")

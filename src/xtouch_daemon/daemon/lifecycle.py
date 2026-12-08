@@ -795,7 +795,7 @@ class Daemon(Rig):
     async def _run_test(self, strips: list[Strip]) -> None:
         """The sweep, then the bench, until the tester sends nothing for TEST_TIMEOUT."""
         await sweep(self.surface, strips=strips)
-        self._bench = TestBench(strips, lambda line: _LOGGER.info(f"Test: {line}"))
+        self._bench = TestBench(self.surface, strips, lambda line: _LOGGER.info(f"Test: {line}"))
         self._bench.start()
         loop = asyncio.get_running_loop()
         # the time of the sweep doesn't count against the GUI
