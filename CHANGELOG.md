@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-08
+
 ### Added
 
 - `switch_on_connect` on a choice of `choices`: when its output connects (e.g. Bluetooth headphones), the strip
@@ -1058,7 +1060,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Volumes above 153 % (`max_volume` up to 200) ended at 153 %: pulsectl limits volumes to where the sliders of
   pavucontrol end.
 
-[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.5.0...HEAD
+[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.6.0...HEAD
+[0.6.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.6.0
 [0.5.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.5.0
 [0.4.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.4.0
 [0.3.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.3.0
