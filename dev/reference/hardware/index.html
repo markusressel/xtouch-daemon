@@ -3356,7 +3356,7 @@ every 0.1 seconds: Play in the GUI opens it, and the daemon connects to it right
 </tr>
 <tr>
 <td>LCD text</td>
-<td><code>F0 00 00 66 15 12 &lt;offset&gt; &lt;ASCII&gt; F7</code>, offset <code>line * 56 + n * 7</code>, <code>line</code> 0 (top) or 1 (bottom). The daemon always sends the 7 characters of a strip, padded with spaces, e.g. <code>F0 00 00 66 15 12 4D 48 65 6C 6C 6F 20 20 F7</code> for "Hello" on the bottom line of strip 4 (<code>n</code> 3).</td>
+<td><code>F0 00 00 66 15 12 &lt;offset&gt; &lt;ASCII&gt; F7</code>, offset <code>line * 56 + n * 7</code>, <code>line</code> 0 (top) or 1 (bottom). The daemon always sends the 7 characters of a strip, padded with spaces (on both sides for a line that <code>[device] lcd_top</code> or <code>lcd_bottom</code> centers, an odd space on the right), e.g. <code>F0 00 00 66 15 12 4D 48 65 6C 6C 6F 20 20 F7</code> for "Hello" on the bottom line of strip 4 (<code>n</code> 3).</td>
 </tr>
 <tr>
 <td>LCD colors</td>
