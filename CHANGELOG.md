@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - The daemon paces what it sends to the X-Touch Extender: the device lost the end of a large burst, e.g. the
-  colors and texts of the last strips at the start of the device test. A newer message replaces a queued older one
+  colors and texts of the last strips at the start of the test of the control surface. A newer message replaces a queued older one
   for the same LCD line, colors, fader, LED, ring or meter.
 
 - GUI: the options inside an entry of a list (e.g. a choice of `choices`) and inside a binding show their names
