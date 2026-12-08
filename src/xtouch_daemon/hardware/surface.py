@@ -253,7 +253,7 @@ class Surface:
             timer.cancel()
         self._flashes.clear()
         width = protocol.LCD_CELL_WIDTH
-        lines = [text[: width * protocol.STRIPS].center(width * protocol.STRIPS) for text in (top, bottom)]
+        lines = [protocol.centered(text, width * protocol.STRIPS) for text in (top, bottom)]
         for strip in self.strips:
             start = strip.index * width
             strip.set_overlay((lines[0][start : start + width], lines[1][start : start + width]))
@@ -269,7 +269,7 @@ class Surface:
         if (timer := self._flashes.pop(index, None)) is not None:
             timer.cancel()
         width = protocol.LCD_CELL_WIDTH
-        self.strips[index].set_overlay((top[:width].center(width), bottom[:width].center(width)))
+        self.strips[index].set_overlay((protocol.centered(top, width), protocol.centered(bottom, width)))
         self._flashes[index] = asyncio.get_running_loop().call_later(seconds, self._end_flash, index)
 
     def _end_flash(self, index: int) -> None:

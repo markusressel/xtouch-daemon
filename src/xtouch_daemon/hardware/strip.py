@@ -336,7 +336,7 @@ class Strip:
     def _lcd(self, line: int, text: str) -> bytes:
         """The message that shows `text` on a line of the LCD, where `Surface.lcd_align` puts it."""
         if self._surface.lcd_align[line] == "center":
-            text = text[: protocol.LCD_CELL_WIDTH].center(protocol.LCD_CELL_WIDTH)
+            text = protocol.centered(text)
         return protocol.lcd_text(self.index, line, text)
 
     def set_ring(self, position: int, mode: RingMode = RingMode.DOT, center: bool = False) -> None:

@@ -94,7 +94,7 @@ async def test_the_live_view_shows_what_the_daemon_does(
             None,
             21,
         )
-        assert snapshot.strips[0].text == (" Lights", "")  # the top line centered
+        assert snapshot.strips[0].text == ("Lights", "")  # centered: the odd space goes right
 
         daemon.stop()
         await task

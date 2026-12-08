@@ -712,9 +712,9 @@ async def test_a_flash_shows_on_one_strip_for_a_while_and_gives_way_to_a_banner(
     surface = RecordingSurface()
     surface.strips[2].set_text(0, "Mic")
     surface.flash(2, "Mic", "call", 0.01)
-    assert surface.strips[2].shown_text == ("Mic".center(7), "call".center(7))
+    assert surface.strips[2].shown_text == ("  Mic  ", " call  ")  # an odd space goes right
     surface.flash(2, "Voice", "call", 0.01)
-    assert surface.strips[2].shown_text == ("Voice".center(7), "call".center(7))
+    assert surface.strips[2].shown_text == (" Voice ", " call  ")
     await asyncio.sleep(0.02)
     assert surface.strips[2].shown_text == ("Mic", "")
     surface.flash(1, "Game", "gaming", 10)

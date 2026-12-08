@@ -43,7 +43,7 @@ def test_each_line_of_the_lcd_puts_its_text_where_it_is_aligned(surface: Recordi
     assert surface.sent == [
         protocol.lcd_text(0, 0, "  Out  "),
         protocol.lcd_text(0, 1, "50%"),
-        protocol.lcd_text(0, 0, " Phones"),
+        protocol.lcd_text(0, 0, "Phones "),
     ]
 
 
