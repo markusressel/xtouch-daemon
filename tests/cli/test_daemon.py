@@ -2,6 +2,7 @@
 `run` and `test`.
 """
 
+import asyncio
 import logging
 from pathlib import Path
 
@@ -50,6 +51,8 @@ def test_run_starts_the_daemon_with_the_configuration(config_file: Path, monkeyp
             log: LogBuffer,
         ) -> None:
             started.append((config, config_path))
+            # in the event loop: a custom channel starts its `watch` as it is built
+            asyncio.get_running_loop()
             # the log for the GUI, from the start on
             assert log in logging.getLogger().handlers
             sockets.append(live_socket)
