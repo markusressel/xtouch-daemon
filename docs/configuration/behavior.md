@@ -1,8 +1,13 @@
 # General settings
 
-Three sections that you only need when the defaults do not fit: `[device]` is about the control surface itself,
-`[behavior]` about the faders, encoders and meters of all strips, and `[aliases]` about the names that application
-strips show. The [GUI](../guides/gui.md) has them on the page Settings.
+Four sections that you only need when the defaults do not fit:
+
+- `[device]` is about the control surface itself.
+- `[faders]` sets how fast the motors move the faders.
+- `[behavior]` sets the volume scale of the faders, the steps of the encoders and the meters of all strips.
+- `[aliases]` sets the names that application strips show.
+
+The [GUI](../guides/gui.md) has them on the page Settings.
 
 ## `[device]`
 

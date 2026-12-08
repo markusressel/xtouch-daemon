@@ -1,7 +1,7 @@
 # Hardware and protocol
 
-The Behringer X-Touch Extender has 8 strips. It extends the bigger X-Touch (9 faders), which the daemon doesn't
-need. Each strip has a 100 mm motorized, touch-sensitive fader, four buttons with
+The Behringer X-Touch Extender has 8 strips. It extends the bigger X-Touch (9 faders), but works on its own too: the
+daemon drives the X-Touch Extender alone and doesn't drive the bigger desk. Each strip has a 100 mm motorized, touch-sensitive fader, four buttons with
 LEDs (Rec, Solo, Mute, Select), an [encoder](../configuration/strip/encoders.md) with a push button and an [LED](../configuration/strip/leds.md) ring, an LED meter, and an LCD with two lines
 of 7 characters and one of 8 backlight colors:
 
@@ -9,8 +9,8 @@ of 7 characters and one of 8 backlight colors:
 
 ![The meter: green LEDs from SIG at the bottom, then orange, and the red clip LED at the top](../images/controls/meter.png){ .xt-part width="56" }
 
-The meter has 8 LEDs: seven for the level (green, then orange) and a red clip LED at the top. The host sets it to one
-of 15 levels: 0 (dark) and 1 to 14. The [table below](#to-the-device) says which LEDs each level lights; only
+The meter has 8 LEDs: seven for the level (green, then orange) and a red clip LED at the top. The host sets it to a level
+from 0 (dark) to 14. The [table below](#to-the-device) says which LEDs each level lights; only
 level 14 lights the clip LED. The X-Touch Extender lets the meter fall by itself, so the host must send the level again to hold it. The daemon
 sends the level of each strip 10 times a second while audio plays. When the audio stops, it sends nothing, and the
 meter falls. A muted strip gets level 0 at once, so its meter goes dark without falling. What the levels
@@ -54,10 +54,10 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
   no touch yet for 0.3 s, and does not drive the motor meanwhile. If a touch comes in that time, the hand made the
   move, and the move counts. If none comes, the X-Touch Extender moved the fader itself (e.g. its faders going down after it
   was switched on), and the daemon sends the fader back to its value. A fader whose touch sensor failed can't change
-  the volume until it is repaired, or until it is one of the [`touchless_faders`](../configuration/behavior.md#faders-without-a-touch-sensor). With the option `touch_required = false` of
+  the volume until you repair it, or list it in [`touchless_faders`](../configuration/behavior.md#faders-without-a-touch-sensor). With the option `touch_required = false` of
   [`[device]`](../configuration/behavior.md#device), every move of every fader counts.
-- **A broken touch sensor:** the daemon counts the moves that went back because no touch came. A move counts if it
-  took the fader at least 5 % of its travel away from its value. It doesn't count in the first 3 s after a connect,
+- **A broken touch sensor:** the daemon counts the moves that went back because no touch came. A move counts only if it
+  took the fader at least 5 % of its travel away from the value the daemon had set. It doesn't count in the first 3 s after a connect,
   or when 3 or more faders moved within 1 s of each other: then the X-Touch Extender moved them, not a hand. After 3
   such moves of one fader, with no touch of it in between, the daemon logs a warning, and the GUI offers to add the
   fader to `touchless_faders`. A touch of the fader resets its count.
@@ -71,16 +71,17 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
   the bottom).
 - **Disconnect:** an X-Touch Extender that goes away (unplugged or switched off) gets no shutdown sequence: nothing reaches it
   any more. Switched off, its faders stay where they are; switched on again, it moves them to the bottom by itself,
-  and after the connect the daemon brings them up to their values. Not known yet: whether it moves them, or keeps its
-  LCDs and LEDs, when only the USB cable is pulled while it stays on. The daemon assumes the faders at the bottom
-  after every connect either way (see "Start" below).
+  and after the connect the daemon brings them up to their values. The daemon assumes the faders at the bottom after
+  every connect (see "Start" below), and draws every LCD and LED anew. So nothing depends on what the X-Touch Extender
+  does when only the USB cable is pulled while it stays on; we haven't tested whether it moves its faders then.
 - **Start:** the X-Touch Extender can't tell where its faders are. It reports a position only while a finger moves a fader,
   not after a connect, not on the host query, not after a motor move. So after a connect a fader is assumed at the
   bottom, where the daemon leaves the faders when it stops, and glides from there. If it was moved while the daemon
   did not run, the fader is not at the bottom, and the volume that its first move sets jumps from where the fader
   really is.
-- **Fast moves:** the X-Touch Extender sends many positions per second. Only the latest one is set when the previous command
-  finished, so a slow sound server does not build a queue.
+- **Fast moves:** a fader moved by hand sends many positions per second. The daemon sets one volume at a time: while
+  the sound server still works on one, newer positions replace each other, and only the latest is set next. So a
+  slow sound server doesn't build up a queue.
 
 ## Fader motion
 
@@ -100,22 +101,24 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
 - **Slow moves:** two moves use `[faders] slow_glide` (300 ms by default) instead, until the fader has arrived: a
   fader put away to the bottom (its strip goes dark: the daemon stops, an application ended, a reload), and the first
   move after a connect, from the bottom. Both are long moves to or from the bottom. After a fast move the motor stops
-  a little short of the bottom; a slow one gets there. Sending the position again, or a nudge (a little up, then
-  down), worked less well.
+  a little short of the bottom; a slow one gets there. We also tried sending the position again, and a nudge (a little
+  up, then down): both worked less well.
 - **Arriving:** a glide counts as arrived once the fader is within about 0.3 % of its target and barely moves. Then
   the daemon sends the exact target, and sends it twice more, after 0.15 s and 0.4 s, in case the motor stopped
   short of it. Stopping the daemon waits for that.
 - **Hands first:** while a finger is on a fader, its motor stays still (see [Motor faders](#motor-faders)).
 - **The startup and shutdown sequence `show`:** the faders rise and fall with the light of their strips, at the pace
-  of the sequence (`startup_show_step`), not with the spring.
-- **The virtual device:** the daemon tells the GUI where each gliding fader is, how fast it goes, where to and with
-  which smooth time. The GUI draws the rest of the glide with the same steps, so the faders in the window move as
+  of the sequence (`startup_show_step`), not with the spring. The other
+  [sequences](../configuration/behavior.md#startup-and-shutdown-sequences) don't move the faders themselves: they
+  glide as usual.
+- **The [virtual device](../getting-started/without-a-device.md):** the daemon tells the GUI where each gliding fader is, how fast it goes, where to and with
+  which glide time (`glide` or `slow_glide`). The GUI draws the rest of the glide with the same steps, so the faders in the window move as
   the real ones do.
 - **No overshoot, no speed limit:** a spring that swings past its target makes a motor fader look broken, so the
   damping is fixed. A speed limit would make long jumps calmer, but `glide` already sets the pace of every move.
 
-**Motor noise:** slight steps can be heard while a fader moves, more above about 70 %. They come from the X-Touch
-Extender, not from the positions sent: a perfectly even 14-bit ramp at 100 Hz sounds the same. The motor control
+**Motor noise:** slight steps can be heard while a fader moves, more above about 70 %. They come from the
+X-Touch Extender, not from the positions sent: a perfectly even 14-bit ramp at 100 Hz sounds the same. The motor control
 works in small steps (the positions the X-Touch Extender reports are multiples of 4, so 12 bits), and the slider has
 play on its rail: the belt tilts it one way going up and the other way going down, which clicks. Don't grease it:
 the touch sensing goes through the knob and slider.
@@ -123,12 +126,17 @@ the touch sensing goes through the knob and slider.
 ## The virtual device
 
 `xtouch-daemon virtual-device` and the GUI simulate the X-Touch Extender, byte for byte, on a Unix
-socket in the runtime directory instead of `/dev/snd`. The daemon keeps the same model as a mirror of the real
-X-Touch Extender, which is what the GUI draws. What the virtual device does like the X-Touch Extender, as described on this page: the messages of
-[Protocol](#protocol) both ways, the LCD as two lines of characters across the strips, a touch on a fader, positions
-reported in steps of 4, the motor that moves only when the host sets a value or a finger lets go, never under a
-finger, a fader whose touch sensor failed (no touch reported), and switching it off and on (its query, everything
-dark, the faders going down by themselves and reporting it).
+socket in the runtime directory instead of `/dev/snd`. The daemon keeps its own copy of what the X-Touch Extender
+shows, built from the messages it sends with the same code; that copy is what the GUI draws. The virtual device does
+what this page describes of the X-Touch Extender:
+
+- the messages of [Protocol](#protocol), both ways;
+- the LCD as two lines of characters across the strips;
+- a touch on a fader, and positions reported in steps of 4;
+- the motor, which moves only when the host sets a value or a finger lets go, never under a finger;
+- a fader whose touch sensor failed: it reports no touch;
+- switching it off and on: its host query, everything dark, and the faders going down by themselves and reporting
+  it.
 
 While the X-Touch Extender is not there, the daemon looks for it every 2 seconds. It looks for the virtual device
 every 0.1 seconds: Play in the GUI opens it, and the daemon connects to it right away.
@@ -139,7 +147,8 @@ What is assumed: how fast the motor goes (0.1 s over the whole travel), how fast
 ## Protocol
 
 The Mackie Control protocol; the X-Touch Extender is an MCU XT (model id `0x15`). Verified on the X-Touch Extender (2026-11-15); the text marks what is not.
-`n` is the strip, 0..7.
+`n` is the strip, 0..7. Notes, control changes (CC) and channel pressure are on MIDI channel 1 (status `90`,
+`B0`, `D0`); pitch bend uses the channel of the strip (`En`).
 
 ### From the X-Touch Extender { #from-the-device }
 
@@ -158,9 +167,9 @@ The Mackie Control protocol; the X-Touch Extender is an MCU XT (model id `0x15`)
 |---|---|
 | Fader motor | Pitch bend, like the fader position |
 | Button LEDs | Note of the button, velocity `7F` on, `01` flashing, `00` off |
-| LED ring | CC `0x30 + n`, value `0x40` (center LED) \| mode `<< 4` (0 dot, 1 boost/cut, 2 wrap, 3 spread) \| position 0 (off) or 1..11. The ring has 13 LEDs: the positions 1..11 light the middle 11 LEDs. The bit `0x40` (called the center LED in Mackie Control) is not one of them: on the X-Touch Extender it lights the two LEDs at the two ends of the ring together. |
-| Meter | Channel pressure `D0`, value `n << 4 \| level`, level 0..14. The levels light these LEDs of the 8: 1–2 one, 3–4 two, 5–6 three, 7–8 four, 9–10 five, 11 six, 12–13 seven, 14 all eight (with the red one at the top). 0 and 15 light none. The X-Touch Extender lets every level fall by itself, level 14 too: Mackie Control defines level 14 (`0x0E`) as an "overload" that stays lit until the host clears it, but the X-Touch Extender does not hold it. So the host must send a level again to hold it. |
-| LCD text | `F0 00 00 66 15 12 <offset> <ASCII> F7`, offset `line * 56 + n * 7` |
+| LED ring | CC `0x30 + n`, value: `0x40` only for the center bit (else 0) \| mode `<< 4` (0 dot, 1 boost/cut, 2 wrap, 3 spread) \| position 0 (off) or 1..11. The ring has 13 LEDs: the positions 1..11 light the middle 11 LEDs. The bit `0x40` (called the center LED in Mackie Control) is not one of them: on the X-Touch Extender it lights the two LEDs at the two ends of the ring together. |
+| Meter | Channel pressure `D0`, value `n << 4 \| level`, level 0..14. The levels light these LEDs of the 8: 1–2 one, 3–4 two, 5–6 three, 7–8 four, 9–10 five, 11 six, 12–13 seven, 14 all eight (with the red one at the top). 0 lights none; so does 15, which the daemon never sends. The X-Touch Extender lets every level fall by itself, level 14 too: Mackie Control defines level 14 (`0x0E`) as an "overload" that stays lit until the host clears it, but the X-Touch Extender does not hold it. So the host must send a level again to hold it. |
+| LCD text | `F0 00 00 66 15 12 <offset> <ASCII> F7`, offset `line * 56 + n * 7`, `line` 0 (top) or 1 (bottom). The daemon always sends the 7 characters of a strip, padded with spaces, e.g. `F0 00 00 66 15 12 4D 48 65 6C 6C 6F 20 20 F7` for "Hello" on the bottom line of strip 4 (`n` 3). |
 | LCD colors | `F0 00 00 66 15 72 <8 colors> F7` (a Behringer extension, works in MC mode): 0 black (the backlight is off), 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white. The picture at the top shows the same colors in another order. |
 
 The codec is in

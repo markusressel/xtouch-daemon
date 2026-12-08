@@ -1184,7 +1184,7 @@
   "$defs": {
     "BehaviorConfig": {
       "additionalProperties": false,
-      "description": "How the faders, encoders, meters and `auto` strips behave.",
+      "description": "The volume scale of the faders, the steps of the encoders, the meters and the Mute LED of all strips.",
       "properties": {
         "max_volume": {
           "default": 130,

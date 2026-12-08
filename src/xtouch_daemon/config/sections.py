@@ -125,7 +125,7 @@ class FadersConfig(Model):
 
 
 class BehaviorConfig(WithPresets):
-    """How the faders, encoders, meters and `auto` strips behave."""
+    """The volume scale of the faders, the steps of the encoders, the meters and the Mute LED of all strips."""
 
     max_volume: Annotated[int, Field(ge=100, le=VOLUME_LIMIT)] = 130
     """
