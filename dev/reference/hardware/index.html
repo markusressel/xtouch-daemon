@@ -1911,6 +1911,8 @@
       
         
       
+        
+      
     
     
     
@@ -2510,6 +2512,33 @@
     
   
   Motion in the GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/design/fader-sound/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The sound of the motor faders
 
     
   </span>
@@ -3234,7 +3263,9 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
 X-Touch Extender, not from the positions sent: a perfectly even 14-bit ramp at 100 Hz sounds the same. The motor control
 works in small steps (the positions the X-Touch Extender reports are multiples of 4, so 12 bits), and the slider has
 play on its rail: the belt tilts it one way going up and the other way going down, which clicks. Don't grease it:
-the touch sensing goes through the knob and slider.</p>
+the touch sensing goes through the knob and slider. Some strips rattle more than others with any curve, and a fader
+that leaves the bottom knocks against its end stop. The measurements behind this section and the defaults of
+<code>[faders]</code>: <a href="../../development/design/fader-sound/">The sound of the motor faders</a>.</p>
 <h2 id="the-virtual-device">The virtual device<a class="headerlink" href="#the-virtual-device" title="Permanent link">&para;</a></h2>
 <p><code>xtouch-daemon virtual-device</code> and the GUI simulate the X-Touch Extender, byte for byte, on a Unix
 socket in the runtime directory instead of <code>/dev/snd</code>. The daemon keeps its own copy of what the X-Touch Extender
