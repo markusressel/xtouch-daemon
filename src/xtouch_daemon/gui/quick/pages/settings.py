@@ -22,7 +22,7 @@ from xtouch_daemon.gui.domain.schema import SECTIONS, Section, options
 from xtouch_daemon.gui.domain.setting_icons import PAGE_ICONS, option_icon
 from xtouch_daemon.gui.domain.status import Status, Tone
 from xtouch_daemon.gui.domain.tokens import THEMES, ThemeMode
-from xtouch_daemon.gui.domain.voip import client_status, connected_here, install_hint, install_steps
+from xtouch_daemon.gui.domain.voip import client_status, connected_here, install_hint, install_label, install_steps
 from xtouch_daemon.gui.quick.forms.context import FormContext, forms_of
 from xtouch_daemon.gui.quick.forms.form import Form
 from xtouch_daemon.gui.quick.forms.row_spec import RowSpec
@@ -388,8 +388,14 @@ class PluginBackend(QObject):
             "compact": compact,
             "steps": steps,
             "installEnabled": setup.installable and not self.installing,
+            "installLabel": install_label(client, setup),
+            # an update stands out; a reinstall of the plugin of this version is there, but quiet
+            "installIcon": "restart" if setup.installed is not None and setup.current is not False else "download",
+            "installUrgent": setup.installed is not None and setup.current is False,
+            "installQuiet": setup.current is True,
             "installTip": hint,
-            "outcome": status_view(self.outcome, neutral="text") if self.outcome is not None else None,
+            "outcome": status_view(self.outcome or Status("", Tone.NEUTRAL)),
+            "outcomeShown": self.outcome is not None,
             "installing": self.installing,
         }
         if view != self._view:

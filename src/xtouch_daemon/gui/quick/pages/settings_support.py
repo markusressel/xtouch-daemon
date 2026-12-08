@@ -13,7 +13,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from xtouch_daemon.config.sections import MqttConfig
 from xtouch_daemon.gui.domain.broker import try_broker
 from xtouch_daemon.gui.domain.status import Status, Tone
-from xtouch_daemon.gui.domain.voip import CLIENTS, ClientSetup, PluginSetup
+from xtouch_daemon.gui.domain.voip import CLIENTS, ClientSetup, PluginSetup, install_done
 from xtouch_daemon.voip import mumble, teamspeak
 
 log = logging.getLogger(__name__)
@@ -78,7 +78,8 @@ class PluginInstaller(QObject):
 
     def _run(self) -> None:
         try:
-            status = Status(self._install(), Tone.GOOD)
+            self._install()
+            status = Status(install_done(self.client), Tone.GOOD)
         except (mumble.MumbleError, teamspeak.TeamSpeakError) as e:
             status = Status(str(e), Tone.BAD)
         except Exception as e:

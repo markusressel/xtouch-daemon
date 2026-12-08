@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- GUI: the boxes of Mumble and TeamSpeak on the page Voice chat compare the plugin in the client with the one of
+  this version. The button says **Install**, **Update** (it stands out) or **Reinstall** (quiet), and the first
+  step says which plugin the client has. The result of an install is a banner in its tone, with what is left to
+  do in the client.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
