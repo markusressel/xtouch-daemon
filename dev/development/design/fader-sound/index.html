@@ -2539,6 +2539,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#test-6-rubber-feet" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Test 6: rubber feet
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conclusions" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3066,6 +3077,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Test 5: resting below the top
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-6-rubber-feet" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Test 6: rubber feet
       </span>
     </span>
   </a>
@@ -3638,6 +3660,55 @@ So <code>[faders] bottom_clearance</code> is 2 % by default.</p>
 </table>
 <p>No clearance helps at the top: 97 % clicks as often as 100 %. The 40 % at 98 % didn't show on channel 0 (80 %), so it
 is chance. A fader that starts downwards from rest seems to click wherever it starts. There is no top clearance.</p>
+<h2 id="test-6-rubber-feet">Test 6: rubber feet<a class="headerlink" href="#test-6-rubber-feet" title="Permanent link">&para;</a></h2>
+<p>Rubber feet under the X-Touch Extender, to keep the desk from sounding along. All 8 strips moved as in test 1, 4
+times each, with the glide as built (ease-in 50 ms, snap 4 steps), and were compared with the moves of test 1 that
+used a similar curve (ease-in 50, 60 and 75 ms). The microphone stood about where it did, the background was the
+same (-87.6 against -87.2 dBFS).</p>
+<table>
+<thead>
+<tr>
+<th>Noise while moving</th>
+<th>Strips 2 to 6</th>
+<th>Strip 1</th>
+<th>Strip 7</th>
+<th>Strip 8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>60 to 300 Hz, before</td>
+<td>+3.3 dB</td>
+<td>+3.8 dB</td>
+<td>+2.4 dB</td>
+<td>+2.5 dB</td>
+</tr>
+<tr>
+<td>60 to 300 Hz, with feet</td>
+<td>+1.5 dB</td>
+<td>+2.1 dB</td>
+<td>+1.4 dB</td>
+<td>+2.0 dB</td>
+</tr>
+<tr>
+<td>above 300 Hz, before</td>
+<td>+6.0 dB</td>
+<td>+9.9 dB</td>
+<td>+11.8 dB</td>
+<td>+15.2 dB</td>
+</tr>
+<tr>
+<td>above 300 Hz, with feet</td>
+<td>+5.4 dB</td>
+<td>+10.6 dB</td>
+<td>+12.7 dB</td>
+<td>+14.7 dB</td>
+</tr>
+</tbody>
+</table>
+<p>The feet take about 2 dB of the low rumble out, on every strip: that is the desk. They don't change the rattle of
+strips 1, 7 and 8, which is above 300 Hz and stays 5 to 9 dB louder than the other strips: it comes from those
+faders themselves.</p>
 <h2 id="conclusions">Conclusions<a class="headerlink" href="#conclusions" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>FADER_SNAP</code> is 4 steps (was 48): the stop no longer clicks in a fifth of the moves.</li>
@@ -3645,6 +3716,7 @@ is chance. A fader that starts downwards from rest seems to click wherever it st
   ease-ins make the fader louder in the middle and at turns.</li>
 <li><code>[faders] bottom_clearance</code> is 2 % by default: a fader at volume 0 rests above its end stop and leaves it without
   the knock.</li>
+<li>Rubber feet under the X-Touch Extender take about 2 dB of low rumble out; the rattle of single strips stays.</li>
 <li>What the glide can't change: a start downwards from rest, a turn from rest or right after arriving (about 70 %
   click with any curve or wait), and the rattle of single strips.</li>
 </ul>
