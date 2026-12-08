@@ -235,3 +235,18 @@ def test_a_fader_at_0_rests_above_its_end_stop_and_reads_0_below_it() -> None:
         assert strip_module.from_device(strip_module.to_device(fraction, motion), motion) == pytest.approx(
             fraction, abs=0.001
         )
+
+
+async def test_a_fader_left_below_the_bottom_clearance_by_hand_stays_there(surface: RecordingSurface) -> None:
+    surface.motion = FaderMotion(0.1, 0.3, bottom_clearance=0.02)
+    strip = surface.strips[0]
+    strip.set_fader(0.5)
+    await surface.settled()
+
+    strip.moved_by_hand(40)
+    strip.set_fader(0.0)
+    await surface.settled()
+    assert strip.fader == 40
+    strip.set_fader(0.5)
+    await surface.settled()
+    assert strip.fader == strip_module.to_device(0.5, surface.motion)

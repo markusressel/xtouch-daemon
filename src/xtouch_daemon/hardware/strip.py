@@ -267,7 +267,11 @@ class Strip:
         Moves the fader to 0.0..1.0, unless a finger is on it: then it moves there when it is let go. A `slow` move
         stays slow until the fader arrived, even when the target changes on the way.
         """
-        self._move(to_device(fraction, self._surface.motion), slow)
+        value = to_device(fraction, self._surface.motion)
+        if fraction <= 0.0 and self._position is not None and self._position < value:
+            # a hand left it below the bottom clearance: lifting it there would knock against the end stop now
+            value = round(self._position)
+        self._move(value, slow)
 
     def _move(self, value: int, slow: bool) -> None:
         """Moves the fader to a position of its motor (see `set_fader()`)."""

@@ -109,7 +109,8 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
   up, then down): both worked less well.
 - **Bottom clearance:** a fader that rests against its bottom end stop knocks when it leaves it. So the volume 0
   sits `[faders] bottom_clearance` above the bottom (2 % of the travel by default), and the rest of the travel
-  covers the volumes as before. A fader pulled below it by hand reads 0. When the daemon stops, the faders go all
+  covers the volumes as before. A fader pulled below it by hand reads 0 and stays there: lifting it would knock
+  against the end stop right away. When the daemon stops, the faders go all
   the way down, where the X-Touch Extender also puts them when it is switched off. The top end gains nothing from
   a clearance: a fader leaving the top clicks as often at 97 % as at 100 %.
 - **Arriving:** a glide counts as arrived once the fader is within 4 steps of its target (0.02 %) and barely moves.
