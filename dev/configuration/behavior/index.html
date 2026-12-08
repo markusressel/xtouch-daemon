@@ -1303,6 +1303,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#faders" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>[faders]</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#behavior" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3028,6 +3039,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#faders" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>[faders]</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#behavior" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3175,9 +3197,14 @@
 
 
 <h1 id="general-settings">General settings<a class="headerlink" href="#general-settings" title="Permanent link">&para;</a></h1>
-<p>Three sections that you only need when the defaults do not fit: <code>[device]</code> is about the control surface itself,
-<code>[behavior]</code> about the faders, encoders and meters of all strips, and <code>[aliases]</code> about the names that application
-strips show. The <a href="../../guides/gui/">GUI</a> has them on the page Settings.</p>
+<p>Four sections that you only need when the defaults do not fit:</p>
+<ul>
+<li><code>[device]</code> is about the control surface itself.</li>
+<li><code>[faders]</code> sets how fast the motors move the faders.</li>
+<li><code>[behavior]</code> sets the volume scale of the faders, the steps of the encoders and the meters of all strips.</li>
+<li><code>[aliases]</code> sets the names that application strips show.</li>
+</ul>
+<p>The <a href="../../guides/gui/">GUI</a> has them on the page Settings.</p>
 <h2 id="device"><code>[device]</code><a class="headerlink" href="#device" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3330,6 +3357,40 @@ not notice your finger, e.g. when you push the fader from below.</p>
 <li><strong>The first 3 seconds after a connect:</strong> the X-Touch Extender moves all its faders down by itself, so in these 3 seconds a
   fader counts a move only with a real touch.</li>
 </ul>
+<h2 id="faders"><code>[faders]</code><a class="headerlink" href="#faders" title="Permanent link">&para;</a></h2>
+<p>How the motors move the faders. A motor fader doesn't jump to a new volume: it glides there, like a weight on a
+spring that slows down before it arrives and never overshoots. A volume that changes in small steps, e.g. when you
+drag the volume of your headphones in the desktop, becomes one even movement.</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[faders]</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w">        </span><span class="c1"># milliseconds to a new volume, about</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">slow_glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span><span class="w">   </span><span class="c1"># milliseconds to the bottom, about, and to its place after a connect</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>glide</code></td>
+<td><code>100</code></td>
+<td>Milliseconds, about, a fader takes to glide to a new volume: 20 to 2000. Shorter follows a change more closely; longer moves more calmly.</td>
+</tr>
+<tr>
+<td><code>slow_glide</code></td>
+<td><code>300</code></td>
+<td>Milliseconds, about, of the big moves, 20 to 2000: a fader goes to the bottom when its strip has nothing left to control or the daemon stops, and to its place after the X-Touch Extender connects.</td>
+</tr>
+</tbody>
+</table>
+<p>The big moves are slower for a reason: after a fast move to the bottom, a motor may stop a little short of it.
+Below about 200 for <code>slow_glide</code>, a fader may stay a few millimeters above the bottom. The startup and shutdown
+sequence <code>show</code> moves the faders at its own pace (<code>startup_show_step</code>).</p>
+<p>The GUI's virtual device glides with the same times. A change applies when the daemon loads the file again.
+<a href="../../reference/hardware/#fader-motion">Fader motion</a> explains how the faders move, and why.</p>
 <h2 id="behavior"><code>[behavior]</code><a class="headerlink" href="#behavior" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3396,12 +3457,12 @@ shows it.</p>
   the <a href="../strip/encoders/#pick"><code>pick</code></a> encoder keeps its application.</li>
 <li>It needs X11: the daemon reads the window in focus from the window manager. On Wayland it does nothing.</li>
 </ul>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[behavior]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">follow_focus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># the strips stay as they are when you switch windows</span>
-</span></code></pre></div>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[behavior]</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">150</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">encoder_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">follow_focus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># the strips stay as they are when you switch windows</span>
+</span></code></pre></div>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[behavior]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">150</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">encoder_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
 </span></code></pre></div>
 <h3 id="the-volume-scale">The volume scale<a class="headerlink" href="#the-volume-scale" title="Permanent link">&para;</a></h3>
 <p><code>max_volume</code> and <code>unity_at</code> together say what volume each point of the fader has. The scale printed next to the faders
@@ -3419,9 +3480,9 @@ bottom to that mark the fader goes linearly from 0 to 100 %, from the mark to th
 that take their application from the pools <code>apps</code> and <code>auto</code>, and to pools of your own with <code>kind = "apps"</code>
 (<a href="../channels/applications/#apps-and-auto">Applications</a>). An <code>apps</code> channel shows its <code>label</code> instead. An alias has
 at most 7 ASCII characters, to fit the LCD; <code>check-config</code> reports a longer one.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[aliases]</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[aliases]</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
 </span></code></pre></div>
 <p>The key is the application name the sound server reports, with the same upper and lower case. <code>xtouch-daemon list-apps</code>
 and the GUI's suggestions show it.</p>
