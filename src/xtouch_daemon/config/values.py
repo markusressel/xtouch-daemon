@@ -175,12 +175,16 @@ class FaderMotion:
     """Of a big move: a fader put away, the first move after a connect."""
     ease_in: float = 0.05
     """Seconds a fader takes to come up to speed when it starts or turns around (0: at once)."""
+    bottom_clearance: float = 0.02
+    """The part of the travel at the bottom (0..1) the faders keep clear of: the volume 0 sits above it."""
 
 
 GlideTime = Annotated[int, Field(ge=20, le=2000)]
 """Milliseconds a fader takes to glide to its target, about."""
 EaseTime = Annotated[int, Field(ge=0, le=500)]
 """Milliseconds a fader takes to come up to speed."""
+Clearance = Annotated[int, Field(ge=0, le=10)]
+"""Percent of the travel of a fader."""
 
 
 Slug = Annotated[str, Field(pattern=r"^[a-z0-9_]+$", max_length=64)]

@@ -7,6 +7,7 @@ import asyncio
 import pytest
 
 from tests.support.hardware import RecordingSurface
+from xtouch_daemon.config.values import FaderMotion
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware import strip as strip_module
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
@@ -221,3 +222,16 @@ def test_a_fader_comes_up_to_speed_when_it_starts_and_when_it_turns_around() -> 
         position, velocity, ramp, _ = strip_module.glide_step(position, velocity, 0.0, smooth, ease, ramp)
         ramps.append(ramp)
     assert min(ramps) < 0.5
+
+
+def test_a_fader_at_0_rests_above_its_end_stop_and_reads_0_below_it() -> None:
+    motion = FaderMotion(0.1, 0.3, bottom_clearance=0.02)
+    bottom = protocol.fader_value(0.02)
+    assert strip_module.to_device(0.0, motion) == bottom
+    assert strip_module.to_device(1.0, motion) == protocol.FADER_MAX
+    assert strip_module.from_device(0, motion) == 0.0
+    assert strip_module.from_device(bottom, motion) == 0.0
+    for fraction in (0.25, 0.5, 0.77):
+        assert strip_module.from_device(strip_module.to_device(fraction, motion), motion) == pytest.approx(
+            fraction, abs=0.001
+        )

@@ -26,6 +26,7 @@ from xtouch_daemon.config.values import (
     SHUTDOWN_SEQUENCES,
     STARTUP_SEQUENCES,
     VOLUME_LIMIT,
+    Clearance,
     EaseTime,
     FaderMotion,
     FaderNumber,
@@ -127,8 +128,14 @@ class FadersConfig(Model):
     quietly, but the fader then moves faster in the middle. 0 starts at full force.
     """
 
+    bottom_clearance: Clearance = 2
+    """
+    Percent of the travel at the bottom that the faders keep clear of. A fader at volume 0 rests above it, so its
+    motor doesn't knock against the end stop when it starts. Below it, a fader reads 0. 0 uses the whole travel.
+    """
+
     def motion(self) -> FaderMotion:
-        return FaderMotion(self.glide / 1000, self.slow_glide / 1000, self.ease_in / 1000)
+        return FaderMotion(self.glide / 1000, self.slow_glide / 1000, self.ease_in / 1000, self.bottom_clearance / 100)
 
 
 class BehaviorConfig(WithPresets):

@@ -94,6 +94,26 @@ def smooth_time(slow: bool, motion: FaderMotion | None = None) -> float:
     return motion.slow_glide if slow else motion.glide
 
 
+def to_device(fraction: float, motion: FaderMotion | None = None) -> int:
+    """
+    The position of the motor for 0.0..1.0 of a fader: above the bottom clearance of `motion` (`[faders]`), so a
+    fader at 0 doesn't rest against its end stop.
+    """
+    bottom = _bottom(motion)
+    return bottom + round(max(0.0, min(1.0, fraction)) * (protocol.FADER_MAX - bottom))
+
+
+def from_device(value: int, motion: FaderMotion | None = None) -> float:
+    """The fader, 0.0..1.0, at a position of the motor (see `to_device()`): 0 at the bottom clearance and below."""
+    bottom = _bottom(motion)
+    return max(0.0, (value - bottom) / (protocol.FADER_MAX - bottom))
+
+
+def _bottom(motion: FaderMotion | None) -> int:
+    """The position of the motor at the bottom clearance."""
+    return 0 if motion is None else round(motion.bottom_clearance * protocol.FADER_MAX)
+
+
 def ease_in(motion: FaderMotion | None = None) -> float:
     """The ease-in of a glide: of `motion` (the configuration), else FADER_EASE_IN."""
     return FADER_EASE_IN if motion is None else motion.ease_in
@@ -218,8 +238,11 @@ class Strip:
             if text != before[line]:
                 self._send(protocol.lcd_text(self.index, line, text))
 
-    def reset(self) -> None:
-        """Dark and empty, the fader at the bottom (e.g. before another strip configuration takes over)."""
+    def reset(self, to_end: bool = False) -> None:
+        """
+        Dark and empty, the fader at the bottom (e.g. before another strip configuration takes over); with `to_end`
+        down to its end stop (the daemon stops), not only to the bottom clearance.
+        """
         self.set_color(Color.BLACK)
         self.set_text(0, "")
         self.set_text(1, "")
@@ -227,18 +250,27 @@ class Strip:
             self.set_led(button, Led.OFF)
         self.set_ring(0)
         self.set_controls({})
-        self.park()
+        self.park(to_end)
 
-    def park(self) -> None:
-        """Puts the fader away: slowly to the bottom (see FADER_SLOW_SMOOTH_TIME)."""
-        self.set_fader(0.0, slow=True)
+    def park(self, to_end: bool = False) -> None:
+        """
+        Puts the fader away: slowly to the bottom (see FADER_SLOW_SMOOTH_TIME), above the bottom clearance; with
+        `to_end` down to its end stop, where the device starts with its faders after it was switched off and on.
+        """
+        if to_end:
+            self._move(0, slow=True)
+        else:
+            self.set_fader(0.0, slow=True)
 
     def set_fader(self, fraction: float, slow: bool = False) -> None:
         """
         Moves the fader to 0.0..1.0, unless a finger is on it: then it moves there when it is let go. A `slow` move
         stays slow until the fader arrived, even when the target changes on the way.
         """
-        value = protocol.fader_value(fraction)
+        self._move(to_device(fraction, self._surface.motion), slow)
+
+    def _move(self, value: int, slow: bool) -> None:
+        """Moves the fader to a position of its motor (see `set_fader()`)."""
         if value != self.fader:
             _LOGGER.debug(f"Fader {self.index + 1}: to {value}{' (touched)' if self.touched else ''}")
         self.fader = value
@@ -412,10 +444,11 @@ class Strip:
         self.set_controls(other._described, other.named)
         if "fader" in skip:
             return
-        if other.fader is None or other.fader == 0:
+        fraction = 0.0 if other.fader is None else from_device(other.fader, other._surface.motion)
+        if fraction == 0.0:
             self.park()
         else:
-            self.set_fader(protocol.fader_fraction(other.fader))
+            self.set_fader(fraction)
 
 
 class VirtualStrip(Strip):

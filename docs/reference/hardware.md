@@ -107,6 +107,11 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
   move after a connect, from the bottom. Both are long moves to or from the bottom. After a fast move the motor stops
   a little short of the bottom; a slow one gets there. We also tried sending the position again, and a nudge (a little
   up, then down): both worked less well.
+- **Bottom clearance:** a fader that rests against its bottom end stop knocks when it leaves it. So the volume 0
+  sits `[faders] bottom_clearance` above the bottom (2 % of the travel by default), and the rest of the travel
+  covers the volumes as before. A fader pulled below it by hand reads 0. When the daemon stops, the faders go all
+  the way down, where the X-Touch Extender also puts them when it is switched off. The top end gains nothing from
+  a clearance: a fader leaving the top clicks as often at 97 % as at 100 %.
 - **Arriving:** a glide counts as arrived once the fader is within 4 steps of its target (0.02 %) and barely moves.
   Then the daemon sends the exact target, and sends it twice more, after 0.15 s and 0.4 s, in case the motor stopped
   short of it. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it

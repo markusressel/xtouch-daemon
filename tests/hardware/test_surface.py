@@ -212,9 +212,13 @@ async def test_the_faders_glide_as_fast_as_the_configuration_says(surface: Recor
         return len(surface.faders(1 if slow else 0))
 
     built_in = await glide(None, slow=False)
-    assert await glide(FaderMotion(0.1, 0.3), slow=False) == built_in  # the defaults are the built-in times
-    assert await glide(FaderMotion(0.4, 0.3), slow=False) > 2 * built_in
-    assert await glide(FaderMotion(0.1, 1.0), slow=True) > 2 * await glide(FaderMotion(0.1, 0.3), slow=True)
+    assert (
+        await glide(FaderMotion(0.1, 0.3, bottom_clearance=0.0), slow=False) == built_in
+    )  # the defaults are the built-in times
+    assert await glide(FaderMotion(0.4, 0.3, bottom_clearance=0.0), slow=False) > 2 * built_in
+    assert await glide(FaderMotion(0.1, 1.0, bottom_clearance=0.0), slow=True) > 2 * await glide(
+        FaderMotion(0.1, 0.3, bottom_clearance=0.0), slow=True
+    )
 
 
 async def test_after_a_connect_the_strips_light_up_one_after_the_other(
