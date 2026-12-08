@@ -298,7 +298,7 @@ async def test_a_reload_with_another_voip_provider_runs_it(
     assert first is not None
     # the participants play as loud as each other, by [loudness.speech]
     assert daemon.voip.leveling is not None
-    assert daemon.voip.leveling["level"] == -13.0
+    assert daemon.voip.leveling["level"] == -23.0
 
     # the leveling changes on the provider that runs: its plugins stay connected
     path.write_text(SLOTS + "\n[voip]\nleveling = false\n")

@@ -104,7 +104,10 @@ Other clients, e.g. Discord, are not supported yet.
 ### Even volume of people
 
 One person in a call talks close to the microphone, another one far away. With `leveling`, the plugin evens them out:
-a quiet person comes up, by 15 dB at most, and a loud one goes down. Each person gets a filter of their own, the
+a quiet person comes up, by 15 dB at most, and a loud one goes down. Each person plays 10 dB below the `level` of
+`[loudness.speech]` (at -23 LUFS by default): the voice chat client cuts peaks above full scale, and the peaks of
+speech are well above its loudness. To bring the voice chat up to the loudness of your other channels, give its
+channel `loudness = "on"` and `loudness_profile = "speech"` (see [even loudness](applications.md#even-loudness)). Each person gets a filter of their own, the
 Autogain of LSP Plugins, the same filter that [even loudness](applications.md#even-loudness) runs for a channel. The
 profile `speech` sets how it works, and `[loudness.speech]` tunes it, see [Tuning a
 profile](applications.md#tuning-a-profile).

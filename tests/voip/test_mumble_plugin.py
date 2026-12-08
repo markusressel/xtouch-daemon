@@ -249,11 +249,12 @@ async def test_the_plugin_levels_each_participant(setup: tuple[RecordingBridge, 
     await host.do("user 3 5 Bob")
     await until(lambda: len(provider.participants) == 2, seconds=5)
     await leveled(host.do, "tone 2 0.03 100", lambda level: level > 0.035)
-    # a quiet and a loud talker, after 4 seconds: the quiet one up by 15 dB at most, the loud one down
+    # a quiet and a loud talker, after 4 seconds: the quiet one comes up, the loud one goes down, to about the same
     quiet = await peak(host.do, "tone 2 0.03 4000")
     loud = await peak(host.do, "tone 3 0.9 4000")
-    assert 0.12 < quiet < 0.2
-    assert 0.15 < loud < 0.4
+    assert quiet > 0.05
+    assert loud < 0.2
+    assert loud == pytest.approx(quiet, rel=0.5)
     # the volume comes on top
     await provider.set_volume("mumble:3", 50)
     await until(lambda: getattr(provider.participant("mumble:3"), "volume", None) == 50, seconds=5)

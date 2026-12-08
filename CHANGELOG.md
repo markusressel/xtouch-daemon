@@ -23,7 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   pausing a video. See the guide "Loudness normalization".
 - The plugins of Mumble and TeamSpeak even out the people in a voice chat: a quiet person comes up, a loud one goes
   down, each with an Autogain of LSP Plugins of their own, as the profile `speech` and `[loudness.speech]` say.
-  Their volume (the fader) comes on top. `[voip] leveling = false` turns it off. It needs `lsp-plugins-lv2` and
+  Each plays 10 dB below the level of the profile, so Mumble doesn't clip; a channel with `loudness_profile =
+  "speech"` brings the voice chat up after it. Their volume (the fader) comes on top. `[voip] leveling = false` turns it off. It needs `lsp-plugins-lv2` and
   lilv, and the plugins of this version: install them again. The bridge protocol has the command `set_leveling` and
   the capability `leveling`.
 - A button can switch EasyEffects (the effects app for PipeWire): `press = { easyeffects = "effects" }` switches its
