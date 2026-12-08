@@ -350,6 +350,13 @@ class ChoiceStrip(DeviceStrip):
         """The volume range of the output shown last: kept while the output of a switch is on its way."""
         self.pinned_choice: int | None = None
         """The choice `next` went to, shown instead of the default one; None: the default one."""
+        self._connected: frozenset[int] | None = None
+        """The choices whose device was there at the last state; None before the first state of a sound server."""
+        self._back: dict[int, int] = {}
+        """
+        The choice to go back to when the device of a `switch_on_connect` choice leaves, by that choice; forgotten when
+        another choice is chosen.
+        """
         self._state = AudioState()
         self.ha_select: MQTTSelect | None = None
         if env.bridge is not None:
@@ -403,7 +410,9 @@ class ChoiceStrip(DeviceStrip):
             if index in self._devices or self._has_profile(state, choice)
         )
         self._follow_switch(state)
+        shown = self.choice
         self.choice = self._active(state)
+        self._follow_connections(state, shown)
         self.device = self._devices.get(self.choice) if self.choice is not None else None
         self.candidates = tuple(self._devices.values())
         self.card = None
@@ -444,6 +453,41 @@ class ChoiceStrip(DeviceStrip):
         elif not choosing.defaulted:
             self._choosing = replace(choosing, defaulted=True)
             self.run_command(self._make_default(self._choosing, device.name), "make default")
+
+    def _follow_connections(self, state: AudioState, shown: int | None) -> None:
+        """
+        Switches to a `switch_on_connect` choice whose device connected, and back to the choice before when it leaves
+        while it is shown. Not at the first state of a sound server: what is there then was there before.
+        """
+        if not state.connected:
+            self._connected = None
+            return
+        there = frozenset(self._devices)
+        before, self._connected = self._connected, there
+        if before is None or self._choosing is not None:
+            return
+        for index in sorted(there - before):
+            if self.choices[index].switch_on_connect and index != shown:
+                _LOGGER.info(f"{self.identity.name}: {self.choices[index].title} connected")
+                if shown is not None:
+                    self._back[index] = shown
+                self.run_command(self._choose_soon(index), f"switch to {self.choices[index].title}")
+                return
+        for index in sorted(before - there):
+            back = self._back.pop(index, None)
+            if back is not None and back in self.available:
+                _LOGGER.info(
+                    f"{self.identity.name}: {self.choices[index].title} left, back to {self.choices[back].title}"
+                )
+                self.run_command(self._choose_soon(back), f"switch to {self.choices[back].title}")
+                return
+
+    async def _choose_soon(self, index: int) -> None:
+        """`choose()`, after the state that called for it is shown."""
+        if index in self.available:
+            back = dict(self._back)
+            self.choose(index)
+            self._back = back
 
     def _choice_config(self) -> ChoiceConfig | None:
         return self.choices[self.choice] if self.choice is not None else None
@@ -507,6 +551,8 @@ class ChoiceStrip(DeviceStrip):
     def choose(self, index: int) -> None:
         """Switches to the choice: its profile first, if its card is in another one, then the default."""
         self.pinned_choice = None
+        # chosen: no way back from a choice that connected
+        self._back.clear()
         state = self._state
         choice = self.choices[index]
         device = self._devices.get(index)

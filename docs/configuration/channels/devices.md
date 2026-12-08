@@ -134,6 +134,7 @@ max_volume = 200
 [[channel.out.choices]]
 label = "Buds"
 device = "bluez_output.*"
+switch_on_connect = true     # the headphones take over when they connect
 ```
 
 A choice also works as an inline table in `choices = [...]`: `{ label = "Buds", device = "bluez_output.*" }`.
@@ -146,6 +147,7 @@ A choice also works as an inline table in `choices = [...]`: `{ label = "Buds", 
 | `profile` | none | The name or description of the profile of `card` that the choice needs. Only with `card`. Without both, the strip uses the output as it is. |
 | `min_volume` | the strip's | The volume of the fader at the bottom while this choice is active. |
 | `max_volume` | the strip's | The volume of the fader at the top while this choice is active, e.g. 200 for weak speakers. |
+| `switch_on_connect` | `false` | When the output of this choice connects, e.g. Bluetooth headphones, the strip switches to it. When it disconnects again, the strip switches back to the choice before. |
 
 `xtouch-daemon list-devices` lists each sound card with its profiles (name and description; `*` marks the active
 one): that is where `card` and `profile` come from. An output of another profile appears only once the card is in
@@ -165,6 +167,10 @@ the card name without `alsa_card.`, a dot, and the output part of the profile: f
   null output (`xtouch_hold`, never shown as an output) the default and moves the streams of the card's output to
   it. Once the card has its new output, that becomes the default and gets the streams, and the null output goes
   a moment later. The same holds for Rec with `profiles`.
+- **Switch on connect:** a choice with `switch_on_connect = true` becomes the default when its output appears
+  while the daemon runs. An output that is already there when the daemon starts doesn't switch. When the output goes
+  away again, the strip switches back to the choice it showed before, even one in another profile of the card. If
+  you chose another output by hand in the meantime, the strip stays on that one.
 - **Quick presses:** pressing Select several times while the card switches ends on the choice the strip shows
   last. Switches that a later press made obsolete are skipped.
 - **The LED** of Select is on while the output of the choice is the default. Rec keeps its
