@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- GUI: the options inside an entry of a list (e.g. a choice of `choices`) and inside a binding show their names
+  again, left of their fields.
+
 ## [0.6.0] - 2026-12-08
 
 ### Added

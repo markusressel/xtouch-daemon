@@ -92,6 +92,9 @@ def spec_of(option: Option) -> dict[str, Any]:
         "columns": [
             {
                 **spec_of(column),
+                # the name left of the field, as a row of a form has it (`row_state.static_of`)
+                "titleText": column.title + ("  *" if column.required else ""),
+                "titleTip": column.name + (", required" if column.required else ""),
                 "folded": column.name in folded,
                 "foldTitle": FOLD_TEXT if column.name == first else "",
                 "foldTip": FOLD_TIP if column.name == first else "",
