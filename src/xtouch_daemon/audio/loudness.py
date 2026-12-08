@@ -191,6 +191,40 @@ class Wanted(NamedTuple):
     profile: Profile
 
 
+LOUDNESS_FILE_NAME = "loudness.json"
+"""The file of the loudness switched by hand, in the state directory of the daemon."""
+
+
+class Remembered(NamedTuple):
+    """A filter switched by hand: on or off, its profile, and the configuration (on, profile) it was switched from."""
+
+    on: bool
+    profile: Profile
+    configured: tuple[bool, Profile]
+
+
+def _read_memory(path: Path) -> dict[str, Remembered]:
+    """What `LoudnessFilters._remember()` kept; nothing without a readable file (errors are logged)."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:
+        _LOGGER.warning(f"Can't read the loudness switched by hand from {path}: {e}")
+        return {}
+    profiles: tuple[Profile, ...] = get_args(Profile)
+    result: dict[str, Remembered] = {}
+    try:
+        for channel, kept in data.items():
+            on, profile, (configured_on, configured_profile) = kept["on"], kept["profile"], kept["configured"]
+            if profile in profiles and configured_profile in profiles:
+                result[str(channel)] = Remembered(bool(on), profile, (bool(configured_on), configured_profile))
+    except (AttributeError, KeyError, TypeError, ValueError) as e:
+        _LOGGER.warning(f"Can't read the loudness switched by hand from {path}: {e}")
+        return {}
+    return result
+
+
 class LoudnessFilters:
     """
     The filters the channels with `loudness` want (`want()`), each a `pipewire` in `directory` (where its configuration
@@ -205,8 +239,13 @@ class LoudnessFilters:
         pipewire: str = "pipewire",
         pw_cli: str = "pw-cli",
         installed: Callable[[], bool] = plugin_installed,
+        memory: Path | None = None,
     ) -> None:
+        """`memory` keeps what was switched by hand across restarts (None: nowhere), see `_remember()`."""
         self.directory = directory
+        self.memory = memory
+        self._remembered: dict[str, Remembered] = _read_memory(memory) if memory is not None else {}
+        """What was switched by hand, by channel, and the configuration it was switched from."""
         self.backend = backend
         self.pipewire = pipewire
         self.pw_cli = pw_cli
@@ -219,6 +258,8 @@ class LoudnessFilters:
         """The profile each filter plays with now."""
         self._configured: dict[str, Profile] = {}
         """The profile of each channel in the configuration."""
+        self._configured_on: dict[str, bool] = {}
+        """Whether each channel starts on in the configuration."""
         self.settings = LoudnessConfig()
         """The settings of the profiles (`[loudness]`)."""
         self._applied: dict[str, dict[str, float]] = {}
@@ -252,16 +293,25 @@ class LoudnessFilters:
             self._start(self._end(channel), f"end the loudness filter of {channel}")
         for channel, wanted in channels.items():
             if channel not in self._running:
-                self._enabled[channel] = wanted.on
-                self._profiles[channel] = wanted.profile
+                kept = self._remembered.get(channel)
+                # what was switched by hand, unless the configuration changed since
+                use = kept if kept is not None and kept.configured == (wanted.on, wanted.profile) else None
+                self._configured[channel], self._configured_on[channel] = wanted.profile, wanted.on
+                self._enabled[channel] = use.on if use is not None else wanted.on
+                self._profiles[channel] = use.profile if use is not None else wanted.profile
                 self._running[channel] = asyncio.create_task(
                     self._run(channel, wanted.description), name=f"loudness filter of {channel}"
                 )
-            elif self._configured.get(channel) != wanted.profile:
+                continue
+            changed_on = self._configured_on.get(channel) != wanted.on
+            changed_profile = self._configured.get(channel) != wanted.profile
+            self._configured[channel], self._configured_on[channel] = wanted.profile, wanted.on
+            if changed_on and self.is_on(channel) != wanted.on:
+                self.toggle(channel)
+            if changed_profile:
                 self.set_profile(channel, wanted.profile)
             else:
                 self._apply(channel)
-            self._configured[channel] = wanted.profile
 
     def update(self, state: AudioState) -> None:
         if self.state.connected and not state.connected:
@@ -289,6 +339,7 @@ class LoudnessFilters:
         on = not self.is_on(channel)
         self._enabled[channel] = on
         _LOGGER.info(f"loudness of {channel}: {'on' if on else 'off'}")
+        self._remember(channel)
         if channel in self._running:
             self._start(self._set(channel, {ENABLED: 1.0 if on else 0.0}), f"switch the loudness filter of {channel}")
 
@@ -306,7 +357,32 @@ class LoudnessFilters:
     def set_profile(self, channel: str, profile: Profile) -> None:
         self._profiles[channel] = profile
         _LOGGER.info(f"loudness of {channel}: {profile}")
+        self._remember(channel)
         self._apply(channel)
+
+    def _remember(self, channel: str) -> None:
+        """
+        Keeps the switch and the profile of the channel for the next start, with the configuration they were switched
+        from: a change of the configuration wins over them. Errors are logged.
+        """
+        if channel not in self._configured:
+            return
+        self._remembered[channel] = Remembered(
+            self.is_on(channel), self.profile(channel), (self._configured_on[channel], self._configured[channel])
+        )
+        if self.memory is None:
+            return
+        data = {
+            name: {"on": kept.on, "profile": kept.profile, "configured": list(kept.configured)}
+            for name, kept in self._remembered.items()
+        }
+        try:
+            self.memory.parent.mkdir(parents=True, exist_ok=True)
+            temporary = self.memory.with_suffix(".tmp")
+            temporary.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            temporary.replace(self.memory)
+        except OSError as e:
+            _LOGGER.warning(f"Can't keep the loudness of {channel} in {self.memory}: {e}")
 
     def _values(self, channel: str) -> dict[str, float]:
         """The controls of the filter of the channel, for its profile."""

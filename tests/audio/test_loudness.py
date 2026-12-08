@@ -12,7 +12,7 @@ from tests.support.audio import FakeBackend, stream
 from xtouch_daemon.audio import loudness as loudness_module
 from xtouch_daemon.audio.loudness import PLUGIN, PROPERTY, LoudnessFilters, Wanted, sink_name, speed
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
-from xtouch_daemon.config.loudness import LoudnessConfig, SpeechConfig
+from xtouch_daemon.config.loudness import LoudnessConfig, Profile, SpeechConfig
 
 pytestmark = pytest.mark.looptime(False)
 
@@ -150,3 +150,36 @@ async def test_a_filter_starts_again_at_once_when_the_sound_server_comes_back(
     await asyncio.sleep(0.1)
     assert len((bin / "pipewire.log").read_text().splitlines()) == 2
     await loudness.close()
+
+
+async def test_what_was_switched_by_hand_comes_back_until_the_configuration_changes(
+    bin: Path, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(loudness_module, "LEAVE_TIMEOUT", 0.0)
+    monkeypatch.setattr(loudness_module, "LEAVE_SETTLE", 0.0)
+    memory = bin / "state" / "loudness.json"
+
+    async def start(on: bool, profile: Profile) -> LoudnessFilters:
+        loudness = LoudnessFilters(
+            bin / "run", backend, str(bin / "pipewire"), str(bin / "pw-cli"), installed=lambda: True, memory=memory
+        )
+        loudness.want({"browser": Wanted("Browser", on, profile)})
+        return loudness
+
+    first = await start(True, "music")
+    first.toggle("browser")
+    first.set_profile("browser", "speech")
+    await first.close()
+    # a restart: as switched by hand
+    again = await start(True, "music")
+    assert (again.is_on("browser"), again.profile("browser")) == (False, "speech")
+    await again.close()
+    # the configuration changed since: it wins
+    changed = await start(False, "music")
+    assert (changed.is_on("browser"), changed.profile("browser")) == (False, "music")
+    await changed.close()
+    # a broken file: the configuration
+    memory.write_text("{")
+    broken = await start(True, "music")
+    assert (broken.is_on("browser"), broken.profile("browser")) == (True, "music")
+    await broken.close()

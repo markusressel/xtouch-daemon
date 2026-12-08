@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The even loudness of a channel stays as switched with its buttons (on or off, and the profile) after a restart of
+  the daemon, until `loudness` or `loudness_profile` of the channel changes in the configuration.
+
 - When a slot shows something else, its flash says why only when one state decides it (`gaming`, `not call`). For
   `present` or a combined condition, the bottom line stays empty instead of showing a cut-off text.
 
