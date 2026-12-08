@@ -12,6 +12,7 @@ from typing import Protocol
 
 from xtouch_daemon.hardware import midi
 from xtouch_daemon.hardware.midi import RawMidi, find_card
+from xtouch_daemon.hardware.pacing import Paced
 
 VIRTUAL_NAME = "the virtual X-Touch-Ext"
 """What the log calls the virtual device."""
@@ -58,7 +59,8 @@ class AlsaPort:
         if card is None:
             raise LookupError(f"{self.name} is not connected")
         path = self.dev_snd / f"midiC{card}D0"
-        return RawMidi(path, on_data=on_data, on_closed=on_closed), str(path)
+        # paced: the device loses the end of a burst that is too large
+        return Paced(RawMidi(path, on_data=on_data, on_closed=on_closed)), str(path)
 
 
 class SocketPort:
