@@ -136,6 +136,7 @@ class FakePulse:
         self.calls: list[tuple[str, Any, Any]] = []
         self.fail: BaseException | None = None
         self.snapshots = 0
+        self.replaces_sinks = False
 
     async def __aenter__(self) -> FakePulse:
         return self
@@ -169,6 +170,21 @@ class FakePulse:
         if profile not in [p.name for p in card.profile_list]:
             raise pulsectl.PulseIndexError(profile)
         self.calls.append(("profile", card.name, profile))
+        if self.replaces_sinks:
+            # the sinks of the old profile go, the new one comes later
+            self.sinks = [s for s in self.sinks if s.card != card.index]
+            asyncio.get_running_loop().call_later(
+                0.5, lambda: self.sinks.append(sink(50, "digital_out", card=card.index))
+            )
+
+    async def module_load(self, name: str, args: str = "") -> int:
+        self.calls.append(("load", name, args))
+        self.sinks.append(sink(99, "xtouch_hold"))
+        return 7
+
+    async def module_unload(self, index: int) -> None:
+        self.calls.append(("unload", index, None))
+        self.sinks = [s for s in self.sinks if s.name != "xtouch_hold"]
 
     async def subscribe_events(self, *facilities: str) -> AsyncIterator[object]:
         while True:
@@ -210,6 +226,7 @@ class FakePulse:
     async def default_set(self, obj: Any) -> None:
         if obj.name == "broken":
             raise pulsectl.PulseOperationFailed(obj.index)
+        self.server.default_sink_name = obj.name
         self.calls.append(("default", obj.name, None))
 
 
@@ -357,6 +374,37 @@ async def test_carries_out_the_commands_of_the_strips():
     assert fake.calls[4][:2] == ("volume", 10)
     assert fake.calls[4][2] == pytest.approx([0.3, 0.15])
     assert fake.calls[5] == ("mute", 10, False)
+    task.cancel()
+
+
+async def test_a_profile_switch_holds_the_default_on_a_null_sink_so_browsers_do_not_pause():
+    backend, fake, task = await connected_backend()
+    fake.replaces_sinks = True
+
+    await backend.set_card_profile("onboard", "digital")
+
+    # the default is on the card: the hold sink is the default before the switch, a real sink before it goes
+    assert fake.calls == [
+        ("load", "module-null-sink", fake.calls[0][2]),
+        ("default", "xtouch_hold", None),
+        ("profile", "onboard", "digital"),
+        ("default", "digital_out", None),
+        ("unload", 7, None),
+    ]
+    assert fake.server.default_sink_name == "digital_out"
+    state = await PulseBackend.snapshot(fake)
+    assert [o.name for o in state.outputs] == ["buds", "digital_out"]
+    task.cancel()
+
+
+async def test_a_profile_switch_without_the_default_on_the_card_has_no_hold_sink():
+    backend, fake, task = await connected_backend()
+    fake.replaces_sinks = True
+    fake.server.default_sink_name = "buds"
+
+    await backend.set_card_profile("onboard", "digital")
+
+    assert fake.calls == [("profile", "onboard", "digital")]
     task.cancel()
 
 
