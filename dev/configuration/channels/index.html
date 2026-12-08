@@ -3384,8 +3384,8 @@ back, the fader goes up to its volume again.</p>
 what the strip controls, 10 times a second: the lowest LED lights at -60 dB, the seventh just below full scale, and
 a peak at full scale also lights the red LED for half a second.</p>
 <p><code>meter_point</code> says where the level is taken, like the pre-fader and post-fader meters of a hardware mixer.
-<code>"pre_fader"</code> (the default) takes it before the strip's volume and Mute, so the meter keeps showing the audio while
-the fader is down. <code>"post_fader"</code> takes it after them: what you hear, dark while muted.</p>
+<code>"pre_fader"</code> (the default) takes it before the strip's volume, so the meter keeps showing the audio while the
+fader is down. <code>"post_fader"</code> takes it after the volume and Mute: what you hear, dark while muted.</p>
 <p>What each type of channel shows:</p>
 <table>
 <thead>
@@ -3403,12 +3403,12 @@ the fader is down. <code>"post_fader"</code> takes it after them: what you hear,
 </tr>
 <tr>
 <td><code>apps</code>, <code>auto</code></td>
-<td>The audio of the streams with their volume taken out again, so the fader doesn't move the meter. <strong>While muted the meter stays dark:</strong> PipeWire applies Mute inside the stream, so the audio is gone.</td>
+<td>The audio of the streams with their volume taken out again, so the fader doesn't move the meter. <strong>Dark while muted or at volume 0:</strong> PipeWire applies the volume and Mute inside the stream, so the audio is gone.</td>
 <td>The streams as they play.</td>
 </tr>
 <tr>
 <td><code>input</code></td>
-<td>The input with its volume taken out again. Dark while muted.</td>
+<td>The input with its volume taken out again. Dark while muted or at volume 0.</td>
 <td>The input as applications get it.</td>
 </tr>
 <tr>
@@ -3428,7 +3428,12 @@ the fader is down. <code>"post_fader"</code> takes it after them: what you hear,
 speakers.</p>
 <p>Taking the volume out is exact while the volume stays the same. The audio follows a moved fader a few hundredths of
 a second late, which would show a loud peak and the red LED. So for 0.3 s after a change the meter takes out the
-highest volume of that time and shows too low for a moment instead.</p>
+highest volume of that time and shows too low for a moment instead. The same delay is why a muted application's
+meter falls over a moment instead of at once.</p>
+<p>Only an output has a real pre-fader meter. PipeWire takes the volume and Mute of an application or an input inside
+it, and offers no audio from before them, so the daemon can only divide the volume out again. Where nothing is left
+(muted, or at 0), there is nothing to show. A hardware mixer, or a mixer program such as a DAW, measures before its
+own fader instead.</p>
 <h2 id="empty-slots">Empty slots<a class="headerlink" href="#empty-slots" title="Permanent link">&para;</a></h2>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[slots]</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"game if gaming"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-"</span><span class="p">]</span><span class="w">   </span><span class="c1"># dark while not gaming</span>

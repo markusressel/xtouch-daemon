@@ -3189,7 +3189,9 @@ position. Nothing is broken. See <a href="../../reference/hardware/#motor-faders
 <h2 id="audio">Audio<a class="headerlink" href="#audio" title="Permanent link">&para;</a></h2>
 <p><strong>The meters stay dark.</strong> A meter moves only while something plays to the output or an application records from the
 input: the meters never open a sound device themselves. Also check that <code>meters</code> of
-<a href="../../configuration/behavior/"><code>[behavior]</code></a> is <code>true</code> and that the channel does not set <code>meter = false</code>.</p>
+<a href="../../configuration/behavior/"><code>[behavior]</code></a> is <code>true</code> and that the channel does not set <code>meter = false</code>. The meter of
+muted applications and inputs stays dark even with <code>meter_point = "pre_fader"</code>: PipeWire gives no audio from
+before their Mute (see <a href="../../configuration/channels/#meters">Meters</a>).</p>
 <p><strong>Streams don't follow when I select another output.</strong> The sound server sends a stream (the audio of one application)
 to the default output, and the Select button of an output strip makes that output the default. A stream that another
 tool moved to a particular output (the per-stream menu of pavucontrol, <code>pactl move-sink-input</code>) stays there. Move it
