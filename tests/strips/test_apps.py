@@ -739,6 +739,23 @@ async def test_through_the_loudness_filter_the_fader_sets_the_volume_after_it(
     assert strip.target_gain(CaptureTarget("1", monitor=False), through) == 1.0
 
 
+async def test_through_the_loudness_filter_a_group_lit_when_idle_keeps_its_fader(
+    surface: RecordingSurface, env: StripEnv
+) -> None:
+    env.commands.loudness = Filters()  # type: ignore[assignment]
+    config = AppsStripConfig(type="apps", match=("mumble",), label="VoIP", color="yellow", lit_when_idle=True)
+    strip = build(config, surface.strips[0], env, {})
+    strip.loudness = ID.id
+    output = replace(stream(50, "pipewire", "pipewire", volume=70), sink="speaker", loudness=ID.id)
+    mumble = replace(stream(1, "Mumble", "mumble", volume=100), sink=sink_name(ID.id))
+    strip.update(replace(state(mumble), filters=(output,)))
+    # Mumble quits, the filter runs on, the slot still shows the channel
+    strip.update(replace(state(), filters=(output,)))
+    await surface.settled()
+    assert surface.strips[0].text == ["VoIP", "70%"]
+    assert surface.faders(0)[-1] == protocol.fader_value(0.7)
+
+
 async def test_turning_the_loudness_filter_on_names_its_profile(surface: RecordingSurface, env: StripEnv) -> None:
     env.commands.loudness = Filters()  # type: ignore[assignment]
     strip = group(surface, env)

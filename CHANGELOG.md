@@ -28,6 +28,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A channel with `lit_when_idle` and a loudness filter (e.g. VoIP with `loudness = "on"`) keeps its fader too when
+  its application quits, as long as a slot shows it: only channels without a filter did.
+
 - A motor fader no longer clicks as often when it stops: the glide goes to within 4 steps of its target before it
   sends the target, not 48.
 
