@@ -19,7 +19,7 @@ from tests.support.tasks import settle
 from tests.support.waiting import until
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.files import parse_config
-from xtouch_daemon.config.values import Pace
+from xtouch_daemon.config.values import FaderMotion, Pace
 from xtouch_daemon.daemon import lifecycle as daemon_module
 from xtouch_daemon.daemon.lifecycle import Daemon
 from xtouch_daemon.hardware import protocol
@@ -260,6 +260,13 @@ async def test_the_options_of_the_device_apply_with_a_reload(
     config_path.write_text("[device]\ntouch_required = false\ntouchless_faders = [2]\n" + SPEAKER)
     assert daemon.reload()
     assert surface.touchless == set(range(8))
+    # how fast the faders glide
+    assert surface.motion == FaderMotion(0.1, 0.3)
+    config_path.write_text("[faders]\nglide = 250\nslow_glide = 600\n" + SPEAKER)
+    assert daemon.reload()
+    assert surface.motion == FaderMotion(0.25, 0.6)
+    config_path.write_text("[device]\ntouch_required = false\ntouchless_faders = [2]\n" + SPEAKER)
+    assert daemon.reload()
     # the sequences too
     config_path.write_text(
         '[device]\nstartup = "show"\nstartup_show_fader = 80\nshutdown = "curtain"\nshutdown_curtain_delay = 120\n'

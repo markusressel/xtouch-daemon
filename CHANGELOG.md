@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `[faders]` sets how fast the motor faders glide: `glide` (milliseconds to a new volume, 100 by default) and
+  `slow_glide` (to the bottom and after a connect, 300), on the GUI's page Extender under "Fader motion". The
+  virtual device glides with the same times.
+
 ### Changed
 
 - `lit_when_idle` on an `apps` channel keeps its fader too: while no application of the channel plays, the fader

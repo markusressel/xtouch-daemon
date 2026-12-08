@@ -16,6 +16,7 @@ releases), the site forwards to the same page of the latest release (see `pages/
 
 PAGES: dict[str, str] = {
     "device": "configuration/behavior/#device",
+    "faders": "configuration/behavior/#faders",
     "behavior": "configuration/behavior/#behavior",
     "aliases": "configuration/behavior/#aliases",
     "mqtt": "guides/home-assistant/#mqtt",

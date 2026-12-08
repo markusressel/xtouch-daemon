@@ -76,6 +76,7 @@ def test_every_link_goes_to_a_page_and_heading_of_the_docs(link: str):
 def test_every_page_and_strip_type_has_its_docs():
     assert set(docs.PAGES) == {
         "device",
+        "faders",
         "behavior",
         "aliases",
         "mqtt",

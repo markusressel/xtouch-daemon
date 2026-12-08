@@ -65,9 +65,9 @@ def strip_states(surface: Surface, now: float) -> tuple[StripState, ...]:
         glide: Glide | None = None
         if motion is not None and strip.known:
             # from where the daemon has it, which the motor follows: the GUI draws the rest of the way
-            at, velocity, target, slow = motion
+            at, velocity, target, smooth = motion
             fader: float | None = at / protocol.FADER_MAX
-            glide = Glide(now, velocity / protocol.FADER_MAX, target / protocol.FADER_MAX, slow)
+            glide = Glide(now, velocity / protocol.FADER_MAX, target / protocol.FADER_MAX, smooth=smooth)
         elif strip.known:
             # where the motor goes: it gets there in a moment, without anything else to tell
             fader = round((strip.target if strip.moving and not strip.touched else strip.fader) / protocol.FADER_MAX, 4)

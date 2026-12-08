@@ -605,5 +605,11 @@
     "topic": "applications",
     "question": "When Telegram plays a notification sound, a strip shows up for it, but the sound is over before I can touch the fader. How do I make those sounds quieter?",
     "answer": "The slot holds the application for `[pool.apps] hold` seconds (5 by default) after the sound ended, and meanwhile the strip stays lit with its fader at the volume of the application. Move the fader (or press Mute) during that time: the next sound of the application plays at that volume, even if it comes after the hold and on another strip. The first milliseconds of that next sound may still play at the old volume. A longer `hold` gives more time; `[pool.apps] exclude` keeps the application off the strips altogether."
+  },
+  {
+    "id": "q33",
+    "topic": "control surface",
+    "question": "The motor faders move too abruptly for my taste when a volume changes. Can I make them glide more slowly?",
+    "answer": "Yes: `[faders] glide` is the time, in milliseconds (about, 100 by default, 20 to 2000), a fader takes to glide to a new volume; a higher value moves more calmly. `slow_glide` (300 by default) is the time of the big moves: to the bottom when a strip has nothing left to control or the daemon stops, and to its place after a connect; below about 200 a motor may stop short of the bottom. Both are on the GUI's page Extender, under Fader motion, and apply with a reload."
   }
 ]

@@ -13,7 +13,7 @@ from pydantic import SecretStr
 from xtouch_daemon.config.model import Config
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import StripEvent
-from xtouch_daemon.hardware.strip import glided
+from xtouch_daemon.hardware.strip import glided, smooth_time
 from xtouch_daemon.simulator.device import METER_FALL
 from xtouch_daemon.slots.outcomes import Situation
 
@@ -35,8 +35,10 @@ class Glide:
     """Its speed then, in ranges (0..1) per second."""
     target: float
     """Where it goes, 0..1."""
-    slow: bool
-    """Whether it moves slowly (see `FADER_SLOW_SMOOTH_TIME`)."""
+    slow: bool = False
+    """Whether it moves slowly (see `FADER_SLOW_SMOOTH_TIME`): from a daemon before `smooth`."""
+    smooth: float | None = None
+    """The smooth time of its glide, in seconds (`[faders]`); None from a daemon before 0.6.0."""
 
 
 @dataclass(frozen=True)
@@ -91,8 +93,9 @@ def fader_now(state: StripState, now: float) -> float | None:
     if glide is None or state.fader is None:
         return state.fader
     scale = protocol.FADER_MAX
+    smooth = glide.smooth if glide.smooth is not None else smooth_time(glide.slow)
     position = glided(
-        state.fader * scale, glide.velocity * scale, glide.target * scale, glide.slow, max(0.0, now - glide.at)
+        state.fader * scale, glide.velocity * scale, glide.target * scale, smooth, max(0.0, now - glide.at)
     )
     return position / scale
 
