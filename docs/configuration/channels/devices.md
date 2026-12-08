@@ -157,7 +157,8 @@ the card name without `alsa_card.`, a dot, and the output part of the profile: f
   the first one there. A choice is there when its output is, or when its card is there and has its profile.
 - **Select** goes to the next choice that is there, and around. A choice in another profile switches the card
   first, then its output becomes the default. The label shows the choice at once; if a switch fails, the strip goes
-  back. Quick presses step through the choices. Pressed on a choice that is shown but isn't the default, it makes
+  back. While the card switches, the strip stays lit with the volume it showed, and the fader does nothing until the
+  new output is there. Quick presses step through the choices. Pressed on a choice that is shown but isn't the default, it makes
   that one the default first.
 - **The LED** of Select is on while the output of the choice is the default. Rec keeps its
   [indicator](../strip/leds.md#indicators).
