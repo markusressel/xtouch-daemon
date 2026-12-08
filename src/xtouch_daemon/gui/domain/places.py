@@ -24,13 +24,19 @@ PROGRAM_KEYS = ("launch", "run", "watch", "poll")
 
 HOME_ASSISTANT_KEYS = ("service", "entity")
 """The tables of a part with Home Assistant, by their key: the service a press calls, the entity a part shows."""
+EASYEFFECTS_KEY = "easyeffects"
+"""The key of the tables of a button with EasyEffects: what a press switches, what its LED shows."""
 
 
 def program_text(table: Mapping[str, Any]) -> str:
     """
     A table of a part as a list shows it: `launch: mumble -m`, `run: ...`, `watch: ...`; with Home Assistant
-    `service: light.toggle` or `entity: light.desk` (its other options show below the list).
+    `service: light.toggle` or `entity: light.desk` (its other options show below the list); with EasyEffects
+    `easyeffects: effects`, or `easyeffects: preset night` with the name of the preset.
     """
+    if EASYEFFECTS_KEY in table:
+        preset = table.get("preset")
+        return f"{EASYEFFECTS_KEY}: {table[EASYEFFECTS_KEY]}" + (f" {preset}" if preset else "")
     for key in HOME_ASSISTANT_KEYS:
         if key in table:
             return f"{key}: {table[key]}"

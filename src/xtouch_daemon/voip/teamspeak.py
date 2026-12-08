@@ -33,8 +33,11 @@ def build_dir(source: Path | None = None) -> Path:
 
 
 def library_candidates(source: Path | None = None) -> list[Path]:
-    """Where the plugin may be, in this order: the one of a release, then one built from the sources."""
-    return [*(directory / LIBRARY_NAME for directory in SHARE_DIRS), build_dir(source) / LIBRARY_NAME]
+    """
+    Where the plugin may be, in this order: one built from the sources of this checkout, then the one of a release. A
+    daemon that runs from a checkout speaks the protocol of its sources, which a release installed too may not.
+    """
+    return [build_dir(source) / LIBRARY_NAME, *(directory / LIBRARY_NAME for directory in SHARE_DIRS)]
 
 
 def find_library(candidates: list[Path] | None = None) -> Path | None:
@@ -108,18 +111,33 @@ class Setup:
     """The plugin in TeamSpeak's plugin directory, if TeamSpeak has it."""
     teamspeak: bool
     """Whether TeamSpeak 3 is installed."""
+    current: bool | None = None
+    """Whether the installed plugin is `library`; None when there is nothing to compare."""
 
     @property
     def installable(self) -> bool:
         return self.teamspeak and (self.library is not None or self.buildable)
 
 
+def is_current(library: Path | None, installed: Path | None) -> bool | None:
+    """Whether the installed plugin is `library`, byte for byte; None without both, or unreadable."""
+    if library is None or installed is None:
+        return None
+    try:
+        return library.read_bytes() == installed.read_bytes()
+    except OSError:
+        return None
+
+
 def setup() -> Setup:
+    library = find_library()
+    installed = installed_plugin()
     return Setup(
-        library=find_library(),
+        library=library,
         buildable=can_build(),
-        installed=installed_plugin(),
+        installed=installed,
         teamspeak=teamspeak_installed(),
+        current=is_current(library, installed),
     )
 
 

@@ -41,12 +41,15 @@ Item {
         }
     }
 
-    // what the user dragged the handles to is kept when they let go
+    // What the user dragged the handles to is kept when they let go. The panel is at that size already: its host
+    // takes the kept size at once instead of growing to it from the size before the drag.
     function keepSizes() {
         for (const name of ["device", "log"]) {
             const model = panelModels[name], item = hosts[name + "_" + model.place]
             if (!model.shown || !item) continue
+            item.keeping = true
             model.setSize(Math.round(item.vertical ? item.height : item.width))
+            item.keeping = false
         }
     }
 
@@ -115,7 +118,9 @@ Item {
         readonly property bool placeholder: dragged && drop.place === side
         // how far it reaches into the split: it grows and shrinks while the panels make room
         property real extent: open ? model.size : 0
-        Behavior on extent { ResizeAnimation {} }
+        // set while `keepSizes` keeps the size a handle was dragged to: the extent follows without moving
+        property bool keeping: false
+        Behavior on extent { enabled: !host.keeping; ResizeAnimation {} }
         // the split sets the preferred size itself when its handle is dragged: a binding wouldn't hold
         onExtentChanged: {
             SplitView.preferredHeight = extent

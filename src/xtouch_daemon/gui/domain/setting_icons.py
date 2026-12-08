@@ -10,6 +10,7 @@ PAGE_ICONS = {
     "mqtt": "home-assistant",
     "switching": "gesture-tap-button",
     "voip": "headset",
+    "loudness": "waveform",
     "device": "tune-vertical",
 }
 """The icon of each entry of the navigation, by its name."""
@@ -54,6 +55,7 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
     "voip": {
         "provider": "headset",
         "participants": "account-group-outline",
+        "leveling": "account-voice",
     },
     "device": {
         "name": "label-outline",

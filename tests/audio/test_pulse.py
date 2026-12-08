@@ -370,3 +370,22 @@ def test_volumes_go_above_where_the_sliders_of_pavucontrol_end() -> None:
     assert list(struct.values)[: struct.channels] == [2 * 65536, 65536]
     struct = pulse_module.Volume([1e9]).to_struct()
     assert struct.values[0] == pulsectl._pulsectl.PA_VOLUME_MAX
+
+
+async def test_the_loudness_filters_are_neither_outputs_nor_streams_of_applications():
+    pulse = FakePulse()
+    filter_sink = sink(7, "xtouch_loudness_browser", "Browser")
+    filter_sink.proplist = {"xtouch.loudness": "browser"}
+    pulse.sinks = [*pulse.sinks, filter_sink]
+    brave = sink_input(30, {"application.name": "Brave"})
+    brave.sink = 7
+    out = sink_input(31, {"xtouch.loudness": "browser"})
+    out.sink = pulse.sinks[0].index
+    pulse.sink_inputs = [brave, out]
+
+    state = await PulseBackend.snapshot(pulse)
+
+    assert "xtouch_loudness_browser" not in [device.name for device in state.outputs]
+    assert [(s.index, s.sink) for s in state.streams] == [(30, "xtouch_loudness_browser")]
+    assert state.filter_of("browser") == state.filters[0]
+    assert state.filters[0].sink == pulse.sinks[0].name

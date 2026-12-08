@@ -86,7 +86,7 @@ class BoundParts:
         watches: dict[str, object] = {"lcd": parts.lcd, "color": parts.color, "meter": parts.meter}
         watches |= {led_key(button): setup.led for button, setup in buttons.items()}
         wanted: dict[str, tuple[LineBinding, LineKind]] = {
-            key: (part, kind_of(key)) for key, part in watches.items() if isinstance(part, WatchBinding | EntityBinding)
+            key: (part, kind_of(key)) for key, part in watches.items() if isinstance(part, LineBinding)
         }
         for key in [
             key for key, line in self.lines.items() if key not in wanted or line_source(*wanted[key]) != line.source

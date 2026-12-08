@@ -60,7 +60,7 @@ class BaseStripConfig(Model):
     lit_when_idle: bool = False
     """
     Keeps the LCD lit while the strip has nothing to control, e.g. no application plays or the device is not there.
-    The fader stays down.
+    On an `apps` channel, the fader stays at the volume too: it sets what the next stream plays at.
     """
     meter: MeterPart = True
     """
@@ -158,6 +158,8 @@ class BaseStripConfig(Model):
                 return "needs launch"
             case "talk" if strip_type != "input":
                 return "is for input strips"
+            case "loudness" | "loudness_profile" if getattr(self, "loudness", None) is None:
+                return "needs loudness"
             case _:
                 return None
 

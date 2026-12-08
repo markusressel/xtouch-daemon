@@ -307,6 +307,8 @@ instead of what the shown channel does.
 - `{ run = [...] }` starts a program of your own and waits for it to end. Write it as a list or as one string split
   at the spaces: `run = ["notify-send", "hi"]` or `run = "notify-send hi"`. No shell runs it.
 - `{ service = "...", entity = "..." }` calls a service of Home Assistant (needs `[homeassistant]`).
+- `{ easyeffects = "..." }` switches the effects of EasyEffects or loads an EasyEffects preset (see
+  [EasyEffects](strip/leds.md#easyeffects)). Its LED is lit while what it switches is on.
 
 A fader or an [encoder](strip/encoders.md) takes one of these:
 

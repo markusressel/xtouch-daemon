@@ -32,18 +32,18 @@ jobs:
       run:
         working-directory: xtouch-daemon
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: xtouch-daemon
       - name: Read the pinned commit of haad-mqtt-autodiscovery
         id: pin
         run: echo "rev=$(tr -d '[:space:]' < packaging/haad-mqtt-autodiscovery.rev)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: haad-org/haad-mqtt-autodiscovery
           ref: ${{ steps.pin.outputs.rev }}
           path: haad-mqtt-autodiscovery
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.0
       - name: The version of the project, which a tag must be
         id: version
         run: |
@@ -84,7 +84,7 @@ jobs:
     steps:
       - name: Install the dependencies
         run: pacman -Syu --noconfirm --needed git pacman-contrib libpulse pipewire python python-pyqt6 qt6-base qt6-declarative
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: release
@@ -126,7 +126,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: release

@@ -25,6 +25,8 @@ class PluginSetup:
     """The plugin in the client's plugin directory, if the client has it."""
     client: bool
     """Whether the client is installed."""
+    current: bool | None = None
+    """Whether the installed plugin is `plugin`, byte for byte; None when there is nothing to compare."""
 
     @property
     def installable(self) -> bool:
@@ -37,12 +39,12 @@ NO_PLUGIN = PluginSetup(None, False, None, False)
 
 def mumble_setup() -> PluginSetup:
     found = mumble.setup()
-    return PluginSetup(found.bundle, found.buildable, found.installed, found.mumble)
+    return PluginSetup(found.bundle, found.buildable, found.installed, found.mumble, found.current)
 
 
 def teamspeak_setup() -> PluginSetup:
     found = teamspeak.setup()
-    return PluginSetup(found.library, found.buildable, found.installed, found.teamspeak)
+    return PluginSetup(found.library, found.buildable, found.installed, found.teamspeak, found.current)
 
 
 @dataclass(frozen=True)
@@ -172,8 +174,17 @@ def participants(snapshot: Snapshot | None) -> tuple[Suggestion, ...]:
     return tuple(Suggestion(name, "in the voice chat now") for name in snapshot.voip.names)
 
 
+def install_label(client: ClientSetup, setup: PluginSetup) -> str:
+    """The text of the button: Install without a plugin in the client, Update for another one, else Reinstall."""
+    if setup.installed is None:
+        return f"Install {client.name} plugin"
+    if setup.current is False:
+        return f"Update {client.name} plugin"
+    return f"Reinstall {client.name} plugin"
+
+
 def install_hint(client: ClientSetup, setup: PluginSetup) -> str:
-    """What "Install ... plugin" does, or why it can't."""
+    """What the button does, or why it can't."""
     if not setup.client:
         return f"{client.name} is not installed: install it first (e.g. the package {client.package})."
     if setup.plugin is None and not setup.buildable:
@@ -182,15 +193,27 @@ def install_hint(client: ClientSetup, setup: PluginSetup) -> str:
     return f"{action} it into {client.target}; then {client.name} needs {client.reload}."
 
 
+def plugin_state(client: ClientSetup, setup: PluginSetup) -> str:
+    """What the client has of the plugin, for the first step."""
+    label = install_label(client, setup)
+    if setup.installed is None:
+        return f'Click "{label}". It goes into {client.target}.'
+    if setup.current is True:
+        return f"{client.name} has the plugin of this version ({setup.installed})."
+    if setup.current is False:
+        return f'{client.name} has a plugin of another version ({setup.installed}): click "{label}".'
+    return f"{client.name} has the plugin ({setup.installed})."
+
+
+def install_done(client: ClientSetup) -> str:
+    """The banner after an install: what is left to do in the client."""
+    return f"Installed. {client.enable}"
+
+
 def install_steps(client: ClientSetup, setup: PluginSetup) -> list[str]:
     """The steps of the setup, as the window lists them."""
-    installed = (
-        f"{client.name} has the plugin ({setup.installed})."
-        if setup.installed is not None
-        else f"It goes into {client.target}."
-    )
     return [
-        f'"Install {client.name} plugin" below. {installed}',
+        plugin_state(client, setup),
         client.enable,
         'Here: keep provider = "bridge"; the people share the `auto` slots, or get `person` channels of their own.',
         "Join a channel: the people in it come onto the strips, the fader sets their volume, Mute mutes them.",

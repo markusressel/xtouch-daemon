@@ -26,6 +26,10 @@ The page Settings, Voice chat (the `[voip]` section) has a box "TeamSpeak":
 1. Click **Install TeamSpeak plugin**. It copies `xtouch-daemon_linux_amd64.so` into `~/.ts3client/plugins`,
    replacing an older one. From a git clone of the source, the button builds the plugin first. That needs `cmake`, a
    C compiler and, the first time, the internet: the build downloads the headers of TeamSpeak's plugin SDK.
+
+   The button says what TeamSpeak has: **Install TeamSpeak plugin** without the plugin, **Update TeamSpeak plugin**
+   when TeamSpeak has a plugin of another version (e.g. after an update of xtouch-daemon), and **Reinstall TeamSpeak
+   plugin** when it has the plugin of this version. After an update, do step 2 again.
 2. In TeamSpeak: **Tools**, **Options**, **Addons**. Click **Reload All** (or restart TeamSpeak), find
    "xtouch-daemon" under the plugins, and enable it.
 3. Connect to a server and join a channel. The status label (the "pill") in the box says **TeamSpeak connected** and

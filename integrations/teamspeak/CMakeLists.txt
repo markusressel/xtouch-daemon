@@ -80,13 +80,14 @@ else()
 	set(XTD_PLATFORM linux_x86)
 endif()
 
-add_library(xtouch-daemon-teamspeak SHARED plugin.c)
+add_library(xtouch-daemon-teamspeak SHARED plugin.c ../common/leveler.c)
+target_include_directories(xtouch-daemon-teamspeak PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../common")
 set_target_properties(xtouch-daemon-teamspeak PROPERTIES PREFIX "" OUTPUT_NAME "xtouch-daemon_${XTD_PLATFORM}")
 # the SDK's headers are someone else's: no warnings of theirs
 target_include_directories(xtouch-daemon-teamspeak SYSTEM PRIVATE "${TS3_SDK_DIR}/include")
 target_compile_options(xtouch-daemon-teamspeak PRIVATE -Wall -Wextra)
 target_compile_definitions(xtouch-daemon-teamspeak PRIVATE XTD_PLUGIN_VERSION="${PROJECT_VERSION}")
-target_link_libraries(xtouch-daemon-teamspeak PRIVATE Threads::Threads m)
+target_link_libraries(xtouch-daemon-teamspeak PRIVATE Threads::Threads m ${CMAKE_DL_LIBS})
 
 if(XTD_TESTS)
 	add_executable(fake_teamspeak test/fake_teamspeak.c)

@@ -12,6 +12,8 @@
 //   audio SCH ID VALUE         10 ms of the voice of ID with every sample VALUE (-1..1): prints "audio SAMPLE" after
 //                              the plugin had it, or "audio muted" for a muted client, whose voice the server does
 //                              not send
+//   tone SCH ID AMPLITUDE MS   MS milliseconds of a 440 Hz tone of ID, in mono packets of 10 ms: prints "tone PEAK", the
+//                              peak of what the plugin made of the last 100 ms
 //   localmute SCH ID 0|1       the user mutes or unmutes ID in TeamSpeak's window (no callback, as in TeamSpeak)
 //   localvolume SCH ID DB      the user changes the volume modifier of ID in TeamSpeak's window (no callback)
 //   refuse SCH ID              the mute and the volume of ID fail from now on
@@ -474,6 +476,22 @@ int main(int argc, char **argv) {
 				voice_event(tab, (anyID) id, samples, 2, 2);
 				printf("audio %.3f\n", samples[0] / 32767.0);
 			}
+		} else if (sscanf(line, "tone %llu %u %f %d", &tab, &id, &level, &value) == 4) {
+			static double phase;
+			float peak = 0.0f;
+			for (int packet = 0; packet < value / 10; packet++) {
+				short samples[480];
+				for (int i = 0; i < 480; i++) {
+					phase += 2.0 * M_PI * 440.0 / 48000.0;
+					samples[i] = (short) lround(level * 32767.0 * sin(phase));
+				}
+				voice_event(tab, (anyID) id, samples, 480, 1);
+				for (int i = 0; i < 480 && packet >= value / 10 - 10; i++) {
+					float sample = fabsf(samples[i] / 32767.0f);
+					peak = sample > peak ? sample : peak;
+				}
+			}
+			printf("tone %.3f\n", peak);
 		} else if (sscanf(line, "localmute %llu %u %d", &tab, &id, &value) == 3) {
 			pthread_mutex_lock(&state_lock);
 			struct client *client = find(tab, (anyID) id);

@@ -96,9 +96,12 @@ def test_install_copies_the_plugin_and_builds_first_without_one(machine: Path, m
     assert installed.stat().st_mode & 0o777 == 0o755
     # replaced as a whole, nothing left over
     assert [path.name for path in installed.parent.iterdir()] == [teamspeak.LIBRARY_NAME]
+    assert teamspeak.setup().current is True
 
     # without a plugin, or asked to: built first
     built = machine / "src" / "build" / teamspeak.LIBRARY_NAME
+    touch(built, "v2")
+    assert teamspeak.setup().current is False  # the built one comes first, TeamSpeak has the other one
     monkeypatch.setattr(teamspeak, "build", lambda: touch(built, "v2"))
     teamspeak.install(rebuild=True)
     assert installed.read_text() == "v2"

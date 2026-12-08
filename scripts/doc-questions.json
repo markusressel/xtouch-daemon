@@ -593,5 +593,17 @@
     "topic": "commands",
     "question": "I want a script (or a coding agent) to check my configuration and see what the strips show right now, without parsing text meant for people. How?",
     "answer": "Add `--json` to the command: `xtouch-daemon check-config --json` prints the channels, every combination of what the slots show and the notes as one JSON object; a configuration with a mistake prints `\"valid\": false` with the `error` and exits with 1. `xtouch-daemon status --json` asks the running daemon what each strip shows now: per strip its slot, the LCD lines, color, LEDs, fader (0 to 1), meter, ring and what each control does, plus the connections, the mode and the states that are on. `list-devices`, `list-apps`, `mode`, `why` and `simulate` take `--json` too. The running daemon loads an edited file by itself."
+  },
+  {
+    "id": "q31",
+    "topic": "voice chat",
+    "question": "In my Mumble calls one friend is much quieter than the others, and I keep moving their fader. Can the daemon even them out, and does my fader still work then?",
+    "answer": "Yes: `[voip] leveling` (on by default) makes the Mumble or TeamSpeak plugin run an Autogain of LSP Plugins for each person, so a quiet person comes up (by 15 dB at most) and a loud one goes down; `[loudness.speech]` tunes it (e.g. `max_lift`). The fader sets your volume on top of that and stays where you put it; the meter shows the voice after the leveling. It needs `lsp-plugins-lv2` and lilv (PipeWire installs it) and the plugin of this version; without them the daemon logs a warning and people play as they come. `leveling = false` turns it off."
+  },
+  {
+    "id": "q32",
+    "topic": "applications",
+    "question": "When Telegram plays a notification sound, a strip shows up for it, but the sound is over before I can touch the fader. How do I make those sounds quieter?",
+    "answer": "The slot holds the application for `[pool.apps] hold` seconds (5 by default) after the sound ended, and meanwhile the strip stays lit with its fader at the volume of the application. Move the fader (or press Mute) during that time: the next sound of the application plays at that volume, even if it comes after the hold and on another strip. The first milliseconds of that next sound may still play at the old volume. A longer `hold` gives more time; `[pool.apps] exclude` keeps the application off the strips altogether."
   }
 ]

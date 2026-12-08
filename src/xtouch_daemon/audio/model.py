@@ -111,6 +111,13 @@ class Stream:
     """The process that plays it (`application.process.id`)."""
     fraction: float | None = None
     """The volume of the loudest channel, not rounded: 1.0 is 100 %. None: `volume`."""
+    sink: str | None = None
+    """The node name of the output it plays to; None while it is not known."""
+    loudness: str | None = None
+    """
+    The channel whose loudness filter (`audio.loudness`) this stream is the output of: what plays through the filter
+    comes out of it. None for the stream of an application.
+    """
 
     @property
     def playing(self) -> bool:
@@ -160,12 +167,26 @@ class AudioState:
     outputs: tuple[Device, ...] = ()
     inputs: tuple[Device, ...] = ()
     streams: tuple[Stream, ...] = ()
+    """The streams of the applications; not those of the loudness filters (`filters`)."""
     captures: tuple[Capture, ...] = ()
     cards: tuple[Card, ...] = ()
     default_output: str | None = None
     default_input: str | None = None
     connected: bool = field(default=True)
     """False while the sound server is not reachable: everything else is empty then."""
+    filters: tuple[Stream, ...] = ()
+    """
+    The output streams of the loudness filters of channels (`audio.loudness`). Their sinks are not among `outputs`:
+    neither is a sound device of yours.
+    """
+
+    def filter_of(self, channel: str) -> Stream | None:
+        """The output stream of the loudness filter of the channel, None while it is not there."""
+        return next((stream for stream in self.filters if stream.loudness == channel), None)
+
+    def stream(self, index: int) -> Stream | None:
+        """A stream by its index: of an application, or of a loudness filter."""
+        return next((stream for stream in (*self.streams, *self.filters) if stream.index == index), None)
 
     def devices(self, direction: Direction) -> tuple[Device, ...]:
         return self.outputs if direction == Direction.OUTPUT else self.inputs

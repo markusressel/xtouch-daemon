@@ -8,8 +8,9 @@ from typing import Annotated, Literal
 from pydantic import Field, field_validator, model_validator
 
 from xtouch_daemon.config import presets
-from xtouch_daemon.config.base import Model
+from xtouch_daemon.config.base import Meanings, Model
 from xtouch_daemon.config.buttons import BUTTON_NAMES
+from xtouch_daemon.config.loudness import Profile
 from xtouch_daemon.config.names import StreamNames, WithPresets
 from xtouch_daemon.config.sections import BehaviorConfig
 from xtouch_daemon.config.strip import STRIP_TYPE_MEANINGS, BaseStripConfig
@@ -160,6 +161,23 @@ class DeviceStripConfig(BaseStripConfig):
         return bool(self.choices)
 
 
+LOUDNESS_STARTS = Meanings(
+    {
+        "on": "On from the start of the daemon.",
+        "off": "Off until the action `loudness` switches it on.",
+    }
+)
+"""How the even loudness of an `apps` channel starts."""
+LOUDNESS_PROFILES = Meanings(
+    {
+        "music": "Each track as loud as the next one. Within a track, quiet and loud parts stay as they are.",
+        "movies": "Quiet dialog comes up, explosions go down, as on a TV at night.",
+        "speech": "Each voice in a voice chat as loud as the others. Quiet ones come up more.",
+    }
+)
+"""How the even loudness of an `apps` channel evens it out."""
+
+
 class AppsStripConfig(BaseStripConfig, WithPresets):
     """All streams of a group of applications, e.g. every browser."""
 
@@ -173,6 +191,16 @@ class AppsStripConfig(BaseStripConfig, WithPresets):
     """The top line of the LCD, e.g. "VoIP"."""
     launch: Command | None = Field(default=None, description=LAUNCH_HELP)
     launch_when_running: bool = Field(default=False, description=LAUNCH_WHEN_RUNNING_HELP)
+    loudness: Annotated[Literal["on", "off"], LOUDNESS_STARTS] | None = None
+    """
+    The applications play at an even loudness: a quiet video as loud as a loud one. The fader sets the volume after
+    that. The action `loudness` switches it. Needs the package `lsp-plugins-lv2`.
+    """
+    loudness_profile: Annotated[Profile, LOUDNESS_PROFILES] = "movies"
+    """
+    How `loudness` evens out the loudness, as `[loudness]` sets each profile. The action `loudness_profile` switches to
+    the next one.
+    """
 
     @property
     def process_names(self) -> tuple[str, ...]:

@@ -6,16 +6,72 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-- GUI: a step of the start that takes longer than 1 s shows on the splash screen under the version until it is done
-  (e.g. "Reading the sound server"), and the log names it with its time. A slow start says what it waits for.
+- `lit_when_idle` on an `apps` channel keeps its fader too: while no application of the channel plays, the fader
+  stays at its volume, and the fader and Mute set what its next stream plays at. Without it, the fader still goes
+  to the bottom.
+- GUI: the boxes of Mumble and TeamSpeak on the page Voice chat compare the plugin in the client with the one of
+  this version. The button says **Install**, **Update** (it stands out) or **Reinstall** (quiet), and the first
+  step says which plugin the client has. The result of an install is a banner in its tone, with what is left to
+  do in the client.
 
 ### Fixed
 
+- A choice in another profile no longer turns its strip dark for a moment: while the card switches, the strip keeps
+  its backlight, fader and volume, and takes no input until the new output is there.
+
+## [0.5.0] - 2026-12-08
+
+### Added
+
+- An `apps` channel can play at an even loudness: `loudness = "on"` (or `"off"`, to start it switched off) runs the
+  Autogain of LSP Plugins (`lsp-plugins-lv2`) as a filter of the channel in PipeWire. The applications play into it
+  at 100 %, and the fader,
+  Mute and the balance act on what comes out of it, so the fader keeps setting the volume. The meter shows the
+  applications before the filter (`pre_fader`), or what comes out of it (`post_fader`). `loudness_profile`
+  (`music`, `movies`, `speech`) says how it evens out the loudness; the action `loudness_profile` switches to the
+  next one. `[loudness.music]`, `[loudness.movies]` and `[loudness.speech]` tune them (`level`, `max_lift`,
+  `peak_cap`, `rise`, `fall`, `silence`), also on the page Loudness of the GUI's settings. The
+  service has `KillMode=mixed`, so a stop ends the filters after the streams left them (`xtouch-daemon
+  install-service` writes it anew). The action
+  `loudness` switches it off and on, without moving a stream; when it turns on, the LCD names the profile. The filter is neither an output nor an application of
+  any slot; when the daemon stops, the applications go back to the output at the volume of the fader, without
+  pausing a video. See the guide "Loudness normalization".
+- The plugins of Mumble and TeamSpeak even out the people in a voice chat: a quiet person comes up, a loud one goes
+  down, each with an Autogain of LSP Plugins of their own, as the profile `speech` and `[loudness.speech]` say.
+  Each plays 10 dB below the level of the profile, so Mumble doesn't clip; a channel with `loudness_profile =
+  "speech"` brings the voice chat up after it. Their volume (the fader) comes on top. `[voip] leveling = false` turns it off. It needs `lsp-plugins-lv2` and
+  lilv, and the plugins of this version: install them again. The bridge protocol has the command `set_leveling` and
+  the capability `leveling`.
+- A button can switch EasyEffects (the effects app for PipeWire): `press = { easyeffects = "effects" }` switches its
+  effects on and off, `{ easyeffects = "preset", preset = "night" }` loads a preset, and `audio_sharing` and
+  `microphone_monitoring` switch those. With `led = "press"` (or `led = { easyeffects = ... }`) the LED is lit while it
+  is on, and follows a press at once. On a channel and in `[controls]`. The daemon talks to the socket of a running
+  EasyEffects and never starts it. With the Autogain plugin this is a loudness normalization of all outputs on one
+  button: see the guide "Loudness normalization".
+- GUI: a step of the start that takes longer than 1 s shows on the splash screen under the version until it is done
+  (e.g. "Reading the sound server"), and the log names it with its time. A slow start says what it waits for.
+
+### Changed
+
+- An application that an `apps` or `auto` slot holds after it stopped (`hold`) keeps its fader: the strip stays
+  lit, and the fader and Mute set what its next sound plays at, also after `hold` and on another strip. A
+  notification sound, which ends before you reach the fader, can be turned down that way.
+
+### Fixed
+
+- The loudness filters start again at once when PipeWire restarts. They kept running without their sinks before,
+  and the channels played without them until the daemon restarted.
+- `mumble-plugin --install` and `teamspeak-plugin --install` of a git clone install the plugin built from its sources,
+  not the one of a release that is installed too, which may speak an older protocol.
 - GUI: the first start after an upgrade took 8 to 16 s on ZFS, behind the splash screen. Qt compiles the QML of the
   window again then and wrote it to `~/.cache`, which is slow there. It keeps it in the runtime directory now
   (`$XDG_RUNTIME_DIR`, in memory): about 1 s, also the first time.
+- GUI: a panel (Device, Log) whose handle you let go jumped back to its size before the drag and grew to where you
+  dropped it. It stays where you dropped it now.
+- A strip you mute shows its meter dark at once. Before, the meter of an application or an input fell for about
+  2 s, because the daemon sent no level for it, as it does for an end of the audio.
 
 ## [0.4.0] - 2026-12-05
 
@@ -962,7 +1018,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Volumes above 153 % (`max_volume` up to 200) ended at 153 %: pulsectl limits volumes to where the sliders of
   pavucontrol end.
 
-[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.4.0...HEAD
+[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.5.0...HEAD
+[0.5.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.5.0
 [0.4.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.4.0
 [0.3.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.3.0
 [0.2.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.2.0

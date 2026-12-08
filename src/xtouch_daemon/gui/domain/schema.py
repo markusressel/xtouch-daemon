@@ -21,6 +21,7 @@ from xtouch_daemon.config.base import Meanings, ShownWith
 from xtouch_daemon.config.bindings import (
     HOME_ASSISTANT,
     VALUE_PARTS,
+    EasyEffectsBinding,
     EntityBinding,
     ServiceData,
     ValueBinding,
@@ -211,7 +212,12 @@ def _binding(
     if not models:
         return None
     entities = [kind for kind, _ in branches if _is_entity(kind)]
-    words = [branch for branch in branches if not _is_binding(branch[0]) and not _is_entity(branch[0])]
+    # EasyEffects is a text of the list of a button (`forms.buttons`), no word
+    words = [
+        branch
+        for branch in branches
+        if not _is_binding(branch[0]) and not _is_entity(branch[0]) and branch[0] is not EasyEffectsBinding
+    ]
     return models[0], words, entities[0] if entities else None
 
 
@@ -363,24 +369,44 @@ def options(model: type[BaseModel], skip: tuple[str, ...] = ()) -> tuple[Option,
 
 @dataclass(frozen=True)
 class Section:
-    """A section of the configuration with options of its own, like `[behavior]`."""
+    """A section of the configuration with options of its own, like `[behavior]`, or `[loudness.music]` in another."""
 
     name: str
+    """Its name, with dots in another section: `loudness.music`."""
     model: type[BaseModel]
     optional: bool
     """Whether the section may be missing (`[mqtt]`), rather than having defaults for all its options."""
     help: str
 
+    @property
+    def path(self) -> tuple[str, ...]:
+        """Where it is in the document: `("loudness", "music")`."""
+        return tuple(self.name.split("."))
+
+
+def _model_of(field: FieldInfo) -> type[BaseModel] | None:
+    annotation, _ = _unwrap(field.annotation)
+    return annotation if isinstance(annotation, type) and issubclass(annotation, BaseModel) else None
+
 
 def sections() -> tuple[Section, ...]:
-    """The sections of the configuration with options of their own, in the order `Config` declares them."""
+    """
+    The sections of the configuration with options of their own, in the order `Config` declares them. A section whose
+    options are all sections (`[loudness]`) is its sections instead (`[loudness.music]`, ...).
+    """
     result: list[Section] = []
     for name, field in Config.model_fields.items():
-        annotation, _ = _unwrap(field.annotation)
-        if isinstance(annotation, type) and issubclass(annotation, BaseModel):
-            optional = type(None) in get_args(field.annotation)
-            help_text = " ".join((annotation.__doc__ or "").split())
-            result.append(Section(name, annotation, optional, help_text))
+        model = _model_of(field)
+        if model is None:
+            continue
+        inner = {key: _model_of(each) for key, each in model.model_fields.items()}
+        if inner and all(each is not None for each in inner.values()):
+            for key, each in inner.items():
+                assert each is not None
+                result.append(Section(f"{name}.{key}", each, False, " ".join((each.__doc__ or "").split())))
+            continue
+        optional = type(None) in get_args(field.annotation)
+        result.append(Section(name, model, optional, " ".join((model.__doc__ or "").split())))
     return tuple(result)
 
 
@@ -404,6 +430,8 @@ STRIP_OPTION_ORDER = (
     "device",
     "choices",
     "match",
+    "loudness",
+    "loudness_profile",
     "profiles",
     "person",
     # what a custom channel controls

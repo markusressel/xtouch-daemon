@@ -40,8 +40,11 @@ def build_dir(source: Path | None = None) -> Path:
 
 
 def bundle_candidates(source: Path | None = None) -> list[Path]:
-    """Where a bundle may be, in this order: the one of a release, then one built from the sources."""
-    return [*(directory / BUNDLE_NAME for directory in SHARE_DIRS), build_dir(source) / BUNDLE_NAME]
+    """
+    Where a bundle may be, in this order: one built from the sources of this checkout, then the one of a release. A
+    daemon that runs from a checkout speaks the protocol of its sources, which a release installed too may not.
+    """
+    return [build_dir(source) / BUNDLE_NAME, *(directory / BUNDLE_NAME for directory in SHARE_DIRS)]
 
 
 def find_bundle(candidates: list[Path] | None = None) -> Path | None:
@@ -124,19 +127,34 @@ class Setup:
     """The plugin in Mumble's plugin directory, if Mumble has it."""
     mumble: bool
     """Whether Mumble is installed (natively or as a Flatpak)."""
+    current: bool | None = None
+    """Whether the installed plugin is the one of `bundle`; None when there is nothing to compare."""
 
     @property
     def installable(self) -> bool:
         return self.mumble and (self.bundle is not None or self.buildable)
 
 
+def is_current(bundle: Path | None, installed: Path | None) -> bool | None:
+    """Whether the installed library is the one in the bundle, byte for byte; None without both, or unreadable."""
+    if bundle is None or installed is None:
+        return None
+    try:
+        with zipfile.ZipFile(bundle) as archive:
+            return archive.read(LIBRARY_NAME) == installed.read_bytes()
+    except OSError, zipfile.BadZipFile, KeyError:
+        return None
+
+
 def setup() -> Setup:
     bundle = find_bundle()
+    installed = installed_plugin()
     return Setup(
         bundle=bundle,
         buildable=can_build(),
-        installed=installed_plugin(),
+        installed=installed,
         mumble=target_dir() is not None,
+        current=is_current(bundle, installed),
     )
 
 

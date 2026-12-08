@@ -29,7 +29,7 @@ from xtouch_daemon.mqtt import MqttBridge
 from xtouch_daemon.slots.inputs import App, Device, Person
 from xtouch_daemon.slots.resolver import SLOTS, Result, Shown
 from xtouch_daemon.strips import build_strip, look_of
-from xtouch_daemon.strips.apps import AutoStrip
+from xtouch_daemon.strips.apps import AppStrip, AutoStrip
 from xtouch_daemon.strips.base import Identity, Look, StripController, StripEnv, VolumeStrip
 from xtouch_daemon.strips.custom import custom_strips
 from xtouch_daemon.strips.value import LIT, WatchedLine
@@ -421,6 +421,9 @@ class SlotMixer:
         for slot in SLOTS:
             strip = self._at(slot)
             if not isinstance(strip, VolumeStrip) or strip is soloist or not strip.active or strip.level is None:
+                continue
+            if isinstance(strip, AppStrip) and not strip.streams and strip.holds_volume:
+                # nothing plays to silence: a mute would stay for its next stream
                 continue
             if not strip.level.muted:
                 self._soloed.append(strip)

@@ -56,6 +56,9 @@ class FakeBackend:
     async def set_stream_mute(self, index: int, muted: bool) -> None:
         await self._command("set_stream_mute", index, muted)
 
+    async def move_stream(self, index: int, sink: str) -> None:
+        await self._command("move_stream", index, sink)
+
 
 def output(
     name: str = "speaker",

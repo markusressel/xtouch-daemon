@@ -304,7 +304,8 @@ class ChoiceStrip(DeviceStrip):
     whose device is the default, or else the one it showed last, or else the first one there is. Select goes to the
     next choice there is (one whose device is there, or whose card has its profile): it switches the card to the
     profile first, if it is in another one, and then makes the device the default. The label shows the choice at
-    once; a switch that fails goes back. A press while a switch is on its way goes on from where it goes.
+    once; a switch that fails goes back. A press while a switch is on its way goes on from where it goes. Until the
+    device of the choice is there, the strip keeps the backlight, fader and volume it showed, and takes no input.
 
     With [mqtt], `select.<ns>_<id>_output` (or `_input`) in Home Assistant chooses too.
     """
@@ -407,8 +408,16 @@ class ChoiceStrip(DeviceStrip):
         self._update_label()
         self._publish_choice()
         if self.device is None:
+            if self._choosing is not None and self.level is not None:
+                # the output of the choice is on its way (its card switches profile): the strip stays as it was,
+                # instead of going dark for that moment
+                return self.level, True
             return None, False
         return Level(self.device.volume, self.device.muted, self.device.balance), True
+
+    def accepts_input(self) -> bool:
+        """Not while the output of a switch is on its way: there is nothing to set yet."""
+        return super().accepts_input() and self.device is not None
 
     def _follow_switch(self, state: AudioState) -> None:
         """Carries a switch on: the profile first, then the default, until the device is the default."""
