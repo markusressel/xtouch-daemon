@@ -36,6 +36,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A stream that goes into a loudness filter (e.g. when the daemon starts) no longer plays louder for a moment:
+  it moves into the filter before it is raised to 100 %.
+
 - A `custom` channel with a `watch` or `poll` no longer stops the daemon at its start ("no running event loop");
   only a reload started it before.
 

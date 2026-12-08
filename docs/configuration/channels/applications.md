@@ -92,6 +92,10 @@ The filter turns quiet parts up, by a few dB at most, and leaves pauses and near
 the loudness slowly, so you don't hear it adjust, and turns a sudden loud sound down at once. How much and how fast
 depends on the profile.
 
+The filter runs as long as the daemon runs. When the daemon stops, it moves the applications back to your output at
+the volume of the strip, so nothing pauses. Until the filter of the next start runs, about 2 to 3 seconds after a
+restart, they play without it, at their own loudness.
+
 #### Profiles
 
 `loudness_profile` says what the channel plays, and the filter evens it out to suit:

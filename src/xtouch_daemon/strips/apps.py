@@ -244,12 +244,15 @@ class AppStrip(VolumeStrip):
         return level, True
 
     async def _move_in(self, stream: Stream, sink: str) -> None:
-        """A stream goes to the loudness filter at 100 %, unmuted: the strip sets the volume after the filter."""
+        """
+        A stream goes to the loudness filter at 100 %, unmuted: the strip sets the volume after the filter. It moves
+        first: at 100 % on the output, it would play louder for a moment.
+        """
         backend = self.env.backend
+        await backend.move_stream(stream.index, sink)
         await backend.set_stream_volume(stream.index, 100)
         if stream.muted:
             await backend.set_stream_mute(stream.index, False)
-        await backend.move_stream(stream.index, sink)
 
     @property
     def title(self) -> str:

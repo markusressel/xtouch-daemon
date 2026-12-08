@@ -713,11 +713,12 @@ async def test_through_the_loudness_filter_the_fader_sets_the_volume_after_it(
     first = replace(state(replace(stream(1, volume=40), sink="speaker")), filters=(output,))
     strip.update(first)
     await settle()
-    # the first time, the filter plays as loud as the browser did; the browser goes through it at 100 %
+    # the first time, the filter plays as loud as the browser did; the browser goes through it at 100 %, raised only
+    # in the filter: at 100 % on the speaker, it would be louder for a moment
     assert backend.calls == [
         ("set_stream_volume", 50, 40),
-        ("set_stream_volume", 1, 100),
         ("move_stream", 1, sink),
+        ("set_stream_volume", 1, 100),
     ]
     # before the fader, the meter shows the browser as it plays; after it, what comes out of the filter
     assert strip.meter_targets(first) == {CaptureTarget("1", monitor=False)}
