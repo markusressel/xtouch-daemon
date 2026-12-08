@@ -346,6 +346,8 @@ class ChoiceStrip(DeviceStrip):
         self._devices: dict[int, Device] = {}
         """The device of each choice that is there."""
         self._choosing: _Choosing | None = None
+        self._range: tuple[int, int] | None = None
+        """The volume range of the output shown last: kept while the output of a switch is on its way."""
         self.pinned_choice: int | None = None
         """The choice `next` went to, shown instead of the default one; None: the default one."""
         self._state = AudioState()
@@ -459,14 +461,16 @@ class ChoiceStrip(DeviceStrip):
             self.label = choice.device[:LCD_CELL_WIDTH]
 
     def volume_range(self) -> tuple[int, int]:
+        if self.device is None and self._choosing is not None and self._range is not None:
+            # the strip still shows the volume of the output before: on its range, or the fader jumps
+            return self._range
         bottom, top = VolumeStrip.volume_range(self)
         choice = self._choice_config()
-        if choice is None:
-            return bottom, top
-        return (
-            bottom if choice.min_volume is None else choice.min_volume,
-            top if choice.max_volume is None else choice.max_volume,
-        )
+        if choice is not None:
+            bottom = bottom if choice.min_volume is None else choice.min_volume
+            top = top if choice.max_volume is None else choice.max_volume
+        self._range = (bottom, top)
+        return bottom, top
 
     def meter_targets(self, state: AudioState) -> set[CaptureTarget]:
         if not self.meter or self.device is None:
@@ -508,7 +512,13 @@ class ChoiceStrip(DeviceStrip):
         device = self._devices.get(index)
         card = state.card_matching(choice.card) if choice.card is not None else None
         profile = card.profile_named(choice.profile) if card is not None and choice.profile is not None else None
-        if card is not None and profile is not None and card.profile != profile.name:
+        # the profile the card is going to, during a switch the state doesn't show yet
+        going = (
+            self._choosing.profile
+            if self._choosing is not None and card is not None and self._choosing.card == card.name
+            else None
+        )
+        if card is not None and profile is not None and (going or card.profile) != profile.name:
             choosing = _Choosing(index, self.choice, card.name, profile.name)
             self._choosing = choosing
             self.run_command(self._set_choice_profile(choosing, card.name, profile.name), f"switch to {choice.title}")
