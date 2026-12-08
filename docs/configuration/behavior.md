@@ -113,12 +113,14 @@ drag the volume of your headphones in the desktop, becomes one even movement.
 [faders]
 glide = 100        # milliseconds to a new volume, about
 slow_glide = 300   # milliseconds to the bottom, about, and to its place after a connect
+ease_in = 50       # milliseconds to come up to speed when a fader starts or turns around
 ```
 
 | Option | Default | What it does |
 |---|---|---|
 | `glide` | `100` | Milliseconds, about, a fader takes to glide to a new volume: 20 to 2000. Shorter follows a change more closely; longer moves more calmly. |
 | `slow_glide` | `300` | Milliseconds, about, of the big moves, 20 to 2000: a fader goes to the bottom when its strip has nothing left to control or the daemon stops, and to its place after the X-Touch Extender connects. |
+| `ease_in` | `50` | Milliseconds a fader takes to come up to speed when it starts or turns around, 0 to 500. Longer starts more softly and quietly, but the fader then moves faster in the middle. `0` starts at full force. |
 
 The big moves are slower for a reason: after a fast move to the bottom, a motor may stop a little short of it.
 Below about 200 for `slow_glide`, a fader may stay a few millimeters above the bottom. The startup and shutdown

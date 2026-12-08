@@ -92,9 +92,13 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
 - **Steps:** while a fader moves, the daemon sends it a new position every 10 ms (100 times a second). Fewer would
   look jerky; more would only fill the MIDI connection, as the motor can't follow them.
 - **A spring:** the fader follows its target like a weight on a spring that is damped just enough not to swing past
-  it (critically damped). It starts gently, is fastest in the middle and slows down before it arrives, so it never
-  overshoots. `[faders] glide` is how long it takes, about: 100 ms by default (see
-  [`[faders]`](../configuration/behavior.md#faders)).
+  it (critically damped). It is fastest near the start and slows down before it arrives, so it never overshoots.
+  `[faders] glide` is how long it takes, about: 100 ms by default (see [`[faders]`](../configuration/behavior.md#faders)).
+- **Ease-in:** a spring pulls hardest at the very start, so on its own it would start the motor with a kick that
+  can be heard. The daemon lets each move come up to speed over `[faders] ease_in` (50 ms by default): the step the
+  spring asks for grows from nothing to all of it. It does so when a fader starts from rest and where it turns
+  around. Measured with a microphone, 50-75 ms start more quietly than none; longer ones make the fader faster, and
+  louder, in the middle.
 - **Speed carries over:** when the target moves on while the fader is on its way, the spring keeps its speed and
   turns to the new target. A volume dragged elsewhere, which arrives in steps of 1-2 %, becomes one even movement.
   A hand that lets go of a fader starts the next glide from where the hand left it.
@@ -103,16 +107,17 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
   move after a connect, from the bottom. Both are long moves to or from the bottom. After a fast move the motor stops
   a little short of the bottom; a slow one gets there. We also tried sending the position again, and a nudge (a little
   up, then down): both worked less well.
-- **Arriving:** a glide counts as arrived once the fader is within about 0.3 % of its target and barely moves. Then
-  the daemon sends the exact target, and sends it twice more, after 0.15 s and 0.4 s, in case the motor stopped
-  short of it. Stopping the daemon waits for that.
+- **Arriving:** a glide counts as arrived once the fader is within 4 steps of its target (0.02 %) and barely moves.
+  Then the daemon sends the exact target, and sends it twice more, after 0.15 s and 0.4 s, in case the motor stopped
+  short of it. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
+  stopped in about a fifth of the moves; with 4 steps it rarely does.
 - **Hands first:** while a finger is on a fader, its motor stays still (see [Motor faders](#motor-faders)).
 - **The startup and shutdown sequence `show`:** the faders rise and fall with the light of their strips, at the pace
   of the sequence (`startup_show_step`), not with the spring. The other
   [sequences](../configuration/behavior.md#startup-and-shutdown-sequences) don't move the faders themselves: they
   glide as usual.
-- **The [virtual device](../getting-started/without-a-device.md):** the daemon tells the GUI where each gliding fader is, how fast it goes, where to and with
-  which glide time (`glide` or `slow_glide`). The GUI draws the rest of the glide with the same steps, so the faders in the window move as
+- **The [virtual device](../getting-started/without-a-device.md):** the daemon tells the GUI where each gliding fader is, how fast it goes, where to,
+  with which glide time (`glide` or `slow_glide`) and how far it came up to speed. The GUI draws the rest of the glide with the same steps, so the faders in the window move as
   the real ones do.
 - **No overshoot, no speed limit:** a spring that swings past its target makes a motor fader look broken, so the
   damping is fixed. A speed limit would make long jumps calmer, but `glide` already sets the pace of every move.

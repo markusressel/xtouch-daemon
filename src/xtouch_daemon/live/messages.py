@@ -39,6 +39,10 @@ class Glide:
     """Whether it moves slowly (see `FADER_SLOW_SMOOTH_TIME`): from a daemon before `smooth`."""
     smooth: float | None = None
     """The smooth time of its glide, in seconds (`[faders]`); None from a daemon before 0.6.0."""
+    ease: float = 0.0
+    """Seconds it takes to come up to speed (`[faders] ease_in`); 0 from a daemon without it."""
+    ramp: float = 1.0
+    """How far it came up to speed then, 0..1."""
 
 
 @dataclass(frozen=True)
@@ -95,7 +99,13 @@ def fader_now(state: StripState, now: float) -> float | None:
     scale = protocol.FADER_MAX
     smooth = glide.smooth if glide.smooth is not None else smooth_time(glide.slow)
     position = glided(
-        state.fader * scale, glide.velocity * scale, glide.target * scale, smooth, max(0.0, now - glide.at)
+        state.fader * scale,
+        glide.velocity * scale,
+        glide.target * scale,
+        smooth,
+        max(0.0, now - glide.at),
+        glide.ease,
+        glide.ramp,
     )
     return position / scale
 

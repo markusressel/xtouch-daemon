@@ -97,7 +97,7 @@ async def test_a_fader_glides_from_where_the_hand_left_it(surface: RecordingSurf
 
 async def arrival(strip: Strip) -> None:
     for _ in range(1000):
-        if strip._position == strip.fader:
+        if strip._position == strip.fader and strip._velocity == 0.0:
             return
         await asyncio.sleep(0.001)
     raise AssertionError("the fader never arrived")
@@ -118,8 +118,8 @@ async def test_an_arrived_fader_gets_its_target_again_later(
 
     # the motor of the device may have stopped short of it: the target again, twice
     assert surface.faders(0)[count:] == [protocol.fader_value(0.5)] * 2
-    # after the last delay (`arrival()` sees the arrival up to a millisecond late)
-    assert loop.time() - arrived == pytest.approx(0.05, abs=0.001)
+    # after the last delay, at the next tick (`arrival()` sees the arrival up to a millisecond late)
+    assert 0.05 - 0.001 <= loop.time() - arrived <= 0.05 + strip_module.FADER_TICK + 0.001
 
 
 async def test_a_virtual_strip_leaves_the_parts_a_claim_shows_alone() -> None:
@@ -202,3 +202,22 @@ async def test_a_strip_tells_what_its_controls_do_and_the_claims_win() -> None:
     # a strip that is reset says nothing
     device.reset()
     assert device.controls == {}
+
+
+def test_a_fader_comes_up_to_speed_when_it_starts_and_when_it_turns_around() -> None:
+    target, smooth, ease = 8000.0, 0.1, 0.05
+    kick = strip_module.glide_step(0.0, 0.0, target, smooth)[0]
+    soft = strip_module.glide_step(0.0, 0.0, target, smooth, ease, 0.0)[0]
+    assert 0 < soft < kick / 5
+
+    # up for a while, at full speed, then back down: the turn starts softly again
+    position, velocity, ramp = 0.0, 0.0, 0.0
+    for _ in range(10):
+        position, velocity, ramp, _ = strip_module.glide_step(position, velocity, target, smooth, ease, ramp)
+    assert ramp == 1.0
+    # the spring brakes first, with its speed; where it turns, it comes up to speed again
+    ramps = []
+    for _ in range(30):
+        position, velocity, ramp, _ = strip_module.glide_step(position, velocity, 0.0, smooth, ease, ramp)
+        ramps.append(ramp)
+    assert min(ramps) < 0.5

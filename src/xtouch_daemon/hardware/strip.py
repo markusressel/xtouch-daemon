@@ -46,9 +46,17 @@ startup and shutdown sequences look calmer.
 """
 
 
-FADER_SNAP = 48
+FADER_SNAP = 4
 FADER_SNAP_SPEED = 2000
-"""The fader is put at its target once it is this close (about 0.3 %) and this slow (fader steps per second)."""
+"""
+The fader is put at its target once it is this close (fader steps, about 0.02 %) and this slow (steps per second).
+Closer is quieter: a last jump of 48 steps made the motor click when it stopped in a fifth of the moves, 4 in few.
+"""
+FADER_EASE_IN = 0.05
+"""
+Seconds a fader takes to come up to speed when it starts from rest or turns around (`[faders] ease_in`): the step the
+spring asks for grows from 0 to all of it (smoothstep), so the motor doesn't start with a kick.
+"""
 FADER_CONFIRM_DELAYS = (0.15, 0.4)
 """
 Seconds after a fader arrived at which its target is sent again, in case its motor stopped short of it.
@@ -86,24 +94,49 @@ def smooth_time(slow: bool, motion: FaderMotion | None = None) -> float:
     return motion.slow_glide if slow else motion.glide
 
 
-def glide_step(position: float, velocity: float, target: float, smooth: float) -> tuple[float, float, bool]:
+def ease_in(motion: FaderMotion | None = None) -> float:
+    """The ease-in of a glide: of `motion` (the configuration), else FADER_EASE_IN."""
+    return FADER_EASE_IN if motion is None else motion.ease_in
+
+
+def glide_step(
+    position: float, velocity: float, target: float, smooth: float, ease: float = 0.0, ramp: float = 1.0
+) -> tuple[float, float, float, bool]:
     """
     One FADER_TICK of a fader that glides to `target` (fader steps, 0..FADER_MAX) with the smooth time `smooth`: the
-    new position and velocity, and whether it arrived (then it is at `target`, at rest).
+    new position, velocity and ramp, and whether it arrived (then it is at `target`, at rest). `ramp` (0..1) is how
+    far the fader came up to speed, over `ease` seconds (see FADER_EASE_IN); it starts again from rest and when the
+    fader turns around.
     """
-    position, velocity = smooth_damp(position, velocity, target, smooth, FADER_TICK)
+    spring, spring_velocity = smooth_damp(position, velocity, target, smooth, FADER_TICK)
+    starts = velocity == 0.0 or (spring - position) * velocity < 0.0
+    if ease > 0.0 and (starts or ramp < 1.0):
+        ramp = min(1.0, (0.0 if starts else ramp) + FADER_TICK / ease)
+        eased = position + (spring - position) * ramp * ramp * (3.0 - 2.0 * ramp)
+        velocity = (eased - position) / FADER_TICK
+        position = eased
+    else:
+        position, velocity, ramp = spring, spring_velocity, 1.0
     if abs(target - position) <= FADER_SNAP and abs(velocity) <= FADER_SNAP_SPEED:
-        return float(target), 0.0, True
-    return position, velocity, False
+        return float(target), 0.0, 0.0, True
+    return position, velocity, ramp, False
 
 
-def glided(position: float, velocity: float, target: float, smooth: float, seconds: float) -> float:
+def glided(
+    position: float,
+    velocity: float,
+    target: float,
+    smooth: float,
+    seconds: float,
+    ease: float = 0.0,
+    ramp: float = 1.0,
+) -> float:
     """Where a gliding fader is `seconds` later, in the ticks of the daemon (see `glide_step()`)."""
     ticks = int(seconds / FADER_TICK)
     if ticks > GLIDE_TICKS_MAX:
         return float(target)
     for _ in range(ticks):
-        position, velocity, arrived = glide_step(position, velocity, target, smooth)
+        position, velocity, ramp, arrived = glide_step(position, velocity, target, smooth, ease, ramp)
         if arrived:
             break
     return position
@@ -130,6 +163,8 @@ class Strip:
         self._position: float | None = None
         """Where the fader is: what was sent to the motor last, or where a finger put it."""
         self._velocity = 0.0
+        self._ramp = 0.0
+        """How far the fader came up to speed, 0..1 (see `glide_step()`)."""
         self._slow = False
         """Whether the fader moves slowly (see FADER_SLOW_SMOOTH_TIME) until it arrives."""
         self._confirm_at: list[float] = []
@@ -293,17 +328,18 @@ class Strip:
             self._surface.glide(self)
 
     @property
-    def glide(self) -> tuple[float, float, int, float] | None:
+    def glide(self) -> tuple[float, float, int, float, float, float] | None:
         """
-        How the fader glides now: its position and velocity (fader steps, per second), its target and its smooth time
-        (seconds); None while it doesn't (a finger holds it, it is at its target, or it is not known yet), and while
-        the wave of `show` drives it.
+        How the fader glides now: its position and velocity (fader steps, per second), its target, its smooth time and
+        ease-in (seconds) and how far it came up to speed (0..1); None while it doesn't (a finger holds it, it is at
+        its target, or it is not known yet), and while the wave of `show` drives it.
         """
         if self.touched or self.held or self.fader is None or self._position is None or self._surface.in_wave(self):
             return None
         if self._position == self.fader and self._velocity == 0.0:
             return None
-        return self._position, self._velocity, self.fader, smooth_time(self._slow, self._surface.motion)
+        motion = self._surface.motion
+        return self._position, self._velocity, self.fader, smooth_time(self._slow, motion), ease_in(motion), self._ramp
 
     def moved_by_hand(self, value: int) -> None:
         self._position = value
@@ -333,8 +369,10 @@ class Strip:
                 self._confirm_at.pop(0)
                 self._surface.send(protocol.fader(self.index, self.fader))
             return bool(self._confirm_at)
-        smooth = smooth_time(self._slow, self._surface.motion)
-        self._position, self._velocity, arrived = glide_step(self._position, self._velocity, self.fader, smooth)
+        motion = self._surface.motion
+        self._position, self._velocity, self._ramp, arrived = glide_step(
+            self._position, self._velocity, self.fader, smooth_time(self._slow, motion), ease_in(motion), self._ramp
+        )
         if arrived:
             self._slow = False
             self._confirm_at = [now + delay for delay in FADER_CONFIRM_DELAYS]
