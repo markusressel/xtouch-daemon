@@ -3327,6 +3327,7 @@ card to the profile it needs first:</p>
 </span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="k">[[channel.out.choices]]</span>
 </span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Buds"</span>
 </span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"bluez_output.*"</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="n">switch_on_connect</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">     </span><span class="c1"># the headphones take over when they connect</span>
 </span></code></pre></div>
 <p>A choice also works as an inline table in <code>choices = [...]</code>: <code>{ label = "Buds", device = "bluez_output.*" }</code>.</p>
 <table>
@@ -3368,6 +3369,11 @@ card to the profile it needs first:</p>
 <td>the strip's</td>
 <td>The volume of the fader at the top while this choice is active, e.g. 200 for weak speakers.</td>
 </tr>
+<tr>
+<td><code>switch_on_connect</code></td>
+<td><code>false</code></td>
+<td>When the output of this choice connects, e.g. Bluetooth headphones, the strip switches to it. When it disconnects again, the strip switches back to the choice before.</td>
+</tr>
 </tbody>
 </table>
 <p><code>xtouch-daemon list-devices</code> lists each sound card with its profiles (name and description; <code>*</code> marks the active
@@ -3388,6 +3394,10 @@ the card name without <code>alsa_card.</code>, a dot, and the output part of the
   null output (<code>xtouch_hold</code>, never shown as an output) the default and moves the streams of the card's output to
   it. Once the card has its new output, that becomes the default and gets the streams, and the null output goes
   a moment later. The same holds for Rec with <code>profiles</code>.</li>
+<li><strong>Switch on connect:</strong> a choice with <code>switch_on_connect = true</code> becomes the default when its output appears
+  while the daemon runs. An output that is already there when the daemon starts doesn't switch. When the output goes
+  away again, the strip switches back to the choice it showed before, even one in another profile of the card. If
+  you chose another output by hand in the meantime, the strip stays on that one.</li>
 <li><strong>Quick presses:</strong> pressing Select several times while the card switches ends on the choice the strip shows
   last. Switches that a later press made obsolete are skipped.</li>
 <li><strong>The LED</strong> of Select is on while the output of the choice is the default. Rec keeps its
