@@ -94,11 +94,35 @@ its own look; `in_pool = false` keeps it out.
 |---|---|---|
 | `provider` | `"bridge"` | `bridge`: a plugin of the voice chat client sends them (see below). `demo`: people who are not there and talk in turns, to try the strips of people. |
 | `participants` | `["Alice", "Bob", "Carol", "Dave", "Eve"]` | The names of the `demo` people. |
+| `leveling` | `true` | Each person plays about as loud as the others (see below). `false` plays them as they come. |
 
 Voice chat clients mix everyone into one stream, so the daemon can't read each person's voice from PipeWire. A
 plugin in the client tells the daemon each person's level and sets each person's volume. There is a plugin for
 [Mumble](../../guides/mumble.md) (the GUI installs it with a click) and for [TeamSpeak](../../guides/teamspeak.md).
 Other clients, e.g. Discord, are not supported yet.
+
+### Even volume of people
+
+One person in a call talks close to the microphone, another one far away. With `leveling`, the plugin evens them out:
+a quiet person comes up, by 15 dB at most, and a loud one goes down. Each person gets a filter of their own, the
+Autogain of LSP Plugins, the same filter that [even loudness](applications.md#even-loudness) runs for a channel. The
+profile `speech` sets how it works, and `[loudness.speech]` tunes it, see [Tuning a
+profile](applications.md#tuning-a-profile).
+
+```toml
+[voip]
+leveling = true          # the default: each person plays about as loud as the others
+
+[loudness.speech]
+max_lift = 10            # a quiet person comes up by 10 dB at most
+```
+
+Your volume of a person (the fader) comes on top of the leveling, and the fader stays where you put it. The meter
+of a person shows their voice after the leveling. When someone stops talking and talks again, or leaves and comes
+back, they start at the level the filter had for them.
+
+The plugin needs the package `lsp-plugins-lv2` (on Arch Linux; elsewhere the LV2 plugins of LSP) and lilv, which
+PipeWire installs. Without them, the plugin plays people as they come, and the daemon writes a warning in the log.
 
 The state `voice_chat = true` (see [States and modes](../slots.md#states-and-modes)) is on while you are in a voice
 chat channel. With plugins of several clients connected, the strips show the people of all of them. A plugin for

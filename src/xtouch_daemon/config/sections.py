@@ -321,3 +321,8 @@ class VoipConfig(Model):
     """Who tells the daemon the participants of the voice chat."""
     participants: tuple[str, ...] = ("Alice", "Bob", "Carol", "Dave", "Eve")
     """The names of the participants of the `demo` provider."""
+    leveling: bool = True
+    """
+    On, each participant plays about as loud as the others, as `[loudness.speech]` says. Your volume of each comes on
+    top. Needs the plugin and `lsp-plugins-lv2`.
+    """

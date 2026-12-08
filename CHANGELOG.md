@@ -21,6 +21,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `loudness` switches it off and on, without moving a stream; when it turns on, the LCD names the profile. The filter is neither an output nor an application of
   any slot; when the daemon stops, the applications go back to the output at the volume of the fader, without
   pausing a video. See the guide "Loudness normalization".
+- The plugins of Mumble and TeamSpeak even out the people in a voice chat: a quiet person comes up, a loud one goes
+  down, each with an Autogain of LSP Plugins of their own, as the profile `speech` and `[loudness.speech]` say.
+  Their volume (the fader) comes on top. `[voip] leveling = false` turns it off. It needs `lsp-plugins-lv2` and
+  lilv, and the plugins of this version: install them again. The bridge protocol has the command `set_leveling` and
+  the capability `leveling`.
 - A button can switch EasyEffects (the effects app for PipeWire): `press = { easyeffects = "effects" }` switches its
   effects on and off, `{ easyeffects = "preset", preset = "night" }` loads a preset, and `audio_sharing` and
   `microphone_monitoring` switch those. With `led = "press"` (or `led = { easyeffects = ... }`) the LED is lit while it

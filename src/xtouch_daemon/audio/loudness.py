@@ -97,6 +97,11 @@ def controls(profile: Profile, settings: LoudnessProfileConfig) -> dict[str, flo
     }
 
 
+def leveling(settings: LoudnessProfileConfig) -> dict[str, float]:
+    """The controls of the leveler of each participant in a voice chat (`[voip] leveling`): the profile `speech`."""
+    return {**controls("speech", settings), ENABLED.removeprefix("ag:"): 1.0}
+
+
 def sink_name(channel: str) -> str:
     """The node name of the sink of the filter of a channel."""
     return f"xtouch_loudness_{channel}"

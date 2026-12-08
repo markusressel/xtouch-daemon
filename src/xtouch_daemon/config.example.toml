@@ -36,6 +36,9 @@ type = "input"              # the default input
 # [loudness.movies]          # how the profile movies evens out (also music and speech); defaults for what is left out
 # max_lift = 12              # decibels quiet dialog comes up by at most
 #
+# [voip]
+# leveling = false           # Mumble and TeamSpeak play people as they come; by default each about as loud as the others
+#
 # [state.call]               # in a call, for slots like 6 = ["voip if call", "auto"]
 # voice_chat = true          # Mumble with the plugin; for Discord: recording = ["discord"]
 # delay_off = 5

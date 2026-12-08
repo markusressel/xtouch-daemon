@@ -55,6 +55,7 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
     "voip": {
         "provider": "headset",
         "participants": "account-group-outline",
+        "leveling": "account-voice",
     },
     "device": {
         "name": "label-outline",

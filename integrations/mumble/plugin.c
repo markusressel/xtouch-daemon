@@ -27,6 +27,11 @@
 //   the plugin API, 1.4.230 and later). The thread makes no call after `running` went false, so shutting down takes
 //   at most those 800 ms, and only if a call was under way at that moment.
 //
+// Leveling (`set_leveling` of the daemon): each participant plays as loud as the others, before their volume, by an
+// Autogain of LSP Plugins of their own (../common/leveler.c). The levelers are kept by name, so someone who talks
+// again, or comes back, starts at the gain they had. `work()` makes them (never the audio thread), the audio callback
+// runs them, under `lock`.
+//
 // Copyright the xtouch-daemon authors, AGPL-3.0-or-later. MumblePlugin.h is Mumble's, BSD-3-Clause (see
 // include/LICENSE.mumble).
 
@@ -35,6 +40,7 @@
 #define MUMBLE_PLUGIN_API_MINOR_MACRO 0
 #define MUMBLE_PLUGIN_API_PATCH_MACRO 0
 #include "MumblePlugin.h"
+#include "leveler.h"
 
 // MumblePlugin.h defines it `inline` only: this makes the definition, which an unoptimised build calls
 extern const char *mumble_errorMessage(int16_t errorCode);
@@ -88,6 +94,9 @@ struct participant {
 	// the loudest sample since the state was sent last, 0..1: after the plugin's volume, and before it
 	float peak;
 	float pre_fader_peak;
+	// their leveler, or NULL (none yet, or no leveling); the controls it has, by `leveling.version`
+	struct leveler *leveler;
+	unsigned controls_applied;
 };
 
 // Everything the threads share, under `lock`.
@@ -101,6 +110,9 @@ static mumble_connection_t server_connection;
 static bool has_connection;
 // wakes `follow_mumble()`: a request, or the shutdown
 static pthread_cond_t wake;
+// the leveling the daemon asked for, and the levelers of those who are there and who were
+static struct leveling leveling;
+static struct kept_levelers kept;
 
 static pthread_t worker;
 static pthread_t mumble_thread;
@@ -208,6 +220,8 @@ static void refresh(void) {
 			next[i].volume = known->volume;
 			next[i].peak = known->peak;
 			next[i].pre_fader_peak = known->pre_fader_peak;
+			next[i].leveler = known->leveler;
+			next[i].controls_applied = known->controls_applied;
 		}
 	}
 	if (next != NULL) {
@@ -304,7 +318,8 @@ static void append_string(struct buffer *buffer, const char *text) {
 // The whole state as a line; the peaks start again. NULL without memory.
 static char *state_line(bool *talking) {
 	struct buffer line = {malloc(1024), 0, 1024};
-	appendf(&line, "{\"protocol\":%d,\"client\":\"mumble\",\"capabilities\":[\"volume\",\"mute\",\"levels\"],", PROTOCOL);
+	appendf(&line, "{\"protocol\":%d,\"client\":\"mumble\",\"capabilities\":[\"volume\",\"mute\",\"levels\"%s],", PROTOCOL,
+			leveler_available() ? ",\"leveling\"" : "");
 	pthread_mutex_lock(&lock);
 	append(&line, "\"channel\":", 10);
 	append_string(&line, channel);
@@ -340,6 +355,12 @@ static const char *value_of(const char *line, const char *key) {
 // Anything else (e.g. its greeting, {"daemon":"xtouch-daemon","protocol":1}) is ignored. A mute is a request for
 // `follow_mumble()`: this thread makes no API calls.
 static void handle(const char *line) {
+	pthread_mutex_lock(&lock);
+	bool taken = leveling_take(&leveling, line);
+	pthread_mutex_unlock(&lock);
+	if (taken) {
+		return;
+	}
 	bool volume_command = strstr(line, "\"set_volume\":") != NULL;
 	bool mute_command = strstr(line, "\"set_muted\":") != NULL;
 	const char *id_text = value_of(line, "id");
@@ -372,6 +393,78 @@ static void handle(const char *line) {
 		}
 	}
 	pthread_mutex_unlock(&lock);
+}
+
+// -- the levelers ---------------------------------------------------------------------------------------------------
+
+// Whether a participant has this leveler; with `lock` held.
+static bool in_use(const struct leveler *leveler) {
+	for (size_t i = 0; i < participant_count; i++) {
+		if (participants[i].leveler == leveler) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// Gives each participant their leveler, a kept one or a new one; in `work()`, which makes them outside `lock`.
+static void attach_levelers(void) {
+	pthread_mutex_lock(&lock);
+	for (size_t i = 0; leveling.on && leveler_available() && i < participant_count; i++) {
+		struct participant *each = &participants[i];
+		if (each->leveler == NULL && (each->leveler = kept_find(&kept, each->name)) != NULL) {
+			each->controls_applied = leveling.version - 1;
+		}
+		if (each->leveler != NULL) {
+			continue;
+		}
+		if (!kept_has_place(&kept, in_use)) {
+			// as many participants with a leveler as it keeps: the others play unleveled
+			break;
+		}
+		mumble_userid_t id = each->id;
+		pthread_mutex_unlock(&lock);
+		struct leveler *made = leveler_new();
+		pthread_mutex_lock(&lock);
+		struct participant *target = find(id);
+		if (made == NULL || target == NULL || target->leveler != NULL) {
+			// no memory, or the participants changed meanwhile: they get it at the next tick
+			pthread_mutex_unlock(&lock);
+			leveler_free(made);
+			return;
+		}
+		struct leveler *dropped = kept_put(&kept, target->name, made, in_use);
+		if (dropped != made) {
+			target->leveler = made;
+			target->controls_applied = leveling.version - 1;
+		}
+		if (dropped != NULL) {
+			// nobody has it: the audio callback can't run it
+			pthread_mutex_unlock(&lock);
+			leveler_free(dropped);
+			pthread_mutex_lock(&lock);
+		}
+		// the participants may have changed meanwhile: from the start
+		i = (size_t) -1;
+	}
+	pthread_mutex_unlock(&lock);
+}
+
+static void free_levelers(void) {
+	pthread_mutex_lock(&lock);
+	for (size_t i = 0; i < participant_count; i++) {
+		participants[i].leveler = NULL;
+	}
+	struct kept_levelers *all = malloc(sizeof(struct kept_levelers));
+	if (all != NULL) {
+		*all = kept;
+	}
+	kept.count = 0;
+	pthread_mutex_unlock(&lock);
+	for (size_t i = 0; all != NULL && i < all->count; i++) {
+		leveler_free(all->entries[i].leveler);
+	}
+	free(all);
 }
 
 // -- the connection to the daemon ---------------------------------------------------------------------------------
@@ -435,6 +528,8 @@ static void *work(void *unused) {
 	char received[4096];
 	size_t received_size = 0;
 	bool talking = false;
+	// before the first state line, which tells whether it can level
+	leveler_load();
 	while (atomic_load(&running)) {
 		if (fd < 0) {
 			fd = connect_daemon();
@@ -475,6 +570,7 @@ static void *work(void *unused) {
 				}
 			}
 		}
+		attach_levelers();
 		pthread_mutex_lock(&lock);
 		bool changed = dirty;
 		pthread_mutex_unlock(&lock);
@@ -616,6 +712,7 @@ static void stop(void) {
 		pthread_join(mumble_thread, NULL);
 		mumble_thread_started = false;
 	}
+	free_levelers();
 	pthread_cond_destroy(&wake);
 }
 
@@ -725,13 +822,21 @@ void mumble_onUserTalkingStateChanged(mumble_connection_t connection, mumble_use
 
 bool mumble_onAudioSourceFetched(float *pcm, uint32_t sample_count, uint16_t channel_count, uint32_t sample_rate,
 								 bool speech, mumble_userid_t user) {
-	(void) sample_rate;
 	if (!speech) {
 		return false;
 	}
 	size_t samples = (size_t) sample_count * channel_count;
 	pthread_mutex_lock(&lock);
 	struct participant *speaker = find(user);
+	bool leveled = leveling.on && speaker != NULL && speaker->leveler != NULL && sample_rate == LEVELER_RATE;
+	if (leveled) {
+		if (speaker->controls_applied != leveling.version) {
+			leveling_apply(&leveling, speaker->leveler);
+			speaker->controls_applied = leveling.version;
+		}
+		// before the volume, which stays the user's
+		leveler_run(speaker->leveler, pcm, sample_count, channel_count);
+	}
 	// Mumble fetches no audio of a locally muted user
 	float gain = speaker == NULL ? 1.0f : (float) speaker->volume / 100.0f;
 	float peak = 0.0f;
@@ -752,5 +857,5 @@ bool mumble_onAudioSourceFetched(float *pcm, uint32_t sample_count, uint16_t cha
 		speaker->pre_fader_peak = pre_fader_peak > 1.0f ? 1.0f : pre_fader_peak;
 	}
 	pthread_mutex_unlock(&lock);
-	return gain != 1.0f;
+	return leveled || gain != 1.0f;
 }

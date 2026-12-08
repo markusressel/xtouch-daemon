@@ -98,6 +98,9 @@ depends on the profile.
 | `movies` | Films, series, videos | 9 dB | Quiet dialog comes up, and explosions go down, as on a TV at night. |
 | `speech` | Voice chat | 15 dB | Each person sounds about as loud as the others. A quiet one comes up more, and quicker. |
 
+For a voice chat, the plugin of Mumble or TeamSpeak can even out each person on their own, with the profile `speech`:
+see [Even volume of people](people.md#even-volume-of-people).
+
 A video on YouTube comes out of the filter about as loud as it goes in, with each profile: switching the filter on
 or off doesn't change the volume, it only evens it out. The action `loudness_profile` switches to the next
 profile while the daemon runs, and the second line of the LCD shows its name for a moment. A reload of the

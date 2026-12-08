@@ -21,6 +21,7 @@ from xtouch_daemon.voip.protocol import (
     ParticipantState,
     PluginState,
     Refusal,
+    SetLeveling,
     SetMuted,
     SetVolume,
     VolumeChange,
@@ -40,6 +41,7 @@ _BY_KEY: dict[str, type[Message]] = {
     "error": Refusal,
     "set_volume": SetVolume,
     "set_muted": SetMuted,
+    "set_leveling": SetLeveling,
     "participants": PluginState,
 }
 

@@ -15,11 +15,17 @@ from typing import Any
 import jsonschema
 import pytest
 
+from tests.support.leveling import CAN_LEVEL, leveled, peak
 from tests.support.waiting import until
+from xtouch_daemon.audio.loudness import leveling
+from xtouch_daemon.config.loudness import SpeechConfig
 from xtouch_daemon.voip import mumble
 from xtouch_daemon.voip.bridge import BridgeProvider
 from xtouch_daemon.voip.protocol import bridge_schema
 from xtouch_daemon.voip.provider import Capability, Participant
+
+OWN = {Capability.VOLUME, Capability.MUTE, Capability.LEVELS} | ({Capability.LEVELING} if CAN_LEVEL else set())
+"""The capabilities of the plugin here."""
 
 pytestmark = [
     pytest.mark.skipif(not mumble.can_build(), reason="needs cmake and a C compiler"),
@@ -117,7 +123,7 @@ async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[
     # connected before anyone is there
     await until(lambda: provider.connected, seconds=5)
     assert provider.client == "mumble"
-    assert provider.capabilities == {Capability.VOLUME, Capability.MUTE, Capability.LEVELS}
+    assert provider.capabilities == OWN
     assert provider.participants == ()
 
     await host.do("connect 1 5")
@@ -232,3 +238,30 @@ async def test_a_mute_mumble_refuses_goes_back(setup: tuple[RecordingBridge, Fak
         lambda: provider.participant("mumble:2") == Participant("mumble:2", "Alice", level=0.0, pre_fader_level=0.0)
     )
     assert await host.do("audio 2 0.5") == ["audio 0 0.500"]
+
+
+@pytest.mark.skipif(not CAN_LEVEL, reason="needs lilv and lsp-plugins-lv2")
+async def test_the_plugin_levels_each_participant(setup: tuple[RecordingBridge, FakeMumble]):
+    provider, host = setup
+    provider.set_leveling(leveling(SpeechConfig()))
+    await host.do("connect 1 5")
+    await host.do("user 2 5 Alice")
+    await host.do("user 3 5 Bob")
+    await until(lambda: len(provider.participants) == 2, seconds=5)
+    await leveled(host.do, "tone 2 0.03 100", lambda level: level > 0.035)
+    # a quiet and a loud talker, after 4 seconds: the quiet one up by 15 dB at most, the loud one down
+    quiet = await peak(host.do, "tone 2 0.03 4000")
+    loud = await peak(host.do, "tone 3 0.9 4000")
+    assert 0.12 < quiet < 0.2
+    assert 0.15 < loud < 0.4
+    # the volume comes on top
+    await provider.set_volume("mumble:3", 50)
+    await until(lambda: getattr(provider.participant("mumble:3"), "volume", None) == 50, seconds=5)
+    assert await peak(host.do, "tone 3 0.9 1000") == pytest.approx(loud / 2, abs=0.02)
+
+    # off: as they come
+    provider.set_leveling(None)
+    await leveled(host.do, "tone 2 0.03 100", lambda level: level == pytest.approx(0.03, abs=0.001))
+    # on again: Alice starts at the gain she had
+    provider.set_leveling(leveling(SpeechConfig()))
+    assert await leveled(host.do, "tone 2 0.03 100", lambda level: level > 0.035) == pytest.approx(quiet, abs=0.02)

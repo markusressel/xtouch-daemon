@@ -8,6 +8,8 @@
 //                              locally muted)
 //   audio ID VALUE             a voice packet of ID with every sample VALUE: prints "audio MODIFIED SAMPLE", or
 //                              "audio muted" for a locally muted user, whose audio Mumble does not fetch
+//   tone ID AMPLITUDE MS       MS milliseconds of a 440 Hz tone of ID, in mono packets of 10 ms: prints "tone PEAK", the
+//                              peak of what the plugin made of the last 100 ms
 //   localmute ID 0|1           the user sets the local mute of ID in Mumble's window (no callback, as in Mumble)
 //   refuse ID                  requestLocalMute fails for ID from now on
 //   pause, resume              the main thread stops and starts running the API calls of other threads
@@ -35,6 +37,7 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <math.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdarg.h>
@@ -482,6 +485,21 @@ int main(int argc, char **argv) {
 				bool modified = audio_event(pcm, 2, 2, 48000, true, id);
 				printf("audio %d %.3f\n", modified, pcm[0]);
 			}
+		} else if (sscanf(line, "tone %u %f %d", &id, &value, &state) == 3) {
+			static double phase;
+			float peak = 0.0f;
+			for (int packet = 0; packet < state / 10; packet++) {
+				float pcm[480];
+				for (int i = 0; i < 480; i++) {
+					phase += 2.0 * M_PI * 440.0 / 48000.0;
+					pcm[i] = value * (float) sin(phase);
+				}
+				audio_event(pcm, 480, 1, 48000, true, id);
+				for (int i = 0; i < 480 && packet >= state / 10 - 10; i++) {
+					peak = fabsf(pcm[i]) > peak ? fabsf(pcm[i]) : peak;
+				}
+			}
+			printf("tone %.3f\n", peak);
 		} else if (sscanf(line, "localmute %u %d", &id, &state) == 2) {
 			struct user *user = find(id);
 			if (user != NULL) {
