@@ -3395,8 +3395,9 @@ depends on the profile.</p>
 see <a href="../people/#even-volume-of-people">Even volume of people</a>.</p>
 <p>A video on YouTube comes out of the filter about as loud as it goes in, with each profile: switching the filter on
 or off doesn't change the volume, it only evens it out. The action <code>loudness_profile</code> switches to the next
-profile while the daemon runs, and the second line of the LCD shows its name for a moment. A reload of the
-configuration sets <code>loudness_profile</code> again.</p>
+profile, and the second line of the LCD shows its name for a moment.</p>
+<p>What you switch with the buttons (<code>loudness</code> off or on, and the profile) stays after a restart of the daemon. When you
+change <code>loudness</code> or <code>loudness_profile</code> of the channel in the configuration, the configuration counts again.</p>
 <h4 id="tuning-a-profile">Tuning a profile<a class="headerlink" href="#tuning-a-profile" title="Permanent link">&para;</a></h4>
 <p>The section <code>[loudness]</code> changes how a profile evens out, for every channel that uses it. In the GUI, it is the page
 "Loudness" of the settings. Each profile has a table of its own, and an option you leave out keeps its default:</p>

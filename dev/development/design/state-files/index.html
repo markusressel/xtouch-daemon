@@ -3200,6 +3200,11 @@ default <code>~/.local/state/xtouch-daemon/</code> (<code>system/instance.py</co
 <td><code>daemon/device_memory.py</code></td>
 <td>The sound devices the daemon saw, for the GUI's suggestions. A device not seen for 90 days is forgotten.</td>
 </tr>
+<tr>
+<td><code>loudness.json</code></td>
+<td><code>audio/loudness.py</code></td>
+<td>The even loudness switched with the buttons (on or off, the profile) by channel, with the configuration it was switched from: a change of the configuration wins.</td>
+</tr>
 </tbody>
 </table>
 <p>Together they are about 2 KB. A <code>layout</code> file there comes from the layouts that the slots replaced
