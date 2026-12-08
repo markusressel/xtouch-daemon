@@ -622,6 +622,9 @@ class Filters:
         self.toggled += 1
         self.on = not self.on
 
+    def profile(self, channel: str) -> str:
+        return "movies"
+
     def next_profile(self, channel: str) -> str:
         return "speech"
 
@@ -662,3 +665,16 @@ async def test_through_the_loudness_filter_the_fader_sets_the_volume_after_it(
     muted = replace(through, filters=(replace(output, volume=60, muted=True),))
     assert strip.target_gain(CaptureTarget("1", monitor=False), muted) == 0.0
     assert strip.target_gain(CaptureTarget("1", monitor=False), through) == 1.0
+
+
+async def test_turning_the_loudness_filter_on_names_its_profile(surface: RecordingSurface, env: StripEnv) -> None:
+    env.commands.loudness = Filters()  # type: ignore[assignment]
+    strip = group(surface, env)
+    strip.loudness = ID.id
+    strip.do("loudness")
+    # off: nothing to name
+    assert strip.notice is None
+    strip.do("loudness")
+    assert strip.notice == "movies"
+    assert strip.action_lit("loudness_profile", state())
+    strip.close()

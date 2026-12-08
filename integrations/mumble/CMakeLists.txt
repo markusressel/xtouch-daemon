@@ -37,15 +37,15 @@ endif()
 
 find_package(Threads REQUIRED)
 
-add_library(xtouch-daemon SHARED plugin.c)
-target_include_directories(xtouch-daemon PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+add_library(xtouch-daemon SHARED plugin.c ../common/leveler.c)
+target_include_directories(xtouch-daemon PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/../common")
 target_compile_options(xtouch-daemon PRIVATE -Wall -Wextra -Wno-unused-parameter)
 target_compile_definitions(xtouch-daemon PRIVATE
 	XTD_PLUGIN_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
 	XTD_PLUGIN_VERSION_MINOR=${PROJECT_VERSION_MINOR}
 	XTD_PLUGIN_VERSION_PATCH=${PROJECT_VERSION_PATCH}
 )
-target_link_libraries(xtouch-daemon PRIVATE Threads::Threads m)
+target_link_libraries(xtouch-daemon PRIVATE Threads::Threads m ${CMAKE_DL_LIBS})
 
 # the bundle: manifest.xml and the library, nothing else (Mumble's docs/dev/plugins/Bundling.md)
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
@@ -70,5 +70,5 @@ if(XTD_TESTS)
 	add_executable(fake_mumble test/fake_mumble.c)
 	target_include_directories(fake_mumble PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 	target_compile_options(fake_mumble PRIVATE -Wall -Wextra -Wno-unused-parameter)
-	target_link_libraries(fake_mumble PRIVATE ${CMAKE_DL_LIBS})
+	target_link_libraries(fake_mumble PRIVATE m ${CMAKE_DL_LIBS})
 endif()

@@ -15,7 +15,7 @@ strips set, so it is not undone when the person comes back.
 import abc
 import asyncio
 import logging
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -34,6 +34,8 @@ class Capability(StrEnum):
     """Tell and set whether a participant is muted (for the user only)."""
     LEVELS = "levels"
     """Tell how loud each participant talks right now."""
+    LEVELING = "leveling"
+    """Play each participant about as loud as the others (`set_leveling()`)."""
 
 
 @dataclass(frozen=True)
@@ -99,6 +101,8 @@ class VoipProvider(abc.ABC):
         self._kept: dict[str, _Kept] = {}
         """What the strips set, by the name of the participant in lower case (`str.casefold()`)."""
         self._restoring: set[asyncio.Task[None]] = set()
+        self.leveling: Mapping[str, float] | None = None
+        """The controls of the leveler of each participant (`set_leveling()`); None without leveling."""
 
     def subscribe(self, listener: Listener) -> None:
         """Calls `listener` after every change."""
@@ -178,6 +182,13 @@ class VoipProvider(abc.ABC):
     def capabilities_of(self, participant_id: str) -> frozenset[Capability]:
         """What the provider can do for a participant: the capabilities of their client."""
         return self.capabilities
+
+    def set_leveling(self, controls: Mapping[str, float] | None) -> None:
+        """
+        Levels each participant with these controls of the Autogain of LSP Plugins (see `audio.loudness`), or none
+        with None; only with `Capability.LEVELING`, else it does nothing.
+        """
+        self.leveling = controls
 
     @abc.abstractmethod
     async def run(self) -> None:

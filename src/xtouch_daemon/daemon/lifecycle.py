@@ -24,7 +24,7 @@ from haad_mqtt_autodiscovery.entity import MQTTEntity
 
 from xtouch_daemon import __version__
 from xtouch_daemon.audio.backend import AudioBackend
-from xtouch_daemon.audio.loudness import LoudnessFilters, Wanted
+from xtouch_daemon.audio.loudness import LoudnessFilters, Wanted, leveling
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import PW_RECORD
 from xtouch_daemon.audio.model import AudioState
@@ -127,6 +127,16 @@ def homeassistant_state(hass: HomeAssistant) -> HomeAssistantState | None:
         watched=hass.watched,
         version=hass.version,
     )
+
+
+def _leveling(config: Config) -> dict[str, float] | None:
+    """The controls of the leveler of each participant in the voice chat; None without `[voip] leveling`."""
+    return leveling(config.loudness.speech) if config.voip is not None and config.voip.leveling else None
+
+
+def _voip_source(config: Config) -> dict[str, object] | None:
+    """What `[voip]` says about where the participants come from: all of it but the leveling."""
+    return None if config.voip is None else config.voip.model_dump(exclude={"leveling"})
 
 
 def device_port(name: str, virtual: bool) -> Port:
@@ -347,8 +357,10 @@ class Daemon(Rig):
         Runs `config` (the file's, or a preview while one runs): its VoIP provider, then like `reconfigure()`, on the
         same broker too; and its connection to Home Assistant.
         """
-        if config.voip != self.config.voip:
+        # the provider stays for a change of the leveling: its plugins stay connected
+        if _voip_source(config) != _voip_source(self.config):
             self._replace_voip(config)
+        self.voip.set_leveling(_leveling(config))
         self.reconfigure(config)
         self._want_loudness()
         self._connect_hass()
@@ -394,6 +406,7 @@ class Daemon(Rig):
     def _build_voip(self, config: Config) -> VoipProvider:
         assert config.voip is not None, "people share the slots of auto in every configuration"
         provider = build_provider(config.voip, self._voip_socket)
+        provider.set_leveling(_leveling(config))
         provider.subscribe(self.wake_slots)
         provider.subscribe(self._reality_changed)
         return provider

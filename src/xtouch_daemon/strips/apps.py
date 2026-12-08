@@ -72,7 +72,7 @@ class AppStrip(VolumeStrip):
         """The stream that comes out of the loudness filter, while there is one."""
         self._moving: set[int] = set()
         self._profile_notice: str | None = None
-        """The profile the LCD names after a press of `loudness_profile`."""
+        """The profile the LCD names after a press of `loudness_profile`, or of `loudness` that turns it on."""
         """The streams on their way to the loudness filter."""
 
     def streams_in(self, state: AudioState) -> tuple[Stream, ...]:
@@ -110,6 +110,11 @@ class AppStrip(VolumeStrip):
             return
         if action == "loudness" and self.loudness is not None and (filters := self.env.commands.loudness) is not None:
             filters.toggle(self.loudness)
+            if filters.is_on(self.loudness):
+                # on again: the LCD names the profile it plays with, as after `loudness_profile`
+                self._profile_notice = filters.profile(self.loudness)
+                self.notify(self._profile_notice)
+                self.show()
             return
         if (
             action == "loudness_profile"

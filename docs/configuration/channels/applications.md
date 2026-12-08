@@ -72,7 +72,7 @@ loudness = "on"          # every video in the browser plays about as loud as the
 loudness_profile = "movies"  # quiet dialog up, explosions down
 
 [channel.browser.solo]
-press = "loudness"       # Solo switches the even loudness off and on
+press = "loudness"       # Solo switches the even loudness off and on; on, the LCD names the profile
 led = "press"            # lit while it is on
 
 [channel.browser.rec]
@@ -97,6 +97,9 @@ depends on the profile.
 | `music` | Music | 4 dB | Each track plays about as loud as the next one. Quiet and loud parts within a track stay as they are. |
 | `movies` | Films, series, videos | 9 dB | Quiet dialog comes up, and explosions go down, as on a TV at night. |
 | `speech` | Voice chat | 15 dB | Each person sounds about as loud as the others. A quiet one comes up more, and quicker. |
+
+For a voice chat, the plugin of Mumble or TeamSpeak can even out each person on their own, with the profile `speech`:
+see [Even volume of people](people.md#even-volume-of-people).
 
 A video on YouTube comes out of the filter about as loud as it goes in, with each profile: switching the filter on
 or off doesn't change the volume, it only evens it out. The action `loudness_profile` switches to the next

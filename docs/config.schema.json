@@ -3144,6 +3144,12 @@
           },
           "title": "Participants",
           "type": "array"
+        },
+        "leveling": {
+          "default": true,
+          "description": "On, each participant plays about as loud as the others, as `[loudness.speech]` says. Your volume of each comes on\ntop. Needs the plugin and `lsp-plugins-lv2`.",
+          "title": "Leveling",
+          "type": "boolean"
         }
       },
       "title": "VoipConfig",

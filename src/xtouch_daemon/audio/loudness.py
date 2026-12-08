@@ -97,6 +97,26 @@ def controls(profile: Profile, settings: LoudnessProfileConfig) -> dict[str, flo
     }
 
 
+LEVELING_HEADROOM = 10.0
+"""
+Decibels the leveler of each participant aims below the `level` of `[loudness.speech]`. Mumble clips its mix at full
+scale, and the peaks of speech are 12 to 20 dB above its loudness: at -13 LUFS they would be cut. The filter of the
+channel of the voice chat (`loudness_profile = "speech"`) brings the mix to the level after it, where nothing clips.
+"""
+
+
+def leveling(settings: LoudnessProfileConfig) -> dict[str, float]:
+    """
+    The controls of the leveler of each participant in a voice chat (`[voip] leveling`): the profile `speech`,
+    `LEVELING_HEADROOM` below its level.
+    """
+    return {
+        **controls("speech", settings),
+        "level": settings.level - LEVELING_HEADROOM,
+        ENABLED.removeprefix("ag:"): 1.0,
+    }
+
+
 def sink_name(channel: str) -> str:
     """The node name of the sink of the filter of a channel."""
     return f"xtouch_loudness_{channel}"

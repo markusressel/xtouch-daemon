@@ -28,6 +28,11 @@
 // No thread holds `lock` during a call into TeamSpeak, so a callback never waits for one. ts3plugin_shutdown waits
 // for both threads: `work()` ends within a tick, `follow_teamspeak()` after the call it makes, if any.
 //
+// Leveling (`set_leveling` of the daemon): each participant plays as loud as the others, before TeamSpeak's volume
+// modifier, by an Autogain of LSP Plugins of their own (../common/leveler.c), in onEditPlaybackVoiceDataEvent. The
+// levelers are kept by name, so someone who talks again, or comes back, starts at the gain they had. `work()` makes
+// them (never the audio thread), the voice callback runs them, under `lock`.
+//
 // Copyright the xtouch-daemon authors, AGPL-3.0-or-later. The headers of TeamSpeak's plugin SDK are not part of
 // this repository: CMakeLists.txt downloads them (see there).
 
@@ -39,6 +44,8 @@
 #include "teamspeak/public_errors.h"
 #include "teamspeak/public_rare_definitions.h"
 #include "ts3_functions.h"
+
+#include "leveler.h"
 
 #include <errno.h>
 #include <math.h>
@@ -105,6 +112,9 @@ struct participant {
 	// the loudest sample since the state was sent last, 0..1: after the volume, and before it
 	float peak;
 	float pre_fader_peak;
+	// their leveler, or NULL (none yet, or no leveling); the controls it has, by `leveling.version`
+	struct leveler *leveler;
+	unsigned controls_applied;
 };
 
 // Everything the threads share, under `lock`.
@@ -125,6 +135,9 @@ static bool dirty;
 static bool stale;
 // wakes `follow_teamspeak()`: a request, a change, or the shutdown
 static pthread_cond_t wake;
+// the leveling the daemon asked for, and the levelers of those who are there and who were
+static struct leveling leveling;
+static struct kept_levelers kept;
 
 static pthread_t worker;
 static pthread_t teamspeak_thread;
@@ -364,6 +377,8 @@ static void refresh(void) {
 		entry->volume_done = known->volume_done;
 		entry->peak = known->peak;
 		entry->pre_fader_peak = known->pre_fader_peak;
+		entry->leveler = known->leveler;
+		entry->controls_applied = known->controls_applied;
 	}
 	if (next != NULL) {
 		memcpy(participants, next, next_count * sizeof(struct participant));
@@ -473,8 +488,8 @@ static void append_string(struct buffer *buffer, const char *text) {
 // The whole state as a line; the peaks start again. NULL without memory.
 static char *state_line(bool *talking) {
 	struct buffer line = {malloc(1024), 0, 1024};
-	appendf(&line, "{\"protocol\":%d,\"client\":\"teamspeak\",\"capabilities\":[\"volume\",\"mute\",\"levels\"],",
-			PROTOCOL);
+	appendf(&line, "{\"protocol\":%d,\"client\":\"teamspeak\",\"capabilities\":[\"volume\",\"mute\",\"levels\"%s],",
+			PROTOCOL, leveler_available() ? ",\"leveling\"" : "");
 	pthread_mutex_lock(&lock);
 	append(&line, "\"channel\":", 10);
 	append_string(&line, channel);
@@ -510,6 +525,12 @@ static const char *value_of(const char *line, const char *key) {
 // Anything else (e.g. its greeting, {"daemon":"xtouch-daemon","protocol":1}) is ignored. Both are requests for
 // `follow_teamspeak()`: this thread makes no calls into TeamSpeak.
 static void handle(const char *line) {
+	pthread_mutex_lock(&lock);
+	bool taken = leveling_take(&leveling, line);
+	pthread_mutex_unlock(&lock);
+	if (taken) {
+		return;
+	}
 	bool volume_command = strstr(line, "\"set_volume\":") != NULL;
 	bool mute_command = strstr(line, "\"set_muted\":") != NULL;
 	const char *id_text = value_of(line, "id");
@@ -602,12 +623,88 @@ static void wait_to_retry(void) {
 	}
 }
 
+// -- the levelers -----------------------------------------------------------------------------------------------------
+
+// Whether a participant has this leveler; with `lock` held.
+static bool in_use(const struct leveler *leveler) {
+	for (size_t i = 0; i < participant_count; i++) {
+		if (participants[i].leveler == leveler) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// Gives each participant their leveler, a kept one or a new one; in `work()`, which makes them outside `lock`.
+static void attach_levelers(void) {
+	pthread_mutex_lock(&lock);
+	for (size_t i = 0; leveling.on && leveler_available() && i < participant_count; i++) {
+		struct participant *each = &participants[i];
+		if (each->leveler == NULL && (each->leveler = kept_find(&kept, each->name)) != NULL) {
+			each->controls_applied = leveling.version - 1;
+		}
+		if (each->leveler != NULL) {
+			continue;
+		}
+		if (!kept_has_place(&kept, in_use)) {
+			// as many participants with a leveler as it keeps: the others play unleveled
+			break;
+		}
+		anyID id = each->id;
+		pthread_mutex_unlock(&lock);
+		struct leveler *made = leveler_new();
+		pthread_mutex_lock(&lock);
+		struct participant *target = find(id);
+		if (made == NULL || target == NULL || target->leveler != NULL) {
+			// no memory, or the participants changed meanwhile: they get it at the next tick
+			pthread_mutex_unlock(&lock);
+			leveler_free(made);
+			return;
+		}
+		struct leveler *dropped = kept_put(&kept, target->name, made, in_use);
+		if (dropped != made) {
+			target->leveler = made;
+			target->controls_applied = leveling.version - 1;
+		}
+		if (dropped != NULL) {
+			// nobody has it: the voice callback can't run it
+			pthread_mutex_unlock(&lock);
+			leveler_free(dropped);
+			pthread_mutex_lock(&lock);
+		}
+		// the participants may have changed meanwhile: from the start
+		i = (size_t) -1;
+	}
+	pthread_mutex_unlock(&lock);
+}
+
+static void free_levelers(void) {
+	pthread_mutex_lock(&lock);
+	for (size_t i = 0; i < participant_count; i++) {
+		participants[i].leveler = NULL;
+	}
+	struct kept_levelers *all = malloc(sizeof(struct kept_levelers));
+	if (all != NULL) {
+		*all = kept;
+	}
+	kept.count = 0;
+	pthread_mutex_unlock(&lock);
+	for (size_t i = 0; all != NULL && i < all->count; i++) {
+		leveler_free(all->entries[i].leveler);
+	}
+	free(all);
+}
+
+// -- the connection to the daemon, continued ----------------------------------------------------------------------
+
 static void *work(void *unused) {
 	(void) unused;
 	int fd = -1;
 	char received[4096];
 	size_t received_size = 0;
 	bool talking = false;
+	// before the first state line, which tells whether it can level
+	leveler_load();
 	while (atomic_load(&running)) {
 		if (fd < 0) {
 			fd = connect_daemon();
@@ -647,6 +744,7 @@ static void *work(void *unused) {
 				}
 			}
 		}
+		attach_levelers();
 		pthread_mutex_lock(&lock);
 		bool changed_state = dirty;
 		pthread_mutex_unlock(&lock);
@@ -818,6 +916,7 @@ static void stop(void) {
 		pthread_join(teamspeak_thread, NULL);
 		teamspeak_thread_started = false;
 	}
+	free_levelers();
 	pthread_cond_destroy(&wake);
 }
 
@@ -1011,6 +1110,26 @@ EXPORT void ts3plugin_onTalkStatusChangeEvent(uint64 connection, int status, int
 }
 
 // The voice of a client before TeamSpeak's volume modifier and 3D positioning, 16 bit; every 10 ms while they talk.
+// Levels 16-bit samples, in parts that fit on the stack.
+static void level(struct leveler *leveler, short *samples, uint32_t frames, int channels) {
+	enum { PART = 4096 };
+	float part[PART];
+	uint32_t step = PART / (uint32_t) channels;
+	for (uint32_t done = 0; step > 0 && done < frames; done += step) {
+		uint32_t count = frames - done < step ? frames - done : step;
+		short *at = samples + (size_t) done * (size_t) channels;
+		size_t size = (size_t) count * (size_t) channels;
+		for (size_t i = 0; i < size; i++) {
+			part[i] = (float) at[i] / 32768.0f;
+		}
+		leveler_run(leveler, part, count, (uint16_t) channels);
+		for (size_t i = 0; i < size; i++) {
+			float value = part[i] * 32768.0f;
+			at[i] = (short) (value > 32767.0f ? 32767 : value < -32768.0f ? -32768 : lroundf(value));
+		}
+	}
+}
+
 EXPORT void ts3plugin_onEditPlaybackVoiceDataEvent(uint64 connection, anyID client, short *samples, int sample_count,
 												   int channels) {
 	pthread_mutex_lock(&lock);
@@ -1020,6 +1139,13 @@ EXPORT void ts3plugin_onEditPlaybackVoiceDataEvent(uint64 connection, anyID clie
 		return;
 	}
 	size_t count = (size_t) sample_count * (size_t) channels;
+	if (leveling.on && speaker->leveler != NULL) {
+		if (speaker->controls_applied != leveling.version) {
+			leveling_apply(&leveling, speaker->leveler);
+			speaker->controls_applied = leveling.version;
+		}
+		level(speaker->leveler, samples, (uint32_t) sample_count, channels);
+	}
 	int loudest = 0;
 	for (size_t i = 0; i < count; i++) {
 		int level = samples[i] < 0 ? -(int) samples[i] : samples[i];

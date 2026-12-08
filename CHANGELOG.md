@@ -18,9 +18,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `peak_cap`, `rise`, `fall`, `silence`), also on the page Loudness of the GUI's settings. The
   service has `KillMode=mixed`, so a stop ends the filters after the streams left them (`xtouch-daemon
   install-service` writes it anew). The action
-  `loudness` switches it off and on, without moving a stream. The filter is neither an output nor an application of
+  `loudness` switches it off and on, without moving a stream; when it turns on, the LCD names the profile. The filter is neither an output nor an application of
   any slot; when the daemon stops, the applications go back to the output at the volume of the fader, without
   pausing a video. See the guide "Loudness normalization".
+- The plugins of Mumble and TeamSpeak even out the people in a voice chat: a quiet person comes up, a loud one goes
+  down, each with an Autogain of LSP Plugins of their own, as the profile `speech` and `[loudness.speech]` say.
+  Each plays 10 dB below the level of the profile, so Mumble doesn't clip; a channel with `loudness_profile =
+  "speech"` brings the voice chat up after it. Their volume (the fader) comes on top. `[voip] leveling = false` turns it off. It needs `lsp-plugins-lv2` and
+  lilv, and the plugins of this version: install them again. The bridge protocol has the command `set_leveling` and
+  the capability `leveling`.
 - A button can switch EasyEffects (the effects app for PipeWire): `press = { easyeffects = "effects" }` switches its
   effects on and off, `{ easyeffects = "preset", preset = "night" }` loads a preset, and `audio_sharing` and
   `microphone_monitoring` switch those. With `led = "press"` (or `led = { easyeffects = ... }`) the LED is lit while it
@@ -32,6 +38,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `mumble-plugin --install` and `teamspeak-plugin --install` of a git clone install the plugin built from its sources,
+  not the one of a release that is installed too, which may speak an older protocol.
 - GUI: the first start after an upgrade took 8 to 16 s on ZFS, behind the splash screen. Qt compiles the QML of the
   window again then and wrote it to `~/.cache`, which is slow there. It keeps it in the runtime directory now
   (`$XDG_RUNTIME_DIR`, in memory): about 1 s, also the first time.
