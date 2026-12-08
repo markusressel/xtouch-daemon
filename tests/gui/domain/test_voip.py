@@ -10,6 +10,8 @@ from xtouch_daemon.gui.domain.voip import (
     TEAMSPEAK,
     PluginSetup,
     install_hint,
+    install_label,
+    install_steps,
     participants,
     voip_status,
 )
@@ -43,10 +45,29 @@ def test_what_install_does():
     )
 
 
+def test_the_button_and_the_first_step_tell_what_the_client_has():
+    missing = PluginSetup(Path("/b"), False, None, True)
+    current = dataclasses.replace(missing, installed=Path("/i"), current=True)
+    other = dataclasses.replace(current, current=False)
+    unknown = dataclasses.replace(current, current=None)
+    assert install_label(MUMBLE, missing) == "Install Mumble plugin"
+    assert install_label(MUMBLE, other) == "Update Mumble plugin"
+    assert install_label(TEAMSPEAK, current) == "Reinstall TeamSpeak plugin"
+    assert install_label(MUMBLE, unknown) == "Reinstall Mumble plugin"
+    assert install_steps(MUMBLE, missing)[0] == (
+        'Click "Install Mumble plugin". It goes into Mumble\'s plugin directory.'
+    )
+    assert install_steps(MUMBLE, current)[0] == "Mumble has the plugin of this version (/i)."
+    assert install_steps(MUMBLE, other)[0] == (
+        'Mumble has a plugin of another version (/i): click "Update Mumble plugin".'
+    )
+    assert install_steps(MUMBLE, unknown)[0] == "Mumble has the plugin (/i)."
+
+
 def test_the_setups_of_the_clients(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(mumble, "setup", lambda: mumble.Setup(Path("/b"), True, Path("/i"), True))
+    monkeypatch.setattr(mumble, "setup", lambda: mumble.Setup(Path("/b"), True, Path("/i"), True, current=False))
     monkeypatch.setattr(teamspeak, "setup", lambda: teamspeak.Setup(None, False, None, True))
-    assert voip.mumble_setup() == PluginSetup(Path("/b"), True, Path("/i"), True)
+    assert voip.mumble_setup() == PluginSetup(Path("/b"), True, Path("/i"), True, current=False)
     assert voip.teamspeak_setup() == PluginSetup(None, False, None, True)
     assert not voip.teamspeak_setup().installable
 

@@ -1,5 +1,6 @@
 // The plugin of a voice chat client: whether it is connected to the daemon, the steps to set it up, and a button that
-// installs it (it is built first where needed, which takes a few seconds). A client that is not installed gets a line.
+// installs, updates or reinstalls it (built first where needed, which takes a few seconds), with a banner of how that
+// went. A client that is not installed gets a line.
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -20,8 +21,10 @@ Card {
         Button {
             objectName: "install_" + card.box.name.toLowerCase()
             visible: !card.view.compact
-            icon.source: "image://icon/download"
-            text: "Install " + card.view.name + " plugin"
+            icon.source: "image://icon/" + card.view.installIcon
+            text: card.view.installLabel
+            highlighted: card.view.installUrgent
+            flat: card.view.installQuiet
             enabled: card.view.installEnabled
             ToolTip.visible: hovered
             ToolTip.text: card.view.installTip
@@ -42,18 +45,15 @@ Card {
         text: card.view.steps
     }
 
+    // the install: under way, done (what is left to do in the client), or what went wrong
     Reveal {
         width: parent.width
-        shown: card.view.outcome !== null
-        TextEdit {
+        shown: card.view.outcomeShown
+        Banner {
             objectName: "plugin_result_" + card.box.name.toLowerCase()
             width: parent.width
-            readOnly: true
-            selectByMouse: true
-            wrapMode: TextEdit.Wrap
-            text: card.view.outcome ? card.view.outcome.text : ""
-            color: card.view.outcome ? Theme.colors[card.view.outcome.color] : Theme.colors.text
-            font: Qt.application.font
+            tone: card.view.outcome.tone
+            text: card.view.outcome.text
         }
     }
 }

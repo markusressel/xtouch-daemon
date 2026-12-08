@@ -103,9 +103,13 @@ def test_install_copies_the_library_and_builds_first_without_a_bundle(machine: P
     assert installed.stat().st_mode & 0o777 == 0o644
     # replaced as a whole, nothing left over
     assert [path.name for path in installed.parent.iterdir()] == [mumble.LIBRARY_NAME]
+    assert mumble.setup().current is True
 
     # without a bundle, or asked to: built first
     built = machine / "src" / "build" / mumble.BUNDLE_NAME
+    bundle_at(built, b"v2")
+    assert mumble.setup().current is False  # the built one comes first, Mumble has the other one
     monkeypatch.setattr(mumble, "build", lambda: bundle_at(built, b"v2"))
     mumble.install(rebuild=True)
     assert installed.read_bytes() == b"v2"
+    assert mumble.setup().current is True
