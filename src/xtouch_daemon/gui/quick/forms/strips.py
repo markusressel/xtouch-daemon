@@ -19,7 +19,13 @@ from xtouch_daemon.audio.model import Direction
 from xtouch_daemon.config.buttons import ButtonSetup, default_setup
 from xtouch_daemon.config.values import ENCODERS, default_encoder
 from xtouch_daemon.gui.domain import docs, sources
-from xtouch_daemon.gui.domain.channels import BUILT_IN_POOLS, channel_options, lcd_default, pool_options
+from xtouch_daemon.gui.domain.channels import (
+    BUILT_IN_POOLS,
+    channel_options,
+    lcd_default,
+    no_targets_text,
+    pool_options,
+)
 from xtouch_daemon.gui.domain.demos import GROUPS, PREVIEWED, group_of
 from xtouch_daemon.gui.domain.schema import Kind, Option, options
 from xtouch_daemon.gui.domain.slot_controls import modes_and_states
@@ -179,6 +185,7 @@ def _placeholders(context: FormContext, strip: str, where: Where) -> dict[str, C
         placeholders["fader"] = lambda: "none: the fader stays down"
         placeholders["meter"] = lambda: "none: the meter stays dark"
         placeholders["present"] = lambda: "none: always present"
+        placeholders["targets"] = lambda: no_targets_text(document.get(where()) or {})
     return placeholders
 
 

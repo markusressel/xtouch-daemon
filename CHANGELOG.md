@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- GUI: a `custom` channel without `targets` says what its bound parts control (e.g. "the fader and Mute name what
+  they control in their own programs") instead of an empty list. A text field too long for its value shows the start
+  (the program of a command) while it isn't edited.
+- Documentation: `targets` are the things a `custom` channel controls; one target names a screen once, as `{target}`,
+  instead of in every program. With two or more, Select's `next` switches.
+
 - A `custom` channel runs its `poll` programs as soon as the program of a button's `run` ends, instead of after
   `every`. An LED with `poll` follows its button at once, e.g. one that shows whether the button blacked out a screen.
 

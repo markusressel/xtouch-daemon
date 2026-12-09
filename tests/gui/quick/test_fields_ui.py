@@ -180,3 +180,19 @@ def test_a_command_written_as_one_string_shows_a_chip_per_argument(ui: Ui):
     assert hosted.shows("chip_brightness")
     assert hosted.shows("chip_Display 2")
     assert not hosted.shows("chip_b")
+
+
+def test_a_custom_channel_without_targets_says_what_its_parts_control(ui: Ui):
+    mute = {"press": {"run": "blackout toggle"}}
+    ui.app.editor.document.set(("channel", "screen"), {"type": "custom", "fader": {"set": "x {value}"}, "mute": mute})
+    form = channel_form(forms_of(ui.app), "custom")
+    form.retarget(("channel", "screen"))
+    hosted = host(ui, form)
+    text = rows(form)["targets"]["info"]["placeholder"]
+    assert text.startswith("None: the fader and Mute name what they control")
+    assert hosted.shows("empty_targets")
+    ui.app.editor.document.set(("channel", "screen", "targets"), [{"name": "Right", "value": "DP-2"}])
+    form.refresh()
+    hosted.settle()
+    assert rows(form)["targets"]["info"]["placeholder"] == ""
+    assert not hosted.shows("empty_targets")

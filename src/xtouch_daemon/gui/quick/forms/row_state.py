@@ -125,6 +125,9 @@ def _placeholder(spec: RowSpec, value: object) -> str:
             return unset_text(spec.inherited, ph) if spec.placeholder else ""
         case Kind.BINDING:
             return f"default: {binding.default_text(option, spec.placeholder)}" if option.base == Kind.CHOICE else ""
+        case Kind.TABLES:
+            # what an empty list means, e.g. a `custom` channel without targets
+            return (ph or "") if not value else ""
         case _:
             return ""
 

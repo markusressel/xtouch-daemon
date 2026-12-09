@@ -3840,7 +3840,7 @@
     },
     "strip.targets": {
       "default": [],
-      "description": "The things the strip controls one at a time. `{target}` in the programs is the `value` of the target, the LCD\nshows its `name`. Select's `next` switches. E.g. two screens.",
+      "description": "The things the strip controls, e.g. a screen. `{target}` in the programs is the `value` of the one it controls\nnow. The LCD shows its `name`. With two or more, Select's `next` switches.",
       "items": {
         "$ref": "#/$defs/Target"
       },
