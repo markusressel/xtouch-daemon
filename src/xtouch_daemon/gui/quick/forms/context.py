@@ -19,6 +19,7 @@ from xtouch_daemon.gui.domain.entities import data_text, parse_data
 from xtouch_daemon.gui.domain.places import program_text
 from xtouch_daemon.gui.domain.schema import chips_of
 from xtouch_daemon.gui.quick.forms import entity_table, tables
+from xtouch_daemon.gui.quick.forms.binding import with_feed
 from xtouch_daemon.gui.quick.forms.entity_source import EntitySource
 from xtouch_daemon.gui.quick.forms.help import colors_of, help_html
 from xtouch_daemon.gui.quick.forms.suggestions import choice_lines
@@ -150,6 +151,11 @@ class FormContext(QObject):
     def chips(self, value: Any) -> list[str]:
         """The items of a list as chips (`schema.chips_of`): a cell of a table or a binding gives its value raw."""
         return chips_of(value)
+
+    @pyqtSlot("QVariantMap", str, str, result="QVariantMap")
+    def withFeed(self, table: dict[str, Any], kind: str, line: str) -> dict[str, Any]:
+        """A binding's table with its `watch` or `poll` (`binding.with_feed`)."""
+        return with_feed(table, kind, line)
 
     @pyqtSlot("QVariant", result="QString")
     def commandText(self, value: Any) -> str:

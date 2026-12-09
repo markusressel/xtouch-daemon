@@ -25,6 +25,7 @@ from PyQt6.QtCore import (  # pyright: ignore[reportUnknownVariableType]
 
 from xtouch_daemon.config.bindings import ServiceAction
 from xtouch_daemon.gui.domain.schema import Kind, Option, options
+from xtouch_daemon.gui.quick.forms import binding
 from xtouch_daemon.gui.quick.forms.entity_table import sets_value
 from xtouch_daemon.gui.quick.forms.tables import FOLD_TEXT, FOLD_TIP, FOLDED, folds
 
@@ -71,6 +72,31 @@ def table_columns(option: Option) -> tuple[Option, ...]:
     )
 
 
+def _feed_columns(option: Option) -> list[dict[str, Any]]:
+    """
+    The columns of a binding with its `watch` and `poll` as one column (`binding.FEED`) where `watch` was: they are
+    one or the other. [] for an option without both.
+    """
+    if option.kind != Kind.BINDING or not binding.has_feed(option.columns):
+        return []
+    columns: list[dict[str, Any]] = []
+    for column in option.columns:
+        if column.name == "watch":
+            columns.append({**binding.feed_column(option.columns), "folded": False, "foldTitle": "", "foldTip": ""})
+        elif column.name != "poll":
+            columns.append(
+                {
+                    **spec_of(column),
+                    "titleText": column.title + ("  *" if column.required else ""),
+                    "titleTip": column.name + (", required" if column.required else ""),
+                    "folded": False,
+                    "foldTitle": "",
+                    "foldTip": "",
+                }
+            )
+    return columns
+
+
 def spec_of(option: Option) -> dict[str, Any]:
     """What an option is, for QML (its columns too)."""
     found = table_model(option)
@@ -89,7 +115,8 @@ def spec_of(option: Option) -> dict[str, Any]:
         "minimum": option.minimum,
         "maximum": option.maximum,
         "maxLength": option.max_length or NO_LENGTH_LIMIT,
-        "columns": [
+        "columns": _feed_columns(option)
+        or [
             {
                 **spec_of(column),
                 # the name left of the field, as a row of a form has it (`row_state.static_of`)

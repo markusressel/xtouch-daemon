@@ -123,21 +123,32 @@ FieldBase {
             Column {
                 x: Theme.space.m
                 width: parent.width - x
-                HelpLabel { width: parent.width; text: field.spec.binding; bottomPadding: Theme.space.xs }
+                HelpLabel { width: parent.width; text: field.form.tools.help(field.spec.binding, Theme.mode, "", ""); bottomPadding: Theme.space.xs }
                 Repeater {
                     model: field.spec.columns
-                    NestedOptionRow {
-                        id: nested
+                    // the watch or the poll is one column (`feed`); `every` shows for a poll only
+                    Reveal {
+                        id: cell
                         required property var modelData
+                        readonly property bool feed: modelData.kind === "feed"
                         width: parent.width
-                        form: field.form
-                        spec: modelData
-                        titleWidth: field.optionsTitleWidth
-                        start: () => field.form.programStart(modelData.name, field.table)
-                        cellValue: field.table[modelData.name]
-                        cellPlaceholder: modelData.required ? "" : (field.spec.columnPlaceholders[modelData.name] ?? "")
-                        cellProblems: (field.row.info.nested[modelData.name] ?? []).join("\n")
-                        onValueEdited: value => field.put(modelData.name, value)
+                        shown: !(field.row.info.hidden ?? []).includes(modelData.name)
+                        NestedOptionRow {
+                            width: parent.width
+                            form: field.form
+                            spec: cell.modelData
+                            titleWidth: field.optionsTitleWidth
+                            start: () => field.form.programStart(cell.modelData.name, field.table)
+                            cellValue: cell.feed ? field.row.info.feed : field.table[cell.modelData.name]
+                            cellPlaceholder: cell.modelData.required ? "" : (field.spec.columnPlaceholders[cell.modelData.name] ?? "")
+                            cellProblems: (cell.feed
+                                ? [...(field.row.info.nested.watch ?? []), ...(field.row.info.nested.poll ?? [])]
+                                : (field.row.info.nested[cell.modelData.name] ?? [])).join("\n")
+                            onValueEdited: value => {
+                                if (cell.feed) field.commit(field.form.tools.withFeed(field.table, value.kind, value.line))
+                                else field.put(cell.modelData.name, value)
+                            }
+                        }
                     }
                 }
             }
