@@ -235,3 +235,20 @@ def test_a_program_of_a_button_shows_its_kind_and_its_command_line_below(ui: Ui)
     hosted.click("suggestion_launch:")
     hosted.settle()
     assert document.get(("channel", "screen", "mute", "press")) == {"launch": ["blackout", "toggle", "-d", "{target}"]}
+
+
+def test_the_watch_or_the_poll_of_a_binding_is_one_field_and_every_is_for_a_poll(ui: Ui):
+    document = ui.app.editor.document
+    document.set(("channel", "screen"), {"type": "custom", "meter": {"watch": "level --follow"}})
+    form = channel_form(forms_of(ui.app), "custom")
+    form.retarget(("channel", "screen"))
+    hosted = host(ui, form)
+    assert hosted.item("feed_feed_kind_label").property("text") == "watch"
+    assert hosted.item("command_feed").property("text") == "level --follow"
+    assert not hosted.shows("field_every")
+    hosted.click("feed_feed_kind")
+    hosted.settle()
+    hosted.click("suggestion_poll:")
+    hosted.settle()
+    assert document.get(("channel", "screen", "meter")) == {"poll": "level --follow"}
+    assert hosted.shows("field_every")

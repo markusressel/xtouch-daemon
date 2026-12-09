@@ -4,6 +4,7 @@ from typing import Any
 
 from tests.gui.quick.test_forms import out, rows  # noqa: F401  (the fixture)
 from xtouch_daemon.gui.quick.forms import tables
+from xtouch_daemon.gui.quick.forms.binding import feed_of, hidden_columns, with_feed
 from xtouch_daemon.gui.quick.forms.form import Form
 from xtouch_daemon.gui.quick.pages.usage import used_by
 
@@ -107,3 +108,17 @@ def test_the_parts_of_a_button_have_items_and_meanings(out: Form):  # noqa: F811
     press = view["parts"][0]
     assert press["items"]
     assert press["placeholder"].startswith("default")
+
+
+def test_a_binding_has_a_watch_or_a_poll_never_both():
+    table = {"set": "x {value}", "watch": ["get", "--follow"]}
+    assert feed_of(table) == {"kind": "watch", "line": "get --follow"}
+    assert hidden_columns(table) == ["every"]
+    # another kind takes the line, the other one goes
+    polled = with_feed(table, "poll", "get")
+    assert polled == {"set": "x {value}", "poll": "get"}
+    assert hidden_columns(polled) == []
+    # back to a watch: `every` goes with the poll
+    assert with_feed({**polled, "every": 5}, "watch", "get --follow") == {"set": "x {value}", "watch": "get --follow"}
+    assert with_feed(table, "watch", "  ") == {"set": "x {value}"}
+    assert feed_of({}) == {"kind": "watch", "line": ""}
