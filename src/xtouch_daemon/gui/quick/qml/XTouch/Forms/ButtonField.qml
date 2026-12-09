@@ -19,6 +19,8 @@ FieldBase {
     readonly property real tableTitleWidth: 80
     readonly property real minListWidth: 180
     readonly property real maxListWidth: 320
+    // every part is as wide: a program's line needs room, and the parts line up
+    readonly property real partWidth: Math.max(minListWidth, Math.min(2 * maxListWidth, column.width - partTitleWidth - Theme.space.s))
     readonly property var view: form.buttonView(name, texts, kept)
 
     implicitHeight: column.implicitHeight
@@ -71,7 +73,7 @@ FieldBase {
         return visit(field)
     }
 
-        function send() {
+    function send() {
         const made = form.buttonEdit(name, texts, kept)
         kept = made.kept
         commit(made.isNone ? null : made.value)
@@ -100,45 +102,41 @@ FieldBase {
                     }
                     TypedChoice {
                         id: choice
+                        visible: part.modelData.program === ""
                         tools: field.form.tools
                         objectName: "button_" + field.name + "_" + part.modelData.name
-                        width: Math.max(field.minListWidth, Math.min(field.maxListWidth, column.width - field.partTitleWidth - Theme.space.s))
+                        width: field.partWidth
                         items: part.modelData.items
                         typed: part.modelData.editable
-                        // a program shows its kind here, its command line below
-                        text: part.modelData.program !== "" ? part.modelData.program + ":" : (field.texts[part.modelData.name] ?? "")
+                        text: field.texts[part.modelData.name] ?? ""
                         placeholder: part.modelData.placeholder
                         toolTip: part.modelData.tip
                         problem: field.problem
-                        // typing writes when the list is left: `run: prog` typed whole splits into the kind and the line
+                        // typing writes when the list is left: `run: prog` typed whole makes it a program
                         commitOnFinish: true
-                        onEdited: text => {
-                            // the kind picked again keeps the command line
-                            if (part.modelData.program !== "" && text.trim() === part.modelData.program + ":") return
-                            field.setText(part.modelData.name, text)
-                            if (part.modelData.program !== "") choice.input.text = part.modelData.program + ":"
-                        }
+                        onEdited: text => field.setText(part.modelData.name, text)
                         // a program picked: its command line takes the keyboard (the parts may be made anew meanwhile)
                         onPickedItem: text => field.focusCommand(part.modelData.name)
                     }
-                }
-                Reveal {
-                    width: parent.width
-                    shown: part.modelData.program !== ""
-                    Item {
-                        width: parent.width
-                        height: command.height
-                        CommandLine {
-                            id: command
-                            x: field.partTitleWidth + Theme.space.s
-                            width: Math.min(parent.width - x, field.maxListWidth * 2)
-                            editName: "button_" + field.name + "_" + part.modelData.name + "_command"
-                            shownText: part.modelData.line
-                            placeholders: part.modelData.placeholders
-                            placeholder: "the program, then its arguments"
-                            problem: field.problem
-                            onCommitted: text => field.setText(part.modelData.name, part.modelData.program + ": " + text)
+                    // a program: its kind and its command line in one field
+                    ProgramChoice {
+                        visible: part.modelData.program !== ""
+                        tools: field.form.tools
+                        width: field.partWidth
+                        kindName: "button_" + field.name + "_" + part.modelData.name + "_kind"
+                        lineName: "button_" + field.name + "_" + part.modelData.name + "_command"
+                        kind: part.modelData.program
+                        line: part.modelData.line
+                        placeholders: part.modelData.placeholders
+                        items: part.modelData.items
+                        toolTip: part.modelData.tip
+                        problem: field.problem
+                        // another program keeps the line, anything else replaces the program
+                        onPicked: text => {
+                            const kind = part.modelData.items.find(item => item.text === text)?.program ?? ""
+                            field.setText(part.modelData.name, kind !== "" ? kind + ": " + part.modelData.line : text)
                         }
+                        onCommitted: line => field.setText(part.modelData.name, part.modelData.program + ": " + line)
                     }
                 }
                 Reveal {

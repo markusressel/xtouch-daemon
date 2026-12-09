@@ -240,7 +240,11 @@ class ButtonLogic:
                     "tip": column.help,
                     "editable": column.kind in (Kind.ACTION, Kind.BINDING),
                     "placeholder": self.placeholder(column),
-                    "items": [{"text": text, "meaning": meaning} for text, meaning in self.items(column)],
+                    # a program among them (`run:`) names its kind: picked, it keeps the command line
+                    "items": [
+                        {"text": text, "meaning": meaning, "program": program_part(text)[0]}
+                        for text, meaning in self.items(column)
+                    ],
                     "marker": self.marker_of(column) if model is not None else "",
                     # a program: its kind shows in the list, its command line in a field below
                     "program": program,

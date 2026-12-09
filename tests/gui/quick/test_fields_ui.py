@@ -218,7 +218,9 @@ def test_a_program_of_a_button_shows_its_kind_and_its_command_line_below(ui: Ui)
     hosted.key(Qt.Key.Key_Return)
     hosted.settle()
     assert document.get(("channel", "screen", "mute")) == {"press": {"run": ["blackout", "toggle"]}}
-    assert hosted.item("button_mute_press_text").property("text") == "run:"
+    # the kind and the line in one field, the list hidden
+    assert hosted.item("button_mute_press_kind_label").property("text") == "run"
+    assert not hosted.shows("button_mute_press_text")
     line = hosted.item("button_mute_press_command")
     assert line.property("text") == "blackout toggle"
     hosted.focus(line)
@@ -227,3 +229,9 @@ def test_a_program_of_a_button_shows_its_kind_and_its_command_line_below(ui: Ui)
     hosted.key(Qt.Key.Key_Return)
     hosted.settle()
     assert document.get(("channel", "screen", "mute", "press")) == {"run": ["blackout", "toggle", "-d", "{target}"]}
+    # another program from the list of the kind keeps the line
+    hosted.click("button_mute_press_kind")
+    hosted.settle()
+    hosted.click("suggestion_launch:")
+    hosted.settle()
+    assert document.get(("channel", "screen", "mute", "press")) == {"launch": ["blackout", "toggle", "-d", "{target}"]}

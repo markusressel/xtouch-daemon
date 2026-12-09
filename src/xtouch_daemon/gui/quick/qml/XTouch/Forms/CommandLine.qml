@@ -18,6 +18,8 @@ Item {
     // a problem from elsewhere (the file's), besides the one of the line
     property bool problem: false
     property string editName: ""
+    // off inside the frame of another field (`ProgramChoice`), which draws it
+    property bool framed: true
     readonly property string problemText: helper.problem
     readonly property alias editor: edit
     signal committed(string text)
@@ -34,6 +36,7 @@ Item {
     Component.onCompleted: edit.text = shownText
 
     Rectangle {
+        visible: field.framed
         anchors.fill: parent
         radius: Theme.radius.medium
         color: Theme.colors.sunken

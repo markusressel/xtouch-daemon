@@ -11,8 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GUI: a program and its arguments are one line, typed as in a shell (`notify-send 'Volume {value}'`), instead of
   a chip per argument. The program shows bold and the placeholders in color; a `{` offers the placeholders the
   program can take, and a quote that is never closed or a placeholder it can't take is underlined. A button's press,
-  hold or LED that runs a program shows its kind in the list (`run:`, `launch:`, `watch:`, `poll:`) and the line
-  below it. This covers every program: `set`, `watch`, `poll`, `run`, `launch` and the `command` of a state.
+  hold or LED that runs a program is one field: its kind (`run`, `launch`, `watch`, `poll`) at the start, which
+  opens the list (another program keeps the line), then the line. The parts of a button are all as wide. This covers every program: `set`, `watch`, `poll`, `run`, `launch` and the `command` of a state.
 
 - GUI: a `custom` channel without `targets` says what its bound parts control (e.g. "the fader and Mute name what
   they control in their own programs") instead of an empty list. A text field too long for its value shows the start
