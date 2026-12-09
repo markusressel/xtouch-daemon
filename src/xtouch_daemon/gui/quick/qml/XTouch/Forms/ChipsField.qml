@@ -11,7 +11,8 @@ import XTouch.Controls
 FieldBase {
     id: field
     focusTarget: edit
-    readonly property var values: shown ?? []
+    // a cell of a table or a binding gives its value as written: a list may be one string
+    readonly property var values: form.tools.chips(shown ?? null)
     // the place to type is this wide at least: with less room left on the line it starts a line of its own
     readonly property real addMinWidth: 140
     // the room between the frame of the box and a chip

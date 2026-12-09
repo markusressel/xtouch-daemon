@@ -91,6 +91,33 @@ def lcd_default(channel_type: str) -> str:
     return LCD_DEFAULTS.get(channel_type, "the volume, e.g. 46%, or muted")
 
 
+CUSTOM_PART_NAMES = {
+    "fader": "the fader",
+    "encoder": "the encoder",
+    "lcd": "the LCD",
+    "color": "the color",
+    "meter": "the meter",
+    "rec": "Rec",
+    "solo": "Solo",
+    "mute": "Mute",
+    "select": "Select",
+}
+"""The parts of a `custom` channel that can control something, as the GUI names them, in the order of the strip."""
+
+
+def no_targets_text(channel: Mapping[str, Any]) -> str:
+    """
+    What a `custom` channel without `targets` controls: its bound parts name it in their own programs (or entities).
+    An empty Targets list reads as "controls nothing" otherwise.
+    """
+    bound = [name for key, name in CUSTOM_PART_NAMES.items() if channel.get(key) not in (None, "off", {})]
+    if not bound:
+        return "None, and no part is bound yet: bind the fader, the encoder or a button below."
+    listed = bound[0] if len(bound) == 1 else ", ".join(bound[:-1]) + " and " + bound[-1]
+    verb = "names" if len(bound) == 1 else "name"
+    return f"None: {listed} {verb} what they control in their own programs. A target names it once, as {{target}}."
+
+
 def channel_options(channel_type: str) -> tuple[Option, ...]:
     """The options of a channel of the type: its strip's, then those about slots (`tags`, `in_pool`, ...)."""
     kind = CHANNEL_TYPES[channel_type]

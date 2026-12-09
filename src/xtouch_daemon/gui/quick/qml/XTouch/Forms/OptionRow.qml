@@ -28,7 +28,7 @@ Item {
     property var start: null
     // a line of help that comes with a button to the settings (`settings`)
     property string hint: ""
-    property string helpHtml: form.tools.help(spec.help ?? "", Theme.mode, spec.link ?? "", info.helpDefault ?? spec.defaultText ?? "")
+    property string helpHtml: form.tools.help(info.help || spec.help || "", Theme.mode, spec.link ?? "", info.helpDefault ?? spec.defaultText ?? "")
     // the user wrote a new value, `null` for "not set"
     signal valueEdited(var value)
     signal resetRequested()
@@ -56,6 +56,8 @@ Item {
         choice: "ChoiceField.qml",
         color: "ColorField.qml",
         list: "ChipsField.qml",
+        command: "CommandField.qml",
+        feed: "FeedField.qml",
         numbers: "NumbersField.qml",
         tables: "TablesField.qml",
         button: "ButtonField.qml", claim: "ButtonField.qml",

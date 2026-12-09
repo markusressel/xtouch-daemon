@@ -64,6 +64,7 @@ from xtouch_daemon.strips.knobs import ring_position
 from xtouch_daemon.strips.value import (
     BoundValue,
     CommandValue,
+    WatchedLine,
     color_of_line,
     led_of_line,
     level_of_line,
@@ -779,9 +780,16 @@ class CustomStrip(StripController):
                     left = self._running.pop(button, 1) - 1
                     if left > 0:
                         self._running[button] = left
+                    self._poll()
                     self.show()
 
         self.commands.start(run(), f"{what}: run")
+
+    def _poll(self) -> None:
+        """Runs the polls of the strip now: what a button ran may have changed what they print (e.g. a LED's)."""
+        for thing in self._shared.values():
+            if isinstance(thing, WatchedLine | CommandValue):
+                thing.poll()
 
     def close(self) -> None:
         self._grip(None)

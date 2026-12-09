@@ -289,6 +289,9 @@ class Form(QObject):
             return int(value)
         if option.kind == Kind.NUMBER and isinstance(value, int | float) and not isinstance(value, bool):
             return float(value)
+        if option.kind == Kind.COMMAND and isinstance(value, str):
+            # a line of spaces is no command
+            return value.strip() or None
         if option.kind == Kind.LIST and isinstance(value, list):
             return [str(item) for item in value]  # pyright: ignore[reportUnknownVariableType]
         return value

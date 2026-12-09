@@ -258,7 +258,12 @@ def test_a_part_that_can_be_bound_has_its_words_and_the_options_of_its_program()
         None,
     )
     by_name = {column.name: column for column in fader.columns}
-    assert (by_name["set"].kind, by_name["set"].required) == (Kind.LIST, True)
+    assert (by_name["set"].kind, by_name["set"].required, by_name["set"].placeholders) == (
+        Kind.COMMAND,
+        True,
+        ("value", "target"),
+    )
+    assert by_name["watch"].placeholders == ("target",)
     assert (by_name["min"].kind, by_name["min"].default, by_name["min"].minimum) == (Kind.NUMBER, 0, None)
     assert (by_name["step"].kind, by_name["step"].default) == (Kind.NUMBER, None)
     assert (by_name["format"].kind, by_name["format"].default) == (Kind.TEXT, "{value:g}")

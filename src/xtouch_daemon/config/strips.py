@@ -112,8 +112,8 @@ class CustomStripConfig(Model):
     """
     targets: tuple[Target, ...] = ()
     """
-    The things the strip controls one at a time. `{target}` in the programs is the `value` of the target, the LCD
-    shows its `name`. Select's `next` switches. E.g. two screens.
+    The things the strip controls, e.g. a screen. `{target}` in the programs is the `value` of the one it controls
+    now. The LCD shows its `name`. With two or more, Select's `next` switches.
     """
     together: bool = False
     """A move sets every target at once. The strip shows the first one."""

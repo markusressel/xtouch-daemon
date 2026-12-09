@@ -9,8 +9,9 @@ from typing import Any
 
 from xtouch_daemon.config.files import Problem
 from xtouch_daemon.gui.domain import sources
+from xtouch_daemon.gui.domain.commands import command_text
 from xtouch_daemon.gui.domain.entities import data_text
-from xtouch_daemon.gui.domain.schema import Kind, Option, describe
+from xtouch_daemon.gui.domain.schema import Kind, Option, chips_of, describe
 from xtouch_daemon.gui.quick.forms import binding, tables
 from xtouch_daemon.gui.quick.forms.model import plain, spec_of, table_columns
 from xtouch_daemon.gui.quick.forms.row_spec import SEQUENCES, RowSpec, unset_text
@@ -98,7 +99,9 @@ def _shown(spec: RowSpec, kind: Kind, value: Any, shown: Any) -> Any:
             return spec.placeholder()
         return str(shown)
     if kind == Kind.LIST:
-        return [shown] if isinstance(shown, str) else [str(item) for item in shown or ()]
+        return chips_of(shown)
+    if kind == Kind.COMMAND:
+        return command_text(shown)
     if kind == Kind.NUMBERS:
         return list(shown) if isinstance(shown, list | tuple) else []
     if kind == Kind.TABLES:
@@ -125,6 +128,9 @@ def _placeholder(spec: RowSpec, value: object) -> str:
             return unset_text(spec.inherited, ph) if spec.placeholder else ""
         case Kind.BINDING:
             return f"default: {binding.default_text(option, spec.placeholder)}" if option.base == Kind.CHOICE else ""
+        case Kind.TABLES:
+            # what an empty list means, e.g. a `custom` channel without targets
+            return (ph or "") if not value else ""
         case _:
             return ""
 
@@ -172,6 +178,9 @@ def _binding_state(spec: RowSpec, value: Any) -> dict[str, Any]:
         "channels": spec.channels(),
         # the word the field of the words shows: the value, or the default while it is not bound
         "word": binding.word(option, value, spec.placeholder() if spec.placeholder else None),
+        # the watch or the poll, as the column `feed` shows it, and the columns that don't matter now (`every`)
+        "feed": binding.feed_of(value, option.columns),
+        "hidden": binding.hidden_columns(value),
     }
 
 

@@ -38,7 +38,7 @@ The options of a `custom` channel:
 | `meter` | none: dark | `"homeassistant"`, or `{ watch, min, max }` or `{ poll, every, min, max }` (each line is a number from `min` to `max`). |
 | `select`, `rec`, `solo`, `mute` | nothing | `press`, `hold` and `led` of the button (below). |
 | `present` | always present | `{ watch }`, `{ poll, every }` or `{ entity }`, see [Present](#present). |
-| `targets` | none | The things the strip controls one at a time (below). |
+| `targets` | none | The things the strip controls, e.g. a screen; with two or more, one at a time (below). |
 | `together` | `false` | A move sets every target at once (below). |
 
 ## A value
@@ -90,7 +90,7 @@ Select, Rec, Solo and Mute do nothing until you give them a `press` and, if you 
 | `off` | Stays dark. |
 | `press` | Lit while the action of `press` is going on: the program of `run` runs, `next` has switched to another target than the first, or the mode or state of `mode:<id>` or `toggle:<id>` is on. |
 | `homeassistant` | Home Assistant sets it. |
-| `{ watch }` or `{ poll, every }` | `on`, `1`, `true`, `yes` light it, `flash` flashes it, anything else turns it off. |
+| `{ watch }` or `{ poll, every }` | `on`, `1`, `true`, `yes` light it, `flash` flashes it, anything else turns it off. A `poll` also runs as soon as a `run` of the channel ends. |
 
 ```toml
 [channel.night]
@@ -123,10 +123,22 @@ connected to it. Before its first try to connect, it counts as present.
 
 ## Targets
 
-`targets` are the things the strip controls one at a time, e.g. two screens. Each has a `name` (7 characters at most,
-for the LCD) and a `value`. `{target}` in a program is replaced by the `value` of the target the strip controls now
-(not the value of the fader). Every target has its own values, watches and polls. A program without `{target}` is
-the same for every target and runs once.
+`targets` are the things the strip controls, e.g. a screen. Each has a `name` (7 characters at most, for the LCD) and
+a `value`. `{target}` in a program is replaced by the `value` of the target the strip controls now (not the value of
+the fader). Every target has its own values, watches and polls. A program without `{target}` is the same for every
+target and runs once.
+
+One target names the thing in one place, instead of in every program:
+
+```toml
+[channel.screen_right]
+type = "custom"
+targets = [{ name = "Right", value = "DisplayPort-2" }]
+fader = { set = "sysctrl display redshift brightness -d {target} -b {value}", watch = "sysctrl display redshift brightness -d {target} --watch", min = 0.1, max = 1.0, format = "{value:.0%}" }
+mute = { press = { run = "sysctrl display redshift blackout toggle -d {target}" }, led = { watch = "sysctrl display redshift blackout -d {target} --watch" } }
+```
+
+With two targets or more, the strip controls one at a time:
 
 ```toml
 [channel.screens]
@@ -144,8 +156,8 @@ With `together = true`, a move sets every target at once, and the strip shows th
 
 ## Two screens
 
-Two screens can be two channels (`screen_left` as above and `screen_right` with `DisplayPort-2`, on slots 7 and 8),
-one strip with two [targets](#targets), or one strip for both at once:
+Two screens can be two channels with a target each (`screen_right` as in [Targets](#targets), and a `screen_left`
+with `DisplayPort-1`, on slots 7 and 8), one strip with two targets, or one strip for both at once:
 
 ```toml
 [channel.screens]

@@ -170,3 +170,93 @@ def test_backspace_in_the_empty_field_removes_the_last_chip(ui: Ui):
     hosted.type("x")
     hosted.key(Qt.Key.Key_Backspace)
     assert (ui.app.editor.document.get(("pool", "apps", name)) or [])[-1:] == ["firefox"]
+
+
+def test_a_command_is_one_line_that_is_written_when_left(ui: Ui):
+    document = ui.app.editor.document
+    document.set(
+        ("channel", "screen"), {"type": "custom", "fader": {"set": ["brightness", "-d", "Display 2", "{value}"]}}
+    )
+    form = channel_form(forms_of(ui.app), "custom")
+    form.retarget(("channel", "screen"))
+    hosted = host(ui, form)
+    edit = hosted.item("command_set")
+    # a list shows as the line that splits back into it
+    assert edit.property("text") == "brightness -d 'Display 2' {value}"
+    hosted.focus("command_set")
+    hosted.key(Qt.Key.Key_End)
+    hosted.type(" -q")
+    assert document.get(("channel", "screen", "fader", "set")) == ["brightness", "-d", "Display 2", "{value}"]
+    hosted.key(Qt.Key.Key_Return)
+    assert document.get(("channel", "screen", "fader", "set")) == "brightness -d 'Display 2' {value} -q"
+
+
+def test_a_custom_channel_without_targets_says_what_its_parts_control(ui: Ui):
+    mute = {"press": {"run": "blackout toggle"}}
+    ui.app.editor.document.set(("channel", "screen"), {"type": "custom", "fader": {"set": "x {value}"}, "mute": mute})
+    form = channel_form(forms_of(ui.app), "custom")
+    form.retarget(("channel", "screen"))
+    hosted = host(ui, form)
+    text = rows(form)["targets"]["info"]["placeholder"]
+    assert text.startswith("None: the fader and Mute name what they control")
+    assert hosted.shows("empty_targets")
+    ui.app.editor.document.set(("channel", "screen", "targets"), [{"name": "Right", "value": "DP-2"}])
+    form.refresh()
+    hosted.settle()
+    assert rows(form)["targets"]["info"]["placeholder"] == ""
+    assert not hosted.shows("empty_targets")
+
+
+def test_a_program_of_a_button_shows_its_kind_and_its_command_line_below(ui: Ui):
+    document = ui.app.editor.document
+    document.set(("channel", "screen"), {"type": "custom"})
+    form = channel_form(forms_of(ui.app), "custom")
+    form.retarget(("channel", "screen"))
+    hosted = host(ui, form)
+    hosted.focus("button_mute_press_text")
+    hosted.type("run: blackout toggle")
+    hosted.key(Qt.Key.Key_Return)
+    hosted.settle()
+    assert document.get(("channel", "screen", "mute")) == {"press": {"run": ["blackout", "toggle"]}}
+    # the kind and the line in one field, the list hidden
+    assert hosted.item("button_mute_press_kind_label").property("text") == "run"
+    assert not hosted.shows("button_mute_press_text")
+    line = hosted.item("button_mute_press_command")
+    assert line.property("text") == "blackout toggle"
+    hosted.focus(line)
+    hosted.key(Qt.Key.Key_End)
+    hosted.type(" -d {target}")
+    hosted.key(Qt.Key.Key_Return)
+    hosted.settle()
+    assert document.get(("channel", "screen", "mute", "press")) == {"run": ["blackout", "toggle", "-d", "{target}"]}
+    # another program from the list of the kind keeps the line
+    hosted.click("button_mute_press_kind")
+    hosted.settle()
+    hosted.click("suggestion_launch:")
+    hosted.settle()
+    assert document.get(("channel", "screen", "mute", "press")) == {"launch": ["blackout", "toggle", "-d", "{target}"]}
+
+
+def test_the_watch_or_the_poll_of_a_binding_is_one_field_and_every_is_for_a_poll(ui: Ui):
+    document = ui.app.editor.document
+    document.set(("channel", "screen"), {"type": "custom", "meter": {"watch": "level --follow"}})
+    form = channel_form(forms_of(ui.app), "custom")
+    form.retarget(("channel", "screen"))
+    hosted = host(ui, form)
+    assert hosted.item("feed_feed_kind_label").property("text") == "watch"
+    assert hosted.item("command_feed").property("text") == "level --follow"
+    assert not hosted.shows("field_every")
+    # the help is the one of the kind: what the meter does with the lines
+    assert rows(form)["meter"]["info"]["feed"]["help"].startswith(
+        "A program that runs all the time and prints a number"
+    )
+    hosted.click("feed_feed_kind")
+    hosted.settle()
+    hosted.click("suggestion_poll:")
+    hosted.settle()
+    assert document.get(("channel", "screen", "meter")) == {"poll": "level --follow"}
+    assert hosted.shows("field_every")
+    form.refresh()
+    assert rows(form)["meter"]["info"]["feed"]["help"].startswith(
+        "A program that runs to its end every `every` seconds"
+    )

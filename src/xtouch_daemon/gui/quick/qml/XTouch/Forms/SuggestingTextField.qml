@@ -29,7 +29,12 @@ TextField {
     }
 
     onTextEdited: if (suggesting && refreshesWhileTyping) list.typing(text)
-    onActiveFocusChanged: if (activeFocus && suggesting) list.opening(text)
+    // a text too long for the field shows its start while the field is not edited: a command shows its program
+    onTextChanged: if (!activeFocus) cursorPosition = 0
+    onActiveFocusChanged: {
+        if (activeFocus && suggesting) list.opening(text)
+        if (!activeFocus) cursorPosition = 0
+    }
     onPressed: { forceActiveFocus(); if (suggesting) list.opening(text) }
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Backspace && length === 0 && !preeditText) { edit.backedOut(); event.accepted = true; return }

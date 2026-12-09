@@ -8,6 +8,7 @@ from typing import Any, cast
 
 from xtouch_daemon.config.bindings import HOME_ASSISTANT
 from xtouch_daemon.config.sections import BehaviorConfig
+from xtouch_daemon.gui.domain.commands import command_text
 from xtouch_daemon.gui.domain.schema import Option, describe
 
 PROGRAM = "program"
@@ -150,3 +151,62 @@ def nested(
         else:
             rest.append(message)
     return by_column, rest
+
+
+# -- watch or poll -------------------------------------------------------------------------------------------------
+
+FEED = "feed"
+"""The column of a binding that stands for its `watch` and `poll`: one of them, its kind picked, its line typed."""
+FEED_KINDS = ("watch", "poll")
+
+
+def has_feed(columns: tuple[Option, ...]) -> bool:
+    """Whether a binding takes a `watch` or a `poll` (they are one or the other)."""
+    return all(any(column.name == kind for column in columns) for kind in FEED_KINDS)
+
+
+def feed_column(columns: tuple[Option, ...]) -> dict[str, Any]:
+    """The spec of the column `feed` for the `watch` and the `poll` of `columns`: the kinds to pick, with their help."""
+    by_name = {column.name: column for column in columns}
+    watch = by_name["watch"]
+    return {
+        "name": FEED,
+        "kind": FEED,
+        "title": "Program",
+        "titleText": "Program",
+        "titleTip": "watch or poll",
+        "help": "Watch: a program that runs all the time and prints a line per change. Poll: a program that runs to "
+        "its end every `every` seconds.",
+        "required": False,
+        "placeholders": list(watch.placeholders),
+        "items": [{"text": f"{kind}:", "meaning": by_name[kind].help, "program": kind} for kind in FEED_KINDS],
+    }
+
+
+def feed_of(value: object, columns: tuple[Option, ...] = ()) -> dict[str, str]:
+    """
+    The kind of the feed of a binding's table, its line, and the help of that kind (of its column in `columns`, which
+    says what the part does with the lines): `watch` without one.
+    """
+    table = cast(Mapping[str, Any], value) if isinstance(value, Mapping) else {}
+    kind = next((kind for kind in FEED_KINDS if table.get(kind) is not None), "")
+    shown = kind or "watch"
+    help_text = next((column.help for column in columns if column.name == shown), "")
+    return {"kind": shown, "line": command_text(table.get(kind)) if kind else "", "help": help_text}
+
+
+def hidden_columns(value: object) -> list[str]:
+    """The columns that don't matter for a table: `every` is for a `poll`."""
+    table = cast(Mapping[str, Any], value) if isinstance(value, Mapping) else {}
+    return [] if table.get("poll") is not None else ["every"]
+
+
+def with_feed(table: Mapping[str, Any], kind: str, line: str) -> dict[str, Any]:
+    """The table with the feed `kind` running `line` in place of the one it had; an empty line removes it."""
+    result = {name: value for name, value in table.items() if name not in FEED_KINDS}
+    if kind == "watch":
+        # `every` is for a poll
+        result.pop("every", None)
+    if line.strip():
+        result[kind] = line.strip()
+    return result

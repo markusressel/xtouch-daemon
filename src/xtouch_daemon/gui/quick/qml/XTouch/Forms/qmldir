@@ -10,6 +10,10 @@ NumberField 1.0 NumberField.qml
 ChoiceField 1.0 ChoiceField.qml
 ColorField 1.0 ColorField.qml
 ChipsField 1.0 ChipsField.qml
+CommandField 1.0 CommandField.qml
+CommandLine 1.0 CommandLine.qml
+ProgramChoice 1.0 ProgramChoice.qml
+FeedField 1.0 FeedField.qml
 NumbersField 1.0 NumbersField.qml
 TablesField 1.0 TablesField.qml
 TableEntry 1.0 TableEntry.qml

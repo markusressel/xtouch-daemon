@@ -14,9 +14,12 @@ from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright:
 from PyQt6.QtWidgets import QFileDialog
 
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.gui.domain.commands import command_text
 from xtouch_daemon.gui.domain.entities import data_text, parse_data
 from xtouch_daemon.gui.domain.places import program_text
+from xtouch_daemon.gui.domain.schema import chips_of
 from xtouch_daemon.gui.quick.forms import entity_table, tables
+from xtouch_daemon.gui.quick.forms.binding import with_feed
 from xtouch_daemon.gui.quick.forms.entity_source import EntitySource
 from xtouch_daemon.gui.quick.forms.help import colors_of, help_html
 from xtouch_daemon.gui.quick.forms.suggestions import choice_lines
@@ -143,6 +146,21 @@ class FormContext(QObject):
 
     # The lists of tables: the entries of the draft (with the new ones that are still empty), what is written and the
     # open entry; see `tables.draft_result`.
+
+    @pyqtSlot("QVariant", result="QVariantList")
+    def chips(self, value: Any) -> list[str]:
+        """The items of a list as chips (`schema.chips_of`): a cell of a table or a binding gives its value raw."""
+        return chips_of(value)
+
+    @pyqtSlot("QVariantMap", str, str, result="QVariantMap")
+    def withFeed(self, table: dict[str, Any], kind: str, line: str) -> dict[str, Any]:
+        """A binding's table with its `watch` or `poll` (`binding.with_feed`)."""
+        return with_feed(table, kind, line)
+
+    @pyqtSlot("QVariant", result="QString")
+    def commandText(self, value: Any) -> str:
+        """The line of a command (`commands.command_text`): a cell gives a list or a string as written."""
+        return command_text(value)
 
     @pyqtSlot("QVariantList", "QVariantList", result="QVariantList")
     def tableSynced(self, draft: list[Any], shown: list[Any]) -> list[Any]:

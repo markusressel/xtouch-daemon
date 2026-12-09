@@ -8,10 +8,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- GUI: the `watch` and the `poll` of a binding (a part of a `custom` channel, a state's `command`) are one field,
+  "Program": the kind at the start (`watch` or `poll`, one or the other), then the line. Another kind keeps the line.
+  `every` shows only for a `poll`. The help below it is the help of the chosen kind.
+
+- GUI: a program and its arguments are one line, typed as in a shell (`notify-send 'Volume {value}'`), instead of
+  a chip per argument. The program shows bold and the placeholders in color; a `{` offers the placeholders the
+  program can take, and a quote that is never closed or a placeholder it can't take is underlined. A button's press,
+  hold or LED that runs a program is one field: its kind (`run`, `launch`, `watch`, `poll`) at the start, which
+  opens the list (another program keeps the line), then the line. The parts of a button are all as wide. This covers every program: `set`, `watch`, `poll`, `run`, `launch` and the `command` of a state.
+
+- GUI: a `custom` channel without `targets` says what its bound parts control (e.g. "the fader and Mute name what
+  they control in their own programs") instead of an empty list. A text field too long for its value shows the start
+  (the program of a command) while it isn't edited.
+- Documentation: `targets` are the things a `custom` channel controls; one target names a screen once, as `{target}`,
+  instead of in every program. With two or more, Select's `next` switches.
+
+- A `custom` channel runs its `poll` programs as soon as the program of a button's `run` ends, instead of after
+  `every`. An LED with `poll` follows its button at once, e.g. one that shows whether the button blacked out a screen.
+
 - Documentation: Troubleshooting explains why a program of a binding that needs the screen (e.g. `xrandr`) fails
   when the service starts before the desktop, and how to start the service with the graphical session.
 
 ### Fixed
+
+- GUI: the help of what a binding is (e.g. "between `min` and `max`") shows its code as code, not backticks.
+
+- GUI: "Edit the channel" (and "Edit the pool") of a slot opens that channel on the page Channels, not only the page.
+
+- GUI: an entry of `targets` shows its name as its title and its value below it, instead of "New".
+
+- GUI: a command written as one string (e.g. `set = "sysctrl display ..."` of a binding) shows a chip per argument,
+  split as the daemon splits it, instead of a chip per character. An argument of a command may come twice.
 
 - The daemon paces what it sends to the X-Touch Extender: the device lost the end of a large burst, e.g. the
   colors and texts of the last strips at the start of the test of the control surface. A newer message replaces a queued older one
