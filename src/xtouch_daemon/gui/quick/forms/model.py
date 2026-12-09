@@ -109,7 +109,7 @@ def spec_of(option: Option) -> dict[str, Any]:
         "homeAssistant": option.home_assistant,
         "binding": option.binding,
         "channel": option.channel,
-        "command": option.command,
+        "placeholders": list(option.placeholders),
         "entity": option.entity is not None,
         "tableColumns": [spec_of(column) for column in table_columns(option)],
         "tableMarker": found[1] if found is not None else "",

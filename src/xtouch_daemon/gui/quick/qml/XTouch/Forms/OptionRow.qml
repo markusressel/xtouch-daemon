@@ -56,6 +56,7 @@ Item {
         choice: "ChoiceField.qml",
         color: "ColorField.qml",
         list: "ChipsField.qml",
+        command: "CommandField.qml",
         numbers: "NumbersField.qml",
         tables: "TablesField.qml",
         button: "ButtonField.qml", claim: "ButtonField.qml",

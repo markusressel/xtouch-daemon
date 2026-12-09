@@ -3,7 +3,6 @@ What a place (a candidate of a slot in table form) takes for the options it leav
 shows, or of its pool, else the defaults of the strip type; and the help of its form, which says so.
 """
 
-import shlex
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -14,6 +13,7 @@ from xtouch_daemon.config.buttons import default_setup, describe_action, table_o
 from xtouch_daemon.config.sections import BehaviorConfig
 from xtouch_daemon.config.values import default_encoder
 from xtouch_daemon.gui.domain.channels import CHANNEL_TYPES
+from xtouch_daemon.gui.domain.commands import command_text
 from xtouch_daemon.gui.domain.schema import describe, strip_options
 from xtouch_daemon.gui.domain.slot_stacks import EMPTY, is_pool, pool_kind, pool_strip
 from xtouch_daemon.slots.model import DEVICES, MEMBER_OPTIONS
@@ -42,7 +42,7 @@ def program_text(table: Mapping[str, Any]) -> str:
             return f"{key}: {table[key]}"
     key = next((key for key in PROGRAM_KEYS if key in table), "launch")
     command = table.get(key, ())
-    return f"{key}: " + (command if isinstance(command, str) else shlex.join(map(str, command)))
+    return f"{key}: " + command_text(command)
 
 
 class Source(StrEnum):

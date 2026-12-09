@@ -11,9 +11,8 @@ import XTouch.Controls
 FieldBase {
     id: field
     focusTarget: edit
-    readonly property bool command: row.spec.command ?? false
-    // a cell of a table or a binding gives its value as written: a command may be one string
-    readonly property var values: form.tools.chips(shown ?? null, command)
+    // a cell of a table or a binding gives its value as written: a list may be one string
+    readonly property var values: form.tools.chips(shown ?? null)
     // the place to type is this wide at least: with less room left on the line it starts a line of its own
     readonly property real addMinWidth: 140
     // the room between the frame of the box and a chip
@@ -41,8 +40,7 @@ FieldBase {
 
     function add(text) {
         const value = text.trim()
-        // the arguments of a command may repeat, names of a list don't
-        if (value === "" || (!command && values.indexOf(value) >= 0)) return
+        if (value === "" || values.indexOf(value) >= 0) return
         commit([...values, value])
     }
 

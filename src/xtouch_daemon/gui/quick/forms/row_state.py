@@ -9,6 +9,7 @@ from typing import Any
 
 from xtouch_daemon.config.files import Problem
 from xtouch_daemon.gui.domain import sources
+from xtouch_daemon.gui.domain.commands import command_text
 from xtouch_daemon.gui.domain.entities import data_text
 from xtouch_daemon.gui.domain.schema import Kind, Option, chips_of, describe
 from xtouch_daemon.gui.quick.forms import binding, tables
@@ -98,7 +99,9 @@ def _shown(spec: RowSpec, kind: Kind, value: Any, shown: Any) -> Any:
             return spec.placeholder()
         return str(shown)
     if kind == Kind.LIST:
-        return chips_of(shown, option.command)
+        return chips_of(shown)
+    if kind == Kind.COMMAND:
+        return command_text(shown)
     if kind == Kind.NUMBERS:
         return list(shown) if isinstance(shown, list | tuple) else []
     if kind == Kind.TABLES:

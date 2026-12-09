@@ -172,14 +172,23 @@ def test_backspace_in_the_empty_field_removes_the_last_chip(ui: Ui):
     assert (ui.app.editor.document.get(("pool", "apps", name)) or [])[-1:] == ["firefox"]
 
 
-def test_a_command_written_as_one_string_shows_a_chip_per_argument(ui: Ui):
-    ui.app.editor.document.set(("channel", "screen"), {"type": "custom", "fader": {"set": "brightness -d 'Display 2'"}})
+def test_a_command_is_one_line_that_is_written_when_left(ui: Ui):
+    document = ui.app.editor.document
+    document.set(
+        ("channel", "screen"), {"type": "custom", "fader": {"set": ["brightness", "-d", "Display 2", "{value}"]}}
+    )
     form = channel_form(forms_of(ui.app), "custom")
     form.retarget(("channel", "screen"))
     hosted = host(ui, form)
-    assert hosted.shows("chip_brightness")
-    assert hosted.shows("chip_Display 2")
-    assert not hosted.shows("chip_b")
+    edit = hosted.item("command_set")
+    # a list shows as the line that splits back into it
+    assert edit.property("text") == "brightness -d 'Display 2' {value}"
+    hosted.focus("command_set")
+    hosted.key(Qt.Key.Key_End)
+    hosted.type(" -q")
+    assert document.get(("channel", "screen", "fader", "set")) == ["brightness", "-d", "Display 2", "{value}"]
+    hosted.key(Qt.Key.Key_Return)
+    assert document.get(("channel", "screen", "fader", "set")) == "brightness -d 'Display 2' {value} -q"
 
 
 def test_a_custom_channel_without_targets_says_what_its_parts_control(ui: Ui):
@@ -196,3 +205,25 @@ def test_a_custom_channel_without_targets_says_what_its_parts_control(ui: Ui):
     hosted.settle()
     assert rows(form)["targets"]["info"]["placeholder"] == ""
     assert not hosted.shows("empty_targets")
+
+
+def test_a_program_of_a_button_shows_its_kind_and_its_command_line_below(ui: Ui):
+    document = ui.app.editor.document
+    document.set(("channel", "screen"), {"type": "custom"})
+    form = channel_form(forms_of(ui.app), "custom")
+    form.retarget(("channel", "screen"))
+    hosted = host(ui, form)
+    hosted.focus("button_mute_press_text")
+    hosted.type("run: blackout toggle")
+    hosted.key(Qt.Key.Key_Return)
+    hosted.settle()
+    assert document.get(("channel", "screen", "mute")) == {"press": {"run": ["blackout", "toggle"]}}
+    assert hosted.item("button_mute_press_text").property("text") == "run:"
+    line = hosted.item("button_mute_press_command")
+    assert line.property("text") == "blackout toggle"
+    hosted.focus(line)
+    hosted.key(Qt.Key.Key_End)
+    hosted.type(" -d {target}")
+    hosted.key(Qt.Key.Key_Return)
+    hosted.settle()
+    assert document.get(("channel", "screen", "mute", "press")) == {"run": ["blackout", "toggle", "-d", "{target}"]}

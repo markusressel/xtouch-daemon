@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- GUI: a program and its arguments are one line, typed as in a shell (`notify-send 'Volume {value}'`), instead of
+  a chip per argument. The program shows bold and the placeholders in color; a `{` offers the placeholders the
+  program can take, and a quote that is never closed or a placeholder it can't take is underlined. A button's press,
+  hold or LED that runs a program shows its kind in the list (`run:`, `launch:`, `watch:`, `poll:`) and the line
+  below it. This covers every program: `set`, `watch`, `poll`, `run`, `launch` and the `command` of a state.
+
 - GUI: a `custom` channel without `targets` says what its bound parts control (e.g. "the fader and Mute name what
   they control in their own programs") instead of an empty list. A text field too long for its value shows the start
   (the program of a command) while it isn't edited.
@@ -18,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `every`. An LED with `poll` follows its button at once, e.g. one that shows whether the button blacked out a screen.
 
 ### Fixed
+
+- GUI: an entry of `targets` shows its name as its title and its value below it, instead of "New".
 
 - GUI: a command written as one string (e.g. `set = "sysctrl display ..."` of a binding) shows a chip per argument,
   split as the daemon splits it, instead of a chip per character. An argument of a command may come twice.
