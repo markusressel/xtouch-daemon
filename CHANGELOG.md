@@ -25,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI: "Edit the channel" (and "Edit the pool") of a slot opens that channel on the page Channels, not only the page.
+
 - GUI: an entry of `targets` shows its name as its title and its value below it, instead of "New".
 
 - GUI: a command written as one string (e.g. `set = "sysctrl display ..."` of a binding) shows a chip per argument,
