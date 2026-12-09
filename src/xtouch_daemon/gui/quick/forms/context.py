@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import QFileDialog
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.gui.domain.entities import data_text, parse_data
 from xtouch_daemon.gui.domain.places import program_text
+from xtouch_daemon.gui.domain.schema import chips_of
 from xtouch_daemon.gui.quick.forms import entity_table, tables
 from xtouch_daemon.gui.quick.forms.entity_source import EntitySource
 from xtouch_daemon.gui.quick.forms.help import colors_of, help_html
@@ -143,6 +144,11 @@ class FormContext(QObject):
 
     # The lists of tables: the entries of the draft (with the new ones that are still empty), what is written and the
     # open entry; see `tables.draft_result`.
+
+    @pyqtSlot("QVariant", bool, result="QVariantList")
+    def chips(self, value: Any, command: bool) -> list[str]:
+        """The items of a list as chips (`model.chips_of`): a cell of a table or a binding gives its value raw."""
+        return chips_of(value, command)
 
     @pyqtSlot("QVariantList", "QVariantList", result="QVariantList")
     def tableSynced(self, draft: list[Any], shown: list[Any]) -> list[Any]:

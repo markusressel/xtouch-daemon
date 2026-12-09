@@ -170,3 +170,13 @@ def test_backspace_in_the_empty_field_removes_the_last_chip(ui: Ui):
     hosted.type("x")
     hosted.key(Qt.Key.Key_Backspace)
     assert (ui.app.editor.document.get(("pool", "apps", name)) or [])[-1:] == ["firefox"]
+
+
+def test_a_command_written_as_one_string_shows_a_chip_per_argument(ui: Ui):
+    ui.app.editor.document.set(("channel", "screen"), {"type": "custom", "fader": {"set": "brightness -d 'Display 2'"}})
+    form = channel_form(forms_of(ui.app), "custom")
+    form.retarget(("channel", "screen"))
+    hosted = host(ui, form)
+    assert hosted.shows("chip_brightness")
+    assert hosted.shows("chip_Display 2")
+    assert not hosted.shows("chip_b")
