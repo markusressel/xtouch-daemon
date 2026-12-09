@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Documentation: Troubleshooting explains why a program of a binding that needs the screen (e.g. `xrandr`) fails
+  when the service starts before the desktop, and how to start the service with the graphical session.
+
 ### Fixed
 
 - The daemon paces what it sends to the X-Touch Extender: the device lost the end of a large burst, e.g. the

@@ -96,6 +96,36 @@ The inspector of the slot in the GUI shows the same.
 run `xtouch-daemon check-config`. A changed `[mqtt]` section needs `systemctl --user restart xtouch-daemon`. The
 [GUI](gui.md#save-and-apply) tells whether the control surface runs the saved file.
 
+<a id="no-display"></a>**A program works in a terminal, but not from the daemon.** For example, a `poll` with `xrandr`
+lights an LED that should be dark, or a `run` with `xdotool` does nothing. The service starts with your login, often
+before your desktop tells systemd its `DISPLAY` or `WAYLAND_DISPLAY`. The daemon and its programs then have no display.
+Check it:
+
+```shell
+tr '\0' '\n' < /proc/$(systemctl --user show -p MainPID --value xtouch-daemon)/environ | grep DISPLAY
+```
+
+No output means no display. `systemctl --user restart xtouch-daemon` helps until the next login. To fix it for good,
+start the service with your desktop session instead:
+
+1. Run `systemctl --user edit xtouch-daemon` and write into the file it opens:
+
+    ```ini
+    [Unit]
+    After=graphical-session.target
+
+    [Install]
+    WantedBy=
+    WantedBy=graphical-session.target
+    ```
+
+2. Run `systemctl --user reenable xtouch-daemon`.
+
+This needs a desktop that starts `graphical-session.target`, as GNOME and KDE Plasma do. Check it with
+`systemctl --user is-active graphical-session.target` while you are logged in. Without it, the service no longer starts
+by itself. In i3 or Sway, start a target of your own that `BindsTo=graphical-session.target`, after
+`systemctl --user import-environment DISPLAY WAYLAND_DISPLAY`.
+
 ## Home Assistant
 
 **The entities are unavailable.** They are available only while the daemon runs and the control surface is connected. Check the
