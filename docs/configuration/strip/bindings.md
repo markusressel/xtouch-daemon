@@ -95,6 +95,9 @@ A part that shows what a program prints takes one of two:
 Take `watch` for a program that tells each change by itself, `poll` for one that prints the current value once and
 ends. A part takes `watch` or `poll`, not both; `every` is for `poll` only (above 0).
 
+When the program of a button's `run` ends, every `poll` of its channel runs at once, and then again every `every`
+seconds. So an LED with `poll` follows its button right away, without a short `every`.
+
 ## The options of a binding
 
 A value (`fader`, `encoder`) has `set`, `watch`, `min`, `max`, `step`, `push` and `format`: see

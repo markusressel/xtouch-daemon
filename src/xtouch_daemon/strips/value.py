@@ -7,6 +7,7 @@ The same for entities of Home Assistant is in `strips.entity`.
 """
 
 import asyncio
+import contextlib
 import logging
 import re
 from collections.abc import Callable, Mapping, Sequence
@@ -100,17 +101,20 @@ async def poll_lines(
     what: str,
     on_line: Callable[[str], None],
     failed: str | None = None,
+    wake: asyncio.Event | None = None,
 ) -> None:
     """
     Runs a `poll` program every `every` seconds, each run to its end, and calls `on_line` with the last line it
     printed (`last_line()`), until cancelled. A run that takes longer than `every` is killed, so runs never overlap. A
     failed run gives the line `failed` (None: no line); it is logged as a warning, the same failure again only after a
-    run that worked.
+    run that worked. `wake`, when set, starts the next run at once (after the one that runs, if one does).
     """
     loop = asyncio.get_running_loop()
     failure: str | None = None
     while True:
         started = loop.time()
+        if wake is not None:
+            wake.clear()
         try:
             output = await commands.output(argv, every)
         except CommandError as e:
@@ -122,27 +126,53 @@ async def poll_lines(
         else:
             failure = None
             on_line(last_line(output))
-        await asyncio.sleep(max(0.0, started + every - loop.time()))
+        await _rest(max(0.0, started + every - loop.time()), wake)
+
+
+async def _rest(seconds: float, wake: asyncio.Event | None) -> None:
+    """Waits `seconds`, or until `wake` is set."""
+    if wake is None:
+        await asyncio.sleep(seconds)
+        return
+    with contextlib.suppress(TimeoutError):
+        await asyncio.wait_for(wake.wait(), seconds)
 
 
 async def feed_lines(
-    commands: Commands, feed: Feed, what: str, on_line: Callable[[str], None], failed: str | None = None
+    commands: Commands,
+    feed: Feed,
+    what: str,
+    on_line: Callable[[str], None],
+    failed: str | None = None,
+    wake: asyncio.Event | None = None,
 ) -> None:
     """
-    The lines of a `watch` (`watch_lines()`) or of a `poll` (`poll_lines()`, a failed run gives `failed`) to
-    `on_line`, until cancelled.
+    The lines of a `watch` (`watch_lines()`) or of a `poll` (`poll_lines()`, a failed run gives `failed`, `wake` runs
+    it at once) to `on_line`, until cancelled.
     """
     if feed.every is None:
         await watch_lines(commands, feed.argv, what, on_line)
     else:
-        await poll_lines(commands, feed.argv, feed.every, what, on_line, failed)
+        await poll_lines(commands, feed.argv, feed.every, what, on_line, failed, wake)
 
 
-def start_feed(
-    commands: Commands, feed: Feed, what: str, on_line: Callable[[str], None], failed: str | None = None
-) -> asyncio.Task[None]:
-    """A task of `commands` that runs `feed_lines()`."""
-    return commands.start(feed_lines(commands, feed, what, on_line, failed), f"{what}: {feed.option}")
+class Feeding:
+    """A running `watch` or `poll` (`feed_lines()`) in a task of `commands`, until `close()`."""
+
+    def __init__(
+        self, commands: Commands, feed: Feed, what: str, on_line: Callable[[str], None], failed: str | None = None
+    ):
+        self._wake = asyncio.Event()
+        self._task = commands.start(
+            feed_lines(commands, feed, what, on_line, failed, self._wake), f"{what}: {feed.option}"
+        )
+
+    def poll(self) -> None:
+        """Runs a `poll` now instead of after the rest of `every`, e.g. after a button changed what it prints."""
+        self._wake.set()
+
+    def close(self) -> None:
+        self._task.cancel()
 
 
 class WatchedLine:
@@ -159,7 +189,7 @@ class WatchedLine:
         self.line: str | None = None
         """The line the program printed last; None before the first."""
         self.listeners: list[Callable[[], None]] = []
-        self._task = start_feed(commands, feed, what, self._printed, failed)
+        self._feeding = Feeding(commands, feed, what, self._printed, failed)
 
     def _printed(self, line: str) -> None:
         if line != self.line:
@@ -167,8 +197,12 @@ class WatchedLine:
             for listener in list(self.listeners):
                 listener()
 
+    def poll(self) -> None:
+        """Runs a `poll` now (see `Feeding.poll()`); nothing for a `watch`."""
+        self._feeding.poll()
+
     def close(self) -> None:
-        self._task.cancel()
+        self._feeding.close()
 
 
 class BoundValue:
@@ -311,7 +345,7 @@ class CommandValue(BoundValue):
         self.placeholders = dict(placeholders or {})
         feed = binding.feed
         self._watcher = (
-            start_feed(commands, feed.filled(**self.placeholders), what, self._printed) if feed is not None else None
+            Feeding(commands, feed.filled(**self.placeholders), what, self._printed) if feed is not None else None
         )
 
     async def _apply(self, value: float) -> None:
@@ -325,10 +359,15 @@ class CommandValue(BoundValue):
         if (value := parse_value(line)) is not None:
             self._follow(value)
 
+    def poll(self) -> None:
+        """Runs a `poll` now (see `Feeding.poll()`); nothing for a `watch` or without one."""
+        if self._watcher is not None:
+            self._watcher.poll()
+
     def close(self) -> None:
         super().close()
         if self._watcher is not None:
-            self._watcher.cancel()
+            self._watcher.close()
 
 
 class ValueSource(Protocol):

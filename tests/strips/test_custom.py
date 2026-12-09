@@ -422,6 +422,29 @@ async def test_a_channel_with_targets_is_present_while_one_of_them_is(surface: R
     await commands.wait_closed()
 
 
+async def test_a_run_of_a_button_polls_at_once_when_it_ends(surface: RecordingSurface, env: StripEnv) -> None:
+    commands = ProgramCommands()
+    commands.run_time = 0.5
+    commands.polled = {"blackout status": "off"}
+    led = {"poll": "blackout status", "every": 10}
+    strip = custom(env, surface, commands, mute={"press": {"run": "blackout toggle"}, "led": led})
+    device = surface.strips[0]
+    await settle()
+    assert device.leds[Button.MUTE] == Led.OFF
+    press(strip, Button.MUTE)
+    # the program blacks the screen out while it runs; the poll follows when it ended, not 10 s later
+    commands.polled["blackout status"] = "on"
+    await asyncio.sleep(0.5)
+    await settle()
+    assert commands.polling("blackout status") == 2
+    assert device.leds[Button.MUTE] == Led.ON
+    # and the poll keeps its pace from there
+    await asyncio.sleep(10)
+    assert commands.polling("blackout status") == 3
+    strip.close()
+    await commands.wait_closed()
+
+
 async def test_a_poll_runs_for_each_target_and_tells_its_presence(surface: RecordingSurface, env: StripEnv) -> None:
     commands = ProgramCommands()
     commands.polled = {"connected DP-1": "\n", "connected DP-2": "no\nyes\n"}

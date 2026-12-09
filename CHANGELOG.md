@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- A `custom` channel runs its `poll` programs as soon as the program of a button's `run` ends, instead of after
+  `every`. An LED with `poll` follows its button at once, e.g. one that shows whether the button blacked out a screen.
+
 ### Fixed
 
 - The daemon paces what it sends to the X-Touch Extender: the device lost the end of a large burst, e.g. the
