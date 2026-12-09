@@ -29,7 +29,7 @@
       
       
       <link rel="icon" href="../../../images/icon.svg">
-      <meta name="generator" content="zensical-0.1.5">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
@@ -40,7 +40,7 @@
       
         
       
-      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.66234c7e.min.css">
       
         
           
@@ -67,7 +67,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -3389,6 +3389,8 @@ redirects and loops belong in a script of your own: make it executable (<code>ch
 </table>
 <p>Take <code>watch</code> for a program that tells each change by itself, <code>poll</code> for one that prints the current value once and
 ends. A part takes <code>watch</code> or <code>poll</code>, not both; <code>every</code> is for <code>poll</code> only (above 0).</p>
+<p>When the program of a button's <code>run</code> ends, every <code>poll</code> of its channel runs at once, and then again every <code>every</code>
+seconds. So an LED with <code>poll</code> follows its button right away, without a short <code>every</code>.</p>
 <h2 id="the-options-of-a-binding">The options of a binding<a class="headerlink" href="#the-options-of-a-binding" title="Permanent link">&para;</a></h2>
 <p>A value (<code>fader</code>, <code>encoder</code>) has <code>set</code>, <code>watch</code>, <code>min</code>, <code>max</code>, <code>step</code>, <code>push</code> and <code>format</code>: see
 <a href="../../channels/custom/#a-value">A value</a>. Set <code>step</code> (how much one click changes the value) on the encoder; a fader
@@ -3742,7 +3744,7 @@ but calls no services. Parts set to <code>"homeassistant"</code> look as if Home
       <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.action.edit","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.6e080b7b.min.js"></script>
       
       
         <script src="../../../javascripts/entities.js"></script>
