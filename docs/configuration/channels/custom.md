@@ -90,7 +90,7 @@ Select, Rec, Solo and Mute do nothing until you give them a `press` and, if you 
 | `off` | Stays dark. |
 | `press` | Lit while the action of `press` is going on: the program of `run` runs, `next` has switched to another target than the first, or the mode or state of `mode:<id>` or `toggle:<id>` is on. |
 | `homeassistant` | Home Assistant sets it. |
-| `{ watch }` or `{ poll, every }` | `on`, `1`, `true`, `yes` light it, `flash` flashes it, anything else turns it off. |
+| `{ watch }` or `{ poll, every }` | `on`, `1`, `true`, `yes` light it, `flash` flashes it, anything else turns it off. A `poll` also runs as soon as a `run` of the channel ends. |
 
 ```toml
 [channel.night]
