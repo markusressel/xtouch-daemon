@@ -179,7 +179,7 @@ def _binding_state(spec: RowSpec, value: Any) -> dict[str, Any]:
         # the word the field of the words shows: the value, or the default while it is not bound
         "word": binding.word(option, value, spec.placeholder() if spec.placeholder else None),
         # the watch or the poll, as the column `feed` shows it, and the columns that don't matter now (`every`)
-        "feed": binding.feed_of(value),
+        "feed": binding.feed_of(value, option.columns),
         "hidden": binding.hidden_columns(value),
     }
 

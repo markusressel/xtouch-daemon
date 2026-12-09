@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - GUI: the `watch` and the `poll` of a binding (a part of a `custom` channel, a state's `command`) are one field,
   "Program": the kind at the start (`watch` or `poll`, one or the other), then the line. Another kind keeps the line.
-  `every` shows only for a `poll`.
+  `every` shows only for a `poll`. The help below it is the help of the chosen kind.
 
 - GUI: a program and its arguments are one line, typed as in a shell (`notify-send 'Volume {value}'`), instead of
   a chip per argument. The program shows bold and the placeholders in color; a `{` offers the placeholders the

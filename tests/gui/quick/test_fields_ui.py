@@ -246,9 +246,17 @@ def test_the_watch_or_the_poll_of_a_binding_is_one_field_and_every_is_for_a_poll
     assert hosted.item("feed_feed_kind_label").property("text") == "watch"
     assert hosted.item("command_feed").property("text") == "level --follow"
     assert not hosted.shows("field_every")
+    # the help is the one of the kind: what the meter does with the lines
+    assert rows(form)["meter"]["info"]["feed"]["help"].startswith(
+        "A program that runs all the time and prints a number"
+    )
     hosted.click("feed_feed_kind")
     hosted.settle()
     hosted.click("suggestion_poll:")
     hosted.settle()
     assert document.get(("channel", "screen", "meter")) == {"poll": "level --follow"}
     assert hosted.shows("field_every")
+    form.refresh()
+    assert rows(form)["meter"]["info"]["feed"]["help"].startswith(
+        "A program that runs to its end every `every` seconds"
+    )
