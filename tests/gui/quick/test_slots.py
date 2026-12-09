@@ -11,6 +11,7 @@ from PyQt6.QtCore import QPointF, Qt
 from tests.gui.quick.slots_helpers import click_row, model_rows, page, polish, press, snapshot, tell, texts
 from tests.support.quick import Ui
 from xtouch_daemon.gui.quick.forms.form import Form
+from xtouch_daemon.gui.quick.pages.channels import ChannelsPage
 from xtouch_daemon.live.messages import SetMode, SetOverride
 
 
@@ -82,6 +83,10 @@ def test_a_strip_of_the_drawing_picks_its_card_and_the_inspector_shows_the_candi
     assert ui.item("when_field").property("text") == "call"
     press(ui, "edit_origin")
     assert ui.app.page == "channels"
+    # the channel of the candidate, not the page alone
+    channels = ui.app.channels
+    assert isinstance(channels, ChannelsPage)
+    assert channels.selection == ("channel", "browser")
 
     ui.app.showPage("slots")
     click_row(ui, 2, 1)

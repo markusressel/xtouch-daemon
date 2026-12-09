@@ -797,6 +797,9 @@ class Shell(QObject):
                 simulate_unavailable=lambda: twin_unavailable(self.live.snapshot, self.live.owned),
                 shows_twin=lambda: self.live_preview.in_gui,
                 audio=lambda: self.sound.audio,
+                # "Edit the channel" of a slot opens that channel (or pool) on the page Channels
+                show_channel=lambda name: self.app.channels.show_channel(name),  # pyright: ignore[reportAttributeAccessIssue]
+                show_pool=lambda name: self.app.channels.show_pool(name),  # pyright: ignore[reportAttributeAccessIssue]
             )
         if not isinstance(self.app.deps.extra.get("states_live"), StatesLive):
             self.app.states.live = StatesLive(  # pyright: ignore[reportAttributeAccessIssue]
