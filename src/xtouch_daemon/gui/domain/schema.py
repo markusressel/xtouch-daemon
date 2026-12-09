@@ -5,7 +5,6 @@ the GUI.
 """
 
 import dataclasses
-import shlex
 import types
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -18,7 +17,7 @@ from pydantic import BaseModel, SecretStr
 from pydantic.fields import FieldInfo
 from pydantic_core import PydanticUndefined
 
-from xtouch_daemon.config.base import Meanings, ShownWith
+from xtouch_daemon.config.base import Meanings, Placeholders, ShownWith
 from xtouch_daemon.config.bindings import (
     HOME_ASSISTANT,
     VALUE_PARTS,
@@ -46,6 +45,8 @@ class Kind(StrEnum):
     COLOR = "color"
     LIST = "list"
     """A list of texts."""
+    COMMAND = "command"
+    """A program and its arguments (`Command`), typed as one line as in a shell: `notify-send 'Volume {value}'`."""
     SECRET = "secret"
     """A text that is not shown, e.g. a password."""
     PATH = "path"
@@ -113,9 +114,8 @@ class Option:
     For `BINDING`: the model of its tables with an entity of Home Assistant (`{ entity = ... }`, e.g.
     `EntityLevelBinding`), None for a part that takes none.
     """
-    command: bool = False
-    """For `LIST`: whether it is a program and its arguments (`Command`): a string splits like a shell's, an argument
-    may come twice."""
+    placeholders: tuple[str, ...] = ()
+    """For `COMMAND`: the placeholders it may use (`Placeholders`), e.g. `value` and `target`."""
     shown_with: tuple[str, str] | None = None
     """
     The option of the same section and its value while which this one matters (`ShownWith`), e.g. `("startup",
@@ -166,21 +166,13 @@ def describe(value: object) -> str:
     return "not set" if value is None else str(value)
 
 
-def chips_of(value: Any, command: bool) -> list[str]:
-    """
-    The items a list shows as chips. A string is one item, or for a command (`Option.command`) its program and
-    arguments, split as the configuration splits it; one with an open quote stays one item.
-    """
+def chips_of(value: Any) -> list[str]:
+    """The items a list shows as chips: a string (a list written as one item) is one."""
     if value is None:
         return []
-    if not isinstance(value, str):
-        return [str(item) for item in value]
-    if not command:
+    if isinstance(value, str):
         return [value]
-    try:
-        return shlex.split(value)
-    except ValueError:
-        return [value]
+    return [str(item) for item in value]
 
 
 def _unwrap(annotation: Any) -> tuple[Any, list[Any]]:
@@ -290,6 +282,8 @@ def option(name: str, field: FieldInfo) -> Option:
     if kind == Kind.NUMBERS:
         # the bounds of each number
         constraints += _unwrap(get_args(annotation)[0])[1]
+    if kind == Kind.LIST and any(constraint is SPLIT_COMMAND for constraint in constraints):
+        kind = Kind.COMMAND
     bounds = _bounds(constraints, kind)
     default = None if field.default is PydanticUndefined or kind == Kind.BUTTON else field.default
     columns = options(ButtonConfig) if kind == Kind.BUTTON else ()
@@ -317,8 +311,8 @@ def _bounds(constraints: list[Any], kind: Kind) -> dict[str, Any]:
                 bounds["presets"] = preset_kind
             case ShownWith(option=other, value=value):
                 bounds["shown_with"] = (other, value)
-            case _ if constraint is SPLIT_COMMAND:
-                bounds["command"] = True
+            case Placeholders(names=names):
+                bounds["placeholders"] = names
             case annotated_types.Ge(ge=value):
                 bounds["minimum"] = value
             case annotated_types.Le(le=value):

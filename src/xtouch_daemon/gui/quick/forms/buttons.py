@@ -16,7 +16,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from xtouch_daemon.config.bindings import EASYEFFECTS_SWITCHES, ServiceAction
+from xtouch_daemon.config.bindings import EASYEFFECTS_SWITCHES, PLACEHOLDERS, ServiceAction
 from xtouch_daemon.config.buttons import ButtonSetup, describe_action, table_of
 from xtouch_daemon.gui.domain.places import EASYEFFECTS_KEY, HOME_ASSISTANT_KEYS, PROGRAM_KEYS, program_text
 from xtouch_daemon.gui.domain.schema import Kind, Option
@@ -33,6 +33,25 @@ PROGRAM_MEANINGS = {
     "service": "Calls the service of Home Assistant, with the entity and the data below.",
     "entity": "Lit while the entity of Home Assistant is `on`, `open`, `playing` or `home`.",
 }
+
+
+PROGRAM_PLACEHOLDERS = {"launch": (), "run": PLACEHOLDERS, "watch": ("target",), "poll": ("target",)}
+"""What the program of each kind may use: `{value}` and `{target}` for `run`, the target for an LED's."""
+ACTION_PROGRAMS = ("run", "launch")
+"""The programs a press or a hold takes."""
+LED_PROGRAMS = ("watch", "poll")
+"""The programs an LED takes."""
+
+
+def program_part(text: str) -> tuple[str, str]:
+    """
+    The kind of program a part's text is (`run`, `launch`, `watch`, `poll`) and its command line, which shows in a
+    field of its own: ("", "") for a text that is no program.
+    """
+    key, colon, rest = text.partition(":")
+    if colon and key.strip() in PROGRAM_KEYS:
+        return key.strip(), rest.strip()
+    return "", ""
 
 
 def _meaning_of(text: str) -> str:
@@ -114,6 +133,11 @@ class ButtonLogic:
             choices += [extra for extra in self.extra() if extra not in choices]
         if column.kind in (Kind.ACTION, Kind.BINDING) and column.name != "hold":
             choices += [f"{EASYEFFECTS_KEY}: {switch}" for switch in EASYEFFECTS_SWITCHES.meanings]
+        # a program: picked, its command line shows below
+        if column.kind == Kind.ACTION:
+            choices += [f"{key}:" for key in ACTION_PROGRAMS]
+        elif column.kind == Kind.BINDING:
+            choices += [f"{key}:" for key in LED_PROGRAMS]
         if self.model_of(column) is not None:
             # a service, an entity: picked, the rest of its options shows below
             choices.append(self.marker_of(column) + ":")
@@ -208,6 +232,7 @@ class ButtonLogic:
         for column in self.columns:
             model = self.model_of(column)
             held = kept.get(column.name)
+            program, line = program_part(texts.get(column.name, ""))
             parts.append(
                 {
                     "name": column.name,
@@ -217,6 +242,10 @@ class ButtonLogic:
                     "placeholder": self.placeholder(column),
                     "items": [{"text": text, "meaning": meaning} for text, meaning in self.items(column)],
                     "marker": self.marker_of(column) if model is not None else "",
+                    # a program: its kind shows in the list, its command line in a field below
+                    "program": program,
+                    "line": line,
+                    "placeholders": list(PROGRAM_PLACEHOLDERS.get(program, ())),
                     # the columns of its table, while it is a service or an entity
                     "tableColumns": [spec_of(each) for each in table_columns(column)],
                     "tableSets": sets_value(found[0]) if (found := table_model(column)) is not None else False,

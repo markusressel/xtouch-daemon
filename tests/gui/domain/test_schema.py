@@ -26,7 +26,6 @@ from xtouch_daemon.gui.domain.schema import (
     STRIP_OPTION_ORDER,
     Kind,
     Option,
-    chips_of,
     describe,
     option,
     options,
@@ -259,7 +258,12 @@ def test_a_part_that_can_be_bound_has_its_words_and_the_options_of_its_program()
         None,
     )
     by_name = {column.name: column for column in fader.columns}
-    assert (by_name["set"].kind, by_name["set"].required) == (Kind.LIST, True)
+    assert (by_name["set"].kind, by_name["set"].required, by_name["set"].placeholders) == (
+        Kind.COMMAND,
+        True,
+        ("value", "target"),
+    )
+    assert by_name["watch"].placeholders == ("target",)
     assert (by_name["min"].kind, by_name["min"].default, by_name["min"].minimum) == (Kind.NUMBER, 0, None)
     assert (by_name["step"].kind, by_name["step"].default) == (Kind.NUMBER, None)
     assert (by_name["format"].kind, by_name["format"].default) == (Kind.TEXT, "{value:g}")
@@ -327,20 +331,3 @@ def test_parts_that_take_an_entity_name_its_model() -> None:
     homeassistant = {option.name: option for option in options(HomeAssistantConfig)}
     assert homeassistant["token"].kind == Kind.SECRET
     assert homeassistant["token_file"].kind == Kind.PATH
-
-
-def test_a_command_splits_like_the_configuration_and_a_list_of_names_does_not():
-    command = next(o for o in options(CustomStripConfig) if o.name == "fader").columns
-    assert next(column for column in command if column.name == "set").command
-    assert chips_of("sysctrl -d 'Display Port' -b {value}", command=True) == [
-        "sysctrl",
-        "-d",
-        "Display Port",
-        "-b",
-        "{value}",
-    ]
-    assert chips_of("Google Chrome", command=False) == ["Google Chrome"]
-    assert chips_of(["a", "a"], command=True) == ["a", "a"]
-    # an open quote, half typed: one chip until it closes
-    assert chips_of("echo 'hi", command=True) == ["echo 'hi"]
-    assert chips_of(None, command=True) == []

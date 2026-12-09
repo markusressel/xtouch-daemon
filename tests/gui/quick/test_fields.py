@@ -44,6 +44,8 @@ def test_an_entry_says_what_it_is():
     assert title == "Desk"
     assert lines == ["speaker", "Volume 10 – 80 %"]
     assert tables.summary({}, lambda *_: "") == ("New", [])
+    # a target of a custom channel: its name, its value below
+    assert tables.summary({"name": "Right", "value": "DisplayPort-2"}, lambda *_: "") == ("Right", ["DisplayPort-2"])
     assert tables.summary({"device": "d", "profile": "hdmi"}, lambda *_: "")[1] == [
         'Switches its sound card to "hdmi" first'
     ]

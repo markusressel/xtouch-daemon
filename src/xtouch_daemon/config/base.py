@@ -41,6 +41,16 @@ class ShownWith:
     value: str
 
 
+@dataclass(frozen=True)
+class Placeholders:
+    """
+    The placeholders a command may use (`value`, `target`), as metadata of it (`Annotated[Command, Placeholders(
+    "value")]`): the GUI offers them in the field of the command and underlines others.
+    """
+
+    names: tuple[str, ...]
+
+
 class ConfigError(Exception):
     """A configuration that can't be used, with a message for the user."""
 

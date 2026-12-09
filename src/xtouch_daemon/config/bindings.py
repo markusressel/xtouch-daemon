@@ -29,7 +29,7 @@ from pydantic import (
     model_validator,
 )
 
-from xtouch_daemon.config.base import Meanings, Model, ShownWith
+from xtouch_daemon.config.base import Meanings, Model, Placeholders, ShownWith
 from xtouch_daemon.config.values import (
     COLORS,
     ENCODER_MODES,
@@ -49,6 +49,10 @@ TARGET = "{target}"
 PLACEHOLDERS = ("value", "target")
 """The names of the placeholders of programs; other text in braces stays as it is (e.g. `awk '{print}'`)."""
 _PLACEHOLDER = re.compile(r"\{(" + "|".join(PLACEHOLDERS) + r")\}")
+SETS = Placeholders(PLACEHOLDERS)
+"""The placeholders of a program that sets a value or runs for a button: the value and the target."""
+WATCHES = Placeholders(("target",))
+"""The placeholders of a `watch` or a `poll`: only the target (there is no value to give)."""
 
 TEXT = "~text"
 """The tag of the words of a part (`"homeassistant"`, `"volume"`, `true`)."""
@@ -158,12 +162,12 @@ def _one_feed(binding: WatchBinding | ValueBinding, needed: bool) -> None:
 class WatchBinding(Model):
     """A part that shows what a program of your own prints: a line per change, or the last line of each run."""
 
-    watch: Command | None = None
+    watch: Annotated[Command | None, WATCHES] = None
     """
     A program that runs all the time and prints a line per change. The part shows the newest line. E.g.
-    `["playerctl", "status", "--follow"]`.
+    `playerctl status --follow`.
     """
-    poll: Command | None = None
+    poll: Annotated[Command | None, WATCHES] = None
     """
     A program that runs to its end every `every` seconds. The part shows the last line it prints. E.g.
     `"date +%H:%M"`.
@@ -202,15 +206,15 @@ class WatchBinding(Model):
 class LevelBinding(WatchBinding):
     """A meter that shows a number that a program of your own prints, between `min` and `max`."""
 
-    watch: Command | None = None
+    watch: Annotated[Command | None, WATCHES] = None
     """
     A program that runs all the time and prints a number per change. The meter shows it. E.g. a script of your own
     that prints the CPU load: `"/home/me/bin/cpu-load"`.
     """
-    poll: Command | None = None
+    poll: Annotated[Command | None, WATCHES] = None
     """
     A program that runs to its end every `every` seconds and prints a number. The meter shows the last one. E.g.
-    `["cat", "/sys/class/power_supply/BAT0/capacity"]`.
+    `cat /sys/class/power_supply/BAT0/capacity`.
     """
     min: float = 0
     """The number with the meter dark."""
@@ -229,17 +233,17 @@ class LevelBinding(WatchBinding):
 class ValueBinding(Model):
     """A value that programs of your own set and watch, e.g. the brightness of a screen."""
 
-    set: Command
+    set: Annotated[Command, SETS]
     """
-    The program that sets the value, then each argument. `{value}` in an argument is the new value. E.g.
-    `["brightnessctl", "set", "{value}%"]`.
+    The program that sets the value, with its arguments. `{value}` is the new value. E.g.
+    `brightnessctl set {value}%`.
     """
-    watch: Command | None = None
+    watch: Annotated[Command | None, WATCHES] = None
     """
     A program that runs all the time and prints the value, one line per change. The fader, the LED ring and the LCD
     follow it.
     """
-    poll: Command | None = None
+    poll: Annotated[Command | None, WATCHES] = None
     """
     A program that runs to its end every `every` seconds and prints the value. The fader, the LED ring and the LCD
     follow it.
@@ -321,10 +325,10 @@ class ValueBinding(Model):
 class RunAction(Model):
     """A program of your own that a button runs to its end."""
 
-    run: Command
+    run: Annotated[Command, SETS]
     """
-    The program a press runs, then each argument. `{value}` is the value of the fader, else of the encoder. E.g.
-    `["sysctrl", "display", "reset"]`.
+    The program a press runs, with its arguments. `{value}` is the value of the fader, else of the encoder. E.g.
+    `sysctrl display reset`.
     """
 
 

@@ -226,8 +226,8 @@ Command = Annotated[tuple[str, ...], SPLIT_COMMAND, AfterValidator(_a_command)]
 """A program and its arguments, run without a shell (`launch`)."""
 
 LAUNCH_HELP = (
-    "A program that Select starts while none of the applications runs: the program, then each argument, e.g. "
-    '`["mumble", "mumble://me@voice.example.org/Gaming"]`. It runs without a shell, so nothing is expanded.'
+    "A program that Select starts while none of the applications runs, with its arguments. It runs without a shell, "
+    "so nothing is expanded. E.g. `mumble mumble://me@voice.example.org/Gaming`."
 )
 """The help of `launch`, which several strip types have."""
 LAUNCH_WHEN_RUNNING_HELP = (

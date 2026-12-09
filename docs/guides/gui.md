@@ -434,6 +434,7 @@ do in a few steps (‹ and › go through them), and follows the values in the f
 | A number | A number field with its range. |
 | A choice | A drop-down list; each value says what it does as a tooltip. |
 | A color, a list, a secret, a file | Swatches, chips in a box you type the next one into (Backspace removes the last), a masked field, a file picker. |
+| A program (`set`, `watch`, `poll`, `run`, `launch`) | One line, typed as in a shell: the program, then its arguments, quotes around an argument with spaces (`notify-send 'Volume {value}'`). The program shows bold and the placeholders in color. A `{` offers the placeholders the program can take (Ctrl+Space at any time); a quote that is never closed is underlined. Enter or leaving the field saves it. |
 | `choices`, `profiles` | A list of entries (below). |
 | A part that can be [bound](../configuration/strip/bindings.md) | A bind button (below). |
 | An entity, an attribute | Suggestions from Home Assistant (below). |

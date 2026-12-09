@@ -2343,7 +2343,7 @@
             }
           ],
           "default": null,
-          "description": "A program that runs to its end every `every` seconds and prints a number. The meter shows the last one. E.g.\n`[\"cat\", \"/sys/class/power_supply/BAT0/capacity\"]`.",
+          "description": "A program that runs to its end every `every` seconds and prints a number. The meter shows the last one. E.g.\n`cat /sys/class/power_supply/BAT0/capacity`.",
           "title": "Poll"
         },
         "every": {
@@ -2691,7 +2691,7 @@
               "type": "array"
             }
           ],
-          "description": "The program a press runs, then each argument. `{value}` is the value of the fader, else of the encoder. E.g.\n`[\"sysctrl\", \"display\", \"reset\"]`.",
+          "description": "The program a press runs, with its arguments. `{value}` is the value of the fader, else of the encoder. E.g.\n`sysctrl display reset`.",
           "title": "Run"
         }
       },
@@ -2822,7 +2822,7 @@
             }
           ],
           "default": null,
-          "description": "A program that runs all the time and prints a line per change. The state is on while the newest line is `on`,\n`1`, `true` or `yes`. E.g. `[\"my-vpn-status\", \"--follow\"]`.",
+          "description": "A program that runs all the time and prints a line per change. The state is on while the newest line is `on`,\n`1`, `true` or `yes`. E.g. `my-vpn-status --follow`.",
           "title": "Watch"
         },
         "poll": {
@@ -3094,7 +3094,7 @@
               "type": "array"
             }
           ],
-          "description": "The program that sets the value, then each argument. `{value}` in an argument is the new value. E.g.\n`[\"brightnessctl\", \"set\", \"{value}%\"]`.",
+          "description": "The program that sets the value, with its arguments. `{value}` is the new value. E.g.\n`brightnessctl set {value}%`.",
           "title": "Set"
         },
         "watch": {
@@ -3252,7 +3252,7 @@
             }
           ],
           "default": null,
-          "description": "A program that runs all the time and prints a line per change. The part shows the newest line. E.g.\n`[\"playerctl\", \"status\", \"--follow\"]`.",
+          "description": "A program that runs all the time and prints a line per change. The part shows the newest line. E.g.\n`playerctl status --follow`.",
           "title": "Watch"
         },
         "poll": {
@@ -3484,7 +3484,7 @@
         }
       ],
       "default": null,
-      "description": "A program that Select starts while none of the applications runs: the program, then each argument, e.g. `[\"mumble\", \"mumble://me@voice.example.org/Gaming\"]`. It runs without a shell, so nothing is expanded."
+      "description": "A program that Select starts while none of the applications runs, with its arguments. It runs without a shell, so nothing is expanded. E.g. `mumble mumble://me@voice.example.org/Gaming`."
     },
     "strip.launch_when_running": {
       "default": false,

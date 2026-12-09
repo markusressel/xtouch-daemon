@@ -624,7 +624,7 @@ class StateCommand(WatchBinding):
     watch: Command | None = None
     """
     A program that runs all the time and prints a line per change. The state is on while the newest line is `on`,
-    `1`, `true` or `yes`. E.g. `["my-vpn-status", "--follow"]`.
+    `1`, `true` or `yes`. E.g. `my-vpn-status --follow`.
     """
     poll: Command | None = None
     """
