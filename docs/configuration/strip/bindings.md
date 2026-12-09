@@ -83,6 +83,10 @@ own `PATH`, which can differ from your shell's when it runs as a systemd service
 redirects and loops belong in a script of your own: make it executable (`chmod +x`) and give its full path, e.g.
 `watch = "/home/me/bin/cpu-load"`.
 
+The programs get the daemon's environment. As a systemd service, the daemon may start before your desktop, without
+`DISPLAY` or `WAYLAND_DISPLAY`. A program that needs the screen, e.g. `xrandr`, then fails, see
+[A program works in a terminal, but not from the daemon](../../guides/troubleshooting.md#no-display).
+
 ## Watch or poll
 
 A part that shows what a program prints takes one of two:

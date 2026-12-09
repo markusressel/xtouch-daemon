@@ -27,6 +27,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A `custom` channel runs its `poll` programs as soon as the program of a button's `run` ends, instead of after
   `every`. An LED with `poll` follows its button at once, e.g. one that shows whether the button blacked out a screen.
 
+- Documentation: Troubleshooting explains why a program of a binding that needs the screen (e.g. `xrandr`) fails
+  when the service starts before the desktop, and how to start the service with the graphical session.
+
 ### Fixed
 
 - GUI: the help of what a binding is (e.g. "between `min` and `max`") shows its code as code, not backticks.
