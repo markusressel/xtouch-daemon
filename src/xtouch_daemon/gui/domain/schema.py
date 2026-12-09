@@ -5,6 +5,7 @@ the GUI.
 """
 
 import dataclasses
+import shlex
 import types
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -32,7 +33,7 @@ from xtouch_daemon.config.model import Config
 from xtouch_daemon.config.names import Presets
 from xtouch_daemon.config.presets import Kind as PresetKind
 from xtouch_daemon.config.strips import CUSTOM_ACTIONS, CUSTOM_LEDS, STRIP_MODELS
-from xtouch_daemon.config.values import ENCODERS, ColorName
+from xtouch_daemon.config.values import ENCODERS, SPLIT_COMMAND, ColorName
 from xtouch_daemon.slots.model import CONTROL_BUTTONS, CONTROL_PARTS, ButtonClaim, ChannelControl, ControlsConfig
 
 
@@ -112,6 +113,9 @@ class Option:
     For `BINDING`: the model of its tables with an entity of Home Assistant (`{ entity = ... }`, e.g.
     `EntityLevelBinding`), None for a part that takes none.
     """
+    command: bool = False
+    """For `LIST`: whether it is a program and its arguments (`Command`): a string splits like a shell's, an argument
+    may come twice."""
     shown_with: tuple[str, str] | None = None
     """
     The option of the same section and its value while which this one matters (`ShownWith`), e.g. `("startup",
@@ -160,6 +164,23 @@ def describe(value: object) -> str:
     if isinstance(value, tuple | list):
         return ", ".join(map(str, value)) or "none"
     return "not set" if value is None else str(value)
+
+
+def chips_of(value: Any, command: bool) -> list[str]:
+    """
+    The items a list shows as chips. A string is one item, or for a command (`Option.command`) its program and
+    arguments, split as the configuration splits it; one with an open quote stays one item.
+    """
+    if value is None:
+        return []
+    if not isinstance(value, str):
+        return [str(item) for item in value]
+    if not command:
+        return [value]
+    try:
+        return shlex.split(value)
+    except ValueError:
+        return [value]
 
 
 def _unwrap(annotation: Any) -> tuple[Any, list[Any]]:
@@ -296,6 +317,8 @@ def _bounds(constraints: list[Any], kind: Kind) -> dict[str, Any]:
                 bounds["presets"] = preset_kind
             case ShownWith(option=other, value=value):
                 bounds["shown_with"] = (other, value)
+            case _ if constraint is SPLIT_COMMAND:
+                bounds["command"] = True
             case annotated_types.Ge(ge=value):
                 bounds["minimum"] = value
             case annotated_types.Le(le=value):

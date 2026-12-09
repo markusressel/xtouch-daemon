@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI: a command written as one string (e.g. `set = "sysctrl display ..."` of a binding) shows a chip per argument,
+  split as the daemon splits it, instead of a chip per character. An argument of a command may come twice.
+
 - The daemon paces what it sends to the X-Touch Extender: the device lost the end of a large burst, e.g. the
   colors and texts of the last strips at the start of the test of the control surface. A newer message replaces a queued older one
   for the same LCD line, colors, fader, LED, ring or meter.
