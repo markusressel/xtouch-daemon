@@ -112,7 +112,7 @@ def test_the_parts_of_a_button_have_items_and_meanings(out: Form):  # noqa: F811
 
 def test_a_binding_has_a_watch_or_a_poll_never_both():
     table = {"set": "x {value}", "watch": ["get", "--follow"]}
-    assert feed_of(table) == {"kind": "watch", "line": "get --follow"}
+    assert feed_of(table) == {"kind": "watch", "line": "get --follow", "help": ""}
     assert hidden_columns(table) == ["every"]
     # another kind takes the line, the other one goes
     polled = with_feed(table, "poll", "get")
@@ -121,4 +121,4 @@ def test_a_binding_has_a_watch_or_a_poll_never_both():
     # back to a watch: `every` goes with the poll
     assert with_feed({**polled, "every": 5}, "watch", "get --follow") == {"set": "x {value}", "watch": "get --follow"}
     assert with_feed(table, "watch", "  ") == {"set": "x {value}"}
-    assert feed_of({}) == {"kind": "watch", "line": ""}
+    assert feed_of({}) == {"kind": "watch", "line": "", "help": ""}

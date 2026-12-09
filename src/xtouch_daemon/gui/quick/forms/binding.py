@@ -183,11 +183,16 @@ def feed_column(columns: tuple[Option, ...]) -> dict[str, Any]:
     }
 
 
-def feed_of(value: object) -> dict[str, str]:
-    """The kind of the feed of a binding's table and its line: `watch` without one."""
+def feed_of(value: object, columns: tuple[Option, ...] = ()) -> dict[str, str]:
+    """
+    The kind of the feed of a binding's table, its line, and the help of that kind (of its column in `columns`, which
+    says what the part does with the lines): `watch` without one.
+    """
     table = cast(Mapping[str, Any], value) if isinstance(value, Mapping) else {}
     kind = next((kind for kind in FEED_KINDS if table.get(kind) is not None), "")
-    return {"kind": kind or "watch", "line": command_text(table.get(kind)) if kind else ""}
+    shown = kind or "watch"
+    help_text = next((column.help for column in columns if column.name == shown), "")
+    return {"kind": shown, "line": command_text(table.get(kind)) if kind else "", "help": help_text}
 
 
 def hidden_columns(value: object) -> list[str]:

@@ -140,6 +140,8 @@ FieldBase {
                             titleWidth: field.optionsTitleWidth
                             start: () => field.form.programStart(cell.modelData.name, field.table)
                             cellValue: cell.feed ? field.row.info.feed : field.table[cell.modelData.name]
+                            // the help of the kind picked: what the part does with its lines
+                            cellHelp: cell.feed ? (field.row.info.feed.help ?? "") : ""
                             cellPlaceholder: cell.modelData.required ? "" : (field.spec.columnPlaceholders[cell.modelData.name] ?? "")
                             cellProblems: (cell.feed
                                 ? [...(field.row.info.nested.watch ?? []), ...(field.row.info.nested.poll ?? [])]

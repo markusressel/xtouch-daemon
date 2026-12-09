@@ -9,6 +9,8 @@ OptionRow {
     property var cellValue: null
     property string cellPlaceholder: ""
     property string cellProblems: ""
+    // help that depends on the value (the kind of a watch or a poll), instead of the column's
+    property string cellHelp: ""
 
     nested: true
     info: ({
@@ -16,5 +18,6 @@ OptionRow {
         placeholder: cellPlaceholder,
         problems: cellProblems,
         resettable: false,
+        help: cellHelp,
     })
 }
