@@ -186,6 +186,11 @@ class Surface:
         self._gliding: set[Strip] = set()
         self._glider: asyncio.Task[None] | None = None
         self._revealer: asyncio.Task[None] | None = None
+        self._shown = False
+        """
+        Whether the strips showed on this device before, in this run: a reconnect then shows them again at once,
+        without the startup sequence (see `_resume()`).
+        """
         self._lit: set[int] = set()
         """The strips the wave of light of `show` lights white at the moment."""
         self._waving: set[Strip] = set()
@@ -455,6 +460,8 @@ class Surface:
             self._on_closed()
         self.port = port
         self.device_name = port.name
+        # another device: it gets the startup sequence
+        self._shown = False
 
     def connect(self) -> bool:
         """Connects to the device if it is there. False if it is not (or can't be opened)."""
@@ -478,13 +485,30 @@ class Surface:
         self._parser = protocol.MessageParser()
         self.mirror.forget_faders()
         _LOGGER.info(f"Connected to {self.device_name} at {path}")
-        # the startup sequence: dark at first, then from the left one strip after the other lights up
-        for strip in self.strips:
-            strip.shown = False
-        self.send_colors()
-        self._revealer = asyncio.create_task(self._reveal(), name="startup sequence")
+        if self._shown:
+            self._resume()
+        else:
+            # the startup sequence: dark at first, then from the left one strip after the other lights up
+            for strip in self.strips:
+                strip.shown = False
+            self.send_colors()
+            self._revealer = asyncio.create_task(self._reveal(), name="startup sequence")
+            self._shown = True
         self.on_connection(True)
         self.on_change()
+
+    def _resume(self) -> None:
+        """
+        A reconnect to the device the strips showed on: they show everything again at once, without the startup
+        sequence. A device whose USB cable was pulled kept what it showed and where its faders are; each fader gets
+        its target again all the same, for a device that was switched off and on meanwhile.
+        """
+        for strip in self.front:
+            at = strip.position
+            strip.reveal(at)
+            if at is not None:
+                # where it was: no glide, the target is sent again (see FADER_CONFIRM_DELAYS)
+                strip.arrived(at)
 
     async def close(self) -> None:
         """Sends what is still on its way and closes the device."""
@@ -495,7 +519,7 @@ class Surface:
         midi.close()
 
     def _on_closed(self) -> None:
-        assert self._revealer is not None, "open() starts the startup sequence"
+        assert self._revealer is not None, "the first open() starts the startup sequence"
         self._revealer.cancel()
         for index, (_, timer) in self._unconfirmed.items():
             timer.cancel()
@@ -505,6 +529,8 @@ class Surface:
             timer.cancel()
         self._fingers.clear()
         self._lit.clear()
+        # an interrupted wave of `show` drives no fader any more
+        self._waving.clear()
         self._midi = None
         self._disconnected.set()
         self.on_connection(False)

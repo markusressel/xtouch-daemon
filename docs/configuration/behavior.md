@@ -31,8 +31,10 @@ A reload takes every option of `[device]`: with another `name` or `virtual`, the
 
 ### Startup and shutdown sequences
 
-After a connect the strips light up and their faders come up to their values; when the daemon stops, the strips go
-dark and their faders go down. `startup` and `shutdown` choose how:
+When the daemon connects to the control surface, the strips light up and their faders come up to their values; when
+the daemon stops, the strips go dark and their faders go down. `startup` and `shutdown` choose how. If the control
+surface comes back while the daemon runs (e.g. after you pulled its USB cable), the strips show everything at once,
+without the startup sequence.
 
 | Value | Startup | Shutdown |
 |---|---|---|
