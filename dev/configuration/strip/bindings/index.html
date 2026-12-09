@@ -3361,6 +3361,9 @@ as it is: <code>["notify-send", "Volume {value}"]</code>.</p>
 own <code>PATH</code>, which can differ from your shell's when it runs as a systemd service) or by its full path. Pipes,
 redirects and loops belong in a script of your own: make it executable (<code>chmod +x</code>) and give its full path, e.g.
 <code>watch = "/home/me/bin/cpu-load"</code>.</p>
+<p>The programs get the daemon's environment. As a systemd service, the daemon may start before your desktop, without
+<code>DISPLAY</code> or <code>WAYLAND_DISPLAY</code>. A program that needs the screen, e.g. <code>xrandr</code>, then fails, see
+<a href="../../../guides/troubleshooting/#no-display">A program works in a terminal, but not from the daemon</a>.</p>
 <h2 id="watch-or-poll">Watch or poll<a class="headerlink" href="#watch-or-poll" title="Permanent link">&para;</a></h2>
 <p>A part that shows what a program prints takes one of two:</p>
 <table>

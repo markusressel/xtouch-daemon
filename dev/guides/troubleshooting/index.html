@@ -3215,6 +3215,33 @@ The inspector of the slot in the GUI shows the same.</p>
 <p><strong>A change does not show on the control surface.</strong> If the file has errors, the daemon logs them and keeps the old configuration:
 run <code>xtouch-daemon check-config</code>. A changed <code>[mqtt]</code> section needs <code>systemctl --user restart xtouch-daemon</code>. The
 <a href="../gui/#save-and-apply">GUI</a> tells whether the control surface runs the saved file.</p>
+<p><a id="no-display"></a><strong>A program works in a terminal, but not from the daemon.</strong> For example, a <code>poll</code> with <code>xrandr</code>
+lights an LED that should be dark, or a <code>run</code> with <code>xdotool</code> does nothing. The service starts with your login, often
+before your desktop tells systemd its <code>DISPLAY</code> or <code>WAYLAND_DISPLAY</code>. The daemon and its programs then have no display.
+Check it:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>tr<span class="w"> </span><span class="s1">'\0'</span><span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span>&lt;<span class="w"> </span>/proc/<span class="k">$(</span>systemctl<span class="w"> </span>--user<span class="w"> </span>show<span class="w"> </span>-p<span class="w"> </span>MainPID<span class="w"> </span>--value<span class="w"> </span>xtouch-daemon<span class="k">)</span>/environ<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>DISPLAY
+</span></code></pre></div>
+<p>No output means no display. <code>systemctl --user restart xtouch-daemon</code> helps until the next login. To fix it for good,
+start the service with your desktop session instead:</p>
+<ol>
+<li>
+<p>Run <code>systemctl --user edit xtouch-daemon</code> and write into the file it opens:</p>
+<div class="language-ini highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[Unit]</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="na">After</span><span class="o">=</span><span class="s">graphical-session.target</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">[Install]</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="na">WantedBy</span><span class="o">=</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">graphical-session.target</span>
+</span></code></pre></div>
+</li>
+<li>
+<p>Run <code>systemctl --user reenable xtouch-daemon</code>.</p>
+</li>
+</ol>
+<p>This needs a desktop that starts <code>graphical-session.target</code>, as GNOME and KDE Plasma do. Check it with
+<code>systemctl --user is-active graphical-session.target</code> while you are logged in. Without it, the service no longer starts
+by itself. In i3 or Sway, start a target of your own that <code>BindsTo=graphical-session.target</code>, after
+<code>systemctl --user import-environment DISPLAY WAYLAND_DISPLAY</code>.</p>
 <h2 id="home-assistant">Home Assistant<a class="headerlink" href="#home-assistant" title="Permanent link">&para;</a></h2>
 <p><strong>The entities are unavailable.</strong> They are available only while the daemon runs and the control surface is connected. Check the
 broker settings in <code>[mqtt]</code> and the log; the popover of the service pill in the GUI shows how the connection is doing,
