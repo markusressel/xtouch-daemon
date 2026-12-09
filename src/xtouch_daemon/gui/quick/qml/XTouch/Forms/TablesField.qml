@@ -91,6 +91,19 @@ FieldBase {
             }
         }
 
+        // what an empty list means (from the backend), e.g. that the parts name what a custom channel controls
+        Reveal {
+            width: parent.width
+            shown: tables.entries.length === 0 && tables.placeholder !== ""
+            FadeText {
+                objectName: "empty_" + tables.spec.name
+                width: parent.width
+                wrapMode: Text.Wrap
+                color: Theme.colors.text_muted
+                text: tables.placeholder
+            }
+        }
+
         Button {
             objectName: "add_" + tables.spec.name
             icon.source: "image://icon/plus"
