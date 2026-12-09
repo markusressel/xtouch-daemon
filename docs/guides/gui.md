@@ -469,6 +469,9 @@ A button's press, hold and LED
     - `watch: ...` in an LED shows what a program prints; `poll: ...` does too, run every `every` seconds;
       `entity: ...` shows an entity.
 
+    A program then shows as one field: its kind at the start (`run`), then its command line. A click on the kind
+    opens the list again; another program there keeps the line.
+
     A candidate with options of its own in a slot (a "place", see [Slots](../configuration/slots.md#places)) and a pool
     take only entries you pick from the lists (such as `recording`), not the typed ones.
 
