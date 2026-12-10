@@ -183,9 +183,10 @@ class Rig:
 
     def _replace_mixer(self) -> None:
         """A new mixer for the configuration, on the same surface, sound server and voice chat."""
-        state = self.mixer.state
+        state, before = self.mixer.state, self.mixer
         self.mixer.close()
         self.mixer = self._new_mixer()
+        self.mixer.carry(before)
         # the sound server reports again only once something changes
         self.mixer.on_state(state)
 

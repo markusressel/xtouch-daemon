@@ -65,6 +65,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A paused video in a browser keeps its `apps` channel present and its strip active also after the configuration was
+  loaded again or the daemon started: the channel finds the paused media player by the names of its processes. The
+  strips of `apps` channels keep their volume across a reload.
 - An application whose stream has no application name and no binary (e.g. Telegram's notifications, played through
   OpenAL) is named by its node (`Telegram`) instead of the stream's generic name (`Playback Stream`).
 - Holding the Solo buttons of the chord no longer runs their own `press` as well: on the strips of the chord, Solo

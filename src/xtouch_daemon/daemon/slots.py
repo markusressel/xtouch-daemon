@@ -11,7 +11,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from xtouch_daemon.audio.media import MediaPlayers
+from xtouch_daemon.audio.media import MediaPlayers, process_names
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.model import Config
 from xtouch_daemon.daemon.slot_files import (
@@ -392,6 +392,9 @@ class SlotEngine:
             players.players if players is not None else (),
             players.paused if players is not None else frozenset(),
             visible,
+            frozenset(name for player in players.paused for name in process_names(player))
+            if players is not None
+            else frozenset(),
         )
         if self.what_if is not None and self.situation is not None:
             # reality waits; nothing of the situation is kept
