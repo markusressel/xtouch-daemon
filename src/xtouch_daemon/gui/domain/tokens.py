@@ -108,6 +108,8 @@ class Size:
     The gap between the frame of a segmented control and its buttons: the border and a pixel. The buttons are as
     round as the frame there (`Radius.MEDIUM - SEGMENT_INSET`), so the thumb follows its outline.
     """
+    APP_ICON = 64
+    """The icon of the project in *Help > About*."""
     MENU_TEXT_WIDTH = 320
     """The widest line of the description of a menu item."""
     ACTION_MENU_WIDTH = 380

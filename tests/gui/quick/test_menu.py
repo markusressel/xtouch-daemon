@@ -151,3 +151,20 @@ def test_a_closing_window_with_a_menu_open_asks_all_the_same(ui: Ui, dialogs: Fa
     ui.settle()
 
     assert dialogs.shown == ["Save the changes before closing?"]
+
+
+def test_about_opens_centered_on_the_window(ui: Ui):
+    open_title(ui, "help")
+    ui.click("menu_about")
+    ui.wait_until(lambda: ui.shows("about_close"))
+
+    assert ui.text("about_version").startswith("Version ")
+    # the middle of the dialog is the middle of the window's content, wherever the menu was
+    name = ui.item("about_name")
+    middle = name.mapToScene(QPointF(name.width() / 2, 0))
+    content = ui.window.contentItem()
+    assert content is not None
+    assert abs(middle.x() - content.width() / 2) <= 1
+
+    ui.click("about_close")
+    ui.wait_until(lambda: not ui.shows("about_close"))

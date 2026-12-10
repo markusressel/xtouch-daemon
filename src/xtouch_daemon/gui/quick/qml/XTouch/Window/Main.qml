@@ -30,6 +30,10 @@ ApplicationWindow {
         target: window.shell
         function onCloseRequested() { window.close() }
         function onKeysRequested() { keysPopover.open() }
+        function onAboutRequested() {
+            aboutLoader.active = true
+            aboutLoader.item.open()
+        }
     }
 
     // the keys of the menus, wherever the focus is in the application
@@ -50,6 +54,12 @@ ApplicationWindow {
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     }
     DialogHost { dialogs: window.shell.dialogs }
+    // built when it opens the first time
+    Loader {
+        id: aboutLoader
+        active: false
+        sourceComponent: AboutDialog { shell: window.shell }
+    }
 
     PanelArea {
         id: panels

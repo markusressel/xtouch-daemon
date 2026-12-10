@@ -23,9 +23,11 @@ The parts around it use these (what it shows in the footer and the popovers is i
 """
 
 import logging
+from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import (
+    PYQT_VERSION_STR,
     QFileSystemWatcher,
     QObject,
     QTimer,
@@ -33,6 +35,7 @@ from PyQt6.QtCore import (
     pyqtProperty,
     pyqtSignal,
     pyqtSlot,
+    qVersion,
 )  # pyright: ignore[reportUnknownVariableType]
 from PyQt6.QtGui import QColor, QDesktopServices, QGuiApplication
 from PyQt6.QtQuick import QQuickWindow
@@ -41,6 +44,7 @@ from xtouch_daemon.audio.model import DISCONNECTED
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import Problem
 from xtouch_daemon.gui.domain import docs
+from xtouch_daemon.gui.domain.about import about
 from xtouch_daemon.gui.domain.apply import apply, describe
 from xtouch_daemon.gui.domain.changes import EVERYTHING, Change, Scope
 from xtouch_daemon.gui.domain.code_check import Codes, gui_outdated
@@ -149,6 +153,8 @@ class Shell(QObject):
     """The window began to host the virtual device (a daemon waits for it): the drawing plays on it."""
     keysRequested = pyqtSignal(arguments=[])
     """The menu Help asked for the keys: QML opens their popover."""
+    aboutRequested = pyqtSignal(arguments=[])
+    """*Help > About*: QML opens its dialog, centered on the window."""
     closeRequested = pyqtSignal(arguments=[])
     """The menu Quit: QML closes the window (which asks about unsaved changes)."""
     windowAttached = pyqtSignal(arguments=[])
@@ -375,6 +381,11 @@ class Shell(QObject):
         """The icon of the project, for the menu bar."""
         return QUrl.fromLocalFile(str(APP_ICON)).toString()
 
+    @pyqtProperty("QVariantMap", constant=True)
+    def about(self) -> dict[str, str]:  # pyright: ignore[reportRedeclaration]
+        """*Help > About*: `name`, `version`, `description`, `license`, `homepage`, `issues` and `runtime`."""
+        return asdict(about({"Qt": qVersion() or "", "PyQt": PYQT_VERSION_STR}))
+
     @pyqtProperty(QObject, constant=True)
     def panels(self) -> QObject:  # pyright: ignore[reportRedeclaration]
         """Where the Device and the Log are (see `Panels`)."""
@@ -507,6 +518,8 @@ class Shell(QObject):
                 QDesktopServices.openUrl(QUrl(docs.DOCS_URL))
             case ["keys"]:
                 self.keysRequested.emit()
+            case ["about"]:
+                self.aboutRequested.emit()
 
     @pyqtSlot(bool)
     def setRailLabels(self, shown: bool) -> None:

@@ -171,6 +171,8 @@ def menus(rail: list[tuple[str, str]]) -> list[Entry]:
             [
                 entry("docs", "&Documentation", Std.HelpContents),
                 entry("keys", "&Keyboard shortcuts"),
+                SEPARATOR,
+                entry("about", "&About xtouch-daemon", description="Version, license and where to find the project"),
             ],
         ),
     ]
