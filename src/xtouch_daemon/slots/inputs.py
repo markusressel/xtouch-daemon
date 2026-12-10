@@ -251,11 +251,7 @@ def channel_reasons(
         case "output" | "input":
             if not channel.devices:
                 return [("always", "")]
-            return [
-                ("device", device)
-                for device in sorted(observation.devices)
-                if any(device_matches(device, pattern) for pattern in channel.devices)
-            ]
+            return [("device", label) for label in _device_labels(channel, observation)]
         case "person":
             names = {person.lower() for person in channel.people}
             return [("person", person.name) for person in observation.people if person.name.lower() in names]
@@ -263,6 +259,29 @@ def channel_reasons(
             return [] if name in observation.absent else [("always", "")]
         case _:
             return [("always", "")]
+
+
+def _device_labels(channel: ChannelConfig, observation: Observation) -> list[str]:
+    """
+    The devices of an output or input that are there, by the names you know them by: the `label` of the choice that
+    takes one (`Speaker`), else its description (`Built-in Audio Analog Stereo`), else its node name.
+    """
+    labels: list[str] = []
+    for device in observation.sound_devices:
+        if device.direction != channel.type:
+            continue
+        names = (device.name, device.description)
+        if not any(device_matches(value, pattern) for value in names for pattern in channel.devices):
+            continue
+        choice = next(
+            (c for c in channel.choices if any(device_matches(value, str(c["device"])) for value in names)), None
+        )
+        label = (
+            str(choice["label"]) if choice is not None and choice.get("label") else device.description or device.name
+        )
+        if label not in labels:
+            labels.append(label)
+    return labels
 
 
 def device_owner(scene: Scene, device: SoundDevice, defaults: frozenset[str]) -> str | None:

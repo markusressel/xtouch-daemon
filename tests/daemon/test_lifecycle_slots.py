@@ -618,7 +618,7 @@ async def test_the_live_view_shows_the_slots_and_sets_modes_and_overrides(
         None,
         None,
         ("game if gaming: doesn't hold (gaming is off)", "shows out"),
-        HoldView("out", True, (HoldReason("device", "speaker"),)),
+        HoldView("out", True, (HoldReason("device", "speaker description"),)),
     )
     assert view.slots[1].pool == "auto"
     assert view.slots[1].member == "app:Spotify"
