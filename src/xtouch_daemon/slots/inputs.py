@@ -215,6 +215,45 @@ def present_now(name: str, channel: ChannelConfig, observation: Observation, tak
             return True
 
 
+def channel_reasons(
+    name: str, channel: ChannelConfig, observation: Observation, taken: tuple[str, ...] = ()
+) -> list[tuple[str, str]]:
+    """
+    What makes a channel present in the observation, as `(kind, what)` (the kinds of `HoldReason`): the same
+    decision as `present_now`, with its causes. `always` for a channel that needs nothing.
+    """
+    match channel.type:
+        case "apps":
+            reasons = [
+                ("playing", app)
+                for app in observation.playing
+                if app_matches(app, channel.streams) and not app_matches(app, taken)
+            ]
+            if observation.paused:
+                processes = expand_known(channel.match, Kind.PROCESSES)
+                reasons += [
+                    ("paused", player)
+                    for player in sorted(observation.paused)
+                    if app_matches(player, processes) and not app_matches(player, taken)
+                ]
+            return reasons
+        case "output" | "input":
+            if not channel.devices:
+                return [("always", "")]
+            return [
+                ("device", device)
+                for device in sorted(observation.devices)
+                if any(device_matches(device, pattern) for pattern in channel.devices)
+            ]
+        case "person":
+            names = {person.lower() for person in channel.people}
+            return [("person", person.name) for person in observation.people if person.name.lower() in names]
+        case "custom":
+            return [] if name in observation.absent else [("always", "")]
+        case _:
+            return [("always", "")]
+
+
 def device_owner(scene: Scene, device: SoundDevice, defaults: frozenset[str]) -> str | None:
     """
     The `output` or `input` channel that has a device: one whose `device` (or `choices`) takes its node name or
@@ -380,6 +419,21 @@ class Presence:
             delayed.update(present or kept, now)
         return frozenset(name for name, delayed in self._delayed.items() if delayed.value)
 
+    def reasons(self, name: str, observation: Observation) -> list[tuple[str, str]]:
+        """What holds a channel now (see `channel_reasons`), with the windows you can see that keep it."""
+        reasons = channel_reasons(name, self.scene.channels[name], observation, self._taken[name])
+        if name in self._windows and self._delayed[name].value:
+            reasons += [
+                ("window", process)
+                for process in sorted(observation.visible)
+                if app_matches(process, self._windows[name])
+            ]
+        return reasons
+
+    def pending(self, name: str) -> tuple[bool, float, float] | None:
+        """The delay that runs for a channel: towards what, since when, until when."""
+        return self._delayed[name].pending()
+
     def deadline(self) -> float | None:
         """When an absence becomes final, if one is pending."""
         return min((d for delayed in self._delayed.values() if (d := delayed.deadline()) is not None), default=None)
@@ -397,9 +451,12 @@ class Lingering[T]:
         self.successor = successor
         self._gone: dict[T, float | None] = {}
         """In the order they came: when each went, None while it is there."""
+        self._kept: set[T] = set()
+        """The names `keep` kept at the last update: their time only starts when nothing keeps them."""
 
     def update(self, names: tuple[T, ...], now: float, keep: Callable[[T], bool] = lambda name: False) -> tuple[T, ...]:
         """The names that are there, and those that went less than `after` ago or that `keep` keeps."""
+        self._kept = set()
         for name in names:
             if name not in self._gone:
                 gone = next(
@@ -414,6 +471,7 @@ class Lingering[T]:
             if keep(name):
                 # kept: `after` counts from when nothing keeps it any more
                 self._gone[name] = now
+                self._kept.add(name)
                 continue
             since = self._gone[name] = now if since is None else since
             if now - since >= self.after:
@@ -423,6 +481,13 @@ class Lingering[T]:
     def carry(self, before: Lingering[T]) -> None:
         """Goes on from where `before` was (a reload), with its own time after."""
         self._gone = dict(before._gone)
+
+    def ending(self, name: T) -> tuple[float, float] | None:
+        """When a name went and when it stops staying; None while it is there or kept (or unknown)."""
+        since = self._gone.get(name)
+        if since is None or name in self._kept:
+            return None
+        return since, since + self.after
 
     def deadline(self) -> float | None:
         return min((since + self.after for since in self._gone.values() if since is not None), default=None)
@@ -461,6 +526,17 @@ class PoolMembers:
                 lingering.carry(before._pools[name])
         self._devices.carry(before._devices)
         self._people.carry(before._people)
+
+    def app_ending(self, app: str) -> tuple[float, float] | None:
+        """When an application that stopped went and when its pool lets it go; None while it plays."""
+        own = pool_of_app(self.scene, app)
+        return self._pools.get(own or "", self._playing).ending(app)
+
+    def person_ending(self, person: Attendee) -> tuple[float, float] | None:
+        return self._people.ending(person)
+
+    def device_ending(self, device: SoundDevice) -> tuple[float, float] | None:
+        return self._devices.ending(device)
 
     def update(self, observation: Observation, now: float, present: frozenset[str] = frozenset()) -> Observation:
         """

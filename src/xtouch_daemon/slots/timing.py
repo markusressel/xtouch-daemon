@@ -48,3 +48,10 @@ class Delayed:
             return None
         raw, since = self._pending
         return since + (self.delay_on if raw else self.delay_off)
+
+    def pending(self) -> tuple[bool, float, float] | None:
+        """The value the input is turning to, since when and until when, None without a pending change."""
+        deadline = self.deadline()
+        if self._pending is None or deadline is None:
+            return None
+        return self._pending[0], self._pending[1], deadline

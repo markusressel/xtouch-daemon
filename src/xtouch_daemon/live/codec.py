@@ -173,12 +173,12 @@ def _slots(value: dict[str, Any] | None) -> SlotsState | None:
         ),
         {pool: tuple(members) for pool, members in value["waiting"].items()},
         _situation(value["now"]) if value.get("now") is not None else None,
-        tuple(filter(None, (_hold(hold) for hold in value.get("holds", ())))),
+        tuple(view for hold in value.get("holds", ()) if (view := _hold(hold)) is not None),
     )
 
 
 def _pending(value: dict[str, Any] | None) -> Pending | None:
-    return Pending(**value) if value is not None else None
+    return None if value is None else Pending(**value)
 
 
 def _hold(value: dict[str, Any] | None) -> HoldView | None:
