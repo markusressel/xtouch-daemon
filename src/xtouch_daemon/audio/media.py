@@ -118,8 +118,10 @@ class MediaPlayers(Protocol):
     players: tuple[Player, ...]
     paused: frozenset[Player]
     """The players that are paused, as of the last time the players were listed."""
+    playing: frozenset[Player]
+    """The players that play, as of the last time the players were listed (for `needs_player`)."""
     on_change: Callable[[], None] | None
-    """Called when `players` or `paused` changed, e.g. to step the slots."""
+    """Called when `players`, `paused` or `playing` changed, e.g. to step the slots."""
 
     async def run(self) -> None: ...
 
@@ -154,11 +156,14 @@ class MprisPlayers:
         self._bus: Any = None
         self.players: tuple[Player, ...] = ()
         self.paused: frozenset[Player] = frozenset()
+        self.playing: frozenset[Player] = frozenset()
         self.on_change: Callable[[], None] | None = None
 
-    def _show(self, players: tuple[Player, ...], paused: frozenset[Player]) -> None:
-        if (players, paused) != (self.players, self.paused):
-            self.players, self.paused = players, paused
+    def _show(
+        self, players: tuple[Player, ...], paused: frozenset[Player], playing: frozenset[Player] = frozenset()
+    ) -> None:
+        if (players, paused, playing) != (self.players, self.paused, self.playing):
+            self.players, self.paused, self.playing = players, paused, playing
             if self.on_change is not None:
                 self.on_change()
 
@@ -171,7 +176,7 @@ class MprisPlayers:
                 reported = False
                 while True:
                     players = await self._list()
-                    self._show(players, await self._paused(players))
+                    self._show(players, *await self._statuses(players))
                     await asyncio.sleep(self._interval)
             except (DBusError, OSError, EOFError) as e:
                 if not reported:
@@ -204,16 +209,21 @@ class MprisPlayers:
             players.append(Player(name, pid))
         return tuple(players)
 
-    async def _paused(self, players: tuple[Player, ...]) -> frozenset[Player]:
+    async def _statuses(self, players: tuple[Player, ...]) -> tuple[frozenset[Player], frozenset[Player]]:
+        """The players that are paused, and those that play."""
         paused: set[Player] = set()
+        playing: set[Player] = set()
         for player in players:
             try:
-                if await self.status(player) == "Paused":
-                    paused.add(player)
+                status = await self.status(player)
             except MediaCommandError:
                 # gone meanwhile, or it does not tell
-                pass
-        return frozenset(paused)
+                continue
+            if status == "Paused":
+                paused.add(player)
+            elif status == "Playing":
+                playing.add(player)
+        return frozenset(paused), frozenset(playing)
 
     def _player_call(self, player: Player, member: str, signature: str = "", body: list[Any] | None = None) -> Any:
         return self._call(

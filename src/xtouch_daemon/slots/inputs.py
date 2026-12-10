@@ -129,6 +129,8 @@ class Observation:
     """The custom channels whose `present` program says they are not there; the others are."""
     paused: frozenset[str] = frozenset()
     """The names of the paused media players and of their processes: they keep their `apps` channels present."""
+    players: frozenset[str] = frozenset()
+    """The names of the media players that play or are paused, and of their processes (`needs_player`)."""
     visible: frozenset[str] = frozenset()
     """The names of the processes with a window you can see (see `system.windows`), as `processes` has them."""
 
@@ -197,9 +199,12 @@ def present_now(name: str, channel: ChannelConfig, observation: Observation, tak
     """
     match channel.type:
         case "apps":
-            return any(
+            plays = any(
                 app_matches(app, channel.streams) and not app_matches(app, taken) for app in observation.playing
-            ) or _paused_player(channel, observation, taken)
+            )
+            if plays and channel.needs_player:
+                plays = _has_player(channel, observation.players, taken)
+            return plays or _paused_player(channel, observation, taken)
         case "output" | "input":
             patterns = channel.devices
             return not patterns or any(
@@ -404,10 +409,15 @@ def _paused_player(channel: ChannelConfig, observation: Observation, taken: tupl
     Whether a paused media player of the channel's processes is there: a browser ends the stream of a paused video a
     few seconds after the pause, and the player tells whose it is without a stream (also after a restart).
     """
-    if not observation.paused:
+    return _has_player(channel, observation.paused, taken)
+
+
+def _has_player(channel: ChannelConfig, players: frozenset[str], taken: tuple[str, ...]) -> bool:
+    """Whether one of `players` (names of media players and their processes) is one of the channel's processes."""
+    if not players:
         return False
     processes = expand_known(channel.match, Kind.PROCESSES)
-    return any(app_matches(name, processes) and not app_matches(name, taken) for name in observation.paused)
+    return any(app_matches(name, processes) and not app_matches(name, taken) for name in players)
 
 
 def _shown(processes: tuple[str, ...], visible: frozenset[str]) -> bool:

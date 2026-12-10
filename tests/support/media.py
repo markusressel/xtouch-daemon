@@ -10,6 +10,7 @@ class FakePlayers:
     def __init__(self, *players: Player) -> None:
         self.players = players
         self.paused: frozenset[Player] = frozenset()
+        self.playing: frozenset[Player] = frozenset()
         self.on_change: Callable[[], None] | None = None
         self.calls: list[tuple[str, object]] = []
         self.progresses: dict[str, float | None] = {}

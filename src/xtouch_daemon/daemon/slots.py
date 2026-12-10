@@ -413,6 +413,9 @@ class SlotEngine:
             frozenset(name for player in players.paused for name in process_names(player))
             if players is not None
             else frozenset(),
+            frozenset(name for player in players.paused | players.playing for name in process_names(player))
+            if players is not None
+            else frozenset(),
         )
         if self.what_if is not None and self.situation is not None:
             # reality waits; nothing of the situation is kept
