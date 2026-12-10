@@ -776,6 +776,7 @@ async def test_a_group_stays_while_its_channel_is_present(surface: RecordingSurf
     env = replace(env, present=lambda channel: channel in present)
     config = AppsStripConfig(type="apps", match=BROWSERS, label="Browser", color="yellow")
     strip = build(config, surface.strips[0], env, {})
+    assert isinstance(strip, AppGroupStrip)
     strip.update(state(stream(1, "Firefox", "firefox", volume=40)))
     # the video ended; the channel is still present (absent_after, a window on a screen): the slot keeps it, so does
     # the strip
