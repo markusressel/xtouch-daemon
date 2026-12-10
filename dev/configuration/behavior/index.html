@@ -3313,8 +3313,10 @@
 </table>
 <p>A reload takes every option of <code>[device]</code>: with another <code>name</code> or <code>virtual</code>, the daemon connects to the other control surface without a restart, and the strips show the same on it.</p>
 <h3 id="startup-and-shutdown-sequences">Startup and shutdown sequences<a class="headerlink" href="#startup-and-shutdown-sequences" title="Permanent link">&para;</a></h3>
-<p>After a connect the strips light up and their faders come up to their values; when the daemon stops, the strips go
-dark and their faders go down. <code>startup</code> and <code>shutdown</code> choose how:</p>
+<p>When the daemon connects to the control surface, the strips light up and their faders come up to their values; when
+the daemon stops, the strips go dark and their faders go down. <code>startup</code> and <code>shutdown</code> choose how. If the control
+surface comes back while the daemon runs (e.g. after you pulled its USB cable), the strips show everything at once,
+without the startup sequence.</p>
 <table>
 <thead>
 <tr>
