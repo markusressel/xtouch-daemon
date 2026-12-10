@@ -6,7 +6,7 @@ readme = "README.md"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{ name = "Markus Ressel", email = "mail+github@markusressel.de" }]
-requires-python = ">=3.14,<3.15"
+requires-python = ">=3.15,<3.16"
 keywords = ["x-touch", "behringer", "mackie-control", "pipewire", "pulseaudio", "mixer", "midi", "daemon"]
 classifiers = [
     "Development Status :: 4 - Beta",
