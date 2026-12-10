@@ -21,6 +21,7 @@ dependencies = [
     "click>=8.1",
     "dbus-fast>=5.2.0",
     "haad-mqtt-autodiscovery",
+    "prometheus-client>=0.21",
     "pulsectl-asyncio>=1.2",
     "pydantic>=2.7",
     "websockets>=15",

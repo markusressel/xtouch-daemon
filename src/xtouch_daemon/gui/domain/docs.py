@@ -26,6 +26,7 @@ PAGES: dict[str, str] = {
     "switching": "configuration/slots/#controls-and-the-chord",
     "voip": "configuration/channels/people/#voice-chat",
     "loudness": "configuration/channels/applications/#profiles",
+    "metrics": "configuration/behavior/#metrics",
 }
 """The pages, and the settings by page."""
 

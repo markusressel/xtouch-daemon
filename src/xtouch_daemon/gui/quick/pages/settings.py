@@ -53,7 +53,17 @@ SECTION_TITLES = {
 }
 """The headings of sections that share a page: the MQTT broker is how Home Assistant is reached, its API how the
 entities are."""
-SETTINGS_PAGES = ("behavior", "aliases", "mqtt", "homeassistant", "switching", "voip", "loudness", "device")
+SETTINGS_PAGES = (
+    "behavior",
+    "aliases",
+    "mqtt",
+    "homeassistant",
+    "switching",
+    "voip",
+    "loudness",
+    "metrics",
+    "device",
+)
 """The settings, the ones changed most often first: `[device]` is set once, if ever."""
 SETTINGS_GROUPS = {
     "mqtt": ("mqtt", "homeassistant"),

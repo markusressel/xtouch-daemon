@@ -57,6 +57,7 @@ nav = [
     { "Commands" = "reference/commands.md" },
     { "Hardware and protocol" = "reference/hardware.md" },
     { "Voice chat bridge" = "reference/voice-chat-bridge.md" },
+    { "Metrics" = "reference/metrics.md" },
   ] },
   { "Development" = [
     "development/index.md",

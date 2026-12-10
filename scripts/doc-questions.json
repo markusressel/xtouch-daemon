@@ -611,5 +611,11 @@
     "topic": "control surface",
     "question": "The motor faders move too abruptly for my taste when a volume changes. Can I make them glide more slowly?",
     "answer": "Yes: `[faders] glide` is the time, in milliseconds (about, 100 by default, 20 to 2000), a fader takes to glide to a new volume; a higher value moves more calmly. `slow_glide` (300 by default) is the time of the big moves: to the bottom when a strip has nothing left to control or the daemon stops, and to its place after a connect; below about 200 a motor may stop short of the bottom. Both are on the GUI's page Extender, under Fader motion, and apply with a reload."
+  },
+  {
+    "id": "q34",
+    "topic": "monitoring",
+    "question": "I run Prometheus and Grafana on my home server. Can I see in Grafana whether my control surface is connected and how often I press its buttons?",
+    "answer": "Yes: turn on `[metrics]` (`enabled = true`; off by default). The daemon then serves its metrics for Prometheus at `http://<listen>:<port>/metrics`, by default on 127.0.0.1 port 9798; for Prometheus on another machine, set `listen = \"0.0.0.0\"` (the metrics have no password) and add the computer as a target of a scrape job. `xtouch_surface_connected` is 1 while the control surface is connected, and `xtouch_button_presses_total` counts the presses by `strip` and `button`. The GUI has the options on the page Settings, under Metrics; a reload takes them."
   }
 ]

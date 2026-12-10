@@ -137,6 +137,15 @@
         }
       }
     },
+    "metrics": {
+      "$ref": "#/$defs/MetricsConfig",
+      "default": {
+        "enabled": false,
+        "listen": "127.0.0.1",
+        "port": 9798
+      },
+      "description": "The metrics of the daemon for Prometheus, e.g. for a dashboard in Grafana."
+    },
     "channel": {
       "type": "object",
       "description": "The channels: what the strips control (devices, applications, people, Home Assistant).",
@@ -2408,6 +2417,34 @@
         }
       },
       "title": "LoudnessConfig",
+      "type": "object"
+    },
+    "MetricsConfig": {
+      "additionalProperties": false,
+      "description": "The metrics of the daemon for Prometheus.",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Serves the metrics of the daemon for Prometheus, at `http://<listen>:<port>/metrics`.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "listen": {
+          "default": "127.0.0.1",
+          "description": "The address the metrics are served at. `127.0.0.1` keeps them on this computer; `0.0.0.0` serves them to every\nnetwork it is in, e.g. for Prometheus on another machine.",
+          "title": "Listen",
+          "type": "string"
+        },
+        "port": {
+          "default": 9798,
+          "description": "The TCP port of the metrics.",
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Port",
+          "type": "integer"
+        }
+      },
+      "title": "MetricsConfig",
       "type": "object"
     },
     "MoviesConfig": {
