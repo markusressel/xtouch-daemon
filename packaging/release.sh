@@ -23,13 +23,36 @@ usage() {
 	exit "${1:-1}"
 }
 
+# colors on a terminal, unless NO_COLOR is set (https://no-color.org)
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+	bold=$'\e[1m' blue=$'\e[1;34m' green=$'\e[1;32m' yellow=$'\e[1;33m' reset=$'\e[0m'
+else
+	bold="" blue="" green="" yellow="" reset=""
+fi
+if [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then
+	red=$'\e[1;31m' red_reset=$'\e[0m'
+else
+	red="" red_reset=""
+fi
+
 die() {
-	echo "error: $*" >&2
+	echo "${red}error: $*${red_reset}" >&2
 	exit 1
 }
 
+# a step
 info() {
-	echo "==> $*"
+	echo "${blue}==>${reset} ${bold}$*${reset}"
+}
+
+# a result: what was done
+ok() {
+	echo "${green}==> $*${reset}"
+}
+
+# a result: nothing was done
+skip() {
+	echo "${yellow}==> $*${reset}"
 }
 
 confirm() {
@@ -106,13 +129,13 @@ EOF
 
 	git --no-pager diff
 	if ! confirm "Commit \"Release $version\" and push it to main?"; then
-		echo "Nothing committed; the changes stay in the working tree."
+		skip "Nothing committed; the changes stay in the working tree."
 		exit 1
 	fi
 	git add pyproject.toml uv.lock CHANGELOG.md
 	git commit --quiet -m "Release $version"
 	git push --quiet origin main
-	info "Pushed. Next: packaging/release.sh publish $version (just release-publish $version)"
+	ok "Pushed \"Release $version\" to main. Next: packaging/release.sh publish $version (just release-publish $version)"
 }
 
 publish() {
@@ -141,7 +164,7 @@ publish() {
 	[ -n "$run" ] || die "no run of the Release workflow for $version showed up"
 	gh run watch "$run" --interval 30 --exit-status > /dev/null ||
 		die "the Release workflow failed: $repo_url/actions/runs/$run"
-	info "Released: $repo_url/releases/tag/$version"
+	ok "Released on GitHub: $repo_url/releases/tag/$version"
 
 	packaging/aur/publish.sh "$version"
 
@@ -155,8 +178,9 @@ publish() {
 	if ! git diff --cached --quiet; then
 		git commit --quiet -m "AUR: the PKGBUILDs of $version"
 		git push --quiet origin main
+		ok "Pushed the PKGBUILDs of $version to main"
 	fi
-	info "Done: $version is on GitHub and the AUR"
+	ok "Done: $version is on GitHub and the AUR"
 }
 
 case "$step" in

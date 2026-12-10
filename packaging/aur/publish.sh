@@ -24,13 +24,36 @@ usage() {
 	exit "${1:-1}"
 }
 
+# colors on a terminal, unless NO_COLOR is set (https://no-color.org)
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+	bold=$'\e[1m' blue=$'\e[1;34m' green=$'\e[1;32m' yellow=$'\e[1;33m' reset=$'\e[0m'
+else
+	bold="" blue="" green="" yellow="" reset=""
+fi
+if [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then
+	red=$'\e[1;31m' red_reset=$'\e[0m'
+else
+	red="" red_reset=""
+fi
+
 die() {
-	echo "error: $*" >&2
+	echo "${red}error: $*${red_reset}" >&2
 	exit 1
 }
 
+# a step
 info() {
-	echo "==> $*"
+	echo "${blue}==>${reset} ${bold}$*${reset}"
+}
+
+# a result: what was done
+ok() {
+	echo "${green}==> $*${reset}"
+}
+
+# a result: nothing was done
+skip() {
+	echo "${yellow}==> $*${reset}"
 }
 
 assume_yes=false
@@ -131,7 +154,7 @@ for pkg in "${packages[@]}"; do
 	prepare_clone "$pkg"
 	build "$pkg"
 	if cmp -s "$work_dir/$pkg/PKGBUILD" "$aur_dir/$pkg/PKGBUILD" && cmp -s "$work_dir/$pkg/.SRCINFO" "$aur_dir/$pkg/.SRCINFO"; then
-		info "$pkg: no changes"
+		skip "$pkg: no changes"
 	else
 		changed+=("$pkg")
 		echo
@@ -144,7 +167,7 @@ for pkg in "${packages[@]}"; do
 done
 
 if [ ${#changed[@]} -eq 0 ]; then
-	info "Nothing to publish"
+	skip "Nothing to publish: the AUR has these PKGBUILDs already"
 	exit 0
 fi
 
@@ -154,7 +177,7 @@ if [ "$assume_yes" != true ]; then
 	case "$answer" in
 	y | Y | yes) ;;
 	*)
-		echo "Aborted, nothing was published. The AUR clones under $aur_dir are unchanged."
+		skip "Aborted, nothing was published. The AUR clones under $aur_dir are unchanged."
 		exit 1
 		;;
 	esac
@@ -166,6 +189,7 @@ for pkg in "${changed[@]}"; do
 	git -C "$aur_dir/$pkg" add PKGBUILD .SRCINFO
 	git -C "$aur_dir/$pkg" commit --quiet -m "Release $(sed -n 's/^pkgver=//p' "$aur_dir/$pkg/PKGBUILD")-$(sed -n 's/^pkgrel=//p' "$aur_dir/$pkg/PKGBUILD")"
 	git -C "$aur_dir/$pkg" push origin HEAD:master
+	ok "$pkg: published"
 done
 
-info "Done"
+ok "Published ${changed[*]} $version to the AUR"
