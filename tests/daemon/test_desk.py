@@ -28,7 +28,7 @@ class Recorder:
     """A presenter that records what it got; its meter shows `targets`, or without audio `held`."""
 
     def __init__(self, targets: set[CaptureTarget] | None = None, held: Reading | None = None) -> None:
-        self.events: list[tuple[str, object]] = []
+        self.events: list[tuple[object, ...]] = []
         self.targets = targets or set()
         self.held = held
         self.points: list[MeterPoint] = []
@@ -39,8 +39,11 @@ class Recorder:
     def on_touch(self, touched: bool) -> None:
         self.events.append(("touch", touched))
 
-    def on_button(self, button: Button, pressed: bool) -> None:
-        self.events.append((button.name, pressed))
+    def on_button(self, button: Button, pressed: bool, contested: bool = False) -> None:
+        self.events.append((button.name, pressed, contested) if contested else (button.name, pressed))
+
+    def cancel_press(self, button: Button) -> None:
+        self.events.append(("cancel", button.name))
 
     def on_encoder(self, steps: int) -> None:
         self.events.append(("encoder", steps))
@@ -171,6 +174,10 @@ def test_a_finger_on_fader_2_during_a_change_of_slot_7_keeps_slot_2_and_its_new_
 def test_the_chord_of_solo_buttons(surface: RecordingSurface) -> None:
     chords: list[int] = []
     desk = Desk(surface, frozenset({0, 7}), lambda: chords.append(1))
+    first, other, last = Recorder(), Recorder(), Recorder()
+    desk.bind(0, first)
+    desk.bind(3, other)
+    desk.bind(7, last)
 
     def solo(strip: int, pressed: bool) -> None:
         surface.on_event(protocol.ButtonPressed(strip, Button.SOLO, pressed))
@@ -180,6 +187,9 @@ def test_the_chord_of_solo_buttons(surface: RecordingSurface) -> None:
     assert chords == []
     solo(7, True)
     assert chords == [1]
+    # the presses on the strips of the chord waited, and the chord took them; the others act at once
+    assert first.events == last.events == [("SOLO", True, True), ("cancel", "SOLO")]
+    assert other.events == [("SOLO", True)]
     # once per chord: both have to be let go first
     solo(7, False)
     solo(7, True)

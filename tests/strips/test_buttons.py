@@ -124,3 +124,27 @@ async def test_a_button_does_one_thing_on_a_press_and_another_on_hold(surface: R
     await settle()
 
     assert actions.calls == ["cycle", "mode night"]
+
+
+async def test_a_press_acts_on_the_way_down_unless_the_chord_may_take_the_button(
+    surface: RecordingSurface, env: StripEnv
+) -> None:
+    actions = Actions()
+    strip = strip_with(surface, dataclasses.replace(env, actions=actions), solo=ButtonSetup("toggle:screen"))
+    strip.update(MUTED)
+
+    strip.on_button(Button.SOLO, True)
+    assert actions.calls == ["toggle screen"]
+    strip.on_button(Button.SOLO, False)
+
+    # on a strip of the chord: the press waits for the button to be let go
+    strip.on_button(Button.SOLO, True, contested=True)
+    assert actions.calls == ["toggle screen"]
+    strip.on_button(Button.SOLO, False)
+    assert actions.calls == ["toggle screen", "toggle screen"]
+
+    # the chord took it: it never acts
+    strip.on_button(Button.SOLO, True, contested=True)
+    strip.cancel_press(Button.SOLO)
+    strip.on_button(Button.SOLO, False)
+    assert actions.calls == ["toggle screen", "toggle screen"]

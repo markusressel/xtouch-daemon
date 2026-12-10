@@ -23,7 +23,7 @@ from xtouch_daemon.config.bindings import (
     fill,
     placeholders_of,
 )
-from xtouch_daemon.config.buttons import HOLD_TIME, WHILE_HELD, Action, ButtonSetup, LaunchAction, indicator
+from xtouch_daemon.config.buttons import Action, ButtonSetup, LaunchAction, indicator
 from xtouch_daemon.config.sections import BehaviorConfig
 from xtouch_daemon.config.values import ColorName, EncoderMode, Indicator, MeterPoint, MuteLed, color_of
 from xtouch_daemon.hardware.protocol import METER_MAX, Button, Color, Led, RingMode
@@ -33,6 +33,7 @@ from xtouch_daemon.strips.bound import BoundParts, Parts, led_key
 from xtouch_daemon.strips.describe import button_text
 from xtouch_daemon.strips.entity import call_service, press_easyeffects
 from xtouch_daemon.strips.knobs import BalanceKnob, CommandKnob, HomeAssistantKnob, Knob, VolumeKnob, ring_position
+from xtouch_daemon.strips.presses import Presses
 from xtouch_daemon.strips.value import led_of_line, level_of_line, run_program, value_text
 from xtouch_daemon.system.commands import Commands
 from xtouch_daemon.system.launch import LaunchButton, Launcher
@@ -224,8 +225,11 @@ class StripController:
     def on_touch(self, touched: bool) -> None:
         pass
 
-    def on_button(self, button: Button, pressed: bool) -> None:
+    def on_button(self, button: Button, pressed: bool, contested: bool = False) -> None:
         pass
+
+    def cancel_press(self, button: Button) -> None:
+        """Something else took the button that is down (the chord): its press waits no longer."""
 
     def on_encoder(self, steps: int) -> None:
         pass
@@ -296,8 +300,7 @@ class VolumeStrip(StripController):
     (`knobs.py`: e.g. fine steps of the volume, or the balance). The LCD shows the label and the volume (or
     "muted"), the ring what the encoder controls, and the LEDs of the buttons (`Look.buttons`) what they are
     configured to (e.g. the rec LED whether an application records). Select, Rec and Solo do what their press and hold
-    say (`act()`): a hold once the button is down for HOLD_TIME, a press when it is let go before (at once without a
-    hold).
+    say (`act()`), when `presses.Presses` says.
 
     The fader goes from `min_volume` at the bottom to `max_volume` at the top (by default 0 and `behavior.max_volume`),
     the encoder stays in that range too.
@@ -352,10 +355,8 @@ class VolumeStrip(StripController):
         self.encoder_mode: EncoderMode = encoder
         """What the encoder does by the configuration; while the fader is taken, it sets the volume (see `knob`)."""
         self.knob = self._new_knob()
-        self._holds: dict[Button, asyncio.TimerHandle] = {}
-        """The buttons pressed whose hold comes once HOLD_TIME is over."""
-        self._acting: dict[Button, Action] = {}
-        """The buttons held whose action lasts until they are let go (`WHILE_HELD`)."""
+        self._presses = Presses(self._acted)
+        """When the presses and holds of Select, Rec and Solo act."""
         self._talking = False
         """Mute went off for `talk`: it goes on again when the button is let go."""
         self._launches: dict[Button, LaunchButton] = {}
@@ -581,7 +582,7 @@ class VolumeStrip(StripController):
                 # (the LED of a press that switches EasyEffects shows its line: `config.buttons.resolved()`)
                 return Led.OFF
             case "talk" | "mute_others":
-                return Led.ON if button in self._acting else Led.OFF
+                return Led.ON if self._presses.acting(button) else Led.OFF
             case "cycle_modes":
                 return Led.ON if self.env.actions is not None and self.env.actions.mode != "default" else Led.OFF
             case str() if action.startswith(("mode:", "toggle:")):
@@ -797,16 +798,12 @@ class VolumeStrip(StripController):
         super().close()
         self._end_notice_timer()
         self.knob.close()
-        for timer in self._holds.values():
-            timer.cancel()
-        self._holds.clear()
-        for button in list(self._acting):
-            self._end_action(button)
+        self._presses.close()
         if self.controls is not None:
             self.controls.close()
         self.bound.close()
 
-    def on_button(self, button: Button, pressed: bool) -> None:
+    def on_button(self, button: Button, pressed: bool, contested: bool = False) -> None:
         if button == Button.MUTE:
             if pressed and self.level is not None and self.accepts_input():
                 # a press a moment ago counts, though the sound server has not reported it yet
@@ -814,44 +811,18 @@ class VolumeStrip(StripController):
                 self._mute_wanted = not muted
                 self.run_command(self._toggle_mute(not muted), "mute")
             return
+        if not pressed:
+            self._presses.up(button)
+            return
         setup = self.look.buttons.get(button)
-        if setup is None or not setup.acts:
-            return
-        if pressed:
-            if setup.hold == "off":
-                self._start_action(button, setup.press)
-            else:
-                self._cancel_hold(button)
-                self._holds[button] = asyncio.get_running_loop().call_later(HOLD_TIME, self._held, button, setup.hold)
-            return
-        timer = self._holds.pop(button, None)
-        if timer is not None:
-            # let go before the hold: a press
-            timer.cancel()
-            self._start_action(button, setup.press)
-        self._end_action(button)
+        if setup is not None and setup.acts:
+            self._presses.down(button, setup, contested)
 
-    def _cancel_hold(self, button: Button) -> None:
-        timer = self._holds.pop(button, None)
-        if timer is not None:
-            timer.cancel()
+    def cancel_press(self, button: Button) -> None:
+        self._presses.cancel(button)
 
-    def _held(self, button: Button, action: Action) -> None:
-        self._holds.pop(button, None)
-        self._start_action(button, action)
-
-    def _start_action(self, button: Button, action: Action) -> None:
-        if isinstance(action, str) and action in WHILE_HELD:
-            self._acting[button] = action
-        self.act(button, action, True)
-        if self.state_known is not None:
-            self.show_buttons(self.state_known)
-
-    def _end_action(self, button: Button) -> None:
-        action = self._acting.pop(button, None)
-        if action is None:
-            return
-        self.act(button, action, False)
+    def _acted(self, button: Button, action: Action, down: bool) -> None:
+        self.act(button, action, down)
         if self.state_known is not None:
             self.show_buttons(self.state_known)
 

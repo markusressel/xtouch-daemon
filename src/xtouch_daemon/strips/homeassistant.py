@@ -544,7 +544,7 @@ class HomeAssistantStrip(StripController):
     def on_encoder_press(self, pressed: bool) -> None:
         self._event("encoder_pressed" if pressed else "encoder_released")
 
-    def on_button(self, button: Button, pressed: bool) -> None:
+    def on_button(self, button: Button, pressed: bool, contested: bool = False) -> None:
         self._event(f"{button.name.lower()}_{'pressed' if pressed else 'released'}")
 
     def _event(self, event_type: str) -> None:

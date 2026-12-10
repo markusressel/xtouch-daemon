@@ -148,7 +148,8 @@ hold, a range) only if it turns out to be missing.
    - A place in `[slots]` sets only the LED of a button: what a button does belongs to the channel.
    - `homeassistant` sends events for the press and the release (`select_pressed`, ...); its LED is `led`, not an
      entity of Home Assistant. `talk`, `mute_others` and `homeassistant` last while held and take no `hold`.
-   - On the strips of the chord, Solo does the chord as well as its action.
+   - On the strips of the chord, the press of Solo waits for the release; the chord takes it (it never acts) once all
+     Solo buttons of the chord are down. `strips/presses.py` has the rule for all buttons.
    - The GUI: a row per button with three lists (press and hold take typed actions too), the defaults of the type as
      placeholders; a part set alone keeps the short form (`rec = "muted"`, `select = false`).
 

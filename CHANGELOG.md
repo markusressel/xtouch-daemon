@@ -52,6 +52,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Holding the Solo buttons of the chord no longer runs their own `press` as well: on the strips of the chord, Solo
+  acts when you let go of it, and not at all when the chord took it. Elsewhere a button without a `hold` acts as soon
+  as you press it.
 - GUI: the help of an option inside a binding (e.g. "Program" of a meter) was cut off at the right edge.
 
 - GUI: the help of what a binding is (e.g. "between `min` and `max`") shows its code as code, not backticks.

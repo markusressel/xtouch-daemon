@@ -449,7 +449,10 @@ class SlotClaim:
             return
         self._event("encoder_pressed" if pressed else "encoder_released")
 
-    def on_button(self, button: Button, pressed: bool) -> None:
+    def cancel_press(self, button: Button) -> None:
+        """(A claim's press acts at once, and a claim can't take the press of Solo on the slots of the chord.)"""
+
+    def on_button(self, button: Button, pressed: bool, contested: bool = False) -> None:
         action = self.action(button)
         if action == HOME_ASSISTANT:
             self._event(f"{button.name.lower()}_{'pressed' if pressed else 'released'}")

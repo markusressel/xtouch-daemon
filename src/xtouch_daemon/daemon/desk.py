@@ -34,7 +34,14 @@ class Hands(Protocol):
 
     def on_fader(self, fraction: float) -> None: ...
     def on_touch(self, touched: bool) -> None: ...
-    def on_button(self, button: Button, pressed: bool) -> None: ...
+    def on_button(self, button: Button, pressed: bool, contested: bool = False) -> None:
+        """A button went down or up; `contested`: down, and the chord may still take it (its press waits)."""
+        ...
+
+    def cancel_press(self, button: Button) -> None:
+        """The chord took the button that is down: its press never acts."""
+        ...
+
     def on_encoder(self, steps: int) -> None: ...
     def on_encoder_press(self, pressed: bool) -> None: ...
 
@@ -191,7 +198,7 @@ class Desk:
             case protocol.ButtonPressed(strip=strip, button=button, pressed=pressed):
                 control = CLAIMABLE_BUTTONS.get(button)
                 if (owner := self._press((strip, button), control, pressed)) is not None:
-                    owner.on_button(button, pressed)
+                    owner.on_button(button, pressed, pressed and self._contested(strip, button))
                 if button == Button.SOLO:
                     self._follow_chord(strip, pressed)
             case protocol.EncoderTurned(strip=strip, steps=steps):
@@ -232,6 +239,10 @@ class Desk:
             case _:
                 return False
 
+    def _contested(self, strip: int, button: Button) -> bool:
+        """Whether the chord may take the press of a button."""
+        return button == Button.SOLO and strip in self.chord
+
     def _follow_chord(self, strip: int, pressed: bool) -> None:
         if strip not in self.chord:
             return
@@ -242,6 +253,9 @@ class Desk:
         if self._held_solos == self.chord:
             # once per chord: the buttons have to be let go first
             self._held_solos.clear()
+            for chord_strip in self.chord:
+                if (owner := self._pressed.get((chord_strip, Button.SOLO))) is not None:
+                    owner.cancel_press(Button.SOLO)
             self.on_chord()
 
     # -- meters ---------------------------------------------------------------------------------------------------
