@@ -162,7 +162,10 @@ class BehaviorConfig(WithPresets):
     reset_volume: Volume = 100
     """The volume a push on a `volume` encoder sets, within the range of the strip."""
     meters: bool = True
-    """The LED meters show the level. Off, every meter stays dark; `meter` turns off a single one."""
+    """
+    The LED meters show the level. Off, every meter stays dark. To turn off one meter, set Meter of its channel to
+    `off`.
+    """
     meter_point: Annotated[MeterPoint, METER_POINTS] = "pre_fader"
     """
     Where the meters take the level: before the volume and Mute of the strip, or after them. A channel or a place
