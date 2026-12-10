@@ -59,6 +59,11 @@ Rectangle {
                     width: parent.width
                     slots: box.slots
                 }
+                SlotHolds {
+                    width: parent.width
+                    slots: box.slots
+                    info: box.info
+                }
             }
         }
         RichFadeText {

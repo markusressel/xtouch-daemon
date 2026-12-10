@@ -200,6 +200,43 @@ class VoipState:
 
 
 @dataclass(frozen=True)
+class HoldReason:
+    """
+    One thing that holds a channel, a member of a pool or the candidate of a slot now. `kind` is one of:
+    `playing` (an application plays: `what` is the application), `paused` (a paused media player: its name),
+    `window` (a window you can see: the process), `recording` (an application records: its name), `process` (a
+    process runs: its name), `person` (a person in the voice chat: the name), `voice_chat` (in a channel of the voice
+    chat), `device` (a sound device is there: its name), `state` (a state or mode the candidate asks for is on: its
+    name), `hold` (it stopped, and stays a while: `what` is what stopped), `always` (it needs nothing: an output, an
+    input, a custom channel; `what` is "").
+    """
+
+    kind: str
+    what: str
+
+
+@dataclass(frozen=True)
+class Pending:
+    """A timer that runs: the value changes to `towards` at `until` if nothing changes before. Unix times."""
+
+    towards: bool
+    since: float
+    until: float
+
+
+@dataclass(frozen=True)
+class HoldView:
+    """What holds a channel (`subject` is its name) or a member of a pool (`app:Telegram`, `person:Alice`)."""
+
+    subject: str
+    present: bool
+    reasons: tuple[HoldReason, ...] = ()
+    """What holds it now; empty while nothing does (it may still stay: `pending`)."""
+    pending: Pending | None = None
+    """The timer that runs for it: `present_after`, `absent_after`, the `hold` of a pool, `delay_on`/`delay_off`."""
+
+
+@dataclass(frozen=True)
 class SlotView:
     """What a slot shows (see `slots.resolver.Shown`) and why."""
 
@@ -211,6 +248,13 @@ class SlotView:
     member: str | None
     """The application (`app:<name>`), person (`person:<name>`) or channel a pool hands out."""
     why: tuple[str, ...]
+    hold: HoldView | None = None
+    """
+    What holds what the slot shows: the reasons of its channel or member and the states its candidate asks for;
+    `pending` is the timer that ends it soonest (or brings it). None for nothing at all, or from an older daemon.
+    """
+    then: str | None = None
+    """What the slot shows once that goes (a channel, or a member as `member`), None for nothing."""
 
 
 @dataclass(frozen=True)
@@ -232,6 +276,8 @@ class StateView:
     When it got which value in the last day, oldest first, as Unix times: its changes, and the one before them (its
     value at the start of the day).
     """
+    pending: Pending | None = None
+    """The `delay_on` or `delay_off` that runs, None without one."""
 
 
 @dataclass(frozen=True)
@@ -248,6 +294,8 @@ class SlotsState:
     """Per pool, the members that got no slot."""
     now: Situation | None = None
     """Reality as a situation, where Simulate starts (see `situation_now`); None before the first step."""
+    holds: tuple[HoldView, ...] = ()
+    """What holds each channel and each member of a pool, in the order of the file (channels, then members)."""
 
 
 @dataclass(frozen=True)

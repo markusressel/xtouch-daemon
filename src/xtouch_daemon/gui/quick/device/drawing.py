@@ -25,6 +25,7 @@ from PyQt6.QtGui import QKeyEvent
 
 from xtouch_daemon.gui.domain.looks import UNKNOWN, StripFace
 from xtouch_daemon.gui.quick.device.geometry import HEIGHT, MARGIN_X, MARGIN_Y, PANEL, SPACING, WIDTH, slot_position
+from xtouch_daemon.gui.quick.device.painting import PANEL_RADIUS
 from xtouch_daemon.gui.quick.device.strip import Hand, Mover, StripPainter
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.messages import moving
@@ -161,6 +162,27 @@ class Drawing(QObject):
     @pyqtProperty(int, notify=layoutChanged)
     def stripHeight(self) -> int:  # pyright: ignore[reportRedeclaration]
         return ceil(HEIGHT * self.scale)
+
+    @pyqtProperty(float, notify=layoutChanged)
+    def panelWidth(self) -> float:  # pyright: ignore[reportRedeclaration]
+        """The width of the panel in pixels (the info bar under it takes the same)."""
+        return PANEL.width() * self.scale
+
+    @pyqtProperty(float, notify=layoutChanged)
+    def panelRadius(self) -> float:  # pyright: ignore[reportRedeclaration]
+        """The radius of the panel's corners in pixels."""
+        return PANEL_RADIUS * self.scale
+
+    @pyqtProperty(float, notify=layoutChanged)
+    def stripSpacing(self) -> float:  # pyright: ignore[reportRedeclaration]
+        """The gap between two strips in pixels."""
+        return SPACING * self.scale
+
+    @pyqtProperty("QVariantList", notify=layoutChanged)
+    def gaps(self) -> list[float]:  # pyright: ignore[reportRedeclaration]
+        """The middles of the gaps between the strips, in pixels from the left edge of the panel."""
+        step = WIDTH + SPACING
+        return [(MARGIN_X + index * step - SPACING / 2) * self.scale for index in range(1, protocol.STRIPS)]
 
     @pyqtProperty(int, constant=True)
     def minimumHeight(self) -> int:  # pyright: ignore[reportRedeclaration]

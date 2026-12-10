@@ -30,6 +30,8 @@ from xtouch_daemon.daemon.slots import SlotEngine, focused_apps
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
 from xtouch_daemon.live.messages import (
+    HoldReason,
+    HoldView,
     Reply,
     SetMode,
     SetOverride,
@@ -610,7 +612,13 @@ async def test_the_live_view_shows_the_slots_and_sets_modes_and_overrides(
     assert view is not None
     assert (view.mode, view.mode_pick) == ("default", None)
     assert view.slots[0] == SlotView(
-        1, 1, "out", None, None, ("game if gaming: doesn't hold (gaming is off)", "shows out")
+        1,
+        1,
+        "out",
+        None,
+        None,
+        ("game if gaming: doesn't hold (gaming is off)", "shows out"),
+        HoldView("out", True, (HoldReason("device", "speaker description"),)),
     )
     assert view.slots[1].pool == "auto"
     assert view.slots[1].member == "app:Spotify"

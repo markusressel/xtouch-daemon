@@ -12,7 +12,16 @@ from tests.gui.quick.slots_helpers import click_row, model_rows, page, polish, p
 from tests.support.quick import Ui
 from xtouch_daemon.gui.quick.forms.form import Form
 from xtouch_daemon.gui.quick.pages.channels import ChannelsPage
-from xtouch_daemon.live.messages import SetMode, SetOverride
+from xtouch_daemon.live.messages import (
+    HoldReason,
+    HoldView,
+    Pending,
+    SetMode,
+    SetOverride,
+    SlotsState,
+    SlotView,
+    Snapshot,
+)
 
 
 def info(ui: Ui) -> dict[str, object]:
@@ -465,3 +474,41 @@ def test_the_inspector_removes_the_candidate_picked_and_the_card_only_adds(ui: U
     assert not ui.shows("remove_candidate")
     slots.remove(3)
     assert document.get(("slots", "3")) == "auto"
+
+
+def holding(now: float) -> Snapshot:
+    """Slot 1 shows telegram, which leaves in 12 s once its window is hidden; slot 2 is held by a playing browser."""
+    leaving = HoldView("app:telegram", True, (HoldReason("hold", "window hidden"),), Pending(False, now - 8, now + 12))
+    playing = HoldView("browser", True, (HoldReason("playing", "Brave"),))
+    views = (
+        SlotView(1, 0, None, "apps", "app:telegram", ("shows 0",), leaving, then="Spotify"),
+        SlotView(2, 0, "browser", None, None, ("shows 0",), playing),
+    )
+    slots = SlotsState("default", None, views, (), {}, holds=(leaving, playing))
+    return Snapshot("x", True, sound_server=True, mqtt=None, strips=(), slots=slots)
+
+
+def test_the_slots_show_what_holds_them_and_the_timers_that_run(ui: Ui):
+    tell(ui, holding(1000.0), clock=lambda: 1000.0)
+    lines = {line["slot"]: line for line in model_rows(page(ui).overview)}
+    assert (lines[1]["chipText"], lines[1]["timer"]["text"], lines[1]["timer"]["towards"]) == (
+        "window hidden stopped",
+        "12 s",
+        False,
+    )
+    assert (lines[2]["chipText"], lines[2]["timer"]["on"]) == ("Brave plays", False)
+    assert [row["text"] for row in model_rows(page(ui).comingUp)] == ["telegram leaves slot 1 in 12 s (window hidden)"]
+    assert ui.shows("overview_timer_1")
+    assert ui.shows("overview_chip_2")
+    # a second later the seconds left count down
+    tell(ui, holding(1000.0), clock=lambda: 1001.0)
+    page(ui).tick()
+    assert model_rows(page(ui).comingUp)[0]["timer"]["text"] == "11 s"
+
+    page(ui).pickSlot(1)
+    ui.settle()
+    assert info(ui)["holdWords"] == "leaves in 11 s if nothing changes"
+    assert info(ui)["holdThen"] == "Then: Spotify"
+    assert [row["text"] for row in model_rows(page(ui).holdReasons)] == ["window hidden stopped"]
+    assert ui.shows("hold_timer")
+    assert ui.shows("hold_then")

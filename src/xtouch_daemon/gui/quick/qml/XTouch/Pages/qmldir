@@ -52,3 +52,6 @@ HistoryBars 1.0 HistoryBars.qml
 SettingsScroll 1.0 SettingsScroll.qml
 SectionTitle 1.0 SectionTitle.qml
 StatusHeader 1.0 StatusHeader.qml
+HoldBar 1.0 HoldBar.qml
+HoldChip 1.0 HoldChip.qml
+SlotHolds 1.0 SlotHolds.qml

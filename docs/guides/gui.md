@@ -97,6 +97,14 @@ Each strip is drawn as on the control surface: the [encoder](../configuration/st
 next to Rec, Solo, Mute and Select, and the fader with its dB scale (-∞ at the bottom, 0 dB at 77 % of the travel, the
 option `unity_at` of `[behavior]`). What each slot shows is printed under its LCD.
 
+Under the strips, an info bar has a cell for each strip. Its first line says what keeps the slot's channel in place, with
+an icon and a word: "paused" for a paused media player, "window" for a window you can see, "on" for a state, "always"
+for a channel that needs nothing. Hover over the cell to read all the reasons. While a timer runs for the slot
+(`present_after`, `absent_after`, the `hold` of a pool, `delay_on` or `delay_off`), a thin bar under the word shows it with
+the seconds left: it fills in amber while something arrives and drains in grey while something leaves. A last line
+"then: ..." names what the slot shows once that goes. A click on a cell picks its strip. Cells of slots that show nothing
+stay empty, and the bar disappears while no slot has anything to say.
+
 ### Menu bar, footer and help
 
 - **Menu bar:** the menus, and on its right the state of the service (see [The service](#the-service)).
@@ -281,6 +289,12 @@ picked. Then an overview takes the place of the inspector: a line for each slot 
 problems. A dark slot says why, with each candidate it passed over, e.g. "Dark: game if present doesn't hold; apps and
 people have none left". While the daemon doesn't run, a line says how many candidates the slot has. The tooltip of a
 line has the number of candidates and each step in full. A click on a line picks its slot.
+
+Each line also says what holds the slot (a short word with an icon: "plays", "window", "in the call") and, while a timer
+runs for it, a thin bar with the seconds left: it fills while something arrives and drains while something leaves.
+Under the lines, "Coming up" lists every running timer, soonest first, e.g. "telegram leaves slot 3 in 12 s (window
+hidden)" or "gaming turns off in 4 s", and is gone while none runs. The inspector of a slot has the same under the steps
+of why, as "Holds": each reason, the timer with what it does, and what the slot shows after it ("Then: Spotify").
 
 ### State bar
 

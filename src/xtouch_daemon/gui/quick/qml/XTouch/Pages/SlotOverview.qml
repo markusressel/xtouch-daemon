@@ -31,7 +31,7 @@ Card {
             objectName: "overview_" + row.slot
             readonly property color hue: Theme.tone(row.tone)
             width: ListView.view.width
-            height: text.implicitHeight + 2 * Theme.space.xs
+            height: body.implicitHeight + 2 * Theme.space.xs
             radius: Theme.radius.small
             color: Theme.tint(hue, mouse.containsMouse ? Theme.wash.hover : Theme.wash.rest)
             Behavior on color { ColorFade {} }
@@ -43,22 +43,44 @@ Card {
                 color: line.hue
                 Behavior on color { ColorFade {} }
             }
-            RowLayout {
-                id: text
+            Column {
+                id: body
                 x: Theme.space.m
                 y: Theme.space.xs
                 width: parent.width - Theme.space.m - Theme.space.s
-                spacing: Theme.space.s
-                Text {
-                    Layout.alignment: Qt.AlignTop
-                    text: "Slot " + line.row.slot
-                    color: Theme.colors.slot
-                    font.pointSize: Theme.fontSize.body
+                spacing: Theme.space.xxs
+                RowLayout {
+                    width: parent.width
+                    spacing: Theme.space.s
+                    Text {
+                        Layout.alignment: Qt.AlignTop
+                        text: "Slot " + line.row.slot
+                        color: Theme.colors.slot
+                        font.pointSize: Theme.fontSize.body
+                    }
+                    RichFadeText {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
+                        markup: line.row.text
+                    }
                 }
-                RichFadeText {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignTop
-                    markup: line.row.text
+                // what holds the slot, and the timer that runs for it
+                Reveal {
+                    width: parent.width
+                    shown: line.row.chipText !== "" || line.row.timer.on
+                    RowLayout {
+                        spacing: Theme.space.s
+                        HoldChip {
+                            objectName: "overview_chip_" + line.row.slot
+                            icon: line.row.chipIcon
+                            text: line.row.chipText
+                        }
+                        HoldBar {
+                            objectName: "overview_timer_" + line.row.slot
+                            Layout.fillWidth: true
+                            timer: line.row.timer
+                        }
+                    }
                 }
             }
             MouseArea {
@@ -69,6 +91,40 @@ Card {
                 onPressed: overview.slots.pickSlot(line.row.slot)
             }
             HoverTip { text: line.row.tip }
+        }
+    }
+
+    // every timer that runs, soonest first
+    Reveal {
+        objectName: "coming_up"
+        width: parent.width
+        shown: overview.slots.comingUp.count > 0
+        Column {
+            spacing: Theme.space.xs
+            SectionHeader { text: "Coming up" }
+            AnimatedList {
+                width: parent.width
+                spacing: Theme.space.xs
+                model: overview.slots.comingUp
+                delegate: Column {
+                    id: coming
+                    required property var row
+                    required property string key
+                    objectName: "coming_" + key
+                    width: ListView.view.width
+                    spacing: Theme.space.xxs
+                    FadeText {
+                        width: parent.width
+                        text: coming.row.text
+                        elide: Text.ElideRight
+                        font.pointSize: Theme.fontSize.body
+                    }
+                    HoldBar {
+                        width: parent.width
+                        timer: coming.row.timer
+                    }
+                }
+            }
         }
     }
 }
