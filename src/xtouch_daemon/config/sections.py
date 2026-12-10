@@ -315,8 +315,8 @@ class SwitchingConfig(Model):
     """
     banner: Annotated[float, Field(ge=0, le=10)] = 1.5
     """
-    Seconds the LCDs show the label of a new mode, and a slot that shows something else its new label and why. 0 for
-    none.
+    Seconds the LCDs show the label of a new mode. A slot that shows something else because of a state shows its new
+    label and the state. 0 for none.
     """
 
     chord_action: str = "cycle_modes"

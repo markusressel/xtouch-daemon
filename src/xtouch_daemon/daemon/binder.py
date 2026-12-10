@@ -268,8 +268,14 @@ class SlotMixer:
                 self._give(controller, self.controls.taken(slot), self.controls.shown(slot))
                 view.bind(device)
             self.desk.bind(slot - 1, controller, controller.look.meter_point)
-            if flash > 0 and before is not None and before[1] != shown.candidate:
-                self.surface.flash(slot - 1, view.text[0], self._why(slot, before[1], shown.candidate), flash)
+            # without a reason the LCD shows the strip at once: its label is the top line anyway
+            if (
+                flash > 0
+                and before is not None
+                and before[1] != shown.candidate
+                and (why := self._why(slot, before[1], shown.candidate))
+            ):
+                self.surface.flash(slot - 1, view.text[0], why, flash)
         self._close_gone()
         self._hand_out_claims()
         self.desk.watch(self.state)
