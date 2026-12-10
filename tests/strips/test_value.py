@@ -133,6 +133,37 @@ async def test_watch_tells_the_value() -> None:
     knob.close()
 
 
+async def test_a_value_on_the_way_to_the_one_set_does_not_move_it() -> None:
+    commands = FakeCommands()
+    knob = value(commands, watch=WATCH)
+    await settle()
+    commands.print("0.50")
+    await settle()
+    knob.set(0.9)
+    await settle()
+    # the program fades: the steps on the way don't count, the motor keeps still
+    commands.print("0.55")
+    commands.print("0.80")
+    await settle()
+    assert knob.value == 0.9
+    # there (rounded): from now on what it tells counts again
+    commands.print("0.90")
+    commands.print("0.40")
+    await settle()
+    assert knob.value == 0.4
+    # a program that never gets there: after ECHO_WAIT its value counts
+    knob.set(0.7)
+    await settle()
+    commands.print("0.65")
+    await settle()
+    assert knob.value == 0.7
+    await asyncio.sleep(value_module.ECHO_WAIT)
+    commands.print("0.65")
+    await settle()
+    assert knob.value == 0.65
+    knob.close()
+
+
 async def test_a_value_stays_touched_while_any_finger_is_on_a_fader_of_it() -> None:
     commands = FakeCommands()
     knob = value(commands)

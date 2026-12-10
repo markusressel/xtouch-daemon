@@ -274,8 +274,9 @@ async def test_after_a_connect_the_strips_light_up_one_after_the_other(
 
     await asyncio.sleep(0.03)
     early = read_all(controller)
-    # at first dark, then strip 1 (and maybe 2), not yet the others
-    assert early.startswith(protocol.lcd_colors([Color.BLACK] * 8))
+    # moves without a touch are reported (see `touchless_faders`), then at first dark, then strip 1 (and maybe 2), not
+    # yet the others
+    assert early.startswith(protocol.touchless_movable_faders(True) + protocol.lcd_colors([Color.BLACK] * 8))
     assert protocol.lcd_text(0, 0, "S0") in early
     assert protocol.lcd_text(7, 0, "S7") not in early
     # what a strip shows before its turn waits for it
@@ -639,6 +640,33 @@ async def test_a_move_of_a_touchless_fader_is_a_touch(
     surface._on_data(bytes([0xE1, 0x00, 0x30]))
     assert len(touchless) == 4
     assert surface.strips[1].held
+
+
+async def test_a_touchless_fader_stays_where_the_hand_left_it_near_its_target(
+    surface: RecordingSurface, touchless: list[protocol.StripEvent]
+) -> None:
+    strip = surface.strips[0]
+    strip.set_fader(0.5)
+    await surface.settled()
+    # no target again after it arrived: each one engages the motor, against a hand that grips the fader
+    assert surface.faders(0)[-1] == protocol.fader_value(0.5)
+    assert surface.faders(0).count(protocol.fader_value(0.5)) == 1
+    surface.sent.clear()
+
+    # pushed to the end stop; the top of the scale is a little below it
+    surface._on_data(bytes([0xE0, 0x7F, 0x7F]))
+    strip.set_fader(0.99)
+    await asyncio.sleep(0.1)
+    await surface.settled()
+    # let go: the motor gets where the hand left it, once (else the device moves it back to its last target)
+    assert surface.faders(0) == [protocol.FADER_MAX]
+    # the same value once more keeps it there; a change elsewhere moves it
+    strip.set_fader(0.99)
+    await surface.settled()
+    assert surface.faders(0) == [protocol.FADER_MAX]
+    strip.set_fader(0.5)
+    await surface.settled()
+    assert surface.faders(0)[-1] == protocol.fader_value(0.5)
 
 
 async def test_a_touch_sensor_that_works_after_all_takes_over(

@@ -25,6 +25,7 @@ from xtouch_daemon.homeassistant.client import HomeAssistant
 from xtouch_daemon.strips.base import NOTICE_TIME, StripEnv, VolumeStrip
 from xtouch_daemon.strips.custom import CustomStrip
 from xtouch_daemon.strips.entity import EntityLine, EntityValue
+from xtouch_daemon.strips.value import ECHO_WAIT
 from xtouch_daemon.system.commands import Commands, SimulatedCommands
 
 SPEAKER = AudioState(outputs=(output("speaker", 50),))
@@ -75,6 +76,8 @@ async def test_a_fader_follows_and_sets_the_brightness_of_a_light(
     await settle()
     assert device.fader == protocol.fader_value(51 / 255)
     strip.on_touch(False)
+    # (the brightness on the way to the one set doesn't count for ECHO_WAIT)
+    await asyncio.sleep(ECHO_WAIT)
     home.set("light.desk", "off")
     await settle()
     # off is the bottom

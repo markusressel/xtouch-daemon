@@ -21,6 +21,14 @@ from xtouch_daemon.system.commands import CommandError, Commands
 
 _LOGGER = logging.getLogger(__name__)
 
+ECHO_WAIT = 2.0
+"""
+Seconds after a value was set in which what it follows may still tell values on the way to it: a program that fades
+(the brightness of a screen), a light that dims over a transition. Until it tells the value that was set, or this time
+is over, the value stays where the hand put it, and the motor of the fader keeps still.
+"""
+ECHO_NEAR = 0.01
+"""The share of the range within which a value it follows is the one that was set (the program may round it)."""
 WATCH_RESTART = 5.0
 """Seconds before a `watch` program that ended or could not start runs again."""
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
@@ -236,6 +244,10 @@ class BoundValue:
         self._wanted: float | None = None
         """The value to set next, None while there is none."""
         self._setter: asyncio.Task[None] | None = None
+        self._failed = False
+        """Whether the newest value could not be applied: then what it follows tells the value at once."""
+        self._echo: tuple[float, float] | None = None
+        """The value set last and until when what it follows may still be on its way to it (see ECHO_WAIT)."""
 
     def _step(self) -> float:
         step = self.binding.step
@@ -304,6 +316,8 @@ class BoundValue:
                 await self._apply(value)
         finally:
             self._setter = None
+        if self.value is not None and not self._failed:
+            self._echo = (self.value, asyncio.get_running_loop().time() + ECHO_WAIT)
         self._settled()
 
     def _settled(self) -> None:
@@ -316,9 +330,25 @@ class BoundValue:
     def _follow(self, value: float | None) -> None:
         """What it follows says the value is `value` (None: not known)."""
         # while a value is set or the fader is under a finger, the hand knows better
+        if self._on_the_way(value):
+            return
         if value != self.value and self._setter is None and not self.touched:
             self.value = value
             self._changed()
+
+    def _on_the_way(self, value: float | None) -> bool:
+        """Whether `value` is one on the way to the value set last (see ECHO_WAIT): it doesn't count."""
+        if self._echo is None or value is None:
+            return False
+        wanted, until = self._echo
+        if abs(value - wanted) <= ECHO_NEAR * (self.high - self.low):
+            # arrived: from now on it tells the value again
+            self._echo = None
+            return False
+        if asyncio.get_running_loop().time() >= until:
+            self._echo = None
+            return False
+        return True
 
     def close(self) -> None:
         if self._setter is not None:
@@ -352,7 +382,9 @@ class CommandValue(BoundValue):
         argv = fill(self.binding.set, **self.placeholders, value=value_text(value))
         try:
             await self.commands.run(argv)
+            self._failed = False
         except CommandError as e:
+            self._failed = True
             _LOGGER.warning(f"{self.what}: setting {value_text(value)}: {e}")
 
     def _printed(self, line: str) -> None:
