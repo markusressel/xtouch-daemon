@@ -3481,6 +3481,9 @@ game you start goes to slot 3:</p>
 </span></code></pre></div>
 <ul>
 <li>The first game takes the slot. A second game that plays at the same time waits in the pool.</li>
+<li>A game gets the slot once it plays sound, because the strip controls the volume of that sound. A game under Proton
+  often plays its first sound a few seconds after it starts, while it loads. A mode such as <code>gaming</code> (below) turns on
+  as soon as the game's process runs, so the mode can turn on a few seconds before the game shows on the strip.</li>
 <li>Select with the action <code>next</code> (see <a href="#controls-and-the-chord">Controls and the chord</a>) shows the next game of the
   pool on the strip, and keeps it there while it plays. <code>encoder = "pick"</code> does the same with a turn, and a push
   pins the game.</li>
