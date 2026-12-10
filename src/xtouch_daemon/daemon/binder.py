@@ -127,6 +127,7 @@ class SlotMixer:
             engine,
             self._solo,
             commands if commands is not None else Commands(),
+            present=lambda channel: channel in engine.active.present,
         )
         self._soloed: list[VolumeStrip] = []
         """The strips `mute_others` muted, unmuted again when its button is let go."""

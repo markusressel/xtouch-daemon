@@ -353,6 +353,14 @@ class AppGroupStrip(AppStrip):
     def player_processes(self) -> tuple[str, ...]:
         return self.processes
 
+    @property
+    def holds_volume(self) -> bool:
+        """
+        With `lit_when_idle`; and while the channel is still present after it played (its `absent_after`,
+        `keep_while_visible`): the slot keeps it, so the strip stays and its fader sets what the next stream plays at.
+        """
+        return self.look.lit_when_idle or (self.group_volume is not None and self.env.present(self.identity.id))
+
     def taken_apps(self) -> tuple[str, ...]:
         return self.taken_before
 
