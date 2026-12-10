@@ -769,3 +769,21 @@ async def test_turning_the_loudness_filter_on_names_its_profile(surface: Recordi
     assert strip.notice == "movies"
     assert strip.action_lit("loudness_profile", state())
     strip.close()
+
+
+async def test_a_group_stays_while_its_channel_is_present(surface: RecordingSurface, env: StripEnv) -> None:
+    present = {ID.id}
+    env = replace(env, present=lambda channel: channel in present)
+    config = AppsStripConfig(type="apps", match=BROWSERS, label="Browser", color="yellow")
+    strip = build(config, surface.strips[0], env, {})
+    assert isinstance(strip, AppGroupStrip)
+    strip.update(state(stream(1, "Firefox", "firefox", volume=40)))
+    # the video ended; the channel is still present (absent_after, a window on a screen): the slot keeps it, so does
+    # the strip
+    strip.update(state())
+    assert strip.active
+    assert surface.strips[0].text == ["Browser", "40%"]
+    # absent: idle
+    present.clear()
+    strip.update(state())
+    assert not strip.active

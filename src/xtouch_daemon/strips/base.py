@@ -89,6 +89,8 @@ class StripEnv:
     """Mutes the strips but this one (True), and unmutes them again (False): `mute_others`."""
     commands: Commands = field(default_factory=Commands)
     """Runs the programs of bindings and custom channels (`set`, `watch`, `run`)."""
+    present: Callable[[str], bool] = lambda channel: False
+    """Whether a channel (by id) is present now, as the slots see it (`absent_after`, `keep_while_visible`)."""
     held_volumes: dict[str, tuple[int, bool]] = field(default_factory=dict)
     """
     The volume and mute set on the strip of an application while it played nothing (`hold`), by application: its
