@@ -816,3 +816,18 @@ async def test_a_test_borrows_the_device_and_the_strips_show_again_after_it(surf
     assert surface.mirror.text(0)[0] == "Desk".ljust(protocol.LCD_CELL_WIDTH)
     assert surface.mirror.strips[0].color == Color.CYAN
     assert surface.front[0] is strip
+
+
+async def test_the_motor_follows_a_fader_the_gui_holds(surface: RecordingSurface) -> None:
+    strip = surface.strips[0]
+    strip.set_fader(0.2)
+    await surface.settled()
+    surface.sent.clear()
+
+    surface._handle(protocol.FaderTouched(0, True), played=True)
+    surface._handle(protocol.FaderMoved(0, protocol.fader_value(0.6)), played=True)
+    # the value that lags behind the hand doesn't pull the fader back
+    strip.set_fader(0.3)
+    await surface.settled()
+    assert surface.faders(0)[-1] == protocol.fader_value(0.6)
+    assert not strip.touched

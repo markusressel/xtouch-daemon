@@ -654,29 +654,32 @@ class Surface:
 
     def play(self, event: protocol.StripEvent) -> None:
         """
-        An event of a hand from elsewhere (the GUI's, see `live.Play`), taken as if the device sent it: a fader is
-        touched before it moves, so the motor doesn't fight the hand, and goes to its new value once let go. Nothing
-        while no device is connected.
+        An event of a hand from elsewhere (the GUI's, see `live.Play`), taken as if the device sent it. No hand is on
+        the fader of the device: its motor follows the moves at once. Nothing while no device is connected.
         """
         if self._midi is None:
             return
-        self._handle(event)
+        self._handle(event, played=True)
 
-    def _handle(self, event: protocol.StripEvent) -> None:
+    def _handle(self, event: protocol.StripEvent, played: bool = False) -> None:
         strip = self.front[event.strip]
         if not isinstance(event, protocol.FaderMoved):
             _LOGGER.debug(f"Strip {event.strip + 1}: {event}")
         self._count(event)
         # the surface keeps the motor in step with the hand, the rest is up to the handler
         match event:
+            case protocol.FaderTouched(touched=touched) if played:
+                strip.steered = touched
             case protocol.FaderTouched(touched=True):
                 strip.touched = True
+            case protocol.FaderMoved(value=value) if played:
+                strip.follow(value)
             case protocol.FaderMoved(value=value):
                 strip.moved_by_hand(value)
         try:
             self.on_event(event)
         except Exception:
             _LOGGER.exception(f"Handling {event} failed")
-        if isinstance(event, protocol.FaderTouched) and not event.touched:
+        if isinstance(event, protocol.FaderTouched) and not event.touched and not played:
             strip.touch(False)
         self.on_change()

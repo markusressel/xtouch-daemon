@@ -208,6 +208,8 @@ class Strip:
         """When to send the target again (see FADER_CONFIRM_DELAYS)."""
         self._left_at: int | None = None
         """Where a hand left a fader without a working touch sensor, while it stays there (see TOUCHLESS_NEAR)."""
+        self.steered = False
+        """A hand elsewhere holds the fader (the GUI's, see `follow()`): only its moves drive the motor."""
         self.held = False
         """Moved without a touch, waiting for one (see TOUCH_GRACE): the motor keeps still like for a touch."""
         self.overlay: tuple[str, str] | None = None
@@ -284,8 +286,11 @@ class Strip:
     def set_fader(self, fraction: float, slow: bool = False) -> None:
         """
         Moves the fader to 0.0..1.0, unless a finger is on it: then it moves there when it is let go. A `slow` move
-        stays slow until the fader arrived, even when the target changes on the way.
+        stays slow until the fader arrived, even when the target changes on the way. Nothing while the GUI holds it
+        (`steered`): the value lags behind the hand there.
         """
+        if self.steered:
+            return
         value = to_device(fraction, self._surface.motion)
         if fraction <= 0.0 and self._position is not None and self._position < value:
             # a hand left it below the bottom clearance: lifting it there would knock against the end stop now
@@ -430,6 +435,10 @@ class Strip:
         motion = self._surface.motion
         return self._position, self._velocity, self.fader, smooth_time(self._slow, motion), ease_in(motion), self._ramp
 
+    def follow(self, value: int) -> None:
+        """A hand elsewhere moved the fader to a motor position (the GUI's, see `Surface.play()`): it glides there."""
+        self._move(value, slow=False)
+
     def moved_by_hand(self, value: int) -> None:
         self._position = value
         self._velocity = 0.0
@@ -475,7 +484,7 @@ class Strip:
         FADER_REST (see `reveal()`): a device that was switched off and on again put its faders there before it was
         connected, without telling.
         """
-        self.touched = False
+        self.touched = self.steered = False
         self._position = None
         self._velocity = 0.0
         return [
