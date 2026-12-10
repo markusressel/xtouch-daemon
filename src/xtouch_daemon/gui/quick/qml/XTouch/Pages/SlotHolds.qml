@@ -48,6 +48,7 @@ Reveal {
             objectName: "hold_words"
             width: parent.width
             text: holds.info.holdWords
+            fade: false  // a countdown, changes every second
             visible: text !== ""
             font.pointSize: Theme.fontSize.body
         }

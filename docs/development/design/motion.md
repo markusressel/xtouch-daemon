@@ -26,6 +26,7 @@ animates the values of items, not pictures of them.
   page has appeared (`Building.quiet`, see [Writing QML](../qt-quick.md)).
 - **`FadeText` fades a text through.** The old text fades out, then the new one fades in, so two texts are never on
   top of each other. Its width moves to the new text. Use it where a text changes while the user looks at it.
+  A text that changes every second (a countdown) sets `fade: false`, else it flickers.
 - **A list fades only the rows that change.** A list whose rows change is a `KeyedListModel` (`quick/models.py`). A
   row has a key that stays the same while the row is the same thing (for a slot card: the candidate, where it stands
   against the one shown, why it did not win). A delegate whose key stays animates to its new values; only a row that

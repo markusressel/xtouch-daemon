@@ -78,6 +78,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI: the countdowns of the page Slots ("Coming up", the hold of a slot, the seconds of its timer bar) change
+  at once instead of fading through every second, which flickered.
+
 - A fader pushed above `top_clearance` by hand stays where you left it while its value is at the top, as it
   does below `bottom_clearance`. Before, it moved back down to the clearance once let go.
 

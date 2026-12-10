@@ -116,6 +116,7 @@ Card {
                     FadeText {
                         width: parent.width
                         text: coming.row.text
+                        fade: false  // a countdown, changes every second
                         elide: Text.ElideRight
                         font.pointSize: Theme.fontSize.body
                     }
