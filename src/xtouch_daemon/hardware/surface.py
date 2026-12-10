@@ -4,6 +4,7 @@ faders that are touched or move by themselves, and the startup and shutdown sequ
 """
 
 import asyncio
+import collections
 import logging
 import math
 import time
@@ -190,6 +191,13 @@ class Surface:
         """
         Whether the strips showed on this device before, in this run: a reconnect then shows them again at once,
         without the startup sequence (see `_resume()`).
+        """
+        self.connects = 0
+        """How often the device was connected, for the metrics."""
+        self.used: collections.Counter[tuple[str, int, str]] = collections.Counter()
+        """
+        What hands did on the device, for the metrics: by what (`button`, `encoder_steps`, `encoder_push`,
+        `fader_touch`), the strip (from 1) and the button (or "").
         """
         self._lit: set[int] = set()
         """The strips the wave of light of `show` lights white at the moment."""
@@ -482,6 +490,7 @@ class Surface:
         self._midi, path = self.port.open(on_data=self._on_data, on_closed=self._on_closed)
         self._disconnected.clear()
         self._connected_at = asyncio.get_running_loop().time()
+        self.connects += 1
         self._parser = protocol.MessageParser()
         self.mirror.forget_faders()
         _LOGGER.info(f"Connected to {self.device_name} at {path}")
@@ -582,6 +591,21 @@ class Surface:
                     continue
             self._handle(event)
 
+    def _count(self, event: protocol.StripEvent) -> None:
+        """Counts what a hand did (see `used`)."""
+        number = event.strip + 1
+        match event:
+            case protocol.ButtonPressed(button=button, pressed=True):
+                self.used["button", number, button.name.lower()] += 1
+            case protocol.EncoderTurned(steps=steps):
+                self.used["encoder_steps", number, ""] += abs(steps)
+            case protocol.EncoderPressed(pressed=True):
+                self.used["encoder_push", number, ""] += 1
+            case protocol.FaderTouched(touched=True):
+                self.used["fader_touch", number, ""] += 1
+            case _:
+                pass
+
     def _move_is_touch(self, index: int) -> bool:
         """Whether a move of the fader without a touch counts as one (see `touchless`)."""
         return index in self.touchless and self._past_startup()
@@ -640,6 +664,7 @@ class Surface:
         strip = self.front[event.strip]
         if not isinstance(event, protocol.FaderMoved):
             _LOGGER.debug(f"Strip {event.strip + 1}: {event}")
+        self._count(event)
         # the surface keeps the motor in step with the hand, the rest is up to the handler
         match event:
             case protocol.FaderTouched(touched=True):

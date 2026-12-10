@@ -8,6 +8,7 @@ entities but calls no services.
 """
 
 import asyncio
+import collections
 import contextlib
 from collections.abc import AsyncIterator, Coroutine, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
@@ -42,6 +43,11 @@ class Commands:
         """The connection to EasyEffects, for the buttons and LEDs of `{ easyeffects = ... }`; None without one."""
         self.loudness: LoudnessFilters | None = None
         """The loudness filters of the channels with `loudness`; None without them (a twin, Simulate)."""
+        self.ran: collections.Counter[tuple[str, bool]] = collections.Counter()
+        """
+        The programs run, for the metrics: by how (`run`, `poll`, `watch`) and whether they did their part (a `watch`
+        that started, a `run` or `poll` that ended well in time).
+        """
 
     def start(self, coroutine: Coroutine[Any, Any, None], name: str) -> asyncio.Task[None]:
         """A task that runs programs; it is waited for by `wait_closed()`."""
@@ -55,14 +61,25 @@ class Commands:
 
     async def run(self, argv: Sequence[str]) -> None:
         """Runs a program to its end; CommandError if it can't start, fails, or takes longer than RUN_TIMEOUT."""
-        await _run(argv, RUN_TIMEOUT, output=False)
+        try:
+            await _run(argv, RUN_TIMEOUT, output=False)
+        except CommandError:
+            self.ran["run", False] += 1
+            raise
+        self.ran["run", True] += 1
 
     async def output(self, argv: Sequence[str], limit: float) -> str:
         """
         Runs a program to its end and returns what it printed (a `poll`, also in Simulate: it only reads);
         CommandError if it can't start, fails, or takes longer than `limit` seconds.
         """
-        return (await _run(argv, limit, output=True)).decode(errors="replace")
+        try:
+            printed = await _run(argv, limit, output=True)
+        except CommandError:
+            self.ran["poll", False] += 1
+            raise
+        self.ran["poll", True] += 1
+        return printed.decode(errors="replace")
 
     async def lines(self, argv: Sequence[str]) -> AsyncIterator[str]:
         """The lines a program prints, until it ends; CommandError if it can't start."""
@@ -74,7 +91,9 @@ class Commands:
                 stderr=asyncio.subprocess.DEVNULL,
             )
         except OSError as e:
+            self.ran["watch", False] += 1
             raise CommandError(f"can't start {argv[0]}: {e.strerror or e}") from e
+        self.ran["watch", True] += 1
         assert process.stdout is not None
         try:
             while line := await process.stdout.readline():

@@ -1,11 +1,12 @@
 # General settings
 
-Four sections that you only need when the defaults do not fit:
+Five sections that you only need when the defaults do not fit:
 
 - `[device]` is about the control surface itself.
 - `[faders]` sets how fast the motors move the faders.
 - `[behavior]` sets the volume scale of the faders, the steps of the encoders and the meters of all strips.
 - `[aliases]` sets the names that application strips show.
+- `[metrics]` serves numbers about the daemon to Prometheus, e.g. for a dashboard in Grafana.
 
 The [GUI](../guides/gui.md) has them on the page Settings.
 
@@ -203,5 +204,40 @@ at most 7 ASCII characters, to fit the LCD; `check-config` reports a longer one.
 
 The key is the application name the sound server reports, with the same upper and lower case. `xtouch-daemon list-apps`
 and the GUI's suggestions show it.
+
+## `[metrics]`
+
+The daemon can serve its metrics to [Prometheus](https://prometheus.io/), a program that collects numbers over time:
+whether the control surface is connected, which channel each slot shows, which states are on, how often you press each
+button. Grafana can then draw them on a dashboard.
+
+```toml
+[metrics]
+enabled = true
+listen = "0.0.0.0"   # Prometheus runs on another machine
+port = 9798
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Serve the metrics at `http://<listen>:<port>/metrics`. |
+| `listen` | `"127.0.0.1"` | The address to serve them at. `"127.0.0.1"` keeps them on this computer; `"0.0.0.0"` serves them to every network the computer is in. |
+| `port` | `9798` | The TCP port. |
+
+The metrics have no password. With `listen = "0.0.0.0"`, everyone in your network can read them, including the names
+of the applications that play and of your states. A reload takes every option: the daemon moves or stops the
+metrics without a restart. If the port is taken, the log says so and the daemon runs on without metrics.
+
+Prometheus reads the metrics with a job like this one in its `prometheus.yml` (`desktop` is the name of the computer
+that runs the daemon):
+
+```yaml
+scrape_configs:
+  - job_name: xtouch-daemon
+    static_configs:
+      - targets: ["desktop:9798"]
+```
+
+[Metrics](../reference/metrics.md) lists every metric and its labels.
 
 Next: [Commands](../reference/commands.md), [Troubleshooting](../guides/troubleshooting.md).

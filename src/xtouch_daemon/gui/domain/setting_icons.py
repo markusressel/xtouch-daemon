@@ -11,6 +11,7 @@ PAGE_ICONS = {
     "switching": "gesture-tap-button",
     "voip": "headset",
     "loudness": "waveform",
+    "metrics": "chart-line",
     "device": "tune-vertical",
 }
 """The icon of each entry of the navigation, by its name."""
@@ -56,6 +57,11 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "provider": "headset",
         "participants": "account-group-outline",
         "leveling": "account-voice",
+    },
+    "metrics": {
+        "enabled": "chart-line",
+        "listen": "lan",
+        "port": "ethernet",
     },
     "device": {
         "name": "label-outline",

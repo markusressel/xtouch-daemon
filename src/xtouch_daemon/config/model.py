@@ -8,6 +8,7 @@ from pydantic import PrivateAttr
 
 from xtouch_daemon.config.base import Model
 from xtouch_daemon.config.loudness import LoudnessConfig
+from xtouch_daemon.config.metrics import MetricsConfig
 from xtouch_daemon.config.sections import (
     BehaviorConfig,
     DeviceConfig,
@@ -45,6 +46,8 @@ class Config(Model):
     """The participants of the voice chat, who share the `auto` slots: without the section, its defaults (`bridge`)."""
     loudness: LoudnessConfig = LoudnessConfig()
     """How the even loudness of channels (`loudness`) evens out, by profile."""
+    metrics: MetricsConfig = MetricsConfig()
+    """The metrics of the daemon for Prometheus, e.g. for a dashboard in Grafana."""
     _slots: SlotsSetup | None = PrivateAttr(default=None)
 
     @property

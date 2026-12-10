@@ -9,6 +9,7 @@ is loaded again.
 """
 
 import asyncio
+import collections
 import contextlib
 import dataclasses
 import logging
@@ -35,6 +36,7 @@ from xtouch_daemon.config.model import Config
 from xtouch_daemon.daemon.binder import SlotMixer
 from xtouch_daemon.daemon.device_memory import DEVICES_FILE_NAME, DeviceMemory
 from xtouch_daemon.daemon.homeassistant import SlotEntities
+from xtouch_daemon.daemon.metrics import readings
 from xtouch_daemon.daemon.rig import Rig
 from xtouch_daemon.daemon.slots import PROCESS_INTERVAL, focused_apps
 from xtouch_daemon.daemon.twin import Twin
@@ -68,6 +70,7 @@ from xtouch_daemon.live.messages import (
     text_hash,
 )
 from xtouch_daemon.live.server import LiveServer, strip_states, voip_state
+from xtouch_daemon.metrics import MetricsServer
 from xtouch_daemon.mqtt import MqttBridge
 from xtouch_daemon.slots.model import DEFAULT
 from xtouch_daemon.slots.outcomes import Situation
@@ -276,6 +279,10 @@ class Daemon(Rig):
             capture_command=capture_command,
             commands=commands,
         )
+        self.reloads: collections.Counter[bool] = collections.Counter()
+        """The reloads of the file, by whether the daemon took it, for the metrics."""
+        self.metrics = MetricsServer(lambda: readings(self))
+        """Serves the metrics while `[metrics]` is on."""
         self._background: set[asyncio.Task[None]] = set()
         self._stop = asyncio.Event()
         self._stopping = False
@@ -331,6 +338,11 @@ class Daemon(Rig):
         Loads the configuration again. A configuration with errors is reported and the current one kept. A preview
         ends: the file runs again (the one before, if the file can't be used).
         """
+        taken = self._reload()
+        self.reloads[taken] += 1
+        return taken
+
+    def _reload(self) -> bool:
         systemd.reloading()
         # also for a file with errors: the watch of a preview loads a changed file once
         self._file_stamp = self._stamp()
@@ -372,6 +384,7 @@ class Daemon(Rig):
         self.reconfigure(config)
         self._want_loudness()
         self._connect_hass()
+        self.metrics.configure(config.metrics)
         self._changed()
 
     def _want_loudness(self) -> None:
@@ -878,6 +891,7 @@ class Daemon(Rig):
         self._start_mixer()
         self._connect_hass()
         self._start_voip()
+        self.metrics.configure(self.config.metrics)
         self._in_background(self.follow(), "slots")
         self._in_background(self._watch_twins(), "virtual twins")
         self._in_background(self._watch_file(), "configuration file")
@@ -965,6 +979,7 @@ class Daemon(Rig):
         if self._live_task is not None:
             self._live_task.cancel()
             await asyncio.gather(self._live_task, return_exceptions=True)
+        await self.metrics.close()
 
     def _start_mixer(self) -> None:
         if self._mixer_task is not None:

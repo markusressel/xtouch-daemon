@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `[metrics]`: the daemon serves metrics for Prometheus at `/metrics` (off by default), e.g. for a dashboard in
+  Grafana: its connections, the channel of each slot, the states and the mode, the presses of the buttons, the programs
+  it runs, the streams of the applications, and those of the process. The GUI has them on the page Settings, as
+  "Metrics". See the reference page Metrics.
+
 ### Changed
 
 - The LCD shows a negated state as the reason of a slot with `!` (`!call`) instead of `not ` (`not call`), so more
