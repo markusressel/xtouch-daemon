@@ -3081,7 +3081,7 @@
         },
         "banner": {
           "default": 1.5,
-          "description": "Seconds the LCDs show the label of a new mode, and a slot that shows something else its new label and why. 0 for\nnone.",
+          "description": "Seconds the LCDs show the label of a new mode. A slot that shows something else because of a state shows its new\nlabel and the state. 0 for none.",
           "maximum": 10,
           "minimum": 0,
           "title": "Banner",
