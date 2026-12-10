@@ -18,6 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A slot that shows something else without a state as the reason (e.g. an application started) shows its strip at
+  once, instead of its label over an empty second line for `[switching] banner` seconds.
+
 - An application belongs to the first `apps` channel in the file whose `match` takes it, also for the strip, for
   whether a channel is present and for the GUI. Before, every channel that matched it controlled it and was present
   while it played (e.g. Telegram on its own channel also made `@voip` present).
