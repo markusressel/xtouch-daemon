@@ -118,11 +118,13 @@ def build_strip(
     look: Look,
     voip: VoipProvider | None = None,
     home_assistant: bool = True,
+    taken: tuple[str, ...] = (),
 ) -> StripController:
     """
     The controller of a strip, with its identity and look (see `look_of()`); `voip` is the voice chat of the strips
     of people. Only a channel has entities in Home Assistant (`home_assistant`): a member (an application, a device)
-    has none, its parts there show what they do while Home Assistant is not there.
+    has none, its parts there show what they do while Home Assistant is not there. `taken`: for an `apps` channel,
+    what the `apps` channels before it take (`Scene.taken_before`).
     """
     if isinstance(config, EmptyStripConfig):
         return EmptyStrip(strip, env, identity, look)
@@ -184,6 +186,7 @@ def build_strip(
                 encoder,
                 controls,
                 config.process_names,
+                taken,
             )
             controller.loudness = identity.id if config.loudness is not None else None
         case AutoStripConfig():

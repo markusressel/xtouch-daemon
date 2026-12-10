@@ -40,8 +40,11 @@ color = "white"
 A stream belongs to the channel when its application name (`application.name`) or binary
 (`application.process.binary`) contains one of the `match` entries. `"wine"` matches `wine64-preloader`, `".exe"`
 matches Windows games under Proton. `xtouch-daemon list-apps` shows the names and binaries of the applications that
-play, and which channel or slot takes each one. A stream can belong to several `apps` channels; the one whose fader
-you moved last wins.
+play, and which channel or slot takes each one.
+
+An application belongs to the first `apps` channel in the file whose `match` takes it. To take one application out
+of a preset, give it a channel of its own before the channel with the preset: with `[channel.telegram]`
+(`match = ["Telegram"]`) above `[channel.voip]` (`match = ["@voip"]`), Telegram is only on its own strip.
 
 [Presets](../presets.md) such as `@browsers` stand for the names of well-known applications of a group. Mix them
 with names of your own: `match = ["@voip", "my-voice-app"]`.

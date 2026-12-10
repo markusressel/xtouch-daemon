@@ -18,6 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- An application belongs to the first `apps` channel in the file whose `match` takes it, also for the strip, for
+  whether a channel is present and for the GUI. Before, every channel that matched it controlled it and was present
+  while it played (e.g. Telegram on its own channel also made `@voip` present).
+
 - The LCD shows a negated state as the reason of a slot with `!` (`!call`) instead of `not ` (`not call`), so more
   of the state's name fits.
 

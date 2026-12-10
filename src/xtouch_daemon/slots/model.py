@@ -811,6 +811,19 @@ class Scene:
             candidate.show for stack in self.stacks.values() for candidate in stack if candidate.show is not None
         )
 
+    def taken_before(self, name: str) -> tuple[str, ...]:
+        """
+        What the `apps` channels before channel `name` in the file take (presets expanded): an application belongs to
+        the first `apps` channel that matches it, so channel `name` leaves those out.
+        """
+        taken: list[str] = []
+        for other, channel in self.channels.items():
+            if other == name:
+                break
+            if channel.type == "apps":
+                taken.extend(channel.streams)
+        return tuple(taken)
+
     def channels_of(self, pool: str) -> tuple[str, ...]:
         """The channels of a pool of channels, in its order; none for the built-in pools."""
         config = self.pools[pool]

@@ -228,6 +228,7 @@ class SlotMixer:
             self.voip,
             # the entities in Home Assistant are the channels'
             home_assistant=key[0] == "channel",
+            taken=self.setup.scene.taken_before(key[1]) if key[0] == "channel" else (),
         )
 
     def _look(self, strip: StripConfig) -> Look:
