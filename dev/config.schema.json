@@ -1224,7 +1224,7 @@
         },
         "meters": {
           "default": true,
-          "description": "The LED meters show the level. Off, every meter stays dark; `meter` turns off a single one.",
+          "description": "The LED meters show the level. Off, every meter stays dark. To turn off one meter, set Meter of its channel to\n`off`.",
           "title": "Meters",
           "type": "boolean"
         },
