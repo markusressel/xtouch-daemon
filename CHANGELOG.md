@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GUI: an info bar under the strips of the window Device says what holds each slot (paused, a window, a state,
   always), draws the timer that runs for it as a bar with the seconds left, and tells what the slot shows after.
 
+- The page Slots shows what holds each slot and which timers run: a chip and a timer bar on every line of the overview,
+  a section "Coming up" with all running timers, and a block "Holds" in the inspector with the reasons, the timer and
+  what the slot shows next.
+
 - `[metrics]`: the daemon serves metrics for Prometheus at `/metrics` (off by default), e.g. for a dashboard in
   Grafana: its connections, the channel of each slot, the states and the mode, the presses of the buttons, the programs
   it runs, the streams of the applications, and those of the process. The GUI has them on the page Settings, as

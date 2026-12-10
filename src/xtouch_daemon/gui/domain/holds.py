@@ -82,13 +82,90 @@ def hold_of(slots: SlotsState, subject: str) -> HoldView | None:
     return next((hold for hold in slots.holds if hold.subject == subject), None)
 
 
-def seconds_text(seconds: float) -> str:
-    """`12 s`, `3 min 5 s`: a time left, rounded up to whole seconds."""
-    whole = max(int(seconds + 0.999), 0)
+def span(seconds: float) -> str:
+    """`12 s`, `1 min 5 s`, `2 h 3 min`: a time left, rounded up to the second."""
+    whole = max(int(seconds) + (seconds % 1 > 0), 0)
     if whole < 60:
         return f"{whole} s"
     minutes, rest = divmod(whole, 60)
-    return f"{minutes} min {rest} s" if rest else f"{minutes} min"
+    if minutes < 60:
+        return f"{minutes} min {rest} s" if rest else f"{minutes} min"
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours} h {minutes} min" if minutes else f"{hours} h"
+
+
+def member_name(subject: str) -> str:
+    """`Telegram` for `app:Telegram`, `Alice` for `person:Alice`; a channel stays as it is."""
+    head, sep, tail = subject.partition(":")
+    return tail if sep and head in ("app", "person") else subject
+
+
+def stopped_by(hold: HoldView) -> str:
+    """What made it stop, for a note in brackets: `window hidden`; the first reason's words without one."""
+    for reason in hold.reasons:
+        if reason.kind == "hold" and reason.what:
+            return reason.what
+    return reason_text(hold.reasons[0]) if hold.reasons else ""
+
+
+def timer_words(hold: HoldView, now: float) -> str:
+    """`leaves in 12 s if nothing changes`, `arrives in 3 s if nothing changes`; empty without a timer."""
+    timer = countdown(hold.pending, now)
+    if timer is None:
+        return ""
+    return f"{'arrives' if timer.towards else 'leaves'} in {span(timer.left)} if nothing changes"
+
+
+@dataclass(frozen=True)
+class Upcoming:
+    """A running timer as a line of "Coming up"."""
+
+    key: str
+    """Stable while the timer runs: its subject, or `state:<name>`."""
+    text: str
+    pending: Pending
+    left: float
+
+
+def _slot_of(slots: SlotsState) -> dict[str, int]:
+    return {view.hold.subject: view.slot for view in slots.slots if view.hold is not None}
+
+
+def upcoming(slots: SlotsState, now: float) -> list[Upcoming]:
+    """
+    Every timer that runs, soonest first: those of channels and members (`telegram leaves slot 3 in 12 s (window
+    hidden)`, `Spotify waits for a slot`) and the `delay_on`/`delay_off` of states (`gaming turns off in 4 s`).
+    """
+    on_slot = _slot_of(slots)
+    holds = {hold.subject: hold for hold in slots.holds}
+    for view in slots.slots:
+        if view.hold is not None:
+            holds.setdefault(view.hold.subject, view.hold)
+    found: list[Upcoming] = []
+    for subject, hold in holds.items():
+        timer = countdown(hold.pending, now)
+        if hold.pending is None or timer is None:
+            continue
+        name = member_name(subject)
+        in_time = f"in {span(timer.left)}"
+        slot = on_slot.get(subject)
+        if slot is not None:
+            text = f"{name} {'arrives on' if timer.towards else 'leaves'} slot {slot} {in_time}"
+        elif timer.towards:
+            text = f"{name} arrives {in_time}"
+        elif hold.present:
+            text = f"{name} waits for a slot, gone {in_time}"
+        else:
+            text = f"{name} leaves {in_time}"
+        note = stopped_by(hold) if not timer.towards else ""
+        found.append(Upcoming(subject, f"{text} ({note})" if note else text, hold.pending, timer.left))
+    for state in slots.states:
+        timer = countdown(state.pending, now)
+        if state.pending is None or timer is None:
+            continue
+        text = f"{state.name} turns {'on' if timer.towards else 'off'} in {span(timer.left)}"
+        found.append(Upcoming(f"state:{state.name}", text, state.pending, timer.left))
+    return sorted(found, key=lambda item: (item.left, item.key))
 
 
 def hold_tip(hold: HoldView | None, now: float) -> str:
@@ -98,5 +175,5 @@ def hold_tip(hold: HoldView | None, now: float) -> str:
     lines = [reason_text(reason) for reason in hold.reasons]
     timer = countdown(hold.pending, now)
     if timer is not None:
-        lines.append(f"{'Arrives' if timer.towards else 'Leaves'} in {seconds_text(timer.left)}")
+        lines.append(f"{'Arrives' if timer.towards else 'Leaves'} in {span(timer.left)}")
     return "\n".join(lines)

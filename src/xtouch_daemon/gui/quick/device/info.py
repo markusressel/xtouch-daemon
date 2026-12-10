@@ -3,7 +3,7 @@ The info bar under the strips of the device: for each strip what holds its slot 
 (a bar) and what the slot shows once that goes. `info_cells` makes the cells from the slots the drawing shows.
 """
 
-from xtouch_daemon.gui.domain.holds import chip, countdown, hold_tip, seconds_text
+from xtouch_daemon.gui.domain.holds import chip, countdown, hold_tip, span
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.messages import SlotsState, SlotView
 
@@ -44,7 +44,7 @@ def info_cell(view: SlotView | None, now: float) -> dict[str, object]:
             towards=timer.towards,
             done=timer.done,
             left=timer.left,
-            leftText=seconds_text(timer.left),
+            leftText=span(timer.left),
             until=pending.until,
         )
     return cell

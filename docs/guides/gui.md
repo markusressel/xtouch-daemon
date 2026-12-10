@@ -290,6 +290,12 @@ problems. A dark slot says why, with each candidate it passed over, e.g. "Dark: 
 people have none left". While the daemon doesn't run, a line says how many candidates the slot has. The tooltip of a
 line has the number of candidates and each step in full. A click on a line picks its slot.
 
+Each line also says what holds the slot (a short word with an icon: "plays", "window", "in the call") and, while a timer
+runs for it, a thin bar with the seconds left: it fills while something arrives and drains while something leaves.
+Under the lines, "Coming up" lists every running timer, soonest first, e.g. "telegram leaves slot 3 in 12 s (window
+hidden)" or "gaming turns off in 4 s", and is gone while none runs. The inspector of a slot has the same under the steps
+of why, as "Holds": each reason, the timer with what it does, and what the slot shows after it ("Then: Spotify").
+
 ### State bar
 
 The state bar lists the states and modes: ● on, ○ off, with the override in brackets. A click on one shows what turned
