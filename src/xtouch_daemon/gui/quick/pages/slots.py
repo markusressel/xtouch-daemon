@@ -10,11 +10,12 @@ slots QML calls on to them: `page.editing` (`slots_editing.py`: the candidates a
 (`slots_place.py`: the option rows of the place) and `page.simulation` (`slots_what_if.py`: Simulate and the states).
 """
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
+from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.gui.domain.changes import Change, Scope
@@ -40,6 +41,7 @@ from xtouch_daemon.gui.quick.pages.slots_cards import SlotCard
 from xtouch_daemon.gui.quick.pages.slots_controls import SlotControls
 from xtouch_daemon.gui.quick.pages.slots_data import card_rows, crumb_rows, overview_row, why_rows, why_tone
 from xtouch_daemon.gui.quick.pages.slots_editing import CandidateEdits
+from xtouch_daemon.gui.quick.pages.slots_holds import NO_HOLD, coming_up, hold_info, line_hold
 from xtouch_daemon.gui.quick.pages.slots_inspector import (
     NO_PLACE,
     candidate_heading,
@@ -65,6 +67,8 @@ if TYPE_CHECKING:
 
 CARDS_SHARE = 0.55
 """The share of the width the cards have until the handle is dragged: the inspector has the rest."""
+TICK_MS = 1000
+"""How often the seconds left of the timers show anew, while one runs."""
 GROUPS = ("Mode", "States", "Channels", "Pools")
 """The groups of what-ifs, in the order they show."""
 
@@ -88,6 +92,8 @@ class Live:
     """Whether the drawing of the device shows the twin."""
     audio: Callable[[], AudioState] = AudioState
     """The sound server as the window last read it."""
+    clock: Callable[[], float] = time.time
+    """The wall clock (a Unix time) the timers of the holds count down against."""
     show_channel: Callable[[str], None] | None = None
     """Opens a channel on the page Channels (by default: shows that page)."""
     show_pool: Callable[[str], None] | None = None
@@ -128,6 +134,11 @@ class SlotsPage(PageBackend):
         self._crumbs = KeyedListModel(self)
         self._why = KeyedListModel(self)
         self._overview = KeyedListModel(self)
+        self._coming = KeyedListModel(self)
+        self._hold_reasons = KeyedListModel(self)
+        self._ticker = QTimer(self)
+        self._ticker.setInterval(TICK_MS)
+        self._ticker.timeout.connect(self.tick)
         self.place = PlaceRows(self)
         self.editing = CandidateEdits(self)
         self.simulation = Simulate(self)
@@ -180,6 +191,16 @@ class SlotsPage(PageBackend):
     @pyqtProperty(QObject, constant=True)
     def overview(self) -> KeyedListModel:  # pyright: ignore[reportRedeclaration]
         return self._overview
+
+    @pyqtProperty(QObject, constant=True)
+    def comingUp(self) -> KeyedListModel:  # pyright: ignore[reportRedeclaration]
+        """The timers that run, soonest first."""
+        return self._coming
+
+    @pyqtProperty(QObject, constant=True)
+    def holdReasons(self) -> KeyedListModel:  # pyright: ignore[reportRedeclaration]
+        """What holds what the picked slot shows."""
+        return self._hold_reasons
 
     @pyqtProperty(QObject, constant=True)
     def controls(self) -> SlotControls:  # pyright: ignore[reportRedeclaration]
@@ -294,10 +315,12 @@ class SlotsPage(PageBackend):
             if real is not None
             else None,
             tuple(view.candidate for view in slots.slots) if slots is not None else None,
+            self._hold_fingerprint(slots),
         )
         if live == self.shown_live:
             return
         self.shown_live = live
+        self._arm_ticker()
         self._states.show(state_rows(self.editor.document, real))
         self._show_cards()
         self._show_why()
@@ -308,6 +331,33 @@ class SlotsPage(PageBackend):
             stack = rows(self.values, self.picked_slot)
             self._show_crumbs(stack)
             self._show_hint(stack)
+
+    @staticmethod
+    def _hold_fingerprint(slots: SlotsState | None) -> object:
+        """What of the slots the holds show: it changes with them, so the page shows them anew."""
+        if slots is None:
+            return None
+        return (
+            tuple((view.hold, view.then) for view in slots.slots),
+            slots.holds,
+            tuple(state.pending for state in slots.states),
+        )
+
+    def _arm_ticker(self) -> None:
+        """The seconds left count down while a timer runs (and only then)."""
+        running = any(row["timer"]["left"] > 0 for _key, row in coming_up(self.shown_slots(), self.live.clock()))
+        if running and not self._ticker.isActive():
+            self._ticker.start()
+        elif not running:
+            self._ticker.stop()
+
+    def tick(self) -> None:
+        """A second passed: the seconds left show anew."""
+        self._arm_ticker()
+        if self.picked_slot == 0:
+            self._show_overview()
+        else:
+            self._show_why()
 
     # -- the cards ------------------------------------------------------------------------------------------------
 
@@ -402,7 +452,9 @@ class SlotsPage(PageBackend):
         twin_shown = self.live.shows_twin() and self.live.twin_slots() is not None
         heading = "What if" if self.what_if is not None else "Preview" if twin_shown else "Now"
         self._why.show(why_rows(steps))
-        return why_info(live, not steps, self.picked_slot, heading, why_tone(steps).value)
+        holds, reasons = hold_info(view, self.live.clock()) if view is not None else (NO_HOLD, [])
+        self._hold_reasons.show(reasons)
+        return {**why_info(live, not steps, self.picked_slot, heading, why_tone(steps).value), **holds}
 
     def _show_crumbs(self, stack: list[Row]) -> None:
         """`Slot 3: 1 games › 2 apps › dark`: the candidates in order, the one picked marked, the one shown dotted."""
@@ -432,6 +484,7 @@ class SlotsPage(PageBackend):
         """A line for each slot: what it shows now (while the daemon tells it), its candidates and its problems."""
         live = self.shown_slots()
         views = self._views()
+        now = self.live.clock()
         lines: list[tuple[str, dict[str, Any]]] = []
         for slot in range(1, protocol.STRIPS + 1):
             problems = len(
@@ -439,8 +492,10 @@ class SlotsPage(PageBackend):
             )
             view = views.get(slot) if live is not None else None
             steps = why_steps(view.why) if view is not None else ()
-            lines.append(overview_row(slot, len(rows(self.values, slot)), problems, steps))
+            key, line = overview_row(slot, len(rows(self.values, slot)), problems, steps)
+            lines.append((key, {**line, **line_hold(view, now)}))
         self._overview.show(lines)
+        self._coming.show(coming_up(live, now))
 
     def _show_problems(self) -> None:
         self.show_problems(self.editor.validation)

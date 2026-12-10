@@ -23,6 +23,7 @@ from xtouch_daemon.gui.domain.slot_stacks import (
 from xtouch_daemon.gui.domain.slots_document import Validation
 from xtouch_daemon.gui.quick.pages.slots_controls import link
 from xtouch_daemon.gui.quick.pages.slots_data import hint_text, rich_lines
+from xtouch_daemon.gui.quick.pages.slots_holds import NO_HOLD
 from xtouch_daemon.live.messages import SlotsState
 from xtouch_daemon.slots.model import DEFAULT
 from xtouch_daemon.slots.why import where
@@ -62,6 +63,7 @@ BLANK: dict[str, Any] = {
     "whyEmpty": "",
     "whyTone": "neutral",
     "hint": "",
+    **NO_HOLD,
     "channel": "",
     "shows": "",
     "showTip": SHOWS_TIP,
