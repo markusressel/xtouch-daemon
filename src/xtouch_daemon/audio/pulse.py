@@ -120,7 +120,7 @@ def _stream(info: Any, sinks: dict[int, str]) -> Stream:
     binary = properties.get("application.process.binary", "")
     return Stream(
         index=info.index,
-        app=properties.get("application.name") or binary or info.name or f"#{info.index}",
+        app=_app(properties, binary, info),
         binary=binary,
         volume=_percent(info.volume),
         muted=bool(info.mute),
@@ -138,6 +138,15 @@ def _is_filter(info: Any) -> bool:
     return bool(getattr(info, "proplist", {}).get(LOUDNESS_PROPERTY))
 
 
+def _app(properties: Any, binary: str, info: Any) -> str:
+    """
+    The name of a stream's application: its `application.name`, else its binary. Some native PipeWire programs set
+    neither (OpenAL's PipeWire backend, e.g. Telegram's notifications): their node name is theirs, while the stream's
+    name is a generic "Playback Stream".
+    """
+    return properties.get("application.name") or binary or properties.get("node.name") or info.name or f"#{info.index}"
+
+
 def _is_passive(info: Any) -> bool:
     properties = info.proplist
     return properties.get("node.passive") == "true" or properties.get("stream.monitor") == "true"
@@ -149,7 +158,7 @@ def _capture(info: Any, targets: dict[int, tuple[str, Direction]]) -> Capture:
     device, direction = targets.get(info.source, (None, None))
     return Capture(
         index=info.index,
-        app=properties.get("application.name") or binary or info.name or f"#{info.index}",
+        app=_app(properties, binary, info),
         binary=binary,
         device=device,
         direction=direction,

@@ -145,6 +145,11 @@ class ChannelConfig(_Open):
     person: str | tuple[str, ...] | None = None
     absent_after: float = ABSENT_AFTER
     """Seconds the channel stays present after it had nothing to control any more."""
+    present_after: float = 0.0
+    """
+    Seconds the channel needs something to control before it counts as present. Keeps short sounds off the slots,
+    e.g. `5` for the notifications of a chat.
+    """
 
     @model_validator(mode="before")
     @classmethod

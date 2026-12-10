@@ -94,6 +94,29 @@ def test_presence_keeps_a_channel_for_absent_after():
     assert presence.deadline() is None
 
 
+def test_a_channel_with_present_after_ignores_short_sounds():
+    read = scene(
+        """
+[channel.chat]
+type = "apps"
+match = ["telegram"]
+present_after = 5
+"""
+    )
+    presence = Presence(read)
+    ding, nothing = Observation(playing=("Telegram",)), Observation()
+    assert presence.update(nothing, 0) == frozenset()
+    # a notification of a second: never present, and apps doesn't take it meanwhile
+    assert presence.update(ding, 10) == frozenset()
+    assert presence.deadline() == 15
+    assert not pool_present(read, "apps", ding, frozenset())
+    assert presence.update(nothing, 11) == frozenset()
+    # a voice message: present after 5 seconds
+    presence.update(ding, 20)
+    assert presence.update(ding, 24) == frozenset()
+    assert presence.update(ding, 25) == {"chat"}
+
+
 def test_which_channel_has_an_application_and_what_auto_never_takes():
     read = scene(SCENE)
     assert owner_of(read, "firefox") == "browser"

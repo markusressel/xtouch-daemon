@@ -14,7 +14,7 @@ from xtouch_daemon.gui.domain.channels import (
 def test_the_options_of_a_channel_are_those_of_its_strip_and_of_slots():
     names = [option.name for option in channel_options("apps")]
     assert names[:2] == ["match", "loudness"]
-    assert names[-3:] == ["absent_after", "in_pool", "tags"]
+    assert names[-4:] == ["absent_after", "in_pool", "present_after", "tags"]
     person = [option.name for option in channel_options("person")]
     assert person[0] == "person"
     assert "launch" not in person
