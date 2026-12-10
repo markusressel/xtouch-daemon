@@ -65,6 +65,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- An `apps` channel that a pool hands out (it has no slot of its own) stays on its slot as long as the channel is
+  present, as documented: its `absent_after` and `keep_while_visible`. It went after `[pool.apps] hold`.
+- The paused media player of an application leaves out the `apps` channels after the one that has it: Telegram's
+  player no longer made `voip` present while Telegram has a channel of its own.
 - A paused video in a browser keeps its `apps` channel present and its strip active also after the configuration was
   loaded again or the daemon started: the channel finds the paused media player by the names of its processes. The
   strips of `apps` channels keep their volume across a reload.

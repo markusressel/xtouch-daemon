@@ -86,3 +86,35 @@ def test_the_order_of_people_is_configured_then_learned():
     assert list(simulation.known) == ["Carol", "Dave"]
     result = simulation.step(replace(talking, people=attendees("Dave", "Bob", "Carol")), 2)
     assert shows(result, [4, 5, 6]) == ["people:Dave", "people:Carol", "people:Bob"]
+
+
+def test_an_apps_channel_in_a_pool_stays_as_long_as_the_channel():
+    """Not only the hold of the pool: its own absent_after, and while its window is on a screen."""
+    simulation = Simulation(
+        scene(
+            """
+[channel.chat]
+type = "apps"
+label = "Chat"
+match = ["telegram"]
+keep_while_visible = true
+absent_after = 20
+
+[pool.apps]
+hold = 5
+
+[slots]
+1 = "apps"
+"""
+        )
+    )
+    window = frozenset({"telegram"})
+    simulation.step(Observation(), 0)
+    assert shows(simulation.step(Observation(playing=("Telegram",), visible=window), 10), [1]) == ["apps:chat"]
+    # the video ended, its window stays: longer than the hold of the pool
+    assert shows(simulation.step(Observation(visible=window), 11), [1]) == ["apps:chat"]
+    assert shows(simulation.step(Observation(visible=window), 100), [1]) == ["apps:chat"]
+    # the window is gone: absent_after counts
+    assert shows(simulation.step(Observation(), 101), [1]) == ["apps:chat"]
+    assert shows(simulation.step(Observation(), 120), [1]) == ["apps:chat"]
+    assert shows(simulation.step(Observation(), 121), [1]) == ["apps"]

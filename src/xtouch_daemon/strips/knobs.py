@@ -304,7 +304,7 @@ class MediaKnob(Knob):
             from xtouch_daemon.audio.media import player_of_processes
 
             if processes := self.apps.player_processes():
-                self.held = player_of_processes(players.paused, processes)
+                self.held = player_of_processes(players.paused, processes, taken=self.apps.taken_apps())
         return self.held is not None
 
     def reset(self) -> None:

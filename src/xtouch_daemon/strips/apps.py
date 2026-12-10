@@ -83,6 +83,10 @@ class AppStrip(VolumeStrip):
         """The parts of the names of the processes whose paused media player keeps the strip active; none here."""
         return ()
 
+    def taken_apps(self) -> tuple[str, ...]:
+        """What the `apps` channels before this strip's take; none here."""
+        return ()
+
     def streams_in(self, state: AudioState) -> tuple[Stream, ...]:
         raise NotImplementedError
 
@@ -348,6 +352,9 @@ class AppGroupStrip(AppStrip):
 
     def player_processes(self) -> tuple[str, ...]:
         return self.processes
+
+    def taken_apps(self) -> tuple[str, ...]:
+        return self.taken_before
 
     def streams_in(self, state: AudioState) -> tuple[Stream, ...]:
         return state.streams_matching(self.patterns, self.taken_before)

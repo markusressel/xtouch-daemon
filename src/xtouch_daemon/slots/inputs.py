@@ -199,7 +199,7 @@ def present_now(name: str, channel: ChannelConfig, observation: Observation, tak
         case "apps":
             return any(
                 app_matches(app, channel.streams) and not app_matches(app, taken) for app in observation.playing
-            ) or _paused_player(channel, observation)
+            ) or _paused_player(channel, observation, taken)
         case "output" | "input":
             patterns = channel.devices
             return not patterns or any(
@@ -330,7 +330,7 @@ def pool_present(scene: Scene, pool: str, observation: Observation, present: fro
     return any(channel in present for channel in scene.channels_of(pool))
 
 
-def _paused_player(channel: ChannelConfig, observation: Observation) -> bool:
+def _paused_player(channel: ChannelConfig, observation: Observation, taken: tuple[str, ...]) -> bool:
     """
     Whether a paused media player of the channel's processes is there: a browser ends the stream of a paused video a
     few seconds after the pause, and the player tells whose it is without a stream (also after a restart).
@@ -338,7 +338,7 @@ def _paused_player(channel: ChannelConfig, observation: Observation) -> bool:
     if not observation.paused:
         return False
     processes = expand_known(channel.match, Kind.PROCESSES)
-    return any(app_matches(name, processes) for name in observation.paused)
+    return any(app_matches(name, processes) and not app_matches(name, taken) for name in observation.paused)
 
 
 def _shown(processes: tuple[str, ...], visible: frozenset[str]) -> bool:
@@ -398,7 +398,8 @@ class Lingering[T]:
         self._gone: dict[T, float | None] = {}
         """In the order they came: when each went, None while it is there."""
 
-    def update(self, names: tuple[T, ...], now: float) -> tuple[T, ...]:
+    def update(self, names: tuple[T, ...], now: float, keep: Callable[[T], bool] = lambda name: False) -> tuple[T, ...]:
+        """The names that are there, and those that went less than `after` ago or that `keep` keeps."""
         for name in names:
             if name not in self._gone:
                 gone = next(
@@ -409,6 +410,10 @@ class Lingering[T]:
             self._gone[name] = None
         for name, since in list(self._gone.items()):
             if name in names:
+                continue
+            if keep(name):
+                # kept: `after` counts from when nothing keeps it any more
+                self._gone[name] = now
                 continue
             since = self._gone[name] = now if since is None else since
             if now - since >= self.after:
@@ -431,6 +436,7 @@ class PoolMembers:
     """
 
     def __init__(self, scene: Scene, absent_after: float):
+        self.scene = scene
         self._playing = Lingering[str](scene.apps.hold)
         self._devices = Lingering[SoundDevice](scene.devices.hold, lambda gone, new: gone.name == new.name)
         # a reconnect gets a new id: the same name takes the place of who left
@@ -456,7 +462,16 @@ class PoolMembers:
         self._devices.carry(before._devices)
         self._people.carry(before._people)
 
-    def update(self, observation: Observation, now: float) -> Observation:
+    def update(self, observation: Observation, now: float, present: frozenset[str] = frozenset()) -> Observation:
+        """
+        `present`: the channels that are present. The applications of a present `apps` channel stay as long as the
+        channel (its `absent_after`, `keep_while_visible`), not only `[pool.apps] hold`.
+        """
+
+        def channel_keeps(app: str) -> bool:
+            owner = owner_of(self.scene, app)
+            return owner is not None and owner in present
+
         pool_playing = {
             name: lingering.update(
                 tuple(app for app in observation.playing if app_matches(app, self._matches[name])), now
@@ -466,7 +481,7 @@ class PoolMembers:
         return replace(
             observation,
             pool_playing=pool_playing,
-            playing=self._playing.update(observation.playing, now),
+            playing=self._playing.update(observation.playing, now, channel_keeps),
             people=self._people.update(observation.people, now),
             sound_devices=self._devices.update(observation.sound_devices, now),
         )
