@@ -272,8 +272,11 @@ class AppStrip(VolumeStrip):
             self.group_volume, self._muted = before.group_volume, before._muted
 
     def release(self) -> None:
-        """What kept the strip active without streams is gone (see `Knob.keeps_active()`)."""
-        if not self.streams:
+        """
+        What the knob held is gone (see `Knob.keeps_active()`): without streams the strip goes idle, unless something
+        else holds it (`holds_volume`, e.g. its channel is still present).
+        """
+        if not self.streams and not self.holds_volume:
             self.active = False
             self.show()
 

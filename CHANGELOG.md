@@ -67,7 +67,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The strip of an `apps` channel stays lit with its volume while the channel is still present after its sound ended
   (its `absent_after`, `keep_while_visible`), instead of going dark with "idle" while its slot keeps it. The fader
-  sets what the next stream plays at.
+  sets what the next stream plays at. Its media player closing (e.g. the window of a video) no longer drops the
+  fader for a moment.
 - An `apps` channel that a pool hands out (it has no slot of its own) stays on its slot as long as the channel is
   present, as documented: its `absent_after` and `keep_while_visible`. It went after `[pool.apps] hold`.
 - The paused media player of an application leaves out the `apps` channels after the one that has it: Telegram's
