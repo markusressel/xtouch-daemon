@@ -657,12 +657,12 @@ async def test_a_touchless_fader_stays_where_the_hand_left_it_near_its_target(
     strip.set_fader(0.99)
     await asyncio.sleep(0.1)
     await surface.settled()
-    # let go: the motor gets nothing, the device keeps the fader where it is
-    assert surface.faders(0) == []
+    # let go: the motor gets where the hand left it, once (else the device moves it back to its last target)
+    assert surface.faders(0) == [protocol.FADER_MAX]
     # the same value once more keeps it there; a change elsewhere moves it
     strip.set_fader(0.99)
     await surface.settled()
-    assert surface.faders(0) == []
+    assert surface.faders(0) == [protocol.FADER_MAX]
     strip.set_fader(0.5)
     await surface.settled()
     assert surface.faders(0)[-1] == protocol.fader_value(0.5)

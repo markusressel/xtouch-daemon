@@ -65,7 +65,8 @@ TOUCHLESS_NEAR = 0.02
 """
 The share of its travel within which a fader without a working touch sensor stays where the hand left it. No touch
 lets go of its motor: a target sent then makes the motor push against a hand that still rests on the fader, until it
-arrives (e.g. at the top, a little below the end stop). The device doesn't move such a fader back by itself.
+arrives (e.g. at the top, a little below the end stop). So the motor gets where the hand left it, once: without a
+target the device moves the fader back to the one it got last.
 """
 FADER_REST = 0.0
 """
@@ -398,9 +399,11 @@ class Strip:
                 self.fader = round(self._position)
             if self._touchless() and self._position is not None:
                 if abs(self.fader - self._position) <= TOUCHLESS_NEAR * protocol.FADER_MAX:
-                    # it stays where the hand left it, and the motor gets nothing (see TOUCHLESS_NEAR)
+                    # it stays where the hand left it: the motor gets that place once, else the device moves the fader
+                    # back to the target it got last (see TOUCHLESS_NEAR)
                     self.fader = self._left_at = round(self._position)
                     self._confirm_at.clear()
+                    self._send(protocol.fader(self.index, self.fader))
                     return
                 self._left_at = None
             # back to the value the fader stands for (usually the one that was set last). Also when the hand left it
