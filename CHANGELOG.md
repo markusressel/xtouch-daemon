@@ -78,6 +78,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- At every connect the daemon switches on that the X-Touch Extender reports faders that move without a touch
+  (sysex `0C` of Mackie Control). Switched off, a fader in `touchless_faders` did nothing.
+
 - A fader in `touchless_faders` fights the hand less: let go within 2 % of its value, it stays where you left it (its
   motor gets that place once), and after a glide its target isn't sent again. No touch lets go of its motor, so each target
   made it push against a hand on the fader.

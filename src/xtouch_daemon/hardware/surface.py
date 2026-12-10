@@ -494,6 +494,8 @@ class Surface:
         self._parser = protocol.MessageParser()
         self.mirror.forget_faders()
         _LOGGER.info(f"Connected to {self.device_name} at {path}")
+        # the moves of a fader without a touch are reported only with this on (it may have been switched off)
+        self.send(protocol.touchless_movable_faders(True))
         if self._shown:
             self._resume()
         else:

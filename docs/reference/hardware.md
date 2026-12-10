@@ -49,6 +49,16 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
 
 - **Touch:** while a finger is on a fader, its motor does not follow outside changes. When the fader is let go, it
   moves to the strip's current value, usually the one that was set last.
+- **What the motor does by itself** (measured 2026-12-10, on a fader with a dead touch sensor and the daemon stopped):
+    - A target engages the motor until the fader gets there; then the motor lets go, and a hand moves the fader
+      freely. Each new target engages it again.
+    - When a touch ends, the X-Touch Extender moves the fader back to the last target it got. A fader with a dead
+      sensor never feels a touch end: a hand moves it, and the next target, or a let-go the daemon detects, decides
+      where it goes.
+    - While the motor drives a fader, the X-Touch Extender reports no positions. A hand that forces the fader against
+      the motor is reported, as moves.
+    - Mackie Control has no message that stops a motor. Only the touch sensor lets go of it. A higher touch
+      sensitivity (sysex `0E`) doesn't bring back a dead sensor.
 - **Only a touched fader sets a value:** the daemon counts a fader move only if the X-Touch Extender also reports a touch. The
   touch report comes late: about 50-100 ms after the first moves of a quick hand. So the daemon holds a move that has
   no touch yet for 0.3 s, and does not drive the motor meanwhile. If a touch comes in that time, the hand made the
@@ -122,7 +132,14 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
   reads the top, and once let go it moves down to it.
 - **Arriving:** a glide counts as arrived once the fader is within 4 steps of its target (0.02 %) and barely moves.
   Then the daemon sends the exact target, and sends it twice more, after 0.15 s and 0.4 s, in case the motor stopped
-  short of it. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
+  short of it. Not to a fader in `touchless_faders`: each target engages its motor again, against a hand that may
+  grip the fader.
+- **Faders without a working touch sensor** (`touchless_faders`): a move counts as a touch, and half a second without
+  a move as letting go. Let go within 2 % of its value, the fader stays where the hand left it: the daemon sends that
+  place once as its target, so the X-Touch Extender doesn't move it back to an older one, and the motor has nothing
+  to push. Further away, it glides to its value as other faders do. While the daemon moves such a fader (its value
+  changed elsewhere), its motor pushes against a hand that grips it: nothing tells the X-Touch Extender about the
+  hand. This works for a fader with a flaky sensor too. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
   stopped in about a fifth of the moves; with 4 steps it rarely does.
 - **Hands first:** while a finger is on a fader, its motor stays still (see [Motor faders](#motor-faders)).
 - **The startup and shutdown sequence `show`:** the faders rise and fall with the light of their strips, at the pace
@@ -190,6 +207,7 @@ The Mackie Control protocol; the X-Touch Extender is an MCU XT (model id `0x15`)
 | LED ring | CC `0x30 + n`, value: `0x40` only for the center bit (else 0) \| mode `<< 4` (0 dot, 1 boost/cut, 2 wrap, 3 spread) \| position 0 (off) or 1..11. The ring has 13 LEDs: the positions 1..11 light the middle 11 LEDs. The bit `0x40` (called the center LED in Mackie Control) is not one of them: on the X-Touch Extender it lights the two LEDs at the two ends of the ring together. |
 | Meter | Channel pressure `D0`, value `n << 4 \| level`, level 0..14. The levels light these LEDs of the 8: 1–2 one, 3–4 two, 5–6 three, 7–8 four, 9–10 five, 11 six, 12–13 seven, 14 all eight (with the red one at the top). 0 lights none; so does 15, which the daemon never sends. The X-Touch Extender lets every level fall by itself, level 14 too: Mackie Control defines level 14 (`0x0E`) as an "overload" that stays lit until the host clears it, but the X-Touch Extender does not hold it. So the host must send a level again to hold it. |
 | LCD text | `F0 00 00 66 15 12 <offset> <ASCII> F7`, offset `line * 56 + n * 7`, `line` 0 (top) or 1 (bottom). The daemon always sends the 7 characters of a strip, padded with spaces (on both sides for a line that `[device] lcd_top` or `lcd_bottom` centers, an odd space on the right), e.g. `F0 00 00 66 15 12 4D 48 65 6C 6C 6F 20 20 F7` for "Hello" on the bottom line of strip 4 (`n` 3). |
+| Moves without a touch | `F0 00 00 66 15 0C <01 on, 00 off> F7` ("touchless movable faders" of Mackie Control). On, the X-Touch Extender reports a fader that moves without a touch; off, it reports a fader only while its touch sensor feels a finger, so a fader with a dead sensor reports nothing. Ours had it on. The daemon sends `01` at every connect: `touchless_faders` and the watch for broken sensors need those moves. |
 | LCD colors | `F0 00 00 66 15 72 <8 colors> F7` (a Behringer extension, works in MC mode): 0 black (the backlight is off), 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white. The picture at the top shows the same colors in another order. |
 
 **Pacing:** the X-Touch Extender loses the end of a burst that is too large. Measured (2026-12-08): 921 bytes at

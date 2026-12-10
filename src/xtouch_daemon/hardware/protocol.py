@@ -252,6 +252,14 @@ def lcd_colors(colors: list[Color]) -> bytes:
     return SYSEX_HEADER + bytes([0x72, *colors]) + bytes([SYSEX_END])
 
 
+def touchless_movable_faders(on: bool) -> bytes:
+    """
+    Whether the device reports a fader that moves without a touch (sysex 0x0C of Mackie Control). Off, a fader whose
+    touch sensor failed reports nothing; the daemon needs it on (`touchless_faders`, the moves the device makes itself).
+    """
+    return SYSEX_HEADER + bytes([0x0C, 0x01 if on else 0x00, SYSEX_END])
+
+
 def fader_value(fraction: float) -> int:
     """A position 0.0..1.0 as a fader value."""
     return round(max(0.0, min(1.0, fraction)) * FADER_MAX)

@@ -274,8 +274,9 @@ async def test_after_a_connect_the_strips_light_up_one_after_the_other(
 
     await asyncio.sleep(0.03)
     early = read_all(controller)
-    # at first dark, then strip 1 (and maybe 2), not yet the others
-    assert early.startswith(protocol.lcd_colors([Color.BLACK] * 8))
+    # moves without a touch are reported (see `touchless_faders`), then at first dark, then strip 1 (and maybe 2), not
+    # yet the others
+    assert early.startswith(protocol.touchless_movable_faders(True) + protocol.lcd_colors([Color.BLACK] * 8))
     assert protocol.lcd_text(0, 0, "S0") in early
     assert protocol.lcd_text(7, 0, "S7") not in early
     # what a strip shows before its turn waits for it
