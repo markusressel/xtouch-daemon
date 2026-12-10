@@ -195,6 +195,9 @@ match = ["@games"]
 ```
 
 - The first game takes the slot. A second game that plays at the same time waits in the pool.
+- A game gets the slot once it plays sound, because the strip controls the volume of that sound. A game under Proton
+  often plays its first sound a few seconds after it starts, while it loads. A mode such as `gaming` (below) turns on
+  as soon as the game's process runs, so the mode can turn on a few seconds before the game shows on the strip.
 - Select with the action `next` (see [Controls and the chord](#controls-and-the-chord)) shows the next game of the
   pool on the strip, and keeps it there while it plays. `encoder = "pick"` does the same with a turn, and a push
   pins the game.
