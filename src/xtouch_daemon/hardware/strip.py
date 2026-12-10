@@ -292,8 +292,10 @@ class Strip:
         if self.steered:
             return
         value = to_device(fraction, self._surface.motion)
-        if fraction <= 0.0 and self._position is not None and self._position < value:
-            # a hand left it below the bottom clearance: lifting it there would knock against the end stop now
+        if self._position is not None and (
+            (fraction <= 0.0 and self._position < value) or (fraction >= 1.0 and self._position > value)
+        ):
+            # a hand left it beyond the clearance of its end: pulling it back there would fight the end stop now
             value = round(self._position)
         self._move(value, slow)
 
@@ -398,9 +400,11 @@ class Strip:
     def touch(self, touched: bool) -> None:
         self.touched = touched
         if not touched and self.fader is not None:
-            rest = to_device(0.0, self._surface.motion)
-            if self.fader <= rest and self._position is not None and self._position < rest:
-                # at volume 0, a hand left it below the bottom clearance: it stays there (see `set_fader()`)
+            rest, top = to_device(0.0, self._surface.motion), to_device(1.0, self._surface.motion)
+            if self._position is not None and (
+                (self.fader <= rest and self._position < rest) or (self.fader >= top and self._position > top)
+            ):
+                # at 0 or at 1, a hand left it beyond the clearance of that end: it stays there (see `set_fader()`)
                 self.fader = round(self._position)
             if self._touchless() and self._position is not None:
                 if abs(self.fader - self._position) <= TOUCHLESS_NEAR * protocol.FADER_MAX:
