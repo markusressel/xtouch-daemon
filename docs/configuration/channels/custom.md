@@ -66,7 +66,10 @@ Without `watch` or `poll`
     is. A turn of the encoder then starts at `push` if the encoder has one, else at `min`.
 
 With `watch` or `poll`
-:   While you touch the fader or while `set` runs, new lines don't move the value.
+:   While you touch the fader or while `set` runs, new lines don't move the value. After a `set`, the daemon also
+    ignores lines with other values for up to 2 seconds, until one tells the value it set. A program that fades to
+    a new value, such as a screen brightness, prints the steps on the way, and the fader would follow them back and
+    forth.
 
 ## Buttons
 

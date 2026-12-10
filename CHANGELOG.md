@@ -78,6 +78,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A fader of a `custom` channel or of an entity of Home Assistant no longer follows the values on the way to the one
+  it set: a `watch` that fades (a screen brightness) or a light with a transition moved the fader down and up again,
+  with its motor pushing against the hand. For up to 2 seconds after a `set`, only the value it set counts.
+
 - The strip of an `apps` channel stays lit with its volume while the channel is still present after its sound ended
   (its `absent_after`, `keep_while_visible`), instead of going dark with "idle" while its slot keeps it. The fader
   sets what the next stream plays at. Its media player closing (e.g. the window of a video) no longer drops the
