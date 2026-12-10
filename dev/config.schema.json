@@ -188,6 +188,12 @@
             "title": "Absent After",
             "type": "number"
           },
+          "keep_while_visible": {
+            "default": false,
+            "description": "A window of the application on a screen keeps the channel present, after it played. `absent_after` counts from\nwhen the window is gone or hidden.",
+            "title": "Keep While Visible",
+            "type": "boolean"
+          },
           "present_after": {
             "default": 0.0,
             "description": "Seconds the channel needs something to control before it counts as present. Keeps short sounds off the slots,\ne.g. `5` for the notifications of a chat.",
