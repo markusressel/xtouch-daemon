@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- GUI: the chips in a list field have the corners of the field (less the room between them) instead of round ends.
+
 - GUI: the `watch` and the `poll` of a binding (a part of a `custom` channel, a state's `command`) are one field,
   "Program": the kind at the start (`watch` or `poll`, one or the other), then the line. Another kind keeps the line.
   `every` shows only for a `poll`. The help below it is the help of the chosen kind.

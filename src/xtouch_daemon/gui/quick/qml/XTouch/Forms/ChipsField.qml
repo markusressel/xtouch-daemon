@@ -18,7 +18,9 @@ FieldBase {
     // the room between the frame of the box and a chip
     readonly property real inset: 3
     readonly property real chipHeight: Theme.controlHeight - 2 * inset
-    // the cross of a chip sits inside its pill, this far from its edge
+    // concentric with the frame of the box: its radius less the room between them
+    readonly property real chipRadius: Math.max(0, Theme.radius.medium - inset)
+    // the cross of a chip sits inside it, this far from its edge
     readonly property real removeInset: 2
     readonly property real removeSize: chipHeight - 2 * removeInset
     readonly property bool suggests: row.suggestKey !== ""
@@ -89,7 +91,7 @@ FieldBase {
                     readonly property bool isPreset: tip !== ""
                     height: field.chipHeight
                     width: label.implicitWidth + Theme.space.s + Theme.space.xs + remove.width + field.removeInset
-                    radius: Theme.radius.pill
+                    radius: field.chipRadius
                     color: chip.isPreset ? "transparent" : Theme.tint(Theme.colors.accent, Theme.wash.hover)
                     border.width: 1
                     border.color: chip.isPreset ? Theme.colors.accent : Theme.colors.control_border
@@ -109,7 +111,7 @@ FieldBase {
                         id: remove
                         objectName: "chip_remove_" + chip.modelData
                         anchors { right: parent.right; rightMargin: field.removeInset; verticalCenter: parent.verticalCenter }
-                        round: true
+                        corner: Math.max(0, field.chipRadius - field.removeInset)
                         width: field.removeSize
                         height: field.removeSize
                         iconName: "close"
