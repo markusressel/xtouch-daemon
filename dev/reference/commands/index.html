@@ -3725,12 +3725,27 @@ it tells on which slots the channel is and why it is not on the others that offe
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>Slot 2: voip if call: doesn't hold (call is off); shows auto:app:firefox
 </span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>$ xtouch-daemon why browser
 </span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>browser: on slot 4; not slot 8 (on slot 4 (tie, to the left))
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>$ xtouch-daemon why 3
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>Slot 3: shows chat; chat stays: window Telegram; leaves in 12 s; then shows auto:app:spotify
 </span></code></pre></div>
 <p>In the first example, <code>voip if call</code> does not hold because the state <code>call</code> is off, so slot 2 shows the next
 candidate: <code>auto</code>, which gave it the application Firefox (<code>auto:app:firefox</code>). In the second, slots 4 and 8 offer the
 channel <code>browser</code>, but a channel takes one strip only. The daemon ranks the channel in each slot (how high it is in
 the list of that slot); equal ranks are a "tie", and the left slot wins. (The examples come from different
 configurations.)</p>
+<p>The last example shows what holds the slot and which timer runs. The channel <code>chat</code> stays while you can see a window
+of Telegram (<code>keep_while_visible</code>), and its <code>absent_after</code> runs for another 12 seconds. <code>then shows</code> says what the slot
+shows once the channel is gone. A channel or an application can be held by:</p>
+<ul>
+<li>an application that plays or is paused,</li>
+<li>a window you can see,</li>
+<li>a person in the voice chat,</li>
+<li>an output or input that is there,</li>
+<li>a state that the candidate of the slot asks for,</li>
+<li>"stopped, and stays a while": the <code>hold</code> of a pool, or the <code>absent_after</code> of a channel.</li>
+</ul>
+<p>A timer that brings a channel (<code>present_after</code>) reads "comes in 3 s". <code>why chat</code> tells the same for a channel. A slot of
+a pool tells it for its application, person or sound device.</p>
 <p>The GUI shows the same above the inspector of a slot on the page Slots.</p>
 <h2 id="json-output">JSON output<a class="headerlink" href="#json-output" title="Permanent link">&para;</a></h2>
 <p>With <code>--json</code>, a command prints one JSON object instead of its text. The keys:</p>
@@ -3764,7 +3779,7 @@ configurations.)</p>
 </tr>
 <tr>
 <td><code>why</code></td>
-<td>For a slot: <code>slot</code>, <code>candidate</code>, <code>channel</code>, <code>pool</code>, <code>member</code> and the lines of <code>why</code>. For a channel: <code>channel</code> and <code>where</code>.</td>
+<td>For a slot: <code>slot</code>, <code>candidate</code>, <code>channel</code>, <code>pool</code>, <code>member</code> and the lines of <code>why</code>. For a channel: <code>channel</code>, <code>where</code> and <code>hold</code>. For a slot, <code>hold</code> (<code>subject</code>, <code>present</code>, <code>reasons</code>, <code>pending</code>) and <code>then</code> come with the rest.</td>
 </tr>
 <tr>
 <td><code>simulate</code></td>

@@ -3201,7 +3201,9 @@ that on the Unix socket <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> (mode 0
 <li>whether the device, the sound server and the broker are connected, and whether the device is the virtual one;</li>
 <li>the <code>fingerprint()</code> of the configuration in use;</li>
 <li><code>slots</code> (<code>SlotsState</code>): the mode and the one picked by hand; per slot the candidate, channel, pool, member and
-    why; per state its value, <code>since</code>, <code>source</code> and override; per pool the members that wait;</li>
+    why; per state its value, <code>since</code>, <code>source</code>, override and the delay that runs; per pool the members that wait; per slot,
+    channel and member what holds it (<code>HoldView</code>: the reasons and the timer, from <code>slots/holds.py</code>) and, for a slot,
+    what it would show without it (<code>then</code>);</li>
 <li><code>sounding</code>: the ids of the channels with sound right now (<code>slots/sounding.py</code>), from what the sound server and
     the voice chat tell: an output or input that is running, an <code>apps</code> channel with a stream that is not paused, a
     <code>person</code> who talks. The GUI animates them; an animation runs on its own clock, so it costs no lines;</li>

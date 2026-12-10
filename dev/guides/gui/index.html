@@ -3793,6 +3793,13 @@ either side more room; each page keeps its share.</p>
 <a href="../../configuration/strip/leds/">LEDs</a> (Mackie Control lights the middle 11), the LCD with its backlight, the meter
 next to Rec, Solo, Mute and Select, and the fader with its dB scale (-∞ at the bottom, 0 dB at 77 % of the travel, the
 option <code>unity_at</code> of <code>[behavior]</code>). What each slot shows is printed under its LCD.</p>
+<p>Under the strips, an info bar has a cell for each strip. Its first line says what keeps the slot's channel in place, with
+an icon and a word: "paused" for a paused media player, "window" for a window you can see, "on" for a state, "always"
+for a channel that needs nothing. Hover over the cell to read all the reasons. While a timer runs for the slot
+(<code>present_after</code>, <code>absent_after</code>, the <code>hold</code> of a pool, <code>delay_on</code> or <code>delay_off</code>), a thin bar under the word shows it with
+the seconds left: it fills in amber while something arrives and drains in grey while something leaves. A last line
+"then: ..." names what the slot shows once that goes. A click on a cell picks its strip. Cells of slots that show nothing
+stay empty, and the bar disappears while no slot has anything to say.</p>
 <h3 id="menu-bar-footer-and-help">Menu bar, footer and help<a class="headerlink" href="#menu-bar-footer-and-help" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Menu bar:</strong> the menus, and on its right the state of the service (see <a href="#the-service">The service</a>).</li>
@@ -4018,6 +4025,11 @@ picked. Then an overview takes the place of the inspector: a line for each slot 
 problems. A dark slot says why, with each candidate it passed over, e.g. "Dark: game if present doesn't hold; apps and
 people have none left". While the daemon doesn't run, a line says how many candidates the slot has. The tooltip of a
 line has the number of candidates and each step in full. A click on a line picks its slot.</p>
+<p>Each line also says what holds the slot (a short word with an icon: "plays", "window", "in the call") and, while a timer
+runs for it, a thin bar with the seconds left: it fills while something arrives and drains while something leaves.
+Under the lines, "Coming up" lists every running timer, soonest first, e.g. "telegram leaves slot 3 in 12 s (window
+hidden)" or "gaming turns off in 4 s", and is gone while none runs. The inspector of a slot has the same under the steps
+of why, as "Holds": each reason, the timer with what it does, and what the slot shows after it ("Then: Spotify").</p>
 <h3 id="state-bar">State bar<a class="headerlink" href="#state-bar" title="Permanent link">&para;</a></h3>
 <p>The state bar lists the states and modes: ● on, ○ off, with the override in brackets. A click on one shows what turned
 it on, its override (<code>auto</code>, <code>on</code> or <code>off</code>; for a mode, "pick it" and "back to the rules"), and a button to Simulate
