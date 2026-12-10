@@ -783,6 +783,9 @@ async def test_a_group_stays_while_its_channel_is_present(surface: RecordingSurf
     strip.update(state())
     assert strip.active
     assert surface.strips[0].text == ["Browser", "40%"]
+    # its media player closed (the window of the video): the channel still holds it
+    strip.release()
+    assert strip.active
     # absent: idle
     present.clear()
     strip.update(state())
