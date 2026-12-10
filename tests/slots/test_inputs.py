@@ -84,6 +84,16 @@ def test_channels_are_present_while_they_have_something_to_control():
     assert "voip" not in present(Observation(paused=frozenset({"firefox"})))
 
 
+def test_a_channel_that_needs_a_player_ignores_sound_without_one():
+    read = scene('[channel.chat]\ntype = "apps"\nmatch = ["Telegram"]\nneeds_player = true\n')
+    chat = read.channels["chat"]
+    # a notification: a stream, no media player
+    assert not present_now("chat", chat, Observation(playing=("Telegram",)))
+    assert present_now("chat", chat, Observation(playing=("Telegram",), players=frozenset({"telegram"})))
+    # still there while its player is paused, also without a stream
+    assert present_now("chat", chat, Observation(paused=frozenset({"telegram"}), players=frozenset({"telegram"})))
+
+
 def test_presence_keeps_a_channel_for_absent_after():
     read = scene(SCENE)
     presence = Presence(read)

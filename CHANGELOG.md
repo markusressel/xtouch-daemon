@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `needs_player` of an `apps` channel: its sound counts only while the application also has a media player that
+  plays or is paused. Telegram opens one for voice messages, videos and audio files, not for notifications, so
+  those get no slot, without the wait of `present_after`.
+
 - What holds a slot and which timer runs: the live view tells, per slot, channel and member of a pool (an
   application, person or sound device), what keeps it there (an application that plays, a window you can see, a
   state, ...) and the timer that brings or drops it (`present_after`, `absent_after`, the `hold` of a pool,

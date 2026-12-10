@@ -8,7 +8,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
-from xtouch_daemon.config.presets import Kind, expand
+from xtouch_daemon.config.presets import Kind, expand, expand_known
 from xtouch_daemon.slots.inputs import Attendee, Observation, SoundDevice, devices_of, owner_of, pool_of_app
 from xtouch_daemon.slots.model import (
     APPS,
@@ -233,6 +233,7 @@ class Situation:
         flipped = set(self.flipped)
         gone = {channel for name in flipped if not _fills(scene, name) for channel in _channels_of(scene, name)}
         playing: list[str] = []
+        players: set[str] = set()
         devices: set[str] = set()
         people: list[Attendee] = []
         for name, channel in scene.channels.items():
@@ -241,6 +242,9 @@ class Situation:
             match channel.type:
                 case "apps" if channel.streams:
                     playing.append(channel.streams[0])
+                    if channel.needs_player:
+                        # a stand-in player of its processes
+                        players.update(expand_known(channel.match, Kind.PROCESSES)[:1])
                 case "output" | "input":
                     devices.update(channel.devices)
                 case "person" if channel.people:
@@ -280,6 +284,7 @@ class Situation:
                 sound_devices=tuple(sound_devices),
                 defaults=real.defaults,
                 absent=self.absent(scene),
+                players=frozenset(players),
             ),
         )
 

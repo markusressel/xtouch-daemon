@@ -25,7 +25,7 @@ SECTIONS = ("channel", "pool", "people", "state", "slots", "controls")
 The sections of the format of channels, states and slots; a file with one of them is in that format. `[people]` is
 `[pool.people]` now: `Scene.of()` says so.
 """
-CHANNEL_ONLY = frozenset({"tags", "in_pool", "absent_after", "present_after", "keep_while_visible"})
+CHANNEL_ONLY = frozenset({"tags", "in_pool", "absent_after", "present_after", "keep_while_visible", "needs_player"})
 """Options of a channel that are about slots, not about its strip."""
 POOL_ONLY = MEMBER_OPTIONS
 """Options of a pool that are about its members and slots, not about its strips."""

@@ -155,6 +155,11 @@ class ChannelConfig(_Open):
     Seconds the channel needs something to control before it counts as present. Keeps short sounds off the slots,
     e.g. `5` for the notifications of a chat.
     """
+    needs_player: bool = False
+    """
+    The application's sound counts only while it also has a media player that plays or is paused. Keeps
+    notification sounds off the slots, e.g. of a chat.
+    """
 
     @model_validator(mode="before")
     @classmethod

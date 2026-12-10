@@ -29,7 +29,7 @@ The `auto` strips and the empty slots (`-`) are not channels: see [slots](../slo
 
 ## Options for slots
 
-Five options of a channel are not about its strip but about how slots use it:
+Six options of a channel are not about its strip but about how slots use it:
 
 - `tags` is a list of words that group channels, for example `tags = ["outs"]`. A
   [pool of your own](../slots.md#pools-of-channels) lists them with `"#outs"`.
@@ -49,6 +49,25 @@ Five options of a channel are not about its strip but about how slots use it:
   match = ["telegram"]
   present_after = 5   # notifications are shorter: they get no slot
   ```
+
+- `needs_player` is `false` by default; it works on an `apps` channel. With `true`, the sound of the application
+  counts only while the application also has a media player that plays or is paused. Media players are what
+  desktop media keys and `playerctl` control. Telegram, for example, opens one for a voice message, a video or an
+  audio file, but not for the sound of a notification. So with the channel below, a notification never takes a
+  slot, and a voice message gets one right away, without the wait of `present_after`. The player shows up within
+  about 2 seconds of the sound, because the daemon looks for media players every 2 seconds.
+
+  ```toml
+  [channel.chat]
+  type = "apps"
+  label = "Chat"
+  match = ["telegram"]
+  needs_player = true   # notifications have no media player: they get no slot
+  ```
+
+  A paused media player keeps the channel present, like any `apps` channel's, also after its sound stopped. Telegram
+  closes its player when you close the viewer of a video. The daemon finds the player by the processes of the
+  channel's `match`, like `keep_while_visible` finds the window.
 
 - `keep_while_visible` is `false` by default; it works on an `apps` channel. With `true`, a window of the application
   that you can see on a screen keeps the channel present after its sound stopped, e.g. while you read the chat

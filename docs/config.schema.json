@@ -201,6 +201,12 @@
             "title": "Present After",
             "type": "number"
           },
+          "needs_player": {
+            "default": false,
+            "description": "The application's sound counts only while it also has a media player that plays or is paused. Keeps\nnotification sounds off the slots, e.g. of a chat.",
+            "title": "Needs Player",
+            "type": "boolean"
+          },
           "color": {
             "$ref": "#/$defs/strip.color"
           },
