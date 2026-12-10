@@ -3310,8 +3310,8 @@ slots) and, for the members of <code>apps</code>, the previous result. Its trace
 </ul>
 <h2 id="telling-what-changed">Telling what changed<a class="headerlink" href="#telling-what-changed" title="Permanent link">&para;</a></h2>
 <p>A slot that shows something else flashes the new label on the top line and why on the bottom line (the <code>when</code> of the
-new candidate, or <code>not &lt;when&gt;</code> of the old one) for <code>switching.banner</code> seconds. The reason shows only when it is one
-state or its <code>not</code> (<code>gaming</code>, <code>not call</code>): <code>present</code> and combined conditions don't fit in 7 characters and say
+new candidate, or <code>!&lt;when&gt;</code> of the old one) for <code>switching.banner</code> seconds. The reason shows only when it is one
+state or its negation (<code>gaming</code>, <code>!call</code>): <code>present</code> and combined conditions don't fit in 7 characters and say
 little, so the bottom line stays empty for them. A new mode shows its label across all
 LCDs instead. The motor fader moves to the new volume, as with banking in a DAW. The log has one line per change with
 the reasons.</p>
