@@ -78,6 +78,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- GUI: a fader dragged in Play moves the fader of the control surface along at once, not only when you let go.
+
 - At every connect the daemon switches on that the X-Touch Extender reports faders that move without a touch
   (sysex `0C` of Mackie Control). Switched off, a fader in `touchless_faders` did nothing.
 

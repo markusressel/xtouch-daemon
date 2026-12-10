@@ -425,7 +425,7 @@ class SetOverride:
 class Play:
     """
     A hand on the device from the GUI (the mouse on the drawing in Play): the daemon takes `event` as if the device
-    sent it, so the mixer acts, and a motorized fader follows once let go. No answer.
+    sent it, so the mixer acts, and the motor of a fader follows the moves. No answer.
     """
 
     event: StripEvent
