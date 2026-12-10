@@ -3268,7 +3268,7 @@ entity that Home Assistant sets, see <a href="../../../guides/home-assistant/#en
 <tr>
 <td><code>hold</code></td>
 <td><code>"off"</code></td>
-<td>What holding the button for longer than half a second does. With a hold, a press acts when you let go of the button; without one, it acts at once.</td>
+<td>What holding the button for longer than half a second does. With a hold, a press acts when you let go of the button; without one, it acts as soon as you press it.</td>
 </tr>
 <tr>
 <td><code>led</code></td>
@@ -3282,9 +3282,10 @@ entity that Home Assistant sets, see <a href="../../../guides/home-assistant/#en
 <p>A place (an entry of <code>[slots]</code>, e.g. <code>{ show = "devices", rec = "playing" }</code>) can set what an LED shows, but not what
 a button does: see <a href="../bindings/#the-parts-and-what-they-take">Bindings</a>. Buttons that act whatever the slot shows
 are in <a href="../../slots/#controls-and-the-chord"><code>[controls]</code></a>.</p>
-<p>On the strips of the <a href="../../../concepts/#more-words">chord</a>, every press of Solo does its own <code>press</code>, and the mode
-changes as well when all their Solo buttons are down together. Give those buttons no <code>press</code> if you only want the
-chord.</p>
+<p>On the strips of the <a href="../../../concepts/#more-words">chord</a>, Solo does its <code>press</code> when you let go of the button, as
+long as the chord doesn't take it: when all their Solo buttons are down together, the mode changes and none of their
+presses acts. Set <code>chord = []</code> in <a href="../../slots/#controls-and-the-chord"><code>[switching]</code></a> to have Solo act as soon as you
+press it.</p>
 <h3 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

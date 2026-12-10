@@ -3539,7 +3539,8 @@ hold, a range) only if it turns out to be missing.</p>
 <li>A place in <code>[slots]</code> sets only the LED of a button: what a button does belongs to the channel.</li>
 <li><code>homeassistant</code> sends events for the press and the release (<code>select_pressed</code>, ...); its LED is <code>led</code>, not an
      entity of Home Assistant. <code>talk</code>, <code>mute_others</code> and <code>homeassistant</code> last while held and take no <code>hold</code>.</li>
-<li>On the strips of the chord, Solo does the chord as well as its action.</li>
+<li>On the strips of the chord, the press of Solo waits for the release; the chord takes it (it never acts) once all
+     Solo buttons of the chord are down. <code>strips/presses.py</code> has the rule for all buttons.</li>
 <li>The GUI: a row per button with three lists (press and hold take typed actions too), the defaults of the type as
      placeholders; a part set alone keeps the short form (<code>rec = "muted"</code>, <code>select = false</code>).</li>
 </ol>
