@@ -186,11 +186,14 @@ def excluded(scene: Scene, app: str) -> bool:
     return owner is not None and not scene.channels[owner].in_pool
 
 
-def present_now(name: str, channel: ChannelConfig, observation: Observation) -> bool:
-    """Whether a channel (`name` is its id) has something to control in the observation (without `absent_after`)."""
+def present_now(name: str, channel: ChannelConfig, observation: Observation, taken: tuple[str, ...] = ()) -> bool:
+    """
+    Whether a channel (`name` is its id) has something to control in the observation (without `absent_after`).
+    `taken`: what the `apps` channels before it take (`Scene.taken_before`), which an `apps` channel leaves out.
+    """
     match channel.type:
         case "apps":
-            return any(app_matches(app, channel.streams) for app in observation.playing)
+            return any(app_matches(app, channel.streams) and not app_matches(app, taken) for app in observation.playing)
         case "output" | "input":
             patterns = channel.devices
             return not patterns or any(
@@ -329,6 +332,7 @@ class Presence:
 
     def __init__(self, scene: Scene):
         self.scene = scene
+        self._taken = {name: scene.taken_before(name) for name in scene.channels}
         self._delayed = {
             name: Delayed(channel.present_after, channel.absent_after) for name, channel in scene.channels.items()
         }
@@ -341,7 +345,7 @@ class Presence:
 
     def update(self, observation: Observation, now: float) -> frozenset[str]:
         for name, delayed in self._delayed.items():
-            delayed.update(present_now(name, self.scene.channels[name], observation), now)
+            delayed.update(present_now(name, self.scene.channels[name], observation, self._taken[name]), now)
         return frozenset(name for name, delayed in self._delayed.items() if delayed.value)
 
     def deadline(self) -> float | None:

@@ -315,6 +315,7 @@ class AppGroupStrip(AppStrip):
     """
     The streams of the applications whose name or binary contains one of `patterns` (ignoring case). `processes` are
     the parts of the names of their processes (by default `patterns`), which count as the applications running.
+    `taken`: what the `apps` channels before this one take; their applications are theirs, not this strip's.
     """
 
     def __init__(
@@ -329,13 +330,15 @@ class AppGroupStrip(AppStrip):
         encoder: EncoderMode = "volume",
         controls: HomeAssistantControls | None = None,
         processes: tuple[str, ...] | None = None,
+        taken: tuple[str, ...] = (),
     ):
         super().__init__(strip, env, identity, look, min_volume, max_volume, encoder, controls)
         self.patterns = patterns
+        self.taken_before = taken
         self.processes = patterns if processes is None else processes
 
     def streams_in(self, state: AudioState) -> tuple[Stream, ...]:
-        return state.streams_matching(self.patterns)
+        return state.streams_matching(self.patterns, self.taken_before)
 
     def runs(self, state: AudioState) -> bool:
         """
@@ -349,7 +352,7 @@ class AppGroupStrip(AppStrip):
         )
 
     def recording(self, state: AudioState) -> bool:
-        return state.records_matching(self.patterns)
+        return state.records_matching(self.patterns, self.taken_before)
 
 
 class PickSlot(Protocol):

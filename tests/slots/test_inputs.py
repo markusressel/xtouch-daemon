@@ -70,16 +70,14 @@ def test_channels_are_present_while_they_have_something_to_control():
     there = Observation(
         playing=("Firefox",), devices=frozenset({"bluez_output.7C", "usb_mic"}), people=attendees("alice-phone")
     )
-    assert {name for name, c in read.channels.items() if present_now(name, c, nothing)} == {"out", "lights"}
-    assert {name for name, c in read.channels.items() if present_now(name, c, there)} == {
-        "out",
-        "buds",
-        "mic",
-        "browser",
-        "voip",
-        "alice",
-        "lights",
-    }
+
+    def present(observation: Observation) -> set[str]:
+        return {name for name, c in read.channels.items() if present_now(name, c, observation, read.taken_before(name))}
+
+    assert present(nothing) == {"out", "lights"}
+    # Firefox matches voip too ("fire"), but it is browser's, the first apps channel that takes it
+    assert present(there) == {"out", "buds", "mic", "browser", "alice", "lights"}
+    assert "voip" in present(Observation(playing=("discord",)))
 
 
 def test_presence_keeps_a_channel_for_absent_after():

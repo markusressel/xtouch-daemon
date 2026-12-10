@@ -17,13 +17,15 @@ def sounding(scene: Scene, audio: AudioState, talking: Iterable[str]) -> tuple[s
     who talk). Home Assistant and custom channels have no sound.
     """
     talks = {name.lower() for name in talking}
-    return tuple(name for name, channel in scene.channels.items() if _sounds(channel, audio, talks))
+    return tuple(
+        name for name, channel in scene.channels.items() if _sounds(channel, audio, talks, scene.taken_before(name))
+    )
 
 
-def _sounds(channel: ChannelConfig, audio: AudioState, talks: set[str]) -> bool:
+def _sounds(channel: ChannelConfig, audio: AudioState, talks: set[str], taken: tuple[str, ...]) -> bool:
     match channel.type:
         case "apps":
-            return any(stream.playing for stream in audio.streams_matching(channel.streams))
+            return any(stream.playing for stream in audio.streams_matching(channel.streams, taken))
         case "output" | "input":
             return any(device.running for device in _devices(channel, audio, Direction(channel.type)))
         case "person":

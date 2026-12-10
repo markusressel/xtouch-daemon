@@ -219,8 +219,11 @@ class AudioState:
     def is_default(self, device: Device) -> bool:
         return self.default_name(device.direction) == device.name
 
-    def streams_matching(self, patterns: tuple[str, ...]) -> tuple[Stream, ...]:
-        return tuple(stream for stream in self.streams if stream.matches(patterns))
+    def streams_matching(self, patterns: tuple[str, ...], taken: tuple[str, ...] = ()) -> tuple[Stream, ...]:
+        """The streams of the applications `patterns` take, except those `taken` takes (an earlier channel's)."""
+        return tuple(
+            stream for stream in self.streams if stream.matches(patterns) and not (taken and stream.matches(taken))
+        )
 
     def streams_of_app(self, app: str) -> tuple[Stream, ...]:
         return tuple(stream for stream in self.streams if stream.app == app)
@@ -232,9 +235,12 @@ class AudioState:
             for capture in self.captures
         )
 
-    def records_matching(self, patterns: tuple[str, ...]) -> bool:
-        """Whether one of the applications matching `patterns` records something right now."""
-        return any(capture.recording and capture.matches(patterns) for capture in self.captures)
+    def records_matching(self, patterns: tuple[str, ...], taken: tuple[str, ...] = ()) -> bool:
+        """Whether one of the applications matching `patterns` (except those of `taken`) records something now."""
+        return any(
+            capture.recording and capture.matches(patterns) and not (taken and capture.matches(taken))
+            for capture in self.captures
+        )
 
     def records_app(self, app: str) -> bool:
         return any(capture.recording and capture.app == app for capture in self.captures)

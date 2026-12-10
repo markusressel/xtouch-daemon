@@ -20,6 +20,11 @@ type = "apps"
 match = ["mygame"]
 label = "Game"
 
+[channel.mine]                # takes MyGame too, but it is game's: the first apps channel that matches it
+type = "apps"
+match = ["my"]
+label = "Mine"
+
 [channel.ann]
 type = "person"
 person = "Ann"
