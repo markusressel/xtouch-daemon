@@ -74,7 +74,7 @@ class Simulation:
         self.states = self.engine.update(observation, present, now)
         self._changed = {slot: since for slot, since in self._changed.items() if now - since < self.dwell}
         dwelling = set(self._changed)
-        pools = self.pools = self.members.update(observation, now)
+        pools = self.pools = self.members.update(observation, now, present)
         for person in observation.people:
             # the order goes by name: an id lasts only while they are there
             self._known[person.name] = now

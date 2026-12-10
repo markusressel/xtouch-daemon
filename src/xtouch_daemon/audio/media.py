@@ -96,14 +96,18 @@ def player_of_processes(
     players: Iterable[Player],
     processes: tuple[str, ...],
     names: Callable[[Collection[int]], frozenset[str]] = names_of,
+    taken: tuple[str, ...] = (),
 ) -> Player | None:
     """
     A player of the processes whose names contain one of `processes` (ignoring case), e.g. those of an `apps`
-    channel: the link to a player without a stream, which a browser ends a few seconds after a video paused.
+    channel: the link to a player without a stream, which a browser ends a few seconds after a video paused. Not one
+    that `taken` takes (the `apps` channels before).
     """
     parts = [part.lower() for part in processes]
+    others = [part.lower() for part in taken]
     for player in sorted(players, key=lambda player: player.bus_name):
-        if any(part in name for part in parts for name in process_names(player, names)):
+        own = process_names(player, names)
+        if any(part in name for part in parts for name in own) and not any(o in name for o in others for name in own):
             return player
     return None
 
