@@ -1,7 +1,8 @@
 // The form of a `Form` (see `forms/form.py`): a row per option under the headings of its groups, with a line between
 // rows. A row that comes and goes (an option shown with another one) grows in and out; a new value changes the row in
 // place. Beside the options of a group about a part of the strip goes a preview of what they do (`preview`, by default
-// a `FormPartPreview`): left of the options while the form is wide, above them while it is narrow. A group about a
+// a `FormPartPreview`): left of the options while the form is wide, above them while it is narrow. Beside them, it
+// stays in view while its group scrolls by, and shows what the option whose field has the focus does. A group about a
 // startup or shutdown sequence has all strips playing it above its options (`sequencePreview`). Everything is given
 // by the form; there is no code per option.
 import QtQuick
@@ -26,6 +27,31 @@ Column {
     readonly property real optionsRoom: 20 * Theme.controlHeight
     readonly property bool wide: width >= previewSpace + optionsRoom
     signal revealed(Item item)
+
+    // what the form scrolls in (the nearest `Flickable` around it), null for none
+    readonly property Item scroller: {
+        for (let item = view.parent; item; item = item.parent) {
+            if (item.contentY !== undefined && item.contentItem !== undefined) return item
+        }
+        return null
+    }
+    // the top of what shows of the form, in its own coordinates: a preview beside its options stays below it
+    readonly property real viewTop: scroller
+        ? (view.y, scroller.contentY, view.mapFromItem(scroller.contentItem, 0, scroller.contentY).y)
+        : -Infinity
+
+    // The field of an option took the focus: the preview of its group shows what that option does. The focus in a
+    // preview itself (its ‹ and ›) changes nothing.
+    readonly property Item focused: Window.activeFocusItem
+    onFocusedChanged: {
+        let item = focused
+        while (item && item.parent !== view) {
+            if (item.objectName === "groupPreview") return
+            item = item.parent
+        }
+        if (item && item.spec && item.spec.preview !== "" && !item.spec.previewSequence)
+            form.previewModel(item.spec.preview).focusOption(item.key)
+    }
 
     spacing: 0
 
@@ -80,6 +106,21 @@ Column {
         return 0
     }
 
+    // How far the preview of the group of row `index` (its first row) moves down to stay in view: down to the top of
+    // what shows, but not out of its group.
+    function stick(index, line) {
+        const top = line.y + line.headingHeight
+        let bottom = top
+        for (let i = index; i < rows.count; i++) {
+            const found = rows.itemAt(i)
+            if (!found) break
+            bottom = found.y + found.height
+            if (found.spec.groupEnd === true) break
+        }
+        const room = Math.max(0, bottom - top - line.previewHeight)
+        return Math.min(room, Math.max(0, viewTop + Theme.space.m - top))
+    }
+
     Repeater {
         id: rows
         model: view.form.rows
@@ -118,7 +159,8 @@ Column {
             // the preview of the group beside its options, under the heading: it stands over the rows of the group
             // (they are indented, and the last one makes room for what it is taller by)
             Loader {
-                y: line.headingHeight
+                objectName: "groupPreview"
+                y: line.headingHeight + (active ? view.stick(line.index, line) : 0)
                 active: line.spec.groupStart && line.beside
                 sourceComponent: view.preview
                 onLoaded: {

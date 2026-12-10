@@ -7,6 +7,7 @@ the values of the form.
 from typing import Any
 
 import pytest
+from PyQt6.QtCore import QPointF
 
 from tests.gui.quick.forms_host import host
 from tests.support.quick import Ui
@@ -89,3 +90,49 @@ def test_a_form_in_the_window_has_a_preview_per_group_with_a_part(ui: Ui, out: F
     for button in window.items("partNext"):
         window.click(button)
     assert [model_of(out, part).index for part in previewed(out)] == [1, 1, 1, 1]
+
+
+def test_the_option_in_focus_shows_in_the_preview_of_its_group(ui: Ui, out: Form):
+    fader = model_of(out, "fader")
+    window = host(ui, out)
+    window.window.resize(900, 2400)
+    window.settle()
+    assert fader.captionText.startswith("Bottom")
+
+    window.focus("field_max_volume")
+    assert fader.captionText.startswith("Top")
+    window.focus("field_min_volume")
+    assert fader.captionText.startswith("Bottom")
+    # the steps of the preview take the focus without leaving their step
+    window.click(window.items("partNext")[-1])  # the fader and meter
+    assert fader.index == 1
+
+
+def test_a_preview_beside_its_options_stays_in_view_within_its_group(ui: Ui):
+    # bound to programs, the fader and the meter have many rows: the group is much taller than its preview
+    ui.app.editor.document.set(
+        ("channel", "screen"),
+        {"type": "custom", "meter": {"watch": "level --follow"}, "fader": {"set": "set {value}", "poll": "get"}},
+    )
+    form = channel_form(forms_of(ui.app), "custom")
+    form.retarget(("channel", "screen"))
+    window = host(ui, form)
+    window.settle()
+    flick = window.item("host_flick")
+    # the fader and meter: the last group with one
+    preview = [item for item in window.items("groupPreview") if item.property("active")][-1]
+    first = window.item("row_meter")
+
+    def top(item: Any) -> float:
+        return item.mapToItem(flick, QPointF(0, 0)).y()
+
+    flick.setProperty("contentY", top(first) + flick.property("contentY") + 300)
+    window.settle()
+    # the group's start went up out of view; the preview stays at the top of the window
+    assert top(first) < -200
+    assert 0 <= top(preview) <= 40
+
+    flick.setProperty("contentY", flick.property("contentHeight"))
+    window.settle()
+    # past its group, it stays at the end of it
+    assert top(preview) < 0

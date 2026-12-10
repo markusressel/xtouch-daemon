@@ -142,6 +142,19 @@ class PartPreviewModel(QObject):
             self.index = (self.index + steps) % len(self.frames)
             self._show()
 
+    @pyqtSlot(str)
+    def focusOption(self, name: str) -> None:
+        """
+        The field of option `name` took the focus: the first frame about it shows, unless the one shown is about it
+        too. A frame about no option keeps its place.
+        """
+        if not self.frames or name in self.frames[self.index].about:
+            return
+        found = next((index for index, frame in enumerate(self.frames) if name in frame.about), None)
+        if found is not None:
+            self.index = found
+            self._show()
+
     def _show(self) -> None:
         frame = self.frames[self.index]
         self.show_state(frame.state)

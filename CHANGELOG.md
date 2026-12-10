@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- GUI: the drawing of a part of the strip beside the options of a channel shows the step about the option you click
+  into (e.g. the top of the fader for `max_volume`), and stays in view while you scroll through its options. The
+  drawing and its ‹ › stand in the middle above the caption.
+
 - GUI: the chips in a list field have the corners of the field (less the room between them) instead of round ends.
 
 - GUI: the `watch` and the `poll` of a binding (a part of a `custom` channel, a state's `command`) are one field,
@@ -37,6 +41,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   control surface that was switched off and on meanwhile.
 
 ### Fixed
+
+- GUI: the help of an option inside a binding (e.g. "Program" of a meter) was cut off at the right edge.
 
 - GUI: the help of what a binding is (e.g. "between `min` and `max`") shows its code as code, not backticks.
 
