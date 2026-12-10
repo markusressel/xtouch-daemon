@@ -3324,8 +3324,10 @@ There are two ways:</p>
 <p>A stream belongs to the channel when its application name (<code>application.name</code>) or binary
 (<code>application.process.binary</code>) contains one of the <code>match</code> entries. <code>"wine"</code> matches <code>wine64-preloader</code>, <code>".exe"</code>
 matches Windows games under Proton. <code>xtouch-daemon list-apps</code> shows the names and binaries of the applications that
-play, and which channel or slot takes each one. A stream can belong to several <code>apps</code> channels; the one whose fader
-you moved last wins.</p>
+play, and which channel or slot takes each one.</p>
+<p>An application belongs to the first <code>apps</code> channel in the file whose <code>match</code> takes it. To take one application out
+of a preset, give it a channel of its own before the channel with the preset: with <code>[channel.telegram]</code>
+(<code>match = ["Telegram"]</code>) above <code>[channel.voip]</code> (<code>match = ["@voip"]</code>), Telegram is only on its own strip.</p>
 <p><a href="../../presets/">Presets</a> such as <code>@browsers</code> stand for the names of well-known applications of a group. Mix them
 with names of your own: <code>match = ["@voip", "my-voice-app"]</code>.</p>
 <table>
