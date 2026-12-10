@@ -31,6 +31,8 @@ ColumnLayout {
         cornerRadius: Theme.radius.medium
         Layout.preferredWidth: preview.model.drawingWidth
         Layout.preferredHeight: preview.model.drawingHeight
+        // the drawing and its steps stand in the middle above the caption, which may be wider
+        Layout.alignment: Qt.AlignHCenter
         Accessible.role: Accessible.Graphic
         Accessible.name: "Preview of the " + preview.model.partName
         Accessible.description: preview.model.captionText
@@ -38,6 +40,7 @@ ColumnLayout {
 
     RowLayout {
         spacing: Theme.space.xs
+        Layout.alignment: Qt.AlignHCenter
         IconButton {
             objectName: "partBack"
             iconName: "chevron-left"

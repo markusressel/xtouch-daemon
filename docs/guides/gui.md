@@ -392,7 +392,9 @@ controls, the encoder, the display, the buttons, the fader and the meter, then t
 ### Drawings of the parts
 
 The cards of the encoder, the display, the buttons and the fader have a drawing of that part. It shows what the options
-do in a few steps (‹ and › go through them), and follows the values in the form at once, saved or not.
+do in a few steps (‹ and › go through them), and follows the values in the form at once, saved or not. When you click
+into a field, the drawing shows the step about that option, e.g. the top of the fader for `max_volume`. While you
+scroll through a long card, the drawing stays in view beside its options.
 
 <div class="grid cards" markdown>
 

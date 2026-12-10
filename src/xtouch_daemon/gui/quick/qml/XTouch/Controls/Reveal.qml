@@ -27,9 +27,10 @@ Item {
 
     Loader {
         id: holder
-        width: reveal.width
         active: false
         sourceComponent: reveal.content
+        // the content is as wide as the reveal less where it starts: an indented one (`x`) ends where the reveal does
+        onLoaded: item.width = Qt.binding(() => reveal.width - item.x)
         // once it has shown, the content stays
         Binding on active { when: reveal.shown; value: true; restoreMode: Binding.RestoreNone }
     }

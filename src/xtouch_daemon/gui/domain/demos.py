@@ -94,6 +94,8 @@ class Frame:
     """What happens, e.g. "An application records"."""
     state: StripState
     """What the strip shows then."""
+    about: frozenset[str] = frozenset()
+    """The options whose effect it shows: the field of one that takes the focus shows the first frame about it."""
 
 
 @dataclass(frozen=True)
@@ -416,8 +418,8 @@ def _display(strip: Strip) -> tuple[Frame, ...]:
     if strip.strip_type == "voip":
         talking = str(strip.value("talking_color") or "green")
         return (
-            Frame("There, quiet", replace(base, text=(strip.label, ""), meter=0)),
-            Frame("Talks", replace(base, color=talking, text=(strip.label, "talks"))),
+            Frame("There, quiet", replace(base, text=(strip.label, ""), meter=0), frozenset({"label", "color"})),
+            Frame("Talks", replace(base, color=talking, text=(strip.label, "talks")), frozenset({"talking_color"})),
             Frame("Muted by you", replace(base, text=(strip.label, "muted"), meter=0)),
             Frame("Away", replace(base, color="off", text=(strip.label, "away"), fader=0.0, meter=0)),
         )
@@ -425,7 +427,7 @@ def _display(strip: Strip) -> tuple[Frame, ...]:
         return _custom_display(strip)
     if strip.strip_type == "homeassistant":
         return (
-            Frame("Shows the label", replace(base, text=(strip.label, "50%"), meter=0)),
+            Frame("Shows the label", replace(base, text=(strip.label, "50%"), meter=0), frozenset({"label", "color"})),
             Frame("The fader moves: the new value", replace(base, text=(strip.label, "72%"), fader=0.72, meter=0)),
         )
     idle = "lit (lit_when_idle)" if strip.value("lit_when_idle") else "dark"
@@ -434,14 +436,15 @@ def _display(strip: Strip) -> tuple[Frame, ...]:
         # the label of the entry picked first, then one picked after the other
         base = replace(base, text=(labels[0][1], base.text[1]))
     lcd = _bound_lcd(strip)
+    color = _bound_color(strip)
     return (
-        Frame("Plays: label and volume", base),
-        *((Frame(lcd[0], replace(base, text=(base.text[0], lcd[1]))),) if lcd is not None else ()),
-        *((Frame(f"Lit in {color}", base),) if (color := _bound_color(strip)) is not None else ()),
+        Frame("Plays: label and volume", base, frozenset({"label", "lcd"} if color else {"label", "lcd", "color"})),
+        *((Frame(lcd[0], replace(base, text=(base.text[0], lcd[1])), frozenset({"lcd"})),) if lcd is not None else ()),
+        *((Frame(f"Lit in {color}", base, frozenset({"color"})),) if color is not None else ()),
         *(Frame(f"{button} picked {label}", replace(base, text=(label, base.text[1]))) for button, label in labels[1:]),
         Frame("Fader moved: the new volume", strip.playing(72)),
         Frame("Muted", replace(base, text=(strip.label, "muted"))),
-        Frame(f"Nothing to control: {idle}", _idle(strip, base)),
+        Frame(f"Nothing to control: {idle}", _idle(strip, base), frozenset({"lit_when_idle"})),
     )
 
 
@@ -473,15 +476,16 @@ def _custom_display(strip: Strip) -> tuple[Frame, ...]:
     frames: list[Frame] = []
     color = _bound_color(strip)
     lit = f", lit in {color}" if color is not None else ""
+    shows = frozenset({"label", "lcd", "color"})
     if (lcd := _bound_lcd(strip)) is not None:
-        frames.append(Frame(lcd[0] + lit, replace(base, text=(strip.label, lcd[1]))))
+        frames.append(Frame(lcd[0] + lit, replace(base, text=(strip.label, lcd[1])), shows))
     elif (binding := strip.fader_value() or strip.encoder_value()) is not None:
         span = binding.max - binding.min
         for caption, fraction in (("Shows the value", 0.5), ("The value changes: the new one", 0.72)):
             text = value_text(binding, binding.min + fraction * span)
-            frames.append(Frame(caption + lit, replace(base, text=(strip.label, text))))
+            frames.append(Frame(caption + lit, replace(base, text=(strip.label, text)), shows))
     else:
-        frames.append(Frame("Shows the label: no value, no lcd" + lit, replace(base, text=(strip.label, ""))))
+        frames.append(Frame("Shows the label: no value, no lcd" + lit, replace(base, text=(strip.label, "")), shows))
     targets = strip.value("targets")
     names = [
         str(target.get("name"))[: protocol.LCD_CELL_WIDTH]  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
@@ -490,7 +494,9 @@ def _custom_display(strip: Strip) -> tuple[Frame, ...]:
     ]
     if len(names) > 1 and not strip.value("label") and not strip.value("together"):
         last = frames[-1].state
-        frames.append(Frame(f"The next target: {names[1]}", replace(last, text=(names[1], last.text[1]))))
+        frames.append(
+            Frame(f"The next target: {names[1]}", replace(last, text=(names[1], last.text[1])), frozenset({"select"}))
+        )
     return tuple(frames)
 
 
@@ -503,18 +509,19 @@ def _buttons(strip: Strip) -> tuple[Frame, ...]:
     device = strip.strip_type in DEVICE_TYPES
     setups = {name: strip.button(name) for name in strip.buttons}
     situations: list[tuple[str, set[str]]] = []
+    """What is so in each frame: its caption and flags; a flag that names an option makes the frame about it."""
     if strip.strip_type == CUSTOM:
         situations.append(("Nothing pressed", set()))
     elif strip.strip_type == "voip":
         # a person: only Mute, muted for you
         situations.append(("There", {"playing"}))
-        situations.append(("Muted by you", {"playing", "muted"}))
+        situations.append(("Muted by you", {"playing", "muted", "mute_led"}))
     else:
         situations.append(("Audio plays", {"playing"}))
         situations.append(("An application records", {"playing", "recording"}))
         if device:
             situations.append(("The default device", {"default"}))
-        situations.append(("Muted", {"playing", "muted"}))
+        situations.append(("Muted", {"playing", "muted", "mute_led"}))
         situations.append(("Nothing plays", set()))
     leds = [setup.led for setup in setups.values()]
     for led in leds:
@@ -532,7 +539,7 @@ def _buttons(strip: Strip) -> tuple[Frame, ...]:
     for name, setup in setups.items():
         for part, action in (("pressed", setup.press), ("held", setup.hold)):
             if action != "off":
-                flags = {"playing", f"{name} {part}", *_ACTION_FLAGS.get(describe_action(action), ())}
+                flags = {"playing", name, f"{name} {part}", *_ACTION_FLAGS.get(describe_action(action), ())}
                 situations.append((f"{name.capitalize()} {part} ({_does(action)})", flags))
     frames = []
     for caption, flags in situations:
@@ -545,7 +552,8 @@ def _buttons(strip: Strip) -> tuple[Frame, ...]:
         lit = [
             name.capitalize() + (" flashing" if led == "flash" else "") for name, led in leds.items() if led != "off"
         ]
-        frames.append(Frame(f"{caption}: {', '.join(lit) if lit else 'all dark'}", replace(base, leds=leds)))
+        about = frozenset(flags & {*setups, "mute_led"})
+        frames.append(Frame(f"{caption}: {', '.join(lit) if lit else 'all dark'}", replace(base, leds=leds), about))
     return tuple(frames)
 
 
@@ -620,6 +628,7 @@ def _fader(strip: Strip) -> tuple[Frame, ...]:
                 f"The fader at {round(position * 100)} %: the number in Home Assistant"
                 + (f"; {bound_meter}" if bound_meter else ""),
                 replace(base, fader=position, meter=LEVEL if bound_meter else 0),
+                frozenset({"fader", "meter"}),
             )
             for position in (0.2, 0.5, 0.8)
         )
@@ -629,7 +638,7 @@ def _fader(strip: Strip) -> tuple[Frame, ...]:
     meter_on = strip.value("meter") is not False
     pre = strip.meter_point == "pre_fader"
 
-    def at(volume: float, caption: str) -> Frame:
+    def at(volume: float, caption: str, about: frozenset[str]) -> Frame:
         level = LEVEL if pre or bound_meter else round(LEVEL * min(1.0, volume / UNITY))
         state = replace(base, fader=strip.fraction(volume), meter=level if meter_on else 0, touched=True)
         if bound_meter:
@@ -640,16 +649,16 @@ def _fader(strip: Strip) -> tuple[Frame, ...]:
             meter = "meter: the level before it"
         else:
             meter = "meter: follows it"
-        return Frame(f"{caption}; {meter}", state)
+        return Frame(f"{caption}; {meter}", state, about)
 
-    frames = [at(bottom, f"Bottom: {bottom} %")]
+    frames = [at(bottom, f"Bottom: {bottom} %", frozenset({"fader", "min_volume"}))]
     if bottom < UNITY < top:
-        frames.append(at(UNITY, "0 dB mark: 100 %"))
-    frames.append(at(top, f"Top: {top} %"))
+        frames.append(at(UNITY, "0 dB mark: 100 %", frozenset()))
+    frames.append(at(top, f"Top: {top} %", frozenset({"max_volume"})))
     muted_level = LEVEL if ((pre and strip.strip_type == "output") or bound_meter) and meter_on else 0
     muted = replace(base, meter=muted_level, leds={**DARK.leds, "mute": _muted_led(strip)})
     shows = "still the level" if muted_level else "dark"
-    frames.append(Frame(f"Muted; meter: {shows}", muted))
+    frames.append(Frame(f"Muted; meter: {shows}", muted, frozenset({"meter"})))
     return tuple(frames)
 
 
@@ -674,10 +683,17 @@ def _moves(strip: Strip, binding: Knob | None, meter: str | None) -> tuple[Frame
     base = replace(strip.playing(), meter=LEVEL if meter else 0)
     if binding is None:
         caption = "The fader stays down: it is not bound" + (f"; {meter}" if meter else "")
-        return (Frame(caption, replace(base, fader=0.0, ring=0, text=(strip.label, base.text[1]))),)
+        down = replace(base, fader=0.0, ring=0, text=(strip.label, base.text[1]))
+        return (Frame(caption, down, frozenset({"meter"})),)
     frames: list[Frame] = []
     for where, fraction in (("Bottom", 0.0), ("Middle", 0.5), ("Top", 1.0)):
         text = value_text(binding, binding.min + fraction * (binding.max - binding.min))
         caption = f"{where}: {text}, {binding.by}" + (f"; {meter}" if meter else "")
-        frames.append(Frame(caption, replace(base, fader=fraction, touched=True, text=(strip.label, text))))
+        frames.append(
+            Frame(
+                caption,
+                replace(base, fader=fraction, touched=True, text=(strip.label, text)),
+                frozenset({"fader", "meter"}),
+            )
+        )
     return tuple(frames)

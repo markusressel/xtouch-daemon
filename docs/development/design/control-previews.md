@@ -32,7 +32,9 @@ with "2 / 4" between them), with a caption under it that says what happens, e.g.
 
 The scene follows the values in the form at once (also unsaved ones, and the defaults of unset options), and stays at
 the step shown, so changing an option shows its effect right there. (A first version played the steps in a loop: too
-fast to follow.)
+fast to follow.) A frame names the options it is about (`Frame.about`): when the field of one takes the focus, the
+preview goes to the first frame about it, unless the frame shown is about it too. The drawing stays in view while its
+group scrolls by, and never leaves the group (`FormView.stick()`).
 
 ### Scenes
 
