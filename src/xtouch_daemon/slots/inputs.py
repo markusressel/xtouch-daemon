@@ -231,11 +231,16 @@ def channel_reasons(
             ]
             if observation.paused:
                 processes = expand_known(channel.match, Kind.PROCESSES)
-                reasons += [
-                    ("paused", player)
-                    for player in sorted(observation.paused)
-                    if app_matches(player, processes) and not app_matches(player, taken)
-                ]
+                # `paused` has a player's name and the names of its processes (long command lines): the shortest
+                paused = sorted(
+                    (
+                        name
+                        for name in observation.paused
+                        if app_matches(name, processes) and not app_matches(name, taken)
+                    ),
+                    key=lambda name: (len(name), name),
+                )
+                reasons += [("paused", paused[0])] if paused else []
             return reasons
         case "output" | "input":
             if not channel.devices:
