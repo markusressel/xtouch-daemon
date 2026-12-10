@@ -34,7 +34,8 @@
         "glide": 100,
         "slow_glide": 300,
         "ease_in": 50,
-        "bottom_clearance": 2
+        "bottom_clearance": 2,
+        "top_clearance": 2
       }
     },
     "behavior": {
@@ -2188,6 +2189,14 @@
           "maximum": 10,
           "minimum": 0,
           "title": "Bottom Clearance",
+          "type": "integer"
+        },
+        "top_clearance": {
+          "default": 2,
+          "description": "Percent of the travel at the top that the faders keep clear of. The motor can't quite reach the end stop: sent\nthere, it pushes against it, and against a hand on the fader. Above it, a fader reads the top. 0 uses the whole\ntravel.",
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Top Clearance",
           "type": "integer"
         }
       },

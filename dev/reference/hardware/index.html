@@ -3218,6 +3218,18 @@ ring (see the table <a href="#to-the-device">To the X-Touch Extender</a>).</p>
 <ul>
 <li><strong>Touch:</strong> while a finger is on a fader, its motor does not follow outside changes. When the fader is let go, it
   moves to the strip's current value, usually the one that was set last.</li>
+<li><strong>What the motor does by itself</strong> (measured 2026-12-10, on a fader with a dead touch sensor and the daemon stopped):<ul>
+<li>A target engages the motor until the fader gets there; then the motor lets go, and a hand moves the fader
+  freely. Each new target engages it again.</li>
+<li>When a touch ends, the X-Touch Extender moves the fader back to the last target it got. A fader with a dead
+  sensor never feels a touch end: a hand moves it, and the next target, or a let-go the daemon detects, decides
+  where it goes.</li>
+<li>While the motor drives a fader, the X-Touch Extender reports no positions. A hand that forces the fader against
+  the motor is reported, as moves.</li>
+<li>Mackie Control has no message that stops a motor. Only the touch sensor lets go of it. A higher touch
+  sensitivity (sysex <code>0E</code>) doesn't bring back a dead sensor.</li>
+</ul>
+</li>
 <li><strong>Only a touched fader sets a value:</strong> the daemon counts a fader move only if the X-Touch Extender also reports a touch. The
   touch report comes late: about 50-100 ms after the first moves of a quick hand. So the daemon holds a move that has
   no touch yet for 0.3 s, and does not drive the motor meanwhile. If a touch comes in that time, the hand made the
@@ -3283,11 +3295,21 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
   sits <code>[faders] bottom_clearance</code> above the bottom (2 % of the travel by default), and the rest of the travel
   covers the volumes as before. A fader pulled below it by hand reads 0 and stays there: lifting it would knock
   against the end stop right away. When the daemon stops, the faders go all
-  the way down, where the X-Touch Extender also puts them when it is switched off. The top end gains nothing from
-  a clearance: a fader leaving the top clicks as often at 97 % as at 100 %.</li>
+  the way down, where the X-Touch Extender also puts them when it is switched off.</li>
+<li><strong>Top clearance:</strong> the motor can't quite reach the top end stop. Sent there, it keeps pushing, also against a hand
+  on the fader (most of all on a fader without a working touch sensor, whose motor nothing lets go of). So the top
+  of the scale sits <code>[faders] top_clearance</code> below the end stop (2 % by default). A fader pushed above it by hand
+  reads the top, and once let go it moves down to it.</li>
 <li><strong>Arriving:</strong> a glide counts as arrived once the fader is within 4 steps of its target (0.02 %) and barely moves.
   Then the daemon sends the exact target, and sends it twice more, after 0.15 s and 0.4 s, in case the motor stopped
-  short of it. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
+  short of it. Not to a fader in <code>touchless_faders</code>: each target engages its motor again, against a hand that may
+  grip the fader.</li>
+<li><strong>Faders without a working touch sensor</strong> (<code>touchless_faders</code>): a move counts as a touch, and half a second without
+  a move as letting go. Let go within 2 % of its value, the fader stays where the hand left it: the daemon sends that
+  place once as its target, so the X-Touch Extender doesn't move it back to an older one, and the motor has nothing
+  to push. Further away, it glides to its value as other faders do. While the daemon moves such a fader (its value
+  changed elsewhere), its motor pushes against a hand that grips it: nothing tells the X-Touch Extender about the
+  hand. This works for a fader with a flaky sensor too. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
   stopped in about a fifth of the moves; with 4 steps it rarely does.</li>
 <li><strong>Hands first:</strong> while a finger is on a fader, its motor stays still (see <a href="#motor-faders">Motor faders</a>).</li>
 <li><strong>The startup and shutdown sequence <code>show</code>:</strong> the faders rise and fall with the light of their strips, at the pace
@@ -3392,6 +3414,10 @@ every 0.1 seconds: Play in the GUI opens it, and the daemon connects to it right
 <tr>
 <td>LCD text</td>
 <td><code>F0 00 00 66 15 12 &lt;offset&gt; &lt;ASCII&gt; F7</code>, offset <code>line * 56 + n * 7</code>, <code>line</code> 0 (top) or 1 (bottom). The daemon always sends the 7 characters of a strip, padded with spaces (on both sides for a line that <code>[device] lcd_top</code> or <code>lcd_bottom</code> centers, an odd space on the right), e.g. <code>F0 00 00 66 15 12 4D 48 65 6C 6C 6F 20 20 F7</code> for "Hello" on the bottom line of strip 4 (<code>n</code> 3).</td>
+</tr>
+<tr>
+<td>Moves without a touch</td>
+<td><code>F0 00 00 66 15 0C &lt;01 on, 00 off&gt; F7</code> ("touchless movable faders" of Mackie Control). On, the X-Touch Extender reports a fader that moves without a touch; off, it reports a fader only while its touch sensor feels a finger, so a fader with a dead sensor reports nothing. Ours had it on. The daemon sends <code>01</code> at every connect: <code>touchless_faders</code> and the watch for broken sensors need those moves.</td>
 </tr>
 <tr>
 <td>LCD colors</td>

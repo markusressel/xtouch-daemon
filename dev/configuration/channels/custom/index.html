@@ -3378,7 +3378,10 @@ specific to <code>custom</code> channels:</p>
 <dd>The daemon knows only the values it set itself. Until the first one, the ring is dark and the fader stays where it
 is. A turn of the encoder then starts at <code>push</code> if the encoder has one, else at <code>min</code>.</dd>
 <dt>With <code>watch</code> or <code>poll</code></dt>
-<dd>While you touch the fader or while <code>set</code> runs, new lines don't move the value.</dd>
+<dd>While you touch the fader or while <code>set</code> runs, new lines don't move the value. After a <code>set</code>, the daemon also
+ignores lines with other values for up to 2 seconds, until one tells the value it set. A program that fades to
+a new value, such as a screen brightness, prints the steps on the way, and the fader would follow them back and
+forth.</dd>
 </dl>
 <h2 id="buttons">Buttons<a class="headerlink" href="#buttons" title="Permanent link">&para;</a></h2>
 <p><img alt="The buttons of a strip, lit: Rec and Mute red, Solo yellow, Select green" class="xt-part" src="../../../images/controls/buttons.png" width="64" /></p>

@@ -3429,7 +3429,9 @@ use changes nothing, and the GUI shows only the options of the chosen sequence.<
 <p>The daemon changes a value only while you touch the fader (see <a href="../../reference/hardware/#motor-faders">Hardware</a>),
 because the motor also moves the faders. With a broken touch sensor the daemon never sees a touch, so the motor moves
 the fader back to its value shortly after every move you make. <code>touchless_faders</code> lets that fader work without the
-sensor: a move counts as a touch, and half a second without a move counts as letting go. Count the faders from 1 on
+sensor: a move counts as a touch, and half a second without a move counts as letting go. When you let go within 2 %
+of the fader's value, it stays where you left it. Its motor still pushes while it moves the fader, because nothing
+tells the control surface about your hand. Count the faders from 1 on
 the left. The GUI has toggles for it under Settings, Extender.</p>
 <p>You don't need to find the broken fader yourself. If you move a fader 3 times in a row and the motor moves it back
 each time, the GUI shows a warning above the virtual device. Its button <strong>Use without touch</strong> adds that fader to
@@ -3459,6 +3461,7 @@ drag the volume of your headphones in the desktop, becomes one even movement.</p
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">slow_glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span><span class="w">   </span><span class="c1"># milliseconds to the bottom, about, and to its place after a connect</span>
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">ease_in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="w">       </span><span class="c1"># milliseconds to come up to speed when a fader starts or turns around</span>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">bottom_clearance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w">   </span><span class="c1"># percent of the travel at the bottom the faders keep clear of</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">top_clearance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w">      </span><span class="c1"># and at the top</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -3488,6 +3491,11 @@ drag the volume of your headphones in the desktop, becomes one even movement.</p
 <td><code>bottom_clearance</code></td>
 <td><code>2</code></td>
 <td>Percent of the travel at the bottom that the faders keep clear of, 0 to 10. A fader at volume 0 rests this far above the bottom, so its motor doesn't knock against the end stop when it starts. A fader you pull below it reads 0 and stays there. <code>0</code> uses the whole travel.</td>
+</tr>
+<tr>
+<td><code>top_clearance</code></td>
+<td><code>2</code></td>
+<td>Percent of the travel at the top that the faders keep clear of, 0 to 10. A fader at the top of its scale stops this far below the end stop, which its motor can't quite reach: it would push against it, and against your hand. A fader you push above it reads the top. <code>0</code> uses the whole travel.</td>
 </tr>
 </tbody>
 </table>
