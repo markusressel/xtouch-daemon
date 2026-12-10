@@ -83,7 +83,8 @@ from xtouch_daemon.system.code import running_code
 from xtouch_daemon.system.commands import Commands, SimulatedCommands
 from xtouch_daemon.system.easyeffects import EasyEffects
 from xtouch_daemon.system.focus import FocusWatch
-from xtouch_daemon.system.processes import running_processes
+from xtouch_daemon.system.processes import names_of, running_processes
+from xtouch_daemon.system.windows import VisibleWindows
 from xtouch_daemon.voip import VoipProvider, build_provider
 
 _LOGGER = logging.getLogger(__name__)
@@ -863,6 +864,13 @@ class Daemon(Rig):
         if apps := focused_apps(self.mixer.state, pid):
             self.slots.follow_focus(apps)
 
+    def _on_windows(self, pids: frozenset[int]) -> None:
+        """The windows you can see changed: their processes keep channels with `keep_while_visible`."""
+        visible = names_of(pids)
+        if visible != self.visible:
+            self.visible = visible
+            self.wake_slots()
+
     def _learn_code(self, loop: asyncio.AbstractEventLoop) -> None:
         """In a thread: the code the daemon runs, for the snapshot (see `system.code`)."""
         code = running_code()
@@ -909,6 +917,8 @@ class Daemon(Rig):
         focus = FocusWatch(self._on_focus)
         if focus.start():
             _LOGGER.info("Following the window in focus (X11)")
+        windows = VisibleWindows(self._on_windows)
+        windows.start()
         systemd.notify("READY=1", self._status())
         channels = len(self.config.slots.channels)
         _LOGGER.info(
@@ -924,6 +934,7 @@ class Daemon(Rig):
         finally:
             systemd.notify("STOPPING=1")
             focus.close()
+            windows.close()
             stopped.cancel()
             # another signal (a second Ctrl+C, or one that `uv run` passes on) must not cut the shutdown short: the
             # faders would stop half way down

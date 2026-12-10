@@ -29,7 +29,7 @@ The `auto` strips and the empty slots (`-`) are not channels: see [slots](../slo
 
 ## Options for slots
 
-Four options of a channel are not about its strip but about how slots use it:
+Five options of a channel are not about its strip but about how slots use it:
 
 - `tags` is a list of words that group channels, for example `tags = ["outs"]`. A
   [pool of your own](../slots.md#pools-of-channels) lists them with `"#outs"`.
@@ -49,6 +49,13 @@ Four options of a channel are not about its strip but about how slots use it:
   match = ["telegram"]
   present_after = 5   # notifications are shorter: they get no slot
   ```
+
+- `keep_while_visible` is `false` by default; it works on an `apps` channel. With `true`, a window of the application
+  that you can see on a screen keeps the channel present after its sound stopped, e.g. while you read the chat
+  between two voice messages. `absent_after` counts from when the window is gone: you switched to another
+  workspace, minimized it or closed it. A window alone doesn't make the channel present: it has to play first. The
+  daemon finds the window by the processes of the channel's `match` (`Telegram` for `match = ["Telegram"]`). It
+  sees the windows on X11 only; on Wayland the option does nothing.
 
 ## Options of every audio channel
 

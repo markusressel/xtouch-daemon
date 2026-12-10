@@ -49,6 +49,7 @@ class Observer:
         commands: frozenset[str] = frozenset(),
         players: Sequence[Player] = (),
         paused: frozenset[Player] = frozenset(),
+        visible: frozenset[str] = frozenset(),
     ) -> Observation:
         """
         What the system shows now. `players` are the media players of the session, `paused` those of them that are
@@ -85,6 +86,7 @@ class Observer:
             homeassistant=homeassistant,
             absent=absent,
             commands=commands,
+            visible=visible,
         )
 
 

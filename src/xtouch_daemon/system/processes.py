@@ -38,6 +38,21 @@ def running_processes(proc: Path | None = None) -> frozenset[str]:
     return frozenset(names)
 
 
+def names_of(pids: Collection[int], proc: Path | None = None) -> frozenset[str]:
+    """The names of the processes `pids`, as `running_processes()` has them; none for one that ended."""
+    names: set[str] = set()
+    for pid in pids:
+        entry = (proc or PROC) / str(pid)
+        try:
+            program = (entry / "cmdline").read_bytes().split(b"\0")[0]
+            names.add((entry / "comm").read_text(encoding="utf-8", errors="replace").strip().lower())
+        except OSError:
+            continue
+        names.add(Path(program.decode(errors="replace")).name.lower())
+    names.discard("")
+    return frozenset(names)
+
+
 def _install_script(program: bytes, arguments: list[bytes]) -> bool:
     """Steam's `reaper` running the install scripts of a game (`SteamLaunch AppId=... Install=1 -- ...`)."""
     if Path(program.decode(errors="replace")).name != "reaper" or b"SteamLaunch" not in arguments:

@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   it runs, the streams of the applications, and those of the process. The GUI has them on the page Settings, as
   "Metrics". See the reference page Metrics.
 
+- `keep_while_visible` of an `apps` channel: a window of the application that you can see on a screen keeps the
+  channel present after its sound stopped; `absent_after` counts from when the window is gone. On X11.
+
 - `present_after` of a channel: seconds it needs something to control before it counts as present, so a short sound
   (the notifications of a chat application) gets no slot. The twin of `absent_after`.
 
