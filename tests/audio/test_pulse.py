@@ -123,6 +123,7 @@ class FakePulse:
             sink_input(11, {"application.process.binary": "mpv"}, corked=1, sink=1),
             sink_input(12, {}, name="stream name"),
             sink_input(13, {}),
+            sink_input(14, {"node.name": "Telegram"}, name="Playback Stream"),
         ]
         self.source_outputs = [
             source_output(20, 4, {"application.name": "WEBRTC VoiceEngine", "application.process.binary": "Discord"}),
@@ -266,6 +267,7 @@ async def test_a_snapshot_maps_devices_streams_and_defaults():
         (11, "mpv", "mpv", 60, True),
         (12, "stream name", "", 60, False),
         (13, "#13", "", 60, False),
+        (14, "Telegram", "", 60, False),
     ]
     assert [(c.index, c.app, c.binary, c.device, c.direction, c.corked) for c in state.captures] == [
         (20, "WEBRTC VoiceEngine", "Discord", "mic", Direction.INPUT, False),

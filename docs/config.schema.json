@@ -188,6 +188,12 @@
             "title": "Absent After",
             "type": "number"
           },
+          "present_after": {
+            "default": 0.0,
+            "description": "Seconds the channel needs something to control before it counts as present. Keeps short sounds off the slots,\ne.g. `5` for the notifications of a chat.",
+            "title": "Present After",
+            "type": "number"
+          },
           "color": {
             "$ref": "#/$defs/strip.color"
           },

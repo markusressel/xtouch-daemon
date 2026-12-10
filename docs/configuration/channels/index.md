@@ -29,7 +29,7 @@ The `auto` strips and the empty slots (`-`) are not channels: see [slots](../slo
 
 ## Options for slots
 
-Three options of a channel are not about its strip but about how slots use it:
+Four options of a channel are not about its strip but about how slots use it:
 
 - `tags` is a list of words that group channels, for example `tags = ["outs"]`. A
   [pool of your own](../slots.md#pools-of-channels) lists them with `"#outs"`.
@@ -38,6 +38,17 @@ Three options of a channel are not about its strip but about how slots use it:
   out, so it shows up only on a slot that names it.
 - `absent_after` is a number of seconds (3 by default). A channel with nothing to control any more still counts as
   present for that long, so `if present` doesn't flicker when your Bluetooth headphones go away for a moment.
+- `present_after` is a number of seconds (0 by default). The channel counts as present only after it had something to
+  control for that long. A short sound then never takes a slot: with the channel below, a notification of your chat
+  application plays without a strip, and a voice message that plays longer than 5 seconds gets one.
+
+  ```toml
+  [channel.chat]
+  type = "apps"
+  label = "Chat"
+  match = ["telegram"]
+  present_after = 5   # notifications are shorter: they get no slot
+  ```
 
 ## Options of every audio channel
 

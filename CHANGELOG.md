@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   it runs, the streams of the applications, and those of the process. The GUI has them on the page Settings, as
   "Metrics". See the reference page Metrics.
 
+- `present_after` of a channel: seconds it needs something to control before it counts as present, so a short sound
+  (the notifications of a chat application) gets no slot. The twin of `absent_after`.
+
 ### Changed
 
 - The LCD shows a negated state as the reason of a slot with `!` (`!call`) instead of `not ` (`not call`), so more
@@ -52,6 +55,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- An application whose stream has no application name and no binary (e.g. Telegram's notifications, played through
+  OpenAL) is named by its node (`Telegram`) instead of the stream's generic name (`Playback Stream`).
 - Holding the Solo buttons of the chord no longer runs their own `press` as well: on the strips of the chord, Solo
   acts when you let go of it, and not at all when the chord took it. Elsewhere a button without a `hold` acts as soon
   as you press it.

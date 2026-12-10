@@ -1,5 +1,6 @@
 """
-A value that follows its input after delays: `delay_on` of states, `delay_off`, `absent_after` of channels.
+A value that follows its input after delays: `delay_on` of states, `delay_off`, `present_after` and
+`absent_after` of channels.
 """
 
 
