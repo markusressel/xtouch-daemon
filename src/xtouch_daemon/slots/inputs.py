@@ -240,7 +240,13 @@ def channel_reasons(
                     ),
                     key=lambda name: (len(name), name),
                 )
-                reasons += [("paused", paused[0])] if paused else []
+                if paused:
+                    # a paused player keeps its application in `playing`: it is paused, not playing
+                    reasons = [("paused", paused[0])] + [
+                        reason
+                        for reason in reasons
+                        if not any(app_matches(reason[1], (n,)) or app_matches(n, (reason[1],)) for n in paused)
+                    ]
             return reasons
         case "output" | "input":
             if not channel.devices:

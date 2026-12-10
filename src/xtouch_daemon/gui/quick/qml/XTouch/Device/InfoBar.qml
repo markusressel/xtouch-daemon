@@ -1,8 +1,9 @@
 // The info bar under the strips: a cell under each strip (as wide as it, at its place) with what holds its slot, the
 // timer that runs for it and what the slot shows after. The chip: an icon and a word, with the reasons in its tip. The
-// bar under it runs while a timer does: it fills in the warning tone while something arrives, drains in a muted one
+// bar under it runs while a timer does: it fills in the orange of the rings while something arrives, drains in the fine print's grey
 // while something leaves, and takes the time that is left (real time, so it is not a `Theme` duration). A click on a
-// cell picks its strip. What the cells say is made in Python (`DevicePanel.infoCells`).
+// cell picks its strip. What the cells say is made in Python (`DevicePanel.infoCells`). A frame as wide as the panel
+// and with its corners holds the cells, short lines between them part the slots.
 import QtQuick
 import XTouch
 import XTouch.Controls
@@ -14,10 +15,39 @@ Item {
 
     objectName: "infoBar"
     // room for all three lines, so the bar doesn't change its height with the timers
-    implicitHeight: 3 * lineHeight.height + Theme.size.sliderTrack + 3 * Theme.space.xxs
+    readonly property real cellHeight: 3 * lineHeight.height + Theme.size.sliderTrack + 3 * Theme.space.xxs
+    implicitHeight: cellHeight + 2 * Theme.space.s
     FontMetrics {
         id: lineHeight
         font.pointSize: Theme.fontSize.caption
+    }
+
+    // the frame: the outline and the colors of the panel above
+    Rectangle {
+        objectName: "infoFrame"
+        x: bar.drawing.originX
+        width: bar.drawing.panelWidth
+        height: bar.height
+        radius: bar.drawing.panelRadius
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.hardware.panel_top }
+            GradientStop { position: 1; color: Theme.hardware.panel_bottom }
+        }
+        border.width: 1
+        border.color: Theme.hardware.panel_edge
+
+        // between the slots: lines that leave the edges free
+        Repeater {
+            model: bar.drawing.gaps
+            Rectangle {
+                required property real modelData
+                x: modelData - width / 2
+                y: parent.height * 0.2
+                width: 1
+                height: parent.height * 0.6
+                color: Theme.hardware.panel_edge
+            }
+        }
     }
 
     Repeater {
@@ -34,8 +64,9 @@ Item {
 
             objectName: "infoCell_" + index
             x: bar.drawing.originX + place.x * bar.drawing.panelScale
+            y: Theme.space.s
             width: bar.drawing.stripWidth
-            height: bar.height
+            height: bar.cellHeight
             opacity: info.shown ? 1 : 0
             Behavior on opacity { ResizeAnimation {} }
 
@@ -60,13 +91,14 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         size: Theme.iconSize.small
                         name: cell.info.icon
-                        color: Theme.colors.text_muted
+                        color: Theme.hardware.print_dim
                     }
                     FadeText {
                         objectName: "infoWord_" + cell.index
                         anchors.verticalCenter: parent.verticalCenter
                         text: cell.info.word
                         font.pointSize: Theme.fontSize.caption
+                        color: Theme.hardware.print
                     }
                 }
 
@@ -99,13 +131,13 @@ Item {
                             width: parent.width
                             height: Theme.size.sliderTrack
                             radius: height / 2
-                            color: Theme.tint(Theme.colors.text_muted, Theme.wash.hover)
+                            color: Theme.hardware.led_off
                             Rectangle {
                                 objectName: "infoFill_" + cell.index
                                 width: parent.width * timer.share
                                 height: parent.height
                                 radius: parent.radius
-                                color: timer.last.towards ? Theme.colors.tone_warn : Theme.colors.text_muted
+                                color: timer.last.towards ? Theme.hardware.ring : Theme.hardware.print_dim
                                 Behavior on color { ColorFade {} }
                             }
                         }
@@ -117,7 +149,7 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: timer.last.leftText
                             font.pointSize: Theme.fontSize.caption
-                            color: Theme.colors.text_muted
+                            color: Theme.hardware.print_dim
                         }
                     }
                 }
@@ -129,7 +161,7 @@ Item {
                     elide: Text.ElideRight
                     text: cell.info.then
                     font.pointSize: Theme.fontSize.caption
-                    color: Theme.colors.text_muted
+                    color: Theme.hardware.print_dim
                 }
             }
         }

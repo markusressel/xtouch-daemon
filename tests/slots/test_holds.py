@@ -52,6 +52,15 @@ def test_a_channel_with_present_after_waits_while_it_plays():
     assert chat.pending == Pending(True, 10, 15)
 
 
+def test_a_paused_player_is_the_reason_not_its_application_that_plays():
+    simulation = Simulation(scene(CONFIG))
+    simulation.step(Observation(), 0)
+    # the Observer keeps the application of a paused player in `playing`
+    paused = frozenset({"telegram", "/usr/bin/telegram-desktop --some-flag"})
+    simulation.step(Observation(playing=("Telegram",), paused=paused), 10)
+    assert holds(simulation).channel("chat").reasons == (HoldReason("paused", "telegram"),)
+
+
 def test_a_window_holds_a_channel_that_stopped_playing():
     simulation = Simulation(scene(CONFIG))
     window = frozenset({"telegram"})
