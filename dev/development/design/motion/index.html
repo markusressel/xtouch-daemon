@@ -3224,7 +3224,8 @@ animates the values of items, not pictures of them.</p>
   shows costs no items. A part of a page that is being built doesn't grow: <code>ResizeAnimation</code> takes no time until the
   page has appeared (<code>Building.quiet</code>, see <a href="../../qt-quick/">Writing QML</a>).</li>
 <li><strong><code>FadeText</code> fades a text through.</strong> The old text fades out, then the new one fades in, so two texts are never on
-  top of each other. Its width moves to the new text. Use it where a text changes while the user looks at it.</li>
+  top of each other. Its width moves to the new text. Use it where a text changes while the user looks at it.
+  A text that changes every second (a countdown) sets <code>fade: false</code>, else it flickers.</li>
 <li><strong>A list fades only the rows that change.</strong> A list whose rows change is a <code>KeyedListModel</code> (<code>quick/models.py</code>). A
   row has a key that stays the same while the row is the same thing (for a slot card: the candidate, where it stands
   against the one shown, why it did not win). A delegate whose key stays animates to its new values; only a row that
