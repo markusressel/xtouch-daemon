@@ -1,6 +1,7 @@
 // A text that fades through when it changes: the old one fades out, then the new one in, so the two never show on top
 // of each other. Its width moves to the new one. A text that wraps (`wrapMode`) is as high as its lines; the links of
-// rich text (`textFormat`) are `linkColor` and say `linkActivated`.
+// rich text (`textFormat`) are `linkColor` and say `linkActivated`. A text that changes every second, like a
+// countdown, sets `fade: false`: it would flicker, so it changes at once.
 import QtQuick
 import XTouch
 
@@ -14,6 +15,7 @@ Item {
     property int textFormat: Text.PlainText
     property int wrapMode: Text.NoWrap
     property color linkColor: Theme.colors.accent
+    property bool fade: true
     signal linkActivated(string link)
 
     implicitWidth: shown.implicitWidth
@@ -45,7 +47,7 @@ Item {
     // the text before the last change: it is what fades out
     property string _previous: text
     onTextChanged: {
-        if (Theme.fade > 0 && _previous !== "" && _previous !== text) {
+        if (fadeText.fade && Theme.fade > 0 && _previous !== "" && _previous !== text) {
             old.text = _previous
             through.restart()
         }

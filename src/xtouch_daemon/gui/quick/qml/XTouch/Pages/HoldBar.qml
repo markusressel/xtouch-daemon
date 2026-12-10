@@ -72,6 +72,7 @@ Item {
                 objectName: "hold_left"
                 anchors.verticalCenter: parent.verticalCenter
                 text: bar.last.text
+                fade: false  // a countdown, changes every second
                 color: Theme.colors.text_muted
                 font.pointSize: Theme.fontSize.caption
             }
