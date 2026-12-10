@@ -256,25 +256,27 @@ def test_a_fader_keeps_clear_of_its_end_stops_and_reads_0_and_1_beyond() -> None
         )
 
 
-async def test_a_fader_left_below_the_bottom_clearance_by_hand_stays_there(surface: RecordingSurface) -> None:
-    surface.motion = FaderMotion(0.1, 0.3, bottom_clearance=0.02)
+@pytest.mark.parametrize("top", [False, True])
+async def test_a_fader_left_beyond_a_clearance_by_hand_stays_there(surface: RecordingSurface, top: bool) -> None:
+    surface.motion = FaderMotion(0.1, 0.3, bottom_clearance=0.02, top_clearance=0.02)
+    end, near, nearer = (1.0, protocol.FADER_MAX - 40, protocol.FADER_MAX - 20) if top else (0.0, 40, 20)
     strip = surface.strips[0]
     strip.set_fader(0.5)
     await surface.settled()
 
-    strip.moved_by_hand(40)
-    strip.set_fader(0.0)
+    strip.moved_by_hand(near)
+    strip.set_fader(end)
     await surface.settled()
-    assert strip.fader == 40
-    # already at volume 0: the volume doesn't change, the release keeps it where the hand left it
-    strip.set_fader(0.0)
+    assert strip.fader == near
+    # already at its end: the value doesn't change, the release keeps it where the hand left it
+    strip.set_fader(end)
     await surface.settled()
     strip.touch(True)
-    strip.moved_by_hand(20)
+    strip.moved_by_hand(nearer)
     strip.touch(False)
     await surface.settled()
-    assert strip.fader == 20
-    assert surface.faders(0)[-1] == 20
+    assert strip.fader == nearer
+    assert surface.faders(0)[-1] == nearer
     strip.set_fader(0.5)
     await surface.settled()
     assert strip.fader == strip_module.to_device(0.5, surface.motion)

@@ -129,7 +129,8 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
 - **Top clearance:** the motor can't quite reach the top end stop. Sent there, it keeps pushing, also against a hand
   on the fader (most of all on a fader without a working touch sensor, whose motor nothing lets go of). So the top
   of the scale sits `[faders] top_clearance` below the end stop (2 % by default). A fader pushed above it by hand
-  reads the top, and once let go it moves down to it.
+  reads the top and stays where you left it, like at the bottom. It goes back below the clearance only when the
+  value moves away from the top.
 - **Arriving:** a glide counts as arrived once the fader is within 4 steps of its target (0.02 %) and barely moves.
   Then the daemon sends the exact target, and sends it twice more, after 0.15 s and 0.4 s, in case the motor stopped
   short of it. Not to a fader in `touchless_faders`: each target engages its motor again, against a hand that may
