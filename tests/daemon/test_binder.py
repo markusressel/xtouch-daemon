@@ -178,7 +178,7 @@ async def test_a_slot_that_shows_another_candidate_flashes_what_and_why(surface:
     assert surface.strips[2].overlay is not None
     assert surface.strips[3].overlay is None
     rig.step(STATE, flash=1.0)
-    assert surface.strips[0].overlay == ("  Mic  ", "not gam")
+    assert surface.strips[0].overlay == ("  Mic  ", "!gaming")
     assert rig.mixer._why(4, 0, 0) == ""
     rig.mixer.close()
 
@@ -186,7 +186,7 @@ async def test_a_slot_that_shows_another_candidate_flashes_what_and_why(surface:
 def test_the_reason_of_a_flash_is_a_state_or_nothing() -> None:
     reason = binder_module._reason
     assert reason(parse("gaming").expr) == "gaming"
-    assert reason(parse("not call").expr) == "not call"
+    assert reason(parse("not call").expr) == "!call"
     # the lit strip says as much as `present`, and a longer condition doesn't fit on the LCD
     assert reason(parse("present").expr) == ""
     assert reason(parse("present or in_call").expr) == ""
