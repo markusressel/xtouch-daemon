@@ -147,7 +147,7 @@ class VoipStrip(StripController):
             # back to where the participant's volume is (or goes)
             self.show()
 
-    def on_button(self, button: Button, pressed: bool) -> None:
+    def on_button(self, button: Button, pressed: bool, contested: bool = False) -> None:
         if not pressed:
             return
         person = self.participant

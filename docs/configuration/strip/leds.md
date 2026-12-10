@@ -54,7 +54,7 @@ press = "mute_others"   # while held, the other strips are muted
 | Option | Default | What it does |
 |---|---|---|
 | `press` | what the type does | What a press does, see [Actions](#actions). |
-| `hold` | `"off"` | What holding the button for longer than half a second does. With a hold, a press acts when you let go of the button; without one, it acts at once. |
+| `hold` | `"off"` | What holding the button for longer than half a second does. With a hold, a press acts when you let go of the button; without one, it acts as soon as you press it. |
 | `led` | what the type shows | What the LED shows, see [What the LED shows](#what-the-led-shows). |
 
 Short forms: `select = true` and `select = false` are Select doing what the type does, or nothing; `rec = "playing"`
@@ -64,9 +64,10 @@ A place (an entry of `[slots]`, e.g. `{ show = "devices", rec = "playing" }`) ca
 a button does: see [Bindings](bindings.md#the-parts-and-what-they-take). Buttons that act whatever the slot shows
 are in [`[controls]`](../slots.md#controls-and-the-chord).
 
-On the strips of the [chord](../../concepts.md#more-words), every press of Solo does its own `press`, and the mode
-changes as well when all their Solo buttons are down together. Give those buttons no `press` if you only want the
-chord.
+On the strips of the [chord](../../concepts.md#more-words), Solo does its `press` when you let go of the button, as
+long as the chord doesn't take it: when all their Solo buttons are down together, the mode changes and none of their
+presses acts. Set `chord = []` in [`[switching]`](../slots.md#controls-and-the-chord) to have Solo act as soon as you
+press it.
 
 ### Actions
 

@@ -39,7 +39,7 @@ from xtouch_daemon.config.bindings import (
     fill,
     placeholders_of,
 )
-from xtouch_daemon.config.buttons import HOLD_TIME, Action, ButtonSetup, LaunchAction
+from xtouch_daemon.config.buttons import Action, ButtonSetup, LaunchAction
 from xtouch_daemon.config.strips import CustomButtonName, CustomStripConfig
 from xtouch_daemon.config.values import ColorName, MeterPoint, color_of
 from xtouch_daemon.hardware.protocol import METER_MAX, Button, Color, Led, RingMode
@@ -61,6 +61,7 @@ from xtouch_daemon.strips.homeassistant import (
     value_step,
 )
 from xtouch_daemon.strips.knobs import ring_position
+from xtouch_daemon.strips.presses import Presses
 from xtouch_daemon.strips.value import (
     BoundValue,
     CommandValue,
@@ -288,7 +289,7 @@ class CustomStrip(StripController):
     """
     The strip of a custom channel: each part shows and does what it is bound to (see the module). An encoder without a
     binding of its own sets the fader's value, by its `step`. Select, Rec, Solo and Mute do what their press and hold
-    say: a hold once the button is down for HOLD_TIME, a press when it is let go before (at once without a hold).
+    say, when `presses.Presses` says.
     """
 
     def __init__(
@@ -343,8 +344,8 @@ class CustomStrip(StripController):
         self.notice: str | None = None
         """Shown on the second line for a moment (`notify()`): the name of a new target, a value set by hand."""
         self._notice_timer: asyncio.TimerHandle | None = None
-        self._holds: dict[Button, asyncio.TimerHandle] = {}
-        """The buttons pressed whose hold comes once HOLD_TIME is over."""
+        self._presses = Presses(self.act)
+        """When the presses and holds of the buttons act."""
         self._running: dict[Button, int] = {}
         """The buttons whose `run` still runs, with how many runs (their LED with `led = "press"`)."""
         self._closed = False
@@ -687,37 +688,19 @@ class CustomStrip(StripController):
         elif self.ha is not None and self.ha.encoder is not None:
             self.ha.event("encoder_pressed" if pressed else "encoder_released")
 
-    def on_button(self, button: Button, pressed: bool) -> None:
+    def on_button(self, button: Button, pressed: bool, contested: bool = False) -> None:
         name = BUTTONS.get(button)
         if name is None:
             return
+        if not pressed:
+            self._presses.up(button)
+            return
         setup = self.config.button(name)
-        if not setup.acts or (pressed and self.absent):
-            return
-        if pressed:
-            if setup.hold == "off":
-                self.act(button, setup.press, True)
-            else:
-                self._cancel_hold(button)
-                self._holds[button] = asyncio.get_running_loop().call_later(HOLD_TIME, self._held, button, setup.hold)
-            return
-        timer = self._holds.pop(button, None)
-        if timer is not None:
-            # let go before the hold: a press
-            timer.cancel()
-            self.act(button, setup.press, True)
-        if setup.press == HOME_ASSISTANT:
-            # (the configuration gives it no hold: it was pressed at once)
-            self.act(button, setup.press, False)
+        if setup.acts and not self.absent:
+            self._presses.down(button, setup, contested)
 
-    def _cancel_hold(self, button: Button) -> None:
-        timer = self._holds.pop(button, None)
-        if timer is not None:
-            timer.cancel()
-
-    def _held(self, button: Button, action: Action) -> None:
-        self._holds.pop(button, None)
-        self.act(button, action, True)
+    def cancel_press(self, button: Button) -> None:
+        self._presses.cancel(button)
 
     def act(self, button: Button, action: Action, down: bool) -> None:
         """Does an action of a button: once (`down`), or for `homeassistant` the press and the release."""
@@ -796,9 +779,7 @@ class CustomStrip(StripController):
         super().close()
         self._closed = True
         self._end_notice_timer()
-        for timer in self._holds.values():
-            timer.cancel()
-        self._holds.clear()
+        self._presses.close()
         for thing in self._shared.values():
             thing.close()
         if self.ha is not None:

@@ -373,7 +373,8 @@ How a claim behaves:
 - After `when` stops holding, the slot shows its own part again.
 - Watches and polls run as long as the configuration, so a claim that comes back shows their newest lines at once.
   Until the first line, a color is white, a line is empty, an LED is dark and the meter rests.
-- On the slots of the chord, `[controls]` can claim the LED of Solo, but not its press.
+- On the slots of the chord, `[controls]` can claim the LED of Solo, but not its press. There, Solo does its `press`
+  when you let go of it, and not at all when the chord took it.
 
 `[switching]` has two options: the chord changes the mode from the control surface, the banner is the text on the LCDs when
 a mode changes:
