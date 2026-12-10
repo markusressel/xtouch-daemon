@@ -373,10 +373,12 @@ class SlotEngine:
         held: frozenset[int],
         now: float,
         players: MediaPlayers | None = None,
+        visible: frozenset[str] = frozenset(),
     ) -> Result:
         """
         Resolves the slots with what the system shows at `now`; `held` are the slots (from 1) under a finger,
-        `players` the media players of the session (a paused one keeps its application, see `Observer`).
+        `players` the media players of the session (a paused one keeps its application, see `Observer`), `visible` the
+        processes with a window you can see.
         """
         absent = self.absent if self.made_absent is None else self.made_absent
         observation = self.observer.observe(
@@ -389,6 +391,7 @@ class SlotEngine:
             self.commands,
             players.players if players is not None else (),
             players.paused if players is not None else frozenset(),
+            visible,
         )
         if self.what_if is not None and self.situation is not None:
             # reality waits; nothing of the situation is kept

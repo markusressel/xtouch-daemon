@@ -145,6 +145,11 @@ class ChannelConfig(_Open):
     person: str | tuple[str, ...] | None = None
     absent_after: float = ABSENT_AFTER
     """Seconds the channel stays present after it had nothing to control any more."""
+    keep_while_visible: bool = False
+    """
+    A window of the application on a screen keeps the channel present, after it played. `absent_after` counts from
+    when the window is gone or hidden.
+    """
     present_after: float = 0.0
     """
     Seconds the channel needs something to control before it counts as present. Keeps short sounds off the slots,

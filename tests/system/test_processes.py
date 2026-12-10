@@ -4,7 +4,7 @@ The processes that run, from /proc.
 
 from pathlib import Path
 
-from xtouch_daemon.system.processes import descends_from, running_processes
+from xtouch_daemon.system.processes import descends_from, names_of, running_processes
 
 
 def test_running_processes_are_the_names_and_programs_of_proc(tmp_path: Path):
@@ -25,6 +25,8 @@ def test_running_processes_are_the_names_and_programs_of_proc(tmp_path: Path):
     (tmp_path / "16" / "comm").write_text("\n")
     (tmp_path / "16" / "cmdline").write_bytes(b"")
     assert running_processes(tmp_path) == {"mumble", "web content", "firefox", "reaper"}
+    # the processes of windows, by their ids; one that ended has none
+    assert names_of({13, 15, 99}, tmp_path) == {"web content", "firefox"}
 
 
 def test_steams_install_scripts_are_no_running_game(tmp_path: Path):

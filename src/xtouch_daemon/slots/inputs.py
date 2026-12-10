@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
-from xtouch_daemon.config.presets import Kind, expand
+from xtouch_daemon.config.presets import Kind, expand, expand_known
 from xtouch_daemon.slots.model import (
     APPS,
     AUTO,
@@ -127,6 +127,8 @@ class Observation:
     """The states whose `command` says on."""
     absent: frozenset[str] = frozenset()
     """The custom channels whose `present` program says they are not there; the others are."""
+    visible: frozenset[str] = frozenset()
+    """The names of the processes with a window you can see (see `system.windows`), as `processes` has them."""
 
 
 def app_matches(app: str, parts: Iterable[str]) -> bool:
@@ -324,15 +326,27 @@ def pool_present(scene: Scene, pool: str, observation: Observation, present: fro
     return any(channel in present for channel in scene.channels_of(pool))
 
 
+def _shown(processes: tuple[str, ...], visible: frozenset[str]) -> bool:
+    """Whether one of the processes with a window you can see is one of `processes` (parts of names)."""
+    return any(app_matches(process, processes) for process in visible)
+
+
 class Presence:
     """
     The channels that are present: each from `present_after` seconds after it had something to control, until
-    `absent_after` seconds after it had nothing to control any more.
+    `absent_after` seconds after it had nothing to control any more (and, with `keep_while_visible`, no window you can
+    see).
     """
 
     def __init__(self, scene: Scene):
         self.scene = scene
         self._taken = {name: scene.taken_before(name) for name in scene.channels}
+        self._windows = {
+            name: expand_known(channel.match, Kind.PROCESSES)
+            for name, channel in scene.channels.items()
+            if channel.type == "apps" and channel.keep_while_visible
+        }
+        """The processes whose windows keep each channel with `keep_while_visible` present."""
         self._delayed = {
             name: Delayed(channel.present_after, channel.absent_after) for name, channel in scene.channels.items()
         }
@@ -345,7 +359,10 @@ class Presence:
 
     def update(self, observation: Observation, now: float) -> frozenset[str]:
         for name, delayed in self._delayed.items():
-            delayed.update(present_now(name, self.scene.channels[name], observation, self._taken[name]), now)
+            present = present_now(name, self.scene.channels[name], observation, self._taken[name])
+            # a window you can see keeps a channel that is present; it doesn't make it present
+            kept = delayed.value and name in self._windows and bool(_shown(self._windows[name], observation.visible))
+            delayed.update(present or kept, now)
         return frozenset(name for name, delayed in self._delayed.items() if delayed.value)
 
     def deadline(self) -> float | None:

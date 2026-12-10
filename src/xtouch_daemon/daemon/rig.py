@@ -75,6 +75,8 @@ class Rig:
         self.voip = voip
         self._clock = clock
         self.wake = asyncio.Event()
+        self.visible: frozenset[str] = frozenset()
+        """The names of the processes with a window you can see (`system.windows`), for `keep_while_visible`."""
         """Set when something the slots look at changed: they are resolved BATCH later."""
         self._configure_surface(config)
         self.desk = Desk(surface, chord_of(config), self._on_chord, capture_command, capturer)
@@ -127,7 +129,13 @@ class Rig:
         slots = self.slots
         mode = slots.mode if slots.active.states is not None else None
         result = slots.step(
-            self.mixer.state, self._processes(now), voip_state(self.voip), self.desk.held_slots(), now, self._players()
+            self.mixer.state,
+            self._processes(now),
+            voip_state(self.voip),
+            self.desk.held_slots(),
+            now,
+            self._players(),
+            self.visible,
         )
         states = slots.active.states
         assert states is not None

@@ -115,6 +115,34 @@ present_after = 5
     assert presence.update(ding, 25) == {"chat"}
 
 
+def test_a_window_you_can_see_keeps_a_channel_with_keep_while_visible():
+    read = scene(
+        """
+[channel.chat]
+type = "apps"
+match = ["telegram"]
+keep_while_visible = true
+absent_after = 5
+
+[channel.player]
+type = "apps"
+match = ["mpv"]
+"""
+    )
+    presence = Presence(read)
+    window = frozenset({"telegram", "mpv"})
+    assert presence.update(Observation(), 0) == frozenset()
+    # a window alone makes no channel present
+    assert presence.update(Observation(visible=window), 1) == frozenset()
+    assert presence.update(Observation(playing=("Telegram", "mpv"), visible=window), 2) == {"chat", "player"}
+    # the video ended: its window keeps chat, absent_after counts for player (without the option)
+    assert presence.update(Observation(visible=window), 3) == {"chat", "player"}
+    assert presence.update(Observation(visible=window), 60) == {"chat"}
+    # the window is gone: absent_after counts from then
+    assert presence.update(Observation(), 61) == {"chat"}
+    assert presence.update(Observation(), 66) == frozenset()
+
+
 def test_which_channel_has_an_application_and_what_auto_never_takes():
     read = scene(SCENE)
     assert owner_of(read, "firefox") == "browser"

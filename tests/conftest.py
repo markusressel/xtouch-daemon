@@ -82,12 +82,13 @@ def no_captures_in_virtual_time(request: pytest.FixtureRequest, monkeypatch: pyt
 def no_host(request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """
     Tests see nothing of the machine they run on: not the user's files, the session bus, systemd, the processes, sound
-    cards or MIDI devices. Touching them fails the test (`HostAccessError`), unless it is marked `host`.
+    cards, MIDI devices or the windows on the screens (no display). Touching them fails the test (`HostAccessError`),
+    unless it is marked `host`.
     """
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", f"unix:path={tmp_path / 'no-session-bus'}")
-    for variable in ("NOTIFY_SOCKET", "JOURNAL_STREAM", "INVOCATION_ID"):
+    for variable in ("NOTIFY_SOCKET", "JOURNAL_STREAM", "INVOCATION_ID", "DISPLAY", "WAYLAND_DISPLAY"):
         monkeypatch.delenv(variable, raising=False)
     # no processes run
     (tmp_path / "proc").mkdir()
