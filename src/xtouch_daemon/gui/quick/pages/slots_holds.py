@@ -33,9 +33,14 @@ def timer_row(pending: Pending | None, now: float) -> dict[str, Any]:
 
 
 def line_hold(view: SlotView | None, now: float) -> dict[str, Any]:
-    """The chip (icon and word of what holds the slot) and the timer of a line of the overview."""
+    """
+    The chip and the timer of a line of the overview. The line has room: the chip names what holds the slot
+    (`Speaker connected`, `Brave plays`), not only the word of the info bar.
+    """
     hold = view.hold if view is not None else None
     icon, word = chip(hold)
+    if hold is not None and hold.reasons:
+        word = ", ".join(reason_text(reason) for reason in hold.reasons)
     return {"chipIcon": icon, "chipText": word, "timer": timer_row(hold.pending if hold else None, now)}
 
 

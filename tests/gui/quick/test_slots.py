@@ -491,8 +491,12 @@ def holding(now: float) -> Snapshot:
 def test_the_slots_show_what_holds_them_and_the_timers_that_run(ui: Ui):
     tell(ui, holding(1000.0), clock=lambda: 1000.0)
     lines = {line["slot"]: line for line in model_rows(page(ui).overview)}
-    assert (lines[1]["chipText"], lines[1]["timer"]["text"], lines[1]["timer"]["towards"]) == ("stopped", "12 s", False)
-    assert (lines[2]["chipText"], lines[2]["timer"]["on"]) == ("plays", False)
+    assert (lines[1]["chipText"], lines[1]["timer"]["text"], lines[1]["timer"]["towards"]) == (
+        "window hidden stopped",
+        "12 s",
+        False,
+    )
+    assert (lines[2]["chipText"], lines[2]["timer"]["on"]) == ("Brave plays", False)
     assert [row["text"] for row in model_rows(page(ui).comingUp)] == ["telegram leaves slot 1 in 12 s (window hidden)"]
     assert ui.shows("overview_timer_1")
     assert ui.shows("overview_chip_2")
