@@ -5,7 +5,7 @@ through which player, and play/pause, seek and the position of the track, for `e
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -15,6 +15,7 @@ from dbus_fast.aio import MessageBus
 
 from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.model import Stream
+from xtouch_daemon.system.processes import names_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -82,6 +83,28 @@ def player_of(
         for player in players:
             if player.name in names:
                 return player
+    return None
+
+
+def process_names(player: Player, names: Callable[[Collection[int]], frozenset[str]] = names_of) -> frozenset[str]:
+    """The names a player goes by: its own (`brave`), and those of its process (`brave`, `telegram`)."""
+    own = names([player.pid]) if player.pid is not None else frozenset()
+    return own | {player.name}
+
+
+def player_of_processes(
+    players: Iterable[Player],
+    processes: tuple[str, ...],
+    names: Callable[[Collection[int]], frozenset[str]] = names_of,
+) -> Player | None:
+    """
+    A player of the processes whose names contain one of `processes` (ignoring case), e.g. those of an `apps`
+    channel: the link to a player without a stream, which a browser ends a few seconds after a video paused.
+    """
+    parts = [part.lower() for part in processes]
+    for player in sorted(players, key=lambda player: player.bus_name):
+        if any(part in name for part in parts for name in process_names(player, names)):
+            return player
     return None
 
 

@@ -78,6 +78,8 @@ def test_channels_are_present_while_they_have_something_to_control():
     # Firefox matches voip too ("fire"), but it is browser's, the first apps channel that takes it
     assert present(there) == {"out", "buds", "mic", "browser", "alice", "lights"}
     assert "voip" in present(Observation(playing=("discord",)))
+    # a paused media player of its processes, without a stream (a browser ends it after a pause)
+    assert "browser" in present(Observation(paused=frozenset({"firefox"})))
 
 
 def test_presence_keeps_a_channel_for_absent_after():

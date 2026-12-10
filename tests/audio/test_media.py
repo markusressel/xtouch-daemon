@@ -279,3 +279,28 @@ async def test_a_paused_player_keeps_the_strip_active_until_it_is_stopped_or_clo
     assert strip.active
     await settle()
     strip.close()
+
+
+async def test_a_new_strip_finds_the_paused_player_of_its_processes(
+    surface: RecordingSurface, env: StripEnv, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(knobs, "PROGRESS_INTERVAL", 0.01)
+    # paused before the strip saw a stream (the configuration was loaded again, the daemon started): no process id
+    # either, the player's name tells whose it is
+    players = FakePlayers(SPOTIFY)
+    before = browser(surface, env, players)
+    before.update(AudioState(streams=(stream(1, "Spotify", "spotify", volume=40),)))
+    before.close()
+    players.paused = frozenset({SPOTIFY})
+    players.playback = "Paused"
+    strip = browser(surface, env, players)
+    strip.carry(before)
+    strip.update(AudioState())
+    assert strip.active
+    assert strip.group_volume == 40
+    await wait_for(lambda: strip.knob.status == "Paused")  # type: ignore[attr-defined]
+    # stopped: nothing keeps it
+    players.paused = frozenset()
+    players.playback = "Stopped"
+    await wait_for(lambda: not strip.active)
+    strip.close()

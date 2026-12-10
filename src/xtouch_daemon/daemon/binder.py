@@ -437,6 +437,16 @@ class SlotMixer:
                 self._soloed.append(strip)
                 strip.run_command(strip.apply_mute(True), f"a solo of {soloist.identity.name}")
 
+    def carry(self, before: SlotMixer) -> None:
+        """
+        Goes on from where `before` was (a reload): the `apps` channels with the same id keep the volume they set
+        on the streams that come, which a paused video's browser ended.
+        """
+        for name, controller in self.channels.items():
+            old = before.channels.get(name)
+            if isinstance(controller, AppStrip) and isinstance(old, AppStrip):
+                controller.carry(old)
+
     def close(self) -> None:
         self.controls.close()
         for line in self.state_commands.values():

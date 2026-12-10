@@ -50,6 +50,7 @@ class Observer:
         players: Sequence[Player] = (),
         paused: frozenset[Player] = frozenset(),
         visible: frozenset[str] = frozenset(),
+        paused_names: frozenset[str] = frozenset(),
     ) -> Observation:
         """
         What the system shows now. `players` are the media players of the session, `paused` those of them that are
@@ -87,6 +88,7 @@ class Observer:
             absent=absent,
             commands=commands,
             visible=visible,
+            paused=paused_names,
         )
 
 

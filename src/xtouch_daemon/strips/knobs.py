@@ -298,6 +298,13 @@ class MediaKnob(Knob):
         if self.held is None and self.status == "Paused":
             # the streams of a paused player are gone
             self.held = self._last
+        if self.held is None and not self.apps.streams and (players := self.apps.env.players) is not None:
+            # a player paused before this strip saw its streams (the configuration was loaded again, the daemon
+            # started): by the processes of the applications
+            from xtouch_daemon.audio.media import player_of_processes
+
+            if processes := self.apps.player_processes():
+                self.held = player_of_processes(players.paused, processes)
         return self.held is not None
 
     def reset(self) -> None:

@@ -127,6 +127,8 @@ class Observation:
     """The states whose `command` says on."""
     absent: frozenset[str] = frozenset()
     """The custom channels whose `present` program says they are not there; the others are."""
+    paused: frozenset[str] = frozenset()
+    """The names of the paused media players and of their processes: they keep their `apps` channels present."""
     visible: frozenset[str] = frozenset()
     """The names of the processes with a window you can see (see `system.windows`), as `processes` has them."""
 
@@ -195,7 +197,9 @@ def present_now(name: str, channel: ChannelConfig, observation: Observation, tak
     """
     match channel.type:
         case "apps":
-            return any(app_matches(app, channel.streams) and not app_matches(app, taken) for app in observation.playing)
+            return any(
+                app_matches(app, channel.streams) and not app_matches(app, taken) for app in observation.playing
+            ) or _paused_player(channel, observation)
         case "output" | "input":
             patterns = channel.devices
             return not patterns or any(
@@ -324,6 +328,17 @@ def pool_present(scene: Scene, pool: str, observation: Observation, present: fro
         names = {name.lower() for name in config.people}
         return any(attendee.name.lower() in names for attendee in observation.people)
     return any(channel in present for channel in scene.channels_of(pool))
+
+
+def _paused_player(channel: ChannelConfig, observation: Observation) -> bool:
+    """
+    Whether a paused media player of the channel's processes is there: a browser ends the stream of a paused video a
+    few seconds after the pause, and the player tells whose it is without a stream (also after a restart).
+    """
+    if not observation.paused:
+        return False
+    processes = expand_known(channel.match, Kind.PROCESSES)
+    return any(app_matches(name, processes) for name in observation.paused)
 
 
 def _shown(processes: tuple[str, ...], visible: frozenset[str]) -> bool:

@@ -79,6 +79,10 @@ class AppStrip(VolumeStrip):
         """The profile the LCD names after a press of `loudness_profile`, or of `loudness` that turns it on."""
         """The streams on their way to the loudness filter."""
 
+    def player_processes(self) -> tuple[str, ...]:
+        """The parts of the names of the processes whose paused media player keeps the strip active; none here."""
+        return ()
+
     def streams_in(self, state: AudioState) -> tuple[Stream, ...]:
         raise NotImplementedError
 
@@ -258,6 +262,11 @@ class AppStrip(VolumeStrip):
     def title(self) -> str:
         return self.label
 
+    def carry(self, before: AppStrip) -> None:
+        """The volume and mute of the strip of the same channel before a reload (see `SlotMixer.carry`)."""
+        if self.group_volume is None:
+            self.group_volume, self._muted = before.group_volume, before._muted
+
     def release(self) -> None:
         """What kept the strip active without streams is gone (see `Knob.keeps_active()`)."""
         if not self.streams:
@@ -336,6 +345,9 @@ class AppGroupStrip(AppStrip):
         self.patterns = patterns
         self.taken_before = taken
         self.processes = patterns if processes is None else processes
+
+    def player_processes(self) -> tuple[str, ...]:
+        return self.processes
 
     def streams_in(self, state: AudioState) -> tuple[Stream, ...]:
         return state.streams_matching(self.patterns, self.taken_before)
