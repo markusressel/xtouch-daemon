@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The LCD shows a negated state as the reason of a slot with `!` (`!call`) instead of `not ` (`not call`), so more
+  of the state's name fits.
+
 - GUI: the drawing of a part of the strip beside the options of a channel shows the step about the option you click
   into (e.g. the top of the fader for `max_volume`), and stays in view while you scroll through its options. The
   drawing and its ‹ › stand in the middle above the caption.

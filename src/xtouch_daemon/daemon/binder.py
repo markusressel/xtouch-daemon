@@ -445,14 +445,14 @@ class SlotMixer:
 
 def _reason(expr: Expr) -> str:
     """
-    A condition as the reason on the LCD: a state (`gaming`, `not call`). "" for the others: `present` says no more
+    A condition as the reason on the LCD: a state (`gaming`, `!call`). "" for the others: `present` says no more
     than the lit strip, and a longer condition doesn't fit on the LCD.
     """
     match expr:
         case Name(name=name):
             return name
         case Not(operand=Name(name=name)):
-            return f"not {name}"
+            return f"!{name}"
         case Not(operand=Not(operand=inner)):
             return _reason(inner)
         case _:
