@@ -180,8 +180,9 @@ class Drawing(QObject):
 
     @pyqtProperty("QVariantList", notify=layoutChanged)
     def gaps(self) -> list[float]:  # pyright: ignore[reportRedeclaration]
-        """The middles of the gaps between the strips, in pixels from the panel's left edge (a drag doesn't move them)."""
-        return [(MARGIN_X + index * (WIDTH + SPACING) - SPACING / 2) * self.scale for index in range(1, protocol.STRIPS)]
+        """The middles of the gaps between the strips, in pixels from the left edge of the panel."""
+        step = WIDTH + SPACING
+        return [(MARGIN_X + index * step - SPACING / 2) * self.scale for index in range(1, protocol.STRIPS)]
 
     @pyqtProperty(int, constant=True)
     def minimumHeight(self) -> int:  # pyright: ignore[reportRedeclaration]
