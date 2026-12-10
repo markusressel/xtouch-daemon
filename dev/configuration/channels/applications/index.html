@@ -3541,7 +3541,9 @@ the voice chat: the people fill its slots from the right, the applications from 
 <li>An application qualifies while at least one of its streams plays (is not paused).</li>
 <li>A browser ends the stream of a paused video a few seconds after the pause. While the media player of the
   application stays paused, the application still counts as playing: its channel stays present and its slot keeps
-  it. It stops counting when the player is stopped or closed.</li>
+  it. It stops counting when the player is stopped or closed. An <code>apps</code> channel also finds the paused player of its
+  applications without a stream, by the names of their processes (<code>brave</code> for <code>@browsers</code>), so this holds after the
+  configuration was loaded again or the daemon started.</li>
 <li>Applications of an <code>apps</code> channel that has a slot never go to <code>apps</code> or <code>auto</code>. Neither do those of <code>exclude</code>.</li>
 <li>An <code>apps</code> channel without a slot goes in as a whole, on one strip. <code>in_pool = false</code> keeps it out. After its
   applications stopped, it stays for its own <code>absent_after</code>, not for <code>hold</code>.</li>
