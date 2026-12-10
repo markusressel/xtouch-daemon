@@ -144,7 +144,7 @@ class Theme(QObject):
         `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
         `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`,
         `windowWidth`, `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
-        `configurationMinimumWidth`, `configurationMinimumHeight` and `dialogWidth`.
+        `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth` and `appIcon`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -179,6 +179,7 @@ class Theme(QObject):
             "configurationMinimumWidth": Size.CONFIGURATION_MINIMUM_WIDTH,
             "configurationMinimumHeight": Size.CONFIGURATION_MINIMUM_HEIGHT,
             "dialogWidth": Size.DIALOG_WIDTH,
+            "appIcon": Size.APP_ICON,
         }
 
     @pyqtProperty("QVariantMap", constant=True)

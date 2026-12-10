@@ -6,6 +6,7 @@ Footer 1.0 Footer.qml
 LogPanel 1.0 LogPanel.qml
 AppMenu 1.0 AppMenu.qml
 DialogHost 1.0 DialogHost.qml
+AboutDialog 1.0 AboutDialog.qml
 Chrome 1.0 Chrome.qml
 ProblemsButton 1.0 ProblemsButton.qml
 AudioPill 1.0 AudioPill.qml

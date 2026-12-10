@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
+  Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.
+
 ## [0.7.0] - 2026-12-10
 
 ### Added
