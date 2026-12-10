@@ -4,3 +4,4 @@ DeviceBar 1.0 DeviceBar.qml
 DrawingStage 1.0 DrawingStage.qml
 PartPreview 1.0 PartPreview.qml
 SequencePreview 1.0 SequencePreview.qml
+InfoBar 1.0 InfoBar.qml

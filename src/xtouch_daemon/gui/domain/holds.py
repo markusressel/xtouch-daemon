@@ -80,3 +80,23 @@ def countdown(pending: Pending | None, now: float) -> Countdown | None:
 def hold_of(slots: SlotsState, subject: str) -> HoldView | None:
     """The hold of a channel or a member by its name, None for one the daemon tells nothing of."""
     return next((hold for hold in slots.holds if hold.subject == subject), None)
+
+
+def seconds_text(seconds: float) -> str:
+    """`12 s`, `3 min 5 s`: a time left, rounded up to whole seconds."""
+    whole = max(int(seconds + 0.999), 0)
+    if whole < 60:
+        return f"{whole} s"
+    minutes, rest = divmod(whole, 60)
+    return f"{minutes} min {rest} s" if rest else f"{minutes} min"
+
+
+def hold_tip(hold: HoldView | None, now: float) -> str:
+    """The reasons of a hold, one per line, and its timer in words: the tooltip of the info bar."""
+    if hold is None:
+        return ""
+    lines = [reason_text(reason) for reason in hold.reasons]
+    timer = countdown(hold.pending, now)
+    if timer is not None:
+        lines.append(f"{'Arrives' if timer.towards else 'Leaves'} in {seconds_text(timer.left)}")
+    return "\n".join(lines)

@@ -14,6 +14,8 @@ from xtouch_daemon.live.messages import (
     EndTest,
     ForgetDevice,
     Glide,
+    HoldReason,
+    HoldView,
     HomeAssistantState,
     KeepPreview,
     KeepTest,
@@ -22,6 +24,7 @@ from xtouch_daemon.live.messages import (
     LogEntry,
     LogLines,
     MqttState,
+    Pending,
     Play,
     Reply,
     Request,
@@ -155,14 +158,34 @@ def _slots(value: dict[str, Any] | None) -> SlotsState | None:
     return SlotsState(
         value["mode"],
         value["mode_pick"],
-        tuple(SlotView(**{**slot, "why": tuple(slot["why"])}) for slot in value["slots"]),
         tuple(
-            StateView(**{**state, "history": tuple((moment, on) for moment, on in state.get("history", ()))})
+            SlotView(**{**slot, "why": tuple(slot["why"]), "hold": _hold(slot.get("hold"))}) for slot in value["slots"]
+        ),
+        tuple(
+            StateView(
+                **{
+                    **state,
+                    "history": tuple((moment, on) for moment, on in state.get("history", ())),
+                    "pending": _pending(state.get("pending")),
+                }
+            )
             for state in value["states"]
         ),
         {pool: tuple(members) for pool, members in value["waiting"].items()},
         _situation(value["now"]) if value.get("now") is not None else None,
+        tuple(filter(None, (_hold(hold) for hold in value.get("holds", ())))),
     )
+
+
+def _pending(value: dict[str, Any] | None) -> Pending | None:
+    return Pending(**value) if value is not None else None
+
+
+def _hold(value: dict[str, Any] | None) -> HoldView | None:
+    if value is None:
+        return None
+    reasons = tuple(HoldReason(**reason) for reason in value.get("reasons", ()))
+    return HoldView(value["subject"], value["present"], reasons, _pending(value.get("pending")))
 
 
 def _voip(value: dict[str, Any] | None) -> VoipState | None:

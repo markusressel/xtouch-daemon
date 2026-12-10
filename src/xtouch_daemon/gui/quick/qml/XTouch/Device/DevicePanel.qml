@@ -101,5 +101,15 @@ Rectangle {
             Layout.fillHeight: true
             Layout.minimumHeight: panel.device.drawingModel.minimumHeight
         }
+
+        // what holds each slot, under its strip
+        Reveal {
+            shown: panel.device.infoShown
+            Layout.fillWidth: true
+            InfoBar {
+                device: panel.device
+                drawing: stage.drawing
+            }
+        }
     }
 }

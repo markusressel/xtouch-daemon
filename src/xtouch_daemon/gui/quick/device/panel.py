@@ -8,9 +8,11 @@ and the daemon "Try without a device" starts are the shell's (`app.shell`, see `
 the dialogs too. The panel reads them, draws them and calls the shell for what its buttons do.
 """
 
+import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
+from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 
 from xtouch_daemon.gui.domain.looks import device_faces, twin_faces
 from xtouch_daemon.gui.domain.slots import MODES
@@ -29,16 +31,19 @@ from xtouch_daemon.gui.domain.tokens import Entity
 from xtouch_daemon.gui.quick.details import Content, Details, Entry, Group
 from xtouch_daemon.gui.quick.device.device_test import DeviceTest
 from xtouch_daemon.gui.quick.device.drawing import Drawing
+from xtouch_daemon.gui.quick.device.info import info_cells
 from xtouch_daemon.gui.quick.device.remote_hand import RemoteHand
 from xtouch_daemon.gui.quick.device.strip import Hand
 from xtouch_daemon.gui.quick.device.virtual_device import HostedDevice
 from xtouch_daemon.hardware import protocol
-from xtouch_daemon.live.messages import SetMode, Snapshot
+from xtouch_daemon.live.messages import SetMode, SlotsState, Snapshot
 from xtouch_daemon.slots.model import DEFAULT
 
 if TYPE_CHECKING:
     from xtouch_daemon.gui.quick.app import App
 
+INFO_TICK_MS = 1000
+"""How often the seconds left in the info bar count down."""
 SELECT_TIP = "Select: a click picks a strip and its slot, dragging a strip (or Ctrl+Left/Right) moves its slot."
 TEST_TIP = (
     "Tests the device: every strip answers its own controls, on the device and here, so you can check each LED, the "
@@ -81,7 +86,10 @@ class DevicePanel(QObject):
     snapshotChanged = pyqtSignal(object, arguments=["snapshot"])
     """The live view of the daemon showed something new (None: the daemon went away)."""
 
-    def __init__(self, app: App) -> None:
+    infoChanged = pyqtSignal(arguments=[])
+    """The cells of the info bar under the strips changed."""
+
+    def __init__(self, app: App, clock: Callable[[], float] = time.time) -> None:
         super().__init__(app)  # pyright: ignore[reportArgumentType]  (PyQt6 types the parent as Self)
         self.app = app
         self.shell = app.shell
@@ -93,6 +101,13 @@ class DevicePanel(QObject):
         self.remote = RemoteHand(live)
         self.twin_hand = RemoteHand(live, preview=True)
         self.drawing = Drawing(self)
+        self.clock = clock
+        """The wall time (Unix) the timers of the info bar count against."""
+        self.info: list[dict[str, object]] = info_cells(None, 0.0)
+        self.info_ticker = QTimer(self)
+        """Runs while a timer shows in the info bar: the seconds left count down."""
+        self.info_ticker.setInterval(INFO_TICK_MS)
+        self.info_ticker.timeout.connect(self.refresh_info)
         self.selected: int | None = None
         """The strip picked (0 for the leftmost one), None for none."""
         self.snapshot: Snapshot | None = None
@@ -152,6 +167,37 @@ class DevicePanel(QObject):
         # shows the preview (dark without a daemon)
         faces = twin_faces(twin) if self.shows_twin() and twin is not None else device_faces(snapshot)
         self.drawing.show_faces(faces, self.selected, simulating=self.shell.previewing())
+        self.refresh_info()
+
+    def shown_slots(self) -> SlotsState | None:
+        """The slots of what the drawing shows: the twin's, else the device's."""
+        twin = self.shell.live.twin
+        if self.shows_twin() and twin is not None and twin.slots is not None:
+            return twin.slots
+        return self.snapshot.slots if self.snapshot is not None else None
+
+    def refresh_info(self) -> None:
+        """Makes the cells of the info bar anew, and keeps counting while one has a timer."""
+        self.info = info_cells(self.shown_slots(), self.clock())
+        timers = any(cell["timer"] for cell in self.info)
+        if timers != self.info_ticker.isActive():
+            self.info_ticker.start() if timers else self.info_ticker.stop()
+        self.infoChanged.emit()
+
+    @pyqtProperty("QVariantList", notify=infoChanged)
+    def infoCells(self) -> list[dict[str, object]]:  # pyright: ignore[reportRedeclaration]
+        """One cell per strip for the info bar (see `info.info_cell`), always complete."""
+        return self.info
+
+    @pyqtProperty(bool, notify=infoChanged)
+    def infoShown(self) -> bool:  # pyright: ignore[reportRedeclaration]
+        """Whether any strip has something to tell: else the bar is not there."""
+        return any(cell["shown"] for cell in self.info)
+
+    @pyqtSlot(int)
+    def pickStrip(self, index: int) -> None:
+        """A click on a cell of the info bar: the same as a click on its strip."""
+        self.drawing.pick(index)
 
     def _show_mode(self) -> None:
         """Which hand Play has (the hosted virtual device first), and why none while it has none."""
