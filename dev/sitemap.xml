@@ -199,6 +199,9 @@
         <loc>https://markusressel.github.io/xtouch-daemon/latest/reference/hardware/</loc>
       </url>
       <url>
+        <loc>https://markusressel.github.io/xtouch-daemon/latest/reference/metrics/</loc>
+      </url>
+      <url>
         <loc>https://markusressel.github.io/xtouch-daemon/latest/reference/voice-chat-bridge/</loc>
       </url>
 </urlset>
