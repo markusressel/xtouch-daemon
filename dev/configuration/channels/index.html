@@ -3174,7 +3174,7 @@
 </table>
 <p>The <code>auto</code> strips and the empty slots (<code>-</code>) are not channels: see <a href="../slots/#slots">slots</a>.</p>
 <h2 id="options-for-slots">Options for slots<a class="headerlink" href="#options-for-slots" title="Permanent link">&para;</a></h2>
-<p>Five options of a channel are not about its strip but about how slots use it:</p>
+<p>Six options of a channel are not about its strip but about how slots use it:</p>
 <ul>
 <li><code>tags</code> is a list of words that group channels, for example <code>tags = ["outs"]</code>. A
   <a href="../slots/#pools-of-channels">pool of your own</a> lists them with <code>"#outs"</code>.</li>
@@ -3193,6 +3193,23 @@
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"telegram"</span><span class="p">]</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">present_after</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="w">   </span><span class="c1"># notifications are shorter: they get no slot</span>
 </span></code></pre></div>
+<ul>
+<li><code>needs_player</code> is <code>false</code> by default; it works on an <code>apps</code> channel. With <code>true</code>, the sound of the application
+  counts only while the application also has a media player that plays or is paused. Media players are what
+  desktop media keys and <code>playerctl</code> control. Telegram, for example, opens one for a voice message, a video or an
+  audio file, but not for the sound of a notification. So with the channel below, a notification never takes a
+  slot, and a voice message gets one right away, without the wait of <code>present_after</code>. The player shows up within
+  about 2 seconds of the sound, because the daemon looks for media players every 2 seconds.</li>
+</ul>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[channel.chat]</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"apps"</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Chat"</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"telegram"</span><span class="p">]</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">needs_player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">   </span><span class="c1"># notifications have no media player: they get no slot</span>
+</span></code></pre></div>
+<p>A paused media player keeps the channel present, like any <code>apps</code> channel's, also after its sound stopped. Telegram
+  closes its player when you close the viewer of a video. The daemon finds the player by the processes of the
+  channel's <code>match</code>, like <code>keep_while_visible</code> finds the window.</p>
 <ul>
 <li><code>keep_while_visible</code> is <code>false</code> by default; it works on an <code>apps</code> channel. With <code>true</code>, a window of the application
   that you can see on a screen keeps the channel present after its sound stopped, e.g. while you read the chat
@@ -3337,12 +3354,12 @@ the strip (<code>muted</code>, <code>idle</code>, <code>off</code>). Where a row
 <p>The fader and the encoder cover <code>min_volume</code> at the bottom to <code>max_volume</code> at the top (the travel in between is
 mapped <a href="#100-at-the-0-db-mark">below</a>). Without them the range is 0 % to <code>behavior.max_volume</code> (130 % by default).
 For example, speakers that need amplification:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[channel.desk]</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"output"</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"alsa_output.usb-Generic_USB_Audio-00.analog-stereo"</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Desk"</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">min_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[channel.desk]</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"output"</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"alsa_output.usb-Generic_USB_Audio-00.analog-stereo"</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Desk"</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">min_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span>
 </span></code></pre></div>
 <ul>
 <li>Above 100 % the sound server amplifies the audio in software.</li>
@@ -3481,8 +3498,8 @@ it, and offers no audio from before them, so the daemon can only divide the volu
 (muted, or at 0), there is nothing to show. A hardware mixer, or a mixer program such as a DAW, measures before its
 own fader instead.</p>
 <h2 id="empty-slots">Empty slots<a class="headerlink" href="#empty-slots" title="Permanent link">&para;</a></h2>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[slots]</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"game if gaming"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-"</span><span class="p">]</span><span class="w">   </span><span class="c1"># dark while not gaming</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[slots]</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"game if gaming"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-"</span><span class="p">]</span><span class="w">   </span><span class="c1"># dark while not gaming</span>
 </span></code></pre></div>
 <p><code>-</code> is a dark strip that does nothing. Its fader stays at the bottom.</p>
 
