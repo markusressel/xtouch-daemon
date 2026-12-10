@@ -78,6 +78,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A fader in `touchless_faders` fights the hand less: let go within 2 % of its value, it stays where you left it and
+  its motor gets nothing, and after a glide its target isn't sent again. No touch lets go of its motor, so each target
+  made it push against a hand on the fader.
+
 - The top of a fader sits `[faders] top_clearance` below its end stop (2 % by default). The motor can't quite reach
   the end stop: sent there, it kept pushing, against the hand too. A fader pushed above it reads the top.
 

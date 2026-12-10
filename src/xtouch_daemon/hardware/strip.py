@@ -61,6 +61,12 @@ FADER_CONFIRM_DELAYS = (0.15, 0.4)
 """
 Seconds after a fader arrived at which its target is sent again, in case its motor stopped short of it.
 """
+TOUCHLESS_NEAR = 0.02
+"""
+The share of its travel within which a fader without a working touch sensor stays where the hand left it. No touch
+lets go of its motor: a target sent then makes the motor push against a hand that still rests on the fader, until it
+arrives (e.g. at the top, a little below the end stop). The device doesn't move such a fader back by itself.
+"""
 FADER_REST = 0.0
 """
 Where a fader is assumed to be when that is not known (after a connect): at the bottom, where the daemon leaves the
@@ -199,6 +205,8 @@ class Strip:
         """Whether the fader moves slowly (see FADER_SLOW_SMOOTH_TIME) until it arrives."""
         self._confirm_at: list[float] = []
         """When to send the target again (see FADER_CONFIRM_DELAYS)."""
+        self._left_at: int | None = None
+        """Where a hand left a fader without a working touch sensor, while it stays there (see TOUCHLESS_NEAR)."""
         self.held = False
         """Moved without a touch, waiting for one (see TOUCH_GRACE): the motor keeps still like for a touch."""
         self.overlay: tuple[str, str] | None = None
@@ -285,6 +293,11 @@ class Strip:
 
     def _move(self, value: int, slow: bool) -> None:
         """Moves the fader to a position of its motor (see `set_fader()`)."""
+        if self._left_at is not None and not self.touched:
+            if abs(value - self._left_at) <= TOUCHLESS_NEAR * protocol.FADER_MAX:
+                value = self._left_at
+            else:
+                self._left_at = None
         if value != self.fader:
             _LOGGER.debug(f"Fader {self.index + 1}: to {value}{' (touched)' if self.touched else ''}")
         self.fader = value
@@ -383,11 +396,22 @@ class Strip:
             if self.fader <= rest and self._position is not None and self._position < rest:
                 # at volume 0, a hand left it below the bottom clearance: it stays there (see `set_fader()`)
                 self.fader = round(self._position)
+            if self._touchless() and self._position is not None:
+                if abs(self.fader - self._position) <= TOUCHLESS_NEAR * protocol.FADER_MAX:
+                    # it stays where the hand left it, and the motor gets nothing (see TOUCHLESS_NEAR)
+                    self.fader = self._left_at = round(self._position)
+                    self._confirm_at.clear()
+                    return
+                self._left_at = None
             # back to the value the fader stands for (usually the one that was set last). Also when the hand left it
             # there: let go, the device moves the fader back to the value it got last, from before the touch
             now = asyncio.get_running_loop().time()
             self._confirm_at = [now, *(now + delay for delay in FADER_CONFIRM_DELAYS)]
             self._surface.glide(self)
+
+    def _touchless(self) -> bool:
+        """Whether the fader has no working touch sensor (`touchless_faders`): nothing lets go of its motor."""
+        return self.index in self._surface.touchless
 
     @property
     def glide(self) -> tuple[float, float, int, float, float, float] | None:
@@ -437,7 +461,8 @@ class Strip:
         )
         if arrived:
             self._slow = False
-            self._confirm_at = [now + delay for delay in FADER_CONFIRM_DELAYS]
+            # each target engages the motor again: of a fader without a touch sensor against a hand that grips it
+            self._confirm_at = [] if self._touchless() else [now + delay for delay in FADER_CONFIRM_DELAYS]
         self._surface.send(protocol.fader(self.index, round(self._position)))
         return True
 

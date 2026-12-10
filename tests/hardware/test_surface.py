@@ -641,6 +641,33 @@ async def test_a_move_of_a_touchless_fader_is_a_touch(
     assert surface.strips[1].held
 
 
+async def test_a_touchless_fader_stays_where_the_hand_left_it_near_its_target(
+    surface: RecordingSurface, touchless: list[protocol.StripEvent]
+) -> None:
+    strip = surface.strips[0]
+    strip.set_fader(0.5)
+    await surface.settled()
+    # no target again after it arrived: each one engages the motor, against a hand that grips the fader
+    assert surface.faders(0)[-1] == protocol.fader_value(0.5)
+    assert surface.faders(0).count(protocol.fader_value(0.5)) == 1
+    surface.sent.clear()
+
+    # pushed to the end stop; the top of the scale is a little below it
+    surface._on_data(bytes([0xE0, 0x7F, 0x7F]))
+    strip.set_fader(0.99)
+    await asyncio.sleep(0.1)
+    await surface.settled()
+    # let go: the motor gets nothing, the device keeps the fader where it is
+    assert surface.faders(0) == []
+    # the same value once more keeps it there; a change elsewhere moves it
+    strip.set_fader(0.99)
+    await surface.settled()
+    assert surface.faders(0) == []
+    strip.set_fader(0.5)
+    await surface.settled()
+    assert surface.faders(0)[-1] == protocol.fader_value(0.5)
+
+
 async def test_a_touch_sensor_that_works_after_all_takes_over(
     surface: RecordingSurface, touchless: list[protocol.StripEvent]
 ) -> None:
