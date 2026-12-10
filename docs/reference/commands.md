@@ -259,6 +259,8 @@ $ xtouch-daemon why 2
 Slot 2: voip if call: doesn't hold (call is off); shows auto:app:firefox
 $ xtouch-daemon why browser
 browser: on slot 4; not slot 8 (on slot 4 (tie, to the left))
+$ xtouch-daemon why 3
+Slot 3: shows chat; chat stays: window Telegram; leaves in 12 s; then shows auto:app:spotify
 ```
 
 In the first example, `voip if call` does not hold because the state `call` is off, so slot 2 shows the next
@@ -266,6 +268,20 @@ candidate: `auto`, which gave it the application Firefox (`auto:app:firefox`). I
 channel `browser`, but a channel takes one strip only. The daemon ranks the channel in each slot (how high it is in
 the list of that slot); equal ranks are a "tie", and the left slot wins. (The examples come from different
 configurations.)
+
+The last example shows what holds the slot and which timer runs. The channel `chat` stays while you can see a window
+of Telegram (`keep_while_visible`), and its `absent_after` runs for another 12 seconds. `then shows` says what the slot
+shows once the channel is gone. A channel or an application can be held by:
+
+- an application that plays or is paused,
+- a window you can see,
+- a person in the voice chat,
+- an output or input that is there,
+- a state that the candidate of the slot asks for,
+- "stopped, and stays a while": the `hold` of a pool, or the `absent_after` of a channel.
+
+A timer that brings a channel (`present_after`) reads "comes in 3 s". `why chat` tells the same for a channel. A slot of
+a pool tells it for its application, person or sound device.
 
 The GUI shows the same above the inspector of a slot on the page Slots.
 
@@ -280,7 +296,7 @@ With `--json`, a command prints one JSON object instead of its text. The keys:
 | `list-apps` | `apps`: per application its `app`, `alias`, `binary`, `presets`, `volume`, `muted`, `paused` and where it `goes_to`. |
 | `status` | `daemon_version`, the connections (`control_surface`, `virtual`, `sound_server`, `mqtt`, `homeassistant`, `voip`; `null` for one the daemon does not have), `showing` (`configuration`, `test`, `simulation` or `preview`), `mode`, `mode_by_hand`, `states_on` (each state with what turned it on), `waiting`, and `strips`: per strip its `slot` (`channel`, `pool`, `member`), `lcd`, `color`, `leds`, `fader` (0 to 1), `touched`, `meter`, `ring`, `ring_mode` and `controls`. |
 | `mode` | `mode`, `by_hand`, `modes`; after a pick only the `mode` picked. |
-| `why` | For a slot: `slot`, `candidate`, `channel`, `pool`, `member` and the lines of `why`. For a channel: `channel` and `where`. |
+| `why` | For a slot: `slot`, `candidate`, `channel`, `pool`, `member` and the lines of `why`. For a channel: `channel`, `where` and `hold`. For a slot, `hold` (`subject`, `present`, `reasons`, `pending`) and `then` come with the rest. |
 | `simulate` | `slots` (per slot `slot`, `shows`, `channel`, `pool`, `member`, `why`) and `waiting`; with `--table` the `outcomes`; with `--replay` the `events`, the `summary` and the `flaps`. |
 
 A coding agent can change the configuration with the file alone: it edits the file, checks it with

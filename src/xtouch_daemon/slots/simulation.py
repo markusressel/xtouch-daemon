@@ -40,6 +40,10 @@ class Simulation:
         self.states: States | None = None
         self.present: frozenset[str] = frozenset()
         """The channels present at the last step."""
+        self.observation = Observation()
+        """What the system showed at the last step, before the pools held anything back."""
+        self.inputs: Inputs | None = None
+        """What the resolver decided from at the last step."""
         self.pools = Observation()
         """What the pools saw at the last step: the applications of `auto` with those it still holds."""
         self._changed: dict[int, float] = {}
@@ -70,6 +74,7 @@ class Simulation:
         What the slots show at `now`: `held` are the slots under a finger (or a held button, or a touchless fader the
         user just moved), `pins` the members pinned with the `pick` encoder.
         """
+        self.observation = observation
         present = self.present = self.presence.update(observation, now)
         self.states = self.engine.update(observation, present, now)
         self._changed = {slot: since for slot, since in self._changed.items() if now - since < self.dwell}
@@ -80,6 +85,7 @@ class Simulation:
             self._known[person.name] = now
         self._known = {person: at for person, at in self._known.items() if now - at < KNOWN}
         inputs = Inputs(self.states.values, present, pools, frozenset(held | dwelling), pins or {}, self.order)
+        self.inputs = inputs
         result = resolve(self.scene, inputs, self.result)
         for slot, shown in result.slots.items():
             if self.result is not None and self.result.slots[slot] != shown:

@@ -24,7 +24,8 @@ from xtouch_daemon.daemon.slot_files import (
     write_people,
 )
 from xtouch_daemon.live.messages import SlotsState, SlotView, StateView, VoipState
-from xtouch_daemon.slots.inputs import App, Channel, Device, Member, Person, excluded, owner_of, pool_of_app
+from xtouch_daemon.slots.holds import Holds, member_key
+from xtouch_daemon.slots.inputs import App, Channel, Member, excluded, owner_of, pool_of_app
 from xtouch_daemon.slots.model import APPS, AUTO, DEFAULT
 from xtouch_daemon.slots.outcomes import Situation, situation_now
 from xtouch_daemon.slots.recording import Observer, stream_name
@@ -170,8 +171,12 @@ class SlotEngine:
 
     def unix_time(self, moment: float) -> float:
         """A time of the clock of the steps as a Unix time, to the second."""
+        return round(self.exact_time(moment))
+
+    def exact_time(self, moment: float) -> float:
+        """A time of the clock of the steps as a Unix time, not rounded (for timers of a few seconds)."""
         clock, wall_clock = self._clocks
-        return round(wall_clock() - (clock() - moment))
+        return wall_clock() - (clock() - moment)
 
     def view(self) -> SlotsState | None:
         """The slots, states and mode for the live view; None before the first step."""
@@ -180,6 +185,10 @@ class SlotEngine:
         if result is None or states is None:
             return None
         engine = active.engine
+        holds = Holds(active, self.exact_time)
+        channels = {name: holds.channel(name) for name in self.scene.channels} if active.inputs is not None else {}
+        members = holds.members() if active.inputs is not None else {}
+        pending = holds.states()
         return SlotsState(
             states.mode,
             engine.mode_pick,
@@ -189,8 +198,10 @@ class SlotEngine:
                     shown.candidate,
                     shown.channel,
                     shown.pool,
-                    _member_text(shown.member),
+                    member_key(shown.member),
                     result.why[slot],
+                    holds.slot(slot, channels, members),
+                    self._then(holds, slot),
                 )
                 for slot, shown in result.slots.items()
             ),
@@ -203,12 +214,19 @@ class SlotEngine:
                     states.reasons.get(name) if self.value(name) else None,
                     engine.overrides.get(name, Override.AUTO).value,
                     tuple((self.unix_time(moment), on) for moment, on in engine.history.get(name, ())),
+                    pending.get(name),
                 )
                 for name in self.scene.states
             ),
-            {pool: tuple(_member_text(member) or "" for member in members) for pool, members in result.waiting.items()},
+            {pool: tuple(member_key(member) or "" for member in members) for pool, members in result.waiting.items()},
             self._now(),
+            (*channels.values(), *members.values()),
         )
+
+    def _then(self, holds: Holds, slot: int) -> str | None:
+        """What the slot shows once what it shows is gone (see `Holds.then`), None for nothing."""
+        after = holds.then(slot)
+        return None if after is None else member_key(after.member) or after.channel
 
     def _now(self) -> Situation | None:
         """Reality as a situation (see `situation_now`), also while a situation runs; None before the first step."""
@@ -509,21 +527,6 @@ class EngineSlot:
         elif isinstance(member, App | Channel):
             self.engine.pin(self.number, member)
         self.engine.on_request()
-
-
-def _member_text(member: Member | None) -> str | None:
-    """How the live view names a member: `app:<name>`, `person:<name>`, `device:<node name>`, or the channel."""
-    match member:
-        case App(name=name):
-            return f"app:{name}"
-        case Person(channel=None, name=name):
-            return f"person:{name}"
-        case Device(name=name):
-            return f"device:{name}"
-        case Person(channel=str(channel)) | Channel(id=channel):
-            return channel
-        case _:
-            return None
 
 
 def _app_name(member: Member | None) -> str:

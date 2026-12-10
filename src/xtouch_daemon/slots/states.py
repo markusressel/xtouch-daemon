@@ -186,6 +186,11 @@ class StateEngine:
         old = next((index for index, (moment, _) in enumerate(edges) if moment > now - HISTORY), len(edges))
         del edges[: max(old - 1, len(edges) - HISTORY_EDGES, 0)]
 
+    def pending(self, name: str) -> tuple[bool, float, float] | None:
+        """The `delay_on` or `delay_off` that runs for a state: towards what, since when, until when."""
+        delayed = self._delayed.get(name)
+        return delayed.pending() if delayed is not None else None
+
     def deadline(self) -> float | None:
         """The next time a delay ends, if one is pending: then the states need an update."""
         return min((d for delayed in self._delayed.values() if (d := delayed.deadline()) is not None), default=None)

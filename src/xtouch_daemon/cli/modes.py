@@ -117,7 +117,8 @@ def why(target: str, as_json: bool) -> None:
     if not as_json:
         click.echo(explain(slots, target))
     elif not target.isdigit():
-        echo_json({"channel": target, "where": where(slots, target)})
+        hold = next((hold for hold in slots.holds if hold.subject == target), None)
+        echo_json({"channel": target, "where": where(slots, target), "hold": hold})
     elif (view := next((view for view in slots.slots if view.slot == int(target)), None)) is not None:
         echo_json(view)
     else:

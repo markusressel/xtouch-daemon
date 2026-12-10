@@ -1,5 +1,6 @@
 import asyncio
 import dataclasses
+import json
 import os
 import socket
 from collections.abc import AsyncIterator
@@ -29,11 +30,14 @@ from xtouch_daemon.live.messages import (
     FEATURES,
     EndPreview,
     EndTest,
+    HoldReason,
+    HoldView,
     KeepPreview,
     KeepTest,
     KnownDevice,
     KnownDevices,
     MqttState,
+    Pending,
     Play,
     Reply,
     Request,
@@ -187,6 +191,28 @@ def test_a_snapshot_goes_through_a_line(surface: RecordingSurface):
     )
     with_slots = Snapshot("abc", True, False, None, snapshot.strips, slots=slots)
     assert decode(encode(with_slots)) == with_slots
+    # with what holds each slot and the timers; an older daemon tells none
+    hold = HoldView("chat", True, (HoldReason("window", "telegram"),), Pending(False, 1.25, 13.5))
+    held = SlotsState(
+        "gaming",
+        None,
+        (SlotView(1, 0, "chat", None, None, (), hold, "app:Spotify"),),
+        (StateView("call", False, False, None, None, "auto", (), Pending(True, 1.5, 4.5)),),
+        {},
+        holds=(hold, HoldView("app:Spotify", True, (HoldReason("hold", "Spotify"),))),
+    )
+    with_holds = Snapshot("abc", True, False, None, snapshot.strips, slots=held)
+    assert decode(encode(with_holds)) == with_holds
+    raw = json.loads(encode(with_holds))
+    for key in ("hold", "then"):
+        del raw["slots"]["slots"][0][key]
+    del raw["slots"]["states"][0]["pending"]
+    del raw["slots"]["holds"]
+    plain = decode(json.dumps(raw).encode())
+    assert isinstance(plain, Snapshot)
+    assert plain.slots is not None
+    assert plain.slots.slots[0].hold is None
+    assert plain.slots.slots[0].then is None
     # with reality as a situation, where Simulate starts
     now = Situation("gaming", frozenset({"call", "night"}), frozenset({"voip"}), people=2, apps=1, devices=0)
     with_now = Snapshot("abc", True, False, None, snapshot.strips, slots=dataclasses.replace(slots, now=now))

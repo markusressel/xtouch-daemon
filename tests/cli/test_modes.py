@@ -187,9 +187,18 @@ def test_why_and_mode_as_json(live_socket: Path) -> None:
     for args, expected in (
         (
             ("why", "1", "--json"),
-            {"slot": 1, "candidate": 0, "channel": "out", "pool": None, "member": None, "why": ["shows out"]},
+            {
+                "slot": 1,
+                "candidate": 0,
+                "channel": "out",
+                "pool": None,
+                "member": None,
+                "why": ["shows out"],
+                "hold": None,
+                "then": None,
+            },
         ),
-        (("why", "out", "--json"), {"channel": "out", "where": "on slot 1"}),
+        (("why", "out", "--json"), {"channel": "out", "where": "on slot 1", "hold": None}),
         (("mode", "--json"), {"mode": "default", "by_hand": False, "modes": ["default"]}),
     ):
         fake = FakeModes(live_socket, SHOWING)
