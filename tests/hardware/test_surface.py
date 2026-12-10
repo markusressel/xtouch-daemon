@@ -173,6 +173,45 @@ async def test_the_device_is_connected_again_after_it_was_gone(
     assert "is gone" in caplog.text
 
 
+async def test_a_reconnect_shows_everything_at_once_and_leaves_the_faders_where_they_are(
+    device: tuple[Path, Path, int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(surface_module, "TIME_SCALE", 1.0)
+    cards, dev, controller = device
+    surface = Surface(proc_asound_cards=cards, dev_snd=dev)
+    surface.startup = Pace("sweep", delay=0.02)
+    for strip in surface.strips:
+        strip.set_text(0, f"S{strip.index}")
+        strip.set_color(Color.GREEN)
+        strip.set_fader(0.5)
+    assert surface.connect()
+    await surface.settled()
+    midi = surface._midi
+    await surface.close()
+    if surface._midi is midi:
+        surface._on_closed()
+    read_all(controller)
+
+    # the USB cable was pulled and plugged in again
+    assert surface.connect()
+    surface.startup = Pace("sweep", delay=1.0)
+    # long before a sweep would reach the last strip
+    await asyncio.sleep(0.05)
+    at_once = read_all(controller)
+    await surface.settled()
+    await surface.close()
+    later = read_all(controller)
+
+    # no startup sequence: every strip shows at once, none goes dark first
+    assert protocol.lcd_colors([Color.BLACK] * 8) not in at_once
+    assert all(protocol.lcd_text(index, 0, f"S{index}") in at_once for index in range(protocol.STRIPS))
+    # the faders don't come up from the bottom: each gets its target again, for a device switched off meanwhile
+    target = protocol.fader_value(0.5)
+    sent = [message for message in protocol.MessageParser().feed(at_once + later) if message[0] & 0xF0 == 0xE0]
+    assert all(message == protocol.fader(message[0] & 0x0F, target) for message in sent)
+    assert {message[0] & 0x0F for message in sent} == set(range(protocol.STRIPS))
+
+
 async def test_a_fader_that_is_put_away_goes_down_slowly(
     surface: RecordingSurface, monkeypatch: pytest.MonkeyPatch
 ) -> None:

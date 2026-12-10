@@ -70,13 +70,17 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
   each fader moves only twice, smoothly: up with the light and down with it (at startup to its value, at shutdown to
   the bottom).
 - **Disconnect:** an X-Touch Extender that goes away (unplugged or switched off) gets no shutdown sequence: nothing reaches it
-  any more. Switched off, its faders stay where they are; switched on again, it moves them to the bottom by itself,
-  and after the connect the daemon brings them up to their values. The daemon assumes the faders at the bottom after
-  every connect (see "Start" below), and draws every LCD and LED anew. So nothing depends on what the X-Touch Extender
-  does when only the USB cable is pulled while it stays on; we haven't tested whether it moves its faders then.
+  any more. When only the USB cable is pulled while it stays on, its meters fall to zero, and everything else stays:
+  the faders, the LCDs and the LEDs. Switched off, its faders stay where they are; switched on again, it moves them to
+  the bottom by itself.
+- **Reconnect:** when the X-Touch Extender comes back while the daemon runs, the daemon draws every LCD and LED anew at
+  once, without the startup sequence, and assumes each fader where it left it. It can't tell a pulled cable from an
+  X-Touch Extender that was switched off and on, so it sends each fader its value again all the same: after a power
+  cycle the fader comes back from the bottom, after a pulled cable it doesn't move. Another control surface the daemon
+  switches to (another `name`, or `virtual`) gets the startup sequence.
 - **Start:** the X-Touch Extender can't tell where its faders are. It reports a position only while a finger moves a fader,
-  not after a connect, not on the host query, not after a motor move. So after a connect a fader is assumed at the
-  bottom, where the daemon leaves the faders when it stops, and glides from there. If it was moved while the daemon
+  not after a connect, not on the host query, not after a motor move. So after the first connect a fader is assumed at
+  the bottom, where the daemon leaves the faders when it stops, and glides from there. If it was moved while the daemon
   did not run, the fader is not at the bottom, and the volume that its first move sets jumps from where the fader
   really is.
 - **Fast moves:** a fader moved by hand sends many positions per second. The daemon sets one volume at a time: while

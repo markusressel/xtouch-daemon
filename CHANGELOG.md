@@ -30,6 +30,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Documentation: Troubleshooting explains why a program of a binding that needs the screen (e.g. `xrandr`) fails
   when the service starts before the desktop, and how to start the service with the graphical session.
 
+- A control surface that comes back while the daemon runs (e.g. its USB cable was pulled) shows everything again at
+  once, without the startup sequence, and its faders stay where they are. Each fader gets its value again, for a
+  control surface that was switched off and on meanwhile.
+
 ### Fixed
 
 - GUI: the help of what a binding is (e.g. "between `min` and `max`") shows its code as code, not backticks.
