@@ -96,22 +96,32 @@ def smooth_time(slow: bool, motion: FaderMotion | None = None) -> float:
 
 def to_device(fraction: float, motion: FaderMotion | None = None) -> int:
     """
-    The position of the motor for 0.0..1.0 of a fader: above the bottom clearance of `motion` (`[faders]`), so a
-    fader at 0 doesn't rest against its end stop.
+    The position of the motor for 0.0..1.0 of a fader: between the clearances of `motion` (`[faders]`), so a fader at
+    0 doesn't rest against its bottom end stop, and one at 1 doesn't push against its top one.
     """
-    bottom = _bottom(motion)
-    return bottom + round(max(0.0, min(1.0, fraction)) * (protocol.FADER_MAX - bottom))
+    bottom, top = _bottom(motion), _top(motion)
+    return bottom + round(max(0.0, min(1.0, fraction)) * (top - bottom))
 
 
 def from_device(value: int, motion: FaderMotion | None = None) -> float:
-    """The fader, 0.0..1.0, at a position of the motor (see `to_device()`): 0 at the bottom clearance and below."""
-    bottom = _bottom(motion)
-    return max(0.0, (value - bottom) / (protocol.FADER_MAX - bottom))
+    """
+    The fader, 0.0..1.0, at a position of the motor (see `to_device()`): 0 at the bottom clearance and below, 1 at the
+    top clearance and above.
+    """
+    bottom, top = _bottom(motion), _top(motion)
+    return max(0.0, min(1.0, (value - bottom) / (top - bottom)))
 
 
 def _bottom(motion: FaderMotion | None) -> int:
     """The position of the motor at the bottom clearance."""
     return 0 if motion is None else round(motion.bottom_clearance * protocol.FADER_MAX)
+
+
+def _top(motion: FaderMotion | None) -> int:
+    """The position of the motor at the top clearance."""
+    return (
+        protocol.FADER_MAX if motion is None else protocol.FADER_MAX - round(motion.top_clearance * protocol.FADER_MAX)
+    )
 
 
 def ease_in(motion: FaderMotion | None = None) -> float:

@@ -120,6 +120,7 @@ glide = 100        # milliseconds to a new volume, about
 slow_glide = 300   # milliseconds to the bottom, about, and to its place after a connect
 ease_in = 50       # milliseconds to come up to speed when a fader starts or turns around
 bottom_clearance = 2   # percent of the travel at the bottom the faders keep clear of
+top_clearance = 2      # and at the top
 ```
 
 | Option | Default | What it does |
@@ -128,6 +129,7 @@ bottom_clearance = 2   # percent of the travel at the bottom the faders keep cle
 | `slow_glide` | `300` | Milliseconds, about, of the big moves, 20 to 2000: a fader goes to the bottom when its strip has nothing left to control or the daemon stops, and to its place after the X-Touch Extender connects. |
 | `ease_in` | `50` | Milliseconds a fader takes to come up to speed when it starts or turns around, 0 to 500. Longer starts more softly and quietly, but the fader then moves faster in the middle. `0` starts at full force. |
 | `bottom_clearance` | `2` | Percent of the travel at the bottom that the faders keep clear of, 0 to 10. A fader at volume 0 rests this far above the bottom, so its motor doesn't knock against the end stop when it starts. A fader you pull below it reads 0 and stays there. `0` uses the whole travel. |
+| `top_clearance` | `2` | Percent of the travel at the top that the faders keep clear of, 0 to 10. A fader at the top of its scale stops this far below the end stop, which its motor can't quite reach: it would push against it, and against your hand. A fader you push above it reads the top. `0` uses the whole travel. |
 
 The big moves are slower for a reason: after a fast move to the bottom, a motor may stop a little short of it.
 Below about 200 for `slow_glide`, a fader may stay a few millimeters above the bottom. The startup and shutdown

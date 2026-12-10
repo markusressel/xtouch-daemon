@@ -115,8 +115,11 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
   sits `[faders] bottom_clearance` above the bottom (2 % of the travel by default), and the rest of the travel
   covers the volumes as before. A fader pulled below it by hand reads 0 and stays there: lifting it would knock
   against the end stop right away. When the daemon stops, the faders go all
-  the way down, where the X-Touch Extender also puts them when it is switched off. The top end gains nothing from
-  a clearance: a fader leaving the top clicks as often at 97 % as at 100 %.
+  the way down, where the X-Touch Extender also puts them when it is switched off.
+- **Top clearance:** the motor can't quite reach the top end stop. Sent there, it keeps pushing, also against a hand
+  on the fader (most of all on a fader without a working touch sensor, whose motor nothing lets go of). So the top
+  of the scale sits `[faders] top_clearance` below the end stop (2 % by default). A fader pushed above it by hand
+  reads the top, and once let go it moves down to it.
 - **Arriving:** a glide counts as arrived once the fader is within 4 steps of its target (0.02 %) and barely moves.
   Then the daemon sends the exact target, and sends it twice more, after 0.15 s and 0.4 s, in case the motor stopped
   short of it. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it

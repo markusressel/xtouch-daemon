@@ -78,6 +78,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The top of a fader sits `[faders] top_clearance` below its end stop (2 % by default). The motor can't quite reach
+  the end stop: sent there, it kept pushing, against the hand too. A fader pushed above it reads the top.
+
 - A fader of a `custom` channel or of an entity of Home Assistant no longer follows the values on the way to the one
   it set: a `watch` that fades (a screen brightness) or a light with a transition moved the fader down and up again,
   with its motor pushing against the hand. For up to 2 seconds after a `set`, only the value it set counts.

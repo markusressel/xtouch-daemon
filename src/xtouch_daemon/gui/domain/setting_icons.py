@@ -88,6 +88,7 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "slow_glide": "speedometer-slow",
         "ease_in": "chart-bell-curve-cumulative",
         "bottom_clearance": "arrow-collapse-down",
+        "top_clearance": "arrow-collapse-up",
     },
 }
 """The icon of each option of the sections of the page Settings, by section and option."""

@@ -186,6 +186,8 @@ class FaderMotion:
     """Seconds a fader takes to come up to speed when it starts or turns around (0: at once)."""
     bottom_clearance: float = 0.02
     """The part of the travel at the bottom (0..1) the faders keep clear of: the volume 0 sits above it."""
+    top_clearance: float = 0.02
+    """The part of the travel at the top (0..1) the faders keep clear of: the top of the scale sits below it."""
 
 
 GlideTime = Annotated[int, Field(ge=20, le=2000)]

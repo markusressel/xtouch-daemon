@@ -140,8 +140,21 @@ class FadersConfig(Model):
     motor doesn't knock against the end stop when it starts. Below it, a fader reads 0. 0 uses the whole travel.
     """
 
+    top_clearance: Clearance = 2
+    """
+    Percent of the travel at the top that the faders keep clear of. The motor can't quite reach the end stop: sent
+    there, it pushes against it, and against a hand on the fader. Above it, a fader reads the top. 0 uses the whole
+    travel.
+    """
+
     def motion(self) -> FaderMotion:
-        return FaderMotion(self.glide / 1000, self.slow_glide / 1000, self.ease_in / 1000, self.bottom_clearance / 100)
+        return FaderMotion(
+            self.glide / 1000,
+            self.slow_glide / 1000,
+            self.ease_in / 1000,
+            self.bottom_clearance / 100,
+            self.top_clearance / 100,
+        )
 
 
 class BehaviorConfig(WithPresets):
