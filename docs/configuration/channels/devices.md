@@ -141,7 +141,7 @@ A choice also works as an inline table in `choices = [...]`: `{ label = "Buds", 
 
 | Option | Default | Meaning |
 |---|---|---|
-| `device` | required | The node name or description, wildcards as above (the first match). |
+| `device` | required | The node name or description, wildcards as above. Without `card`, a wildcard stands for every output it matches; see [Several devices of one pattern](#several-devices-of-one-pattern). With `card`, the first match. |
 | `label` | the start of the description | The top line while this choice is active (7 characters). |
 | `card` | none | The sound card whose `profile` the choice needs: its name or description, wildcards allowed. Only with `profile`. |
 | `profile` | none | The name or description of the profile of `card` that the choice needs. Only with `card`. Without both, the strip uses the output as it is. |
@@ -178,6 +178,35 @@ the card name without `alsa_card.`, a dot, and the output part of the profile: f
 - **Without making it the default:** give Select the action `next`, e.g. `select = { hold = "next" }` (`press` does
   it at a press). See [Buttons](../strip/leds.md#buttons).
 - A default chosen elsewhere (pavucontrol, headphones that connect) shows on the strip if it is one of the choices.
+
+### Several devices of one pattern
+
+With two pairs of Bluetooth headphones connected, `device = "bluez_output.*"` matches both. A choice with a wildcard
+and no `card` gives each output it matches a choice of its own, so Select reaches both pairs. An output that another
+choice names already is left out, so you can name the pairs you own and let the pattern catch the rest:
+
+```toml
+[[channel.out.choices]]
+label = "Liberty"
+device = "soundcore Liberty 4 Pro"   # by its description
+switch_on_connect = true
+
+[[channel.out.choices]]
+label = "Buds"
+device = "bluez_output.*"            # every other Bluetooth output: Buds, Buds 2, ...
+switch_on_connect = true
+```
+
+- **Where and in which order:** the outputs of the pattern come where the pattern is in `choices`, in the order they
+  were first there.
+- **Labels:** the first output of the pattern shows the pattern's `label`, the second `label 2`, and so on. Without a
+  `label`, each one shows the start of its description, e.g. `Fairbud` for "Fairbuds 2".
+- **An output that leaves** keeps its choice, which is then not there, until the daemon restarts or loads the
+  configuration again.
+- **Every option of the pattern** (`switch_on_connect`, `min_volume`, `max_volume`) holds for each of its outputs.
+- **By name:** the label of the pattern stands for all of its outputs in Home Assistant and in
+  [`xtouch-daemon channel`](../../reference/commands.md#channel): choosing `Buds` switches to the one of them that
+  was the default last.
 - Two choices on the same card and profile only switch the default.
 - Fader, Mute and the encoder act on the output of the choice shown, in the choice's range, else the strip's.
 - While no choice is there, the strip is dark and shows `off`; `"out if present"` in a slot shows something else.
