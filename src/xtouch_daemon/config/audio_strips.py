@@ -43,8 +43,8 @@ class ChoiceConfig(Model):
     """The top line of the LCD while this choice is active; by default the start of the description of the device."""
     device: str
     """
-    The device, by its node name or description (`xtouch-daemon list-devices`). `*` and `?` are wildcards, e.g.
-    `bluez_output.*` for the first Bluetooth headphones there are.
+    The device, by its node name or description (`xtouch-daemon list-devices`). `*` and `?` are wildcards. Without
+    `card`, a wildcard makes a choice of every device it matches that no other choice names, e.g. `bluez_output.*`.
     """
     card: str | None = None
     """

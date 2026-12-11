@@ -3,6 +3,7 @@ Device strips with choices: Select steps through them, with the profile they nee
 """
 
 import asyncio
+import dataclasses
 
 import pytest
 
@@ -353,3 +354,41 @@ async def test_a_step_through_a_subset_goes_back_to_the_one_of_it_chosen_last(
     again = make_choices(RecordingSurface(), env)
     again.carry(strip)
     assert again.recent == ["Phones", "Buds", "Speaker"]
+
+
+async def test_a_pattern_is_a_choice_per_device_that_no_other_choice_names(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    fairbuds = dataclasses.replace(output("bluez_output.CC_DD.1", 40), description="Fairbuds 2")
+    choices = (
+        CHOICES[0],
+        ChoiceConfig(label="Liberty", device=BUDS),
+        ChoiceConfig(label="Buds", device="bluez_output.*", switch_on_connect=True),
+    )
+    strip = make_choices(surface, env, choices)
+    state = sound()
+    strip.update(state)
+    # the Liberty has a choice of its own: the pattern has none yet
+    assert strip.options == ("Phones", "Liberty")
+
+    with_fairbuds = dataclasses.replace(state, outputs=(*state.outputs, fairbuds))
+    strip.update(with_fairbuds)
+    await settle()
+    assert strip.options == ("Phones", "Liberty", "Buds")
+    # it connected: the strip switches to it, by its own name
+    assert backend.calls[-1] == ("set_default", Direction.OUTPUT, "bluez_output.CC_DD.1")
+    strip.update(dataclasses.replace(with_fairbuds, default_output="bluez_output.CC_DD.1"))
+    assert surface.strips[0].text[0] == "Buds"
+    assert strip.members("buds") == (2,)
+    assert strip.members("Liberty") == (1,)
+
+    # a second one of the pattern: after the first, numbered; one that left stays, not there
+    other = dataclasses.replace(output("bluez_output.EE_FF.1", 40), description="JBL Flip 6")
+    strip.update(dataclasses.replace(with_fairbuds, outputs=(*state.outputs, other), default_output=PHONES))
+    assert strip.options == ("Phones", "Liberty", "Buds", "Buds 2")
+    assert strip.available == (0, 1, 3)
+    assert strip.members("Buds") == (2, 3)
+    assert strip.latest((2, 3)) == 3
+    await settle()
+    # it connected too
+    assert backend.calls[-1] == ("set_default", Direction.OUTPUT, "bluez_output.EE_FF.1")

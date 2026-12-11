@@ -1496,7 +1496,7 @@
           "title": "Label"
         },
         "device": {
-          "description": "The device, by its node name or description (`xtouch-daemon list-devices`). `*` and `?` are wildcards, e.g.\n`bluez_output.*` for the first Bluetooth headphones there are.",
+          "description": "The device, by its node name or description (`xtouch-daemon list-devices`). `*` and `?` are wildcards. Without\n`card`, a wildcard makes a choice of every device it matches that no other choice names, e.g. `bluez_output.*`.",
           "title": "Device",
           "type": "string"
         },

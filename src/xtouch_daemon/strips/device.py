@@ -307,7 +307,13 @@ class ChoiceStrip(DeviceStrip):
     once; a switch that fails goes back. A press while a switch is on its way goes on from where it goes. Until the
     device of the choice is there, the strip keeps the backlight, fader and volume it showed, and takes no input.
 
-    With [mqtt], `select.<ns>_<id>_output` (or `_input`) in Home Assistant chooses too.
+    A choice whose `device` is a pattern (`bluez_output.*`) and that has no `card` stands for every device it
+    matches that no other choice names: each becomes a choice of its own when it is first there, where the pattern is
+    in the list, named by the label of the pattern (the second "Buds 2", ...) or else by its description. It stays
+    while the strip lives, not there while its device is gone.
+
+    With [mqtt], `select.<ns>_<id>_output` (or `_input`) in Home Assistant chooses too: one option per entry of
+    `choices`, a pattern's for all of its devices.
     """
 
     def __init__(
@@ -336,9 +342,18 @@ class ChoiceStrip(DeviceStrip):
             encoder=encoder,
             controls=controls,
         )
-        self.choices = choices
-        self.options = _options(choices)
-        """The names of the choices in Home Assistant: their labels (or devices), made unique."""
+        self.entries = choices
+        """The `choices` of the configuration; a pattern among them stands for several choices (see `_expand`)."""
+        self.ha_options = _options(choices)
+        """The names of the entries in Home Assistant: their labels (or devices), made unique."""
+        self._keys: list[tuple[int, str | None]] = [
+            (entry, None) for entry, choice in enumerate(choices) if not _expands(choice)
+        ]
+        """Per choice its entry, and for a choice of a pattern the name of its device."""
+        self.choices: tuple[ChoiceConfig, ...] = tuple(choices[entry] for entry, _ in self._keys)
+        """The choices: the entries, a pattern as one choice per device it found."""
+        self.options = _options(self.choices)
+        """The names of the choices: their labels (or devices), made unique."""
         self.choice: int | None = None
         """The choice shown, from 0; None while none is there."""
         self.available: tuple[int, ...] = ()
@@ -369,7 +384,7 @@ class ChoiceStrip(DeviceStrip):
                 env.bridge.config.namespace,
                 f"{identity.id}_{direction.value}",
                 f"{identity.name} {direction.value}",
-                options=list(self.options),
+                options=list(self.ha_options),
                 icon="mdi:speaker" if direction == Direction.OUTPUT else "mdi:microphone",
                 device=env.bridge.device,
             )
@@ -402,8 +417,88 @@ class ChoiceStrip(DeviceStrip):
             return self.choice
         return next(iter(self.available), None)
 
+    def _expand(self, state: AudioState) -> None:
+        """
+        The devices of the patterns that are there for the first time become choices, after the others of their
+        pattern; a device that a choice without a pattern (or an earlier pattern) has is left out.
+        """
+        claimed = {
+            device.name
+            for entry in self.entries
+            if not _expands(entry)
+            for device in state.devices_matching(self.direction, (entry.device,))
+        }
+        claimed |= {device for _, device in self._keys if device is not None}
+        keys = list(self._keys)
+        added: dict[tuple[int, str | None], ChoiceConfig] = {}
+        for index, entry in enumerate(self.entries):
+            if not _expands(entry):
+                continue
+            for device in state.devices_matching(self.direction, (entry.device,)):
+                if device.name in claimed:
+                    continue
+                claimed.add(device.name)
+                count = sum(1 for key in keys if key[0] == index)
+                label = device.description if entry.label is None else entry.label
+                if entry.label is not None and count:
+                    label = f"{entry.label} {count + 1}"
+                key = (index, device.name)
+                keys.insert(sum(1 for each in keys if each[0] <= index), key)
+                added[key] = entry.model_copy(update={"label": label, "device": device.name})
+        if not added:
+            return
+        old = dict(zip(self._keys, self.choices, strict=True))
+        moved = {before: keys.index(key) for before, key in enumerate(self._keys)}
+        self._keys = keys
+        self.choices = tuple(old.get(key) or added[key] for key in keys)
+        self.options = _options(self.choices)
+        self._renumber(moved)
+
+    def _renumber(self, moved: dict[int, int]) -> None:
+        """The choices kept by the strip at their new places, after choices were added before them."""
+
+        def at(index: int | None) -> int | None:
+            return None if index is None else moved[index]
+
+        self.choice = at(self.choice)
+        self.pinned_choice = at(self.pinned_choice)
+        if self._choosing is not None:
+            self._choosing = replace(
+                self._choosing, choice=moved[self._choosing.choice], previous=at(self._choosing.previous)
+            )
+        self._back = {moved[index]: moved[back] for index, back in self._back.items()}
+        if self._connected is not None:
+            self._connected = frozenset(moved[index] for index in self._connected)
+
+    def members(self, name: str) -> tuple[int, ...] | None:
+        """
+        The choices of a name: the choices of a pattern by the name of its entry (`ha_options`, e.g. "Buds"), else
+        one by its name (`options`, also ignoring case) or `#N` (from 1). None: no such name.
+        """
+        folded = name.casefold()
+        for entry, choice in enumerate(self.entries):
+            if _expands(choice) and self.ha_options[entry].casefold() == folded:
+                return tuple(index for index, key in enumerate(self._keys) if key[0] == entry)
+        if name in self.options:
+            return (self.options.index(name),)
+        matches = [index for index, option in enumerate(self.options) if option.casefold() == folded]
+        if len(matches) == 1:
+            return (matches[0],)
+        if name.startswith("#") and name[1:].isdigit() and 1 <= int(name[1:]) <= len(self.options):
+            return (int(name[1:]) - 1,)
+        return None
+
+    def latest(self, indexes: tuple[int, ...]) -> int | None:
+        """Of the choices that are there, the one that was the default last (see `recent`), else the first."""
+        there = [index for index in indexes if index in self.available]
+        for option in reversed(self.recent):
+            if option in self.options and self.options.index(option) in there:
+                return self.options.index(option)
+        return there[0] if there else None
+
     def current(self, state: AudioState) -> tuple[Level | None, bool]:
         self._state = state
+        self._expand(state)
         self._devices = {}
         for index, choice in enumerate(self.choices):
             device = self._device_of(state, choice)
@@ -509,7 +604,7 @@ class ChoiceStrip(DeviceStrip):
 
     def carry(self, before: ChoiceStrip) -> None:
         """The order the choices were the default in, from the strip of the same channel before a reload."""
-        self.recent = [option for option in before.recent if option in self.options]
+        self.recent = list(before.recent)
 
     def _choice_config(self) -> ChoiceConfig | None:
         return self.choices[self.choice] if self.choice is not None else None
@@ -572,11 +667,7 @@ class ChoiceStrip(DeviceStrip):
             return None
         base = self._choosing.choice if self._choosing is not None else self.choice
         if only is not None and base not in only:
-            latest = next(
-                (self.options.index(option) for option in reversed(self.recent) if self.options.index(option) in there),
-                None,
-            )
-            return there[0] if latest is None else latest
+            return self.latest(tuple(there))
         if base is None:
             return there[0] if step > 0 else there[-1]
         if step > 0:
@@ -667,21 +758,26 @@ class ChoiceStrip(DeviceStrip):
     def entities(self) -> dict[MQTTEntity, str | None]:
         entities = super().entities
         if self.ha_select is not None:
-            entities[self.ha_select] = self.options[self.choice or 0]
+            entities[self.ha_select] = self._ha_option() or self.ha_options[0]
         return entities
 
+    def _ha_option(self) -> str | None:
+        """The option of the entry of the choice shown."""
+        return None if self.choice is None else self.ha_options[self._keys[self.choice][0]]
+
     def _chosen_in_home_assistant(self, option: str) -> None:
-        if option not in self.options:
+        if option not in self.ha_options:
             return
-        index = self.options.index(option)
-        if index == self.choice and self._choosing is None:
+        entry = self.ha_options.index(option)
+        index = self.latest(tuple(index for index, key in enumerate(self._keys) if key[0] == entry))
+        if index is None:
+            _LOGGER.warning(f"{self.identity.name}: {option} is not there")
+            self._publish_choice()
+        elif index == self.choice and self._choosing is None:
             # already there; the state goes back to it
             self._publish_choice()
-        elif index in self.available:
-            self.choose(index)
         else:
-            _LOGGER.warning(f"{self.identity.name}: {self.choices[index].title} is not there")
-            self._publish_choice()
+            self.choose(index)
 
     def _publish_choice(self) -> None:
         """Home Assistant shows the choice of the strip: a state that says otherwise is put right."""
@@ -696,7 +792,7 @@ class ChoiceStrip(DeviceStrip):
         ):
             # (a choice `next` shows is not the one chosen)
             return
-        option = self.options[self.choice]
+        option = self.ha_options[self._keys[self.choice][0]]
         if select.target_state != option:
             self.run_command(select.set_state(option), "mqtt choice")
 
@@ -704,6 +800,11 @@ class ChoiceStrip(DeviceStrip):
         super().close()
         if self.ha_select is not None and self.env.bridge is not None:
             self.env.bridge.unwatch(self.ha_select)
+
+
+def _expands(choice: ChoiceConfig) -> bool:
+    """Whether the choice stands for every device of a pattern (see `ChoiceStrip`): one with a card switches first."""
+    return choice.card is None and ("*" in choice.device or "?" in choice.device)
 
 
 def _options(choices: tuple[ChoiceConfig, ...]) -> tuple[str, ...]:
