@@ -88,6 +88,7 @@ nav = [
       { "The form of a channel" = "development/design/channel-form.md" },
       { "Output choices" = "development/design/choices.md" },
       { "Actions from outside" = "development/design/actions.md" },
+      { "A software mixer" = "development/design/mixer.md" },
       { "Launching applications" = "development/design/launch.md" },
       { "Bindings" = "development/design/bindings.md" },
       { "Presets" = "development/design/presets.md" },

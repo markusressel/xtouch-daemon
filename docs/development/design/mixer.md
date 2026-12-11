@@ -1,0 +1,485 @@
+# Design: a software mixer
+
+Status: proposed. Nothing of this is built.
+
+The GUI should become the everyday mixer of the machine, like pavucontrol or pwvucontrol: on a laptop without a
+control surface, and on the desktop next to the X-Touch Extender. This page compares what such a mixer needs with
+what the project has, proposes where the mixer lives and how it reaches the sound server, sketches the page, and
+estimates the work per phase.
+
+It builds on [Actions from outside](actions.md): what only the daemon can do (a choice, a loudness filter, a pin to a
+slot) goes through its `Act` request. This page adds target kinds to that request, it changes nothing of it.
+
+## Why not just pavucontrol
+
+pavucontrol works next to the daemon today: the daemon follows every change of the sound server. But it shows the
+sound server, not the daemon:
+
+- A default output chosen in pavucontrol is a default the daemon "follows": the choice of `main_output` is not
+  remembered for `switch_on_connect`, and Home Assistant learns it late (see [Actions from outside](actions.md#why-through-the-daemon)).
+- A profile switch in pavucontrol pauses the media of browsers. The daemon switches through its null output
+  (`PulseBackend.set_card_profile()`, `_hold_default()`), so they keep playing.
+- pavucontrol lists the streams of the loudness filters (`xtouch-loudness-*`) as if they were applications, and lets
+  you move a stream out of a filter, which the daemon then moves back.
+- It knows nothing of channels, choices, slots, states and modes: which channel takes Firefox, what slot 3 shows, why.
+
+The mixer shows all of that, and works without a daemon, too.
+
+## 1. Gap analysis
+
+"Model" is `audio/model.py` (`AudioState`) and `audio/backend.py` (`AudioBackend`), "daemon" the daemon and its
+socket, "GUI" the window. "Has" means it exists and works today.
+
+| Feature of pavucontrol / pwvucontrol | Model | Daemon | GUI | Work |
+|---|---|---|---|---|
+| Playback streams: list, application name | has (`Stream`, `app`, `binary`, `pid`) | uses them for `apps`/`auto` | names only (suggestions in forms) | list rows: S |
+| Stream: media name ("YouTube – …"), icon | missing (`media.name`, `application.icon_name` are in the proplist) | – | – | two fields: S |
+| Stream: volume, mute | has (`set_stream_volume`, `set_stream_mute`) | through a strip | the virtual device only | slider and button: S |
+| Stream: balance | has (`balance`, `set_stream_balance`) | encoder `balance` | – | S |
+| Stream: volume per channel (unlocked) | missing (only the loudest channel and the balance) | – | – | `channels` field, setter: M |
+| Stream: move to output | has (`sink`, `move_stream`) | `apps` with `device` | – | combo box: S |
+| Recording streams: list | has (`Capture`: app, device, corked) | presence (`records_matching`) | – | S |
+| Recording stream: volume, mute, move to input | missing (no volume, mute, setters) | – | – | fields and three setters: S |
+| Outputs/inputs: volume, mute, balance | has | `output`/`input` channels | – | S |
+| Outputs/inputs: set default | has (`set_default`) | `Select`, choices | – | through `Act` when a choice covers it: M |
+| Outputs/inputs: ports (headphones jack, line out) | missing (`port_list`, `port_active`, `available`) | – | – | model, setter, combo: S |
+| Cards: profiles | has (`Card.profiles`, `set_card_profile` with the null-output hold) | `profile` button, choices | – | combo: S |
+| Cards: profile available or not, Bluetooth codecs | missing (`available` of a profile; codecs are profiles under pipewire-pulse) | – | – | S |
+| Peak meters per row | `audio/meter.py` (`pw-record`, passive, per stream serial or node) | for bound strips only (`Desk`) | LEDs of the virtual device | new watch of levels: M |
+| Monitor sources | filtered out (`_is_monitor`) | the monitor is captured for meters | – | only as capture targets: S (rows not planned) |
+| Virtual devices, filters, links (pwvucontrol, Helvum) | not in the pulse API | loudness filters (`audio/loudness.py`) | – | native PipeWire: L, not planned |
+| Applications that went away (pavucontrol forgets them) | – | the daemon remembers devices (`devices.json`) | known devices in forms | – |
+
+What the daemon has and pavucontrol hasn't, which the mixer shows:
+
+| Daemon feature | Where | In the mixer |
+|---|---|---|
+| Channels: which application belongs to which channel | `config/`, `SlotMixer.channels` | a colored chip on a row ("browser") |
+| Choices: switch an output by a label, remembered, without pausing browsers | `ChoiceStrip` | the output column of a channel; default via `Act` |
+| Even loudness per channel, its profile | `audio/loudness.py`, `loudness`, `loudness_profile` | a switch and a profile choice per channel; the filter's own stream is no row |
+| Slots: what each strip shows, and why | `SlotsState`, `HoldView` | "slot 3" badge; "not shown" with why |
+| Pin to a slot, pick an application of `auto` | `SlotEngine.pin()`, `pick()` | "Show on slot …" in the row's menu (`slot N pick`) |
+| Modes and states | `Rig.request_mode()`, `request_override()` | the header of the page, as in the page Slots |
+| Devices it saw (Bluetooth that is off) | `daemon/device_memory.py` | greyed rows in Outputs, "last seen …" |
+
+## 2. Architecture
+
+### Where the mixer lives
+
+| | Shape | For | Against |
+|---|---|---|---|
+| A | A page "Mixer" in the window, first in the rail | one window, shares the live view, the theme, the footer; no new process | the window is a configuration editor: it loads the document, the forms, the schema |
+| B | A separate small app (`xtouch-daemon mixer`, its own QML root) | starts fast, small | a second window type, second set of tests, duplicated plumbing |
+| C | A tray icon with a mixer in a popup | always one click away | a popup window is forbidden (AGENTS.md: it grabs the display); `QSystemTrayIcon` needs QtWidgets |
+
+**Recommendation: A, with a compact start.** The mixer is a page of the window. `xtouch-daemon gui --page mixer`
+(alias `xtouch-daemon mixer`) opens the window on it, small, without building the other pages: they are
+`KeptLoader`s and cost nothing until shown ([Writing QML](../qt-quick.md#build-only-what-shows)). The document is still
+read, but not built into forms. The window remembers its geometry per start page, so the laptop's mixer window stays
+small while the editor stays big. A tray icon is out (open question 3).
+
+### Reading: the GUI follows the sound server itself
+
+The GUI already follows pipewire-pulse in a thread (`window/audio_loader.py`, `AudioLoader.follow()`,
+`deps.follow_audio` with `audio/pulse.py` `follow_state()`), for the footer's pill and the suggestions of the forms. The
+mixer reads the same `AudioState`. It does not get the audio state from the daemon:
+
+| Option | For | Against |
+|---|---|---|
+| The daemon puts its `AudioState` into `Snapshot` | one source | the snapshot goes out on every strip change; a stream list makes every line 2-5 KB bigger; no mixer without a daemon |
+| A separate line `Audio`, sent to clients that ask | small snapshots | still no mixer without a daemon; a second copy of what pulse tells anyway |
+| **The GUI follows pulse itself** (chosen) | works with and without a daemon; nothing new on the socket; exists | two pulse clients (as with pavucontrol today) |
+
+The daemon adds only what pulse can't tell, all of which the snapshot has or [Actions from outside](actions.md) adds:
+`slots` (what each slot shows), `channels` (`ChannelView`: choice, volume, shown where; actions.md phase 1),
+`sounding`, `KnownDevices`. The mixer joins the two by node name and stream index in `gui/domain/mixer.py`.
+
+### Writing: who changes what
+
+"The daemon is the single writer" means: what the daemon manages, only it changes. The sound server stays the truth
+for plain levels, as today with pavucontrol (the daemon keeps no volumes, see [Architecture](../architecture/index.md#decisions),
+"No volume restore").
+
+| Change | Daemon runs, has `act` | No daemon (or an old one) |
+|---|---|---|
+| Volume, mute, balance of a stream, an output, an input, a recording | the GUI's own pulse connection | the same |
+| Move a stream or a recording | the GUI's pulse connection; refused for a stream in a loudness filter ("Even loudness of browser routes it") | direct |
+| Port of an output or input | direct | direct |
+| Default output/input | `Act("output:<node>", "default")`: the daemon makes the choice of the channel that has that output, else `set_default` | direct `set_default` |
+| Card profile | `Act("card:<name>", "profile", {"profile": ...})`: the daemon's backend, null-output hold, choices updated | the GUI's own `PulseBackend.set_card_profile()`: the same hold, no choices |
+| Choice, loudness, loudness profile, volume of a channel | `Act("channel:<id>", ...)` (actions.md) | not shown: no daemon, no channels |
+| Pin to a slot, pick | `Act("slot:<n>", "pick", ...)` (actions.md phase 2) | not shown |
+
+Direct writes use a `PulseBackend` of the GUI, run in an asyncio loop in the thread of the `AudioLoader`. So the
+mixer and the daemon share one implementation of every command, including the profile switch that keeps browsers
+playing. A slider writes like a fader: only the latest value, once the previous command finished
+("Coalesced volume commands" in [Architecture](../architecture/index.md#decisions)).
+
+A level change by the GUI moves the motor fader of the strip that shows it, as a change in pavucontrol does today. A
+fader in the hand stays where it is (`Strip`: the motor holds still while touched).
+
+### Levels: a watch over the socket
+
+The meters of the daemon capture only what the strips show (`Desk`, `Meter`). The mixer needs a level for every row in
+view.
+
+```mermaid
+graph LR
+    GUI -- "WatchLevels(targets in view)" --> Live[LiveServer]
+    Live --> Levels[daemon/levels.py<br/>LevelWatch]
+    Levels -- "one capture per target, shared with Desk" --> PwRecord[pw-record, passive]
+    PwRecord -- "peaks, 50 a second" --> Levels
+    Levels -- "Levels line, 10 a second" --> GUI
+```
+
+- **Its own line, only to clients that ask**, like the log (`WatchLog`, `LogLines`): a snapshot never carries levels.
+  `WatchLevels` names the targets of the rows in view; a new one replaces it; an empty one or a hidden window ends it.
+- **Peaks, and the fall drawn by the GUI.** A `Levels` line has the peak of each target since the last line and when
+  (`time.monotonic()`, as `meter_at`). The GUI draws the fall at the rate of the screen. 10 lines a second, like
+  `METER_INTERVAL`: 20 targets cost about 600 bytes a line, 6 KB/s per client. The socket is not the cost.
+- **The captures are the cost.** One `pw-record` per target. A capture the `Desk` runs already is shared, by
+  `CaptureTarget` (both use `audio/meter.py`). Rows that scroll out of view stop their capture after a grace period
+  (2 s), so scrolling doesn't start and end processes.
+- **Without a daemon** the GUI runs the same `Meter` captures in its asyncio thread. With a daemon it never captures
+  itself: the daemon owns the processes (`conftest.no_leaks` and the shutdown order know them there).
+- **Passive, as the strips.** A level shows only while something plays, and never keeps an output awake or lights the
+  microphone indicator. pavucontrol's peak streams do both; this is better and stays.
+
+### The twin and previews
+
+The mixer acts on reality only. While a preview of the GUI runs on the device, `Act` on a channel goes to the
+previewed rig, as actions.md decides (its open question 9). The mixer's own direct writes don't care.
+
+## 3. UX sketch
+
+### The page
+
+Five tabs, as pavucontrol, plus Channels in front when a daemon runs. A segmented control (`SegmentGroup`), not a
+`TabBar`: our controls only.
+
+```text
+┌ Mixer ───────────────────────────────────────────────────────────── mode: gaming ▾ ┐
+│ [Channels] [Playback] [Recording] [Outputs] [Inputs] [Cards]       ○ Show all      │
+├────────────────────────────────────────────────────────────────────────────────────┤
+│ ◉ Firefox · YouTube – lofi beats            browser  slot 3   Phones ▾   🔇        │
+│   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━○──────────────  72 %    L ─────●───── R        │
+│   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯                             │
+│ ◉ Spotify · Daft Punk – Veridis Quo         music    not shown ⓘ  Speaker ▾ 🔇     │
+│   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━○───  95 %                       │
+│   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯                             │
+│ ◉ Discord                                   people   slot 5   via even loudness 🔇 │
+│   ━━━━━━━━━━━━━━━━━━━━━━━━━━○───────────────────────  55 %                         │
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- The chip (`browser`) is the channel that takes the stream, in the channel's color; none for a stream no channel
+  takes. "slot 3" says which strip shows it; "not shown ⓘ" opens a `Popover` with the why of the slot
+  (`HoldView`, as the page Slots has it). Without a daemon both are absent.
+- "Phones ▾" is the output: a `ComboBox` (its list an item, `popupType: Popup.Item`). "via even loudness" replaces it
+  for a stream in a filter, with a tip that names the channel.
+- "Show all" also lists the streams of the daemon's meters and loudness filters, and monitors. Off by default.
+
+The tab Channels is the daemon's mixer: all channels, not only the 8 on the strips.
+
+```text
+│ Channels                                                                           │
+│ ■ main_output  [Phones] [Speaker] [Buds –]   ━━━━━━━━━━○──── 64 %  🔇   slot 1     │
+│ ■ browser      Even loudness [on]  Night ▾   ━━━━━━━━━━━━━○─ 80 %  🔇   slot 3     │
+│ ■ music                                      ━━━━━━━━━━━━━━○ 95 %  🔇   ⋯ Show on… │
+│ ■ mic          [Rode] [Headset]              ━━━━━━━━○────── 50 %  🔇   slot 8     │
+```
+
+The choices are a `Segmented` row: one click is `Act("channel:main_output", "choose", {"choice": "Speaker"})`; an
+unavailable choice is greyed ("Buds –"), with "Buds is not there" as tip. "Show on…" lists the slots that can show
+the channel (`slot N pick`).
+
+Outputs and Inputs add the default, the port and the card's profile in one row:
+
+```text
+│ ★ Phones (Family 17h HD Audio)   Port: Headphones ▾   Profile: Analog Stereo ▾  🔇 │
+│   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━○─────────  64 %   L ─────●───── R             │
+│ ☆ Buds (WH-1000XM4)              not there · seen 2 days ago                      │
+```
+
+★ is the default; a click on ☆ makes it the default (through `Act` when a daemon runs). Cards repeats the profiles
+of all cards, also of cards without a device in the current profile (S/PDIF while analog is active).
+
+### Compact
+
+Below `Theme.compactWidth` (about 480 px) a row is one line: name, slider, mute; the output, the balance and the chips
+go into a `Popover` behind a row's `⋯`. The tabs become a `ComboBox`. The meter is a 3 px line under the slider. This
+is the laptop's mixer window (`xtouch-daemon mixer`, 420×560 by default).
+
+```text
+┌ Mixer ─────────────── Playback ▾ ┐
+│ Firefox   ━━━━━━━━━━○──── 72 🔇 ⋯│
+│ Spotify   ━━━━━━━━━━━━━○─ 95 🔇 ⋯│
+│ Discord   ━━━━━━○──────── 55 🔇 ⋯│
+└──────────────────────────────────┘
+```
+
+The width decides the layout in QML (a layout fact); what a row shows stays the backend's.
+
+## 4. Implementation draft
+
+### Model and backend (`audio/`)
+
+```python
+# audio/model.py
+@dataclass(frozen=True)
+class Port:
+    name: str  # "analog-output-headphones"
+    description: str  # "Headphones"
+    available: bool | None  # None: the card can't tell (PA_PORT_AVAILABLE_UNKNOWN)
+
+
+@dataclass(frozen=True)
+class Device:
+    ...  # unchanged fields
+    ports: tuple[Port, ...] = ()
+    port: str | None = None  # the active port
+    channels: tuple[float, ...] = ()  # the fraction of each channel, in the order of `channel_names`
+    channel_names: tuple[str, ...] = ()  # "front-left", ...
+
+
+@dataclass(frozen=True)
+class Stream:
+    ...
+    media: str = ""  # media.name: "YouTube – lofi beats"
+    icon: str | None = None  # application.icon_name
+    channels: tuple[float, ...] = ()
+    channel_names: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Capture:
+    ...
+    volume: int = 100
+    muted: bool = False
+    fraction: float | None = None
+    media: str = ""
+
+
+@dataclass(frozen=True)
+class Profile:
+    ...
+    available: bool = True
+```
+
+New fields have defaults, so the fakes and every `AudioState(...)` in the tests stay valid. `AudioBackend` grows:
+
+```python
+async def set_device_port(self, direction: Direction, name: str, port: str) -> None: ...
+async def set_capture_volume(self, index: int, percent: int) -> None: ...
+async def set_capture_mute(self, index: int, muted: bool) -> None: ...
+async def move_capture(self, index: int, source: str) -> None: ...
+async def set_channel_volumes(self, target: VolumeTarget, fractions: tuple[float, ...]) -> None: ...  # phase 5
+```
+
+Every fake `AudioBackend` in `tests/support/` gets the methods (recording them, as for the existing ones).
+
+### The live protocol (`live/messages.py`)
+
+```python
+@dataclass(frozen=True)
+class LevelTarget:
+    node: str | None  # a node name, or a stream serial; None for the default output (as CaptureTarget)
+    monitor: bool  # an output: its monitor
+
+    @property
+    def key(self) -> str: ...  # "o:alsa_output.pci…", "s:412": the key in Levels.peaks
+
+
+@dataclass(frozen=True)
+class WatchLevels:
+    """Send the levels of these targets, 10 times a second, until another WatchLevels, an empty one, or the end."""
+
+    targets: tuple[LevelTarget, ...]
+
+
+@dataclass(frozen=True)
+class Levels:
+    at: float  # time.monotonic() of the peaks
+    peaks: dict[str, float]  # LevelTarget.key -> amplitude since the last line, post-fader, 1.0 full scale
+
+
+type LevelRequest = WatchLevels  # handled by the LiveServer with the daemon's LevelWatch, like LogRequest
+```
+
+`FEATURES += ("levels",)`. `VERSION` stays 2 (new line type; an older GUI skips lines it can't decode).
+
+### The action targets (`Act`, from actions.md)
+
+actions.md addresses `channel:`, `slot:`, `mode`, `state:`. The mixer adds three kinds to the same registry, with the
+same `Reply` codes:
+
+| Target | Action | Runs |
+|---|---|---|
+| `output:<node>`, `input:<node>` | `default` | the `ChoiceStrip.choose()` of the first channel whose choices contain the device, else `backend.set_default()` |
+| `card:<name>` | `profile` `{"profile": name}` | the `ChoiceStrip` whose choice is that profile, else `backend.set_card_profile()` |
+| `channel:<id>` | `choose`, `volume`, `mute`, `loudness`, `loudness-profile` | as actions.md, phases 1 and 2 |
+| `slot:<n>` | `pick` | as actions.md, phase 2 |
+
+The first two matter for the "follows a default it did not set" problem: a mixer click is an explicit choice, so
+`_back` is forgotten and Home Assistant hears it at once. The CLI gets them for free (`xtouch-daemon output
+alsa_output.… default`), but they need no CLI group in this work.
+
+### Daemon (`daemon/`)
+
+| File | What |
+|---|---|
+| `daemon/levels.py` (new) | `LevelWatch`: the targets per client, their union, one capture per target via the `Capturer` of `audio/meter.py`; shares captures with the `Desk` by `CaptureTarget`; emits `Levels` through the `LiveServer` every `METER_INTERVAL`. |
+| `daemon/desk.py` | expose its running captures for sharing (`captures() -> Mapping[CaptureTarget, ...]`), or move the pool of captures out of `Meter` into a `CapturePool` both use. |
+| `live/server.py` | route `WatchLevels` to the `LevelWatch`, end a client's watch when it goes. |
+| registry (actions.md) | the entries `output.default`, `input.default`, `card.profile`. |
+
+```python
+class LevelWatch:
+    def __init__(self, pool: CapturePool, send: Callable[[ClientId, Levels], None], clock: Callable[[], float]): ...
+    def watch(self, client: ClientId, targets: frozenset[LevelTarget]) -> None: ...  # replaces; empty ends
+    def drop(self, client: ClientId) -> None: ...
+    async def run(self) -> None: ...  # every METER_INTERVAL: take the peaks, send one Levels per client
+```
+
+### GUI (`gui/`)
+
+| File | What |
+|---|---|
+| `gui/domain/mixer.py` (new) | Pure: `mixer_rows(audio, channels, slots, tab, show_all) -> tuple[MixerRow, ...]`, joining pulse and the daemon; what a row shows, its chips, whether its output can move, which writer a change takes. Most tests are here. |
+| `gui/domain/mixer_writes.py` (new) | `MixerWrite` (a closed set of changes) and `route(write, daemon_features) -> Act | Direct`. |
+| `gui/quick/pages/mixer.py` (new) | `MixerPage(QObject)`: a `KeyedListModel` per tab (key: `s:<index>`, `o:<node>`, `c:<channel>`), slots for QML, the coalescing of slider writes, `WatchLevels` for the rows in view. |
+| `gui/quick/window/audio_loader.py` | runs an asyncio loop in its thread; owns the GUI's `PulseBackend` for direct writes (`submit(coroutine)`). |
+| `gui/quick/window/levels.py` (new) | `LevelFeed`: from the daemon's `Levels` lines, or from local `Meter` captures without a daemon. Exposes `levelOf(key) -> (peak, at)`. |
+| `gui/quick/window/shell.py` | `RAIL` gets `("mixer", "Mixer")` first; the start page and compact geometry. |
+| `cli/editor.py` | `gui --page mixer`, and `mixer` as its alias. |
+| `qml/XTouch/Pages/MixerPage.qml`, `MixerRow.qml`, `MixerChannelRow.qml`, `MixerDeviceRow.qml` (new) | the page and its delegates. |
+| `qml/XTouch/Controls/VolumeSlider.qml`, `LevelBar.qml` (new) | the slider (percent, a mark at 100 %, up to `behavior.max_volume`) and the meter drawn at the rate of the screen. |
+
+```python
+@dataclass(frozen=True)
+class MixerRow:
+    key: str                         # "s:412", "o:alsa_output.…", "c:browser"
+    title: str                       # "Firefox"
+    detail: str                      # "YouTube – lofi beats"
+    icon: str                        # an icon name, a fallback by kind
+    volume: int
+    muted: bool
+    balance: float | None
+    channel: str | None              # the chip: the channel that takes it
+    slot: int | None                 # shown on this slot (from 1); None: not shown
+    why: str                         # why not shown, for the popover; "" when shown
+    target: str | None               # the output or input it plays to or records
+    targets: tuple[tuple[str, str], ...]   # what it can move to: (node, description)
+    movable: bool                    # False in a loudness filter
+    movable_tip: str
+    default: bool
+    level: str | None                # LevelTarget.key; None: no meter
+
+class MixerWrite:   # one of
+    SetVolume(key: str, percent: int); SetMute(key: str, muted: bool); SetBalance(key: str, balance: float)
+    Move(key: str, to: str); MakeDefault(key: str); SetProfile(card: str, profile: str); SetPort(key: str, port: str)
+    Choose(channel: str, choice: str); Loudness(channel: str, on: bool)
+```
+
+```qml
+// MixerRow.qml: shows and moves; the backend decides
+Item {
+    id: row
+    required property string key
+    required property var row            // MixerRow, complete: no `?? ""`
+    objectName: "mixerRow-" + key
+    implicitHeight: compact ? Theme.rowHeight : column.implicitHeight
+
+    ColumnLayout {
+        id: column
+        RowLayout {
+            Icon { name: row.row.icon }
+            FadeText { text: row.row.title; font: Theme.titleFont }
+            FadeText { text: row.row.detail; color: Theme.dimText; elide: Text.ElideRight; Layout.fillWidth: true }
+            Chip { visible: row.row.channel !== null; text: row.row.channel; color: Theme.channelColor }
+            Pill { text: row.row.slot ? "slot " + row.row.slot : "not shown"; onClicked: whyPopover.open() }
+            ComboBox { visible: row.row.movable; model: row.row.targets; onActivated: page.move(row.key, index) }
+            IconButton { icon: row.row.muted ? "muted" : "volume"; onClicked: page.toggleMute(row.key) }
+        }
+        VolumeSlider {
+            value: row.row.volume
+            onMoved: page.setVolume(row.key, value)       // coalesced in Python
+            Behavior on value { NumberAnimation { duration: Theme.fade } }
+        }
+        LevelBar { key: row.row.level ?? ""; feed: levels; visible: row.row.level !== null }
+    }
+    Popover { id: whyPopover; title: "Slot"; /* the why, as on the page Slots */ }
+}
+```
+
+The rows come and go as `Reveal`s through `KeyedListModel` with a stable key, so a new stream slides in and one that
+ends fades out ([motion](motion.md)). The page is a `KeptLoader` with a `Skeleton`.
+
+## 5. Plan
+
+Estimates are in days at the pace of this repository (about 900 commits and 52,000 lines of Python in 20 days of
+work, with agents): code, lean tests, docs and screenshots included. A careful hand alone takes three to five times
+as long. S is up to a day, M two to four, L a week or more.
+
+| Phase | Delivers | Size | Days |
+|---|---|---|---|
+| 1. Plain mixer, direct | The page Mixer with Playback, Recording, Outputs, Inputs, Cards: volume, mute, balance, move, default, port, profile (with the null-output hold, so browsers keep playing). The GUI's own pulse connection, with or without a daemon. Model fields: ports, `media`, `icon`, capture volume and mute, profile `available`. `xtouch-daemon mixer` with the compact layout. No meters, no channels. | M | 4-5 |
+| 2. Levels | `WatchLevels`/`Levels`, `daemon/levels.py` with captures shared with the `Desk`; local captures without a daemon; `LevelBar`. Measure the cost of 20 captures first (risk 1). | M | 2-3 |
+| 3. The daemon in the mixer | Chips (channel), slot badges and the why, the tab Channels: choices, loudness and its profile, volume, Show on slot. Default and profile through `Act` (`output:`, `input:`, `card:` targets). Filter streams hidden, not movable. Known devices as greyed rows. | M | 3-4 |
+| 4. Polish | Per-channel volume (unlocked), the volume above 100 % up to `behavior.max_volume`, icons by `application.icon_name`, keyboard (arrows step 5 %, M mutes), a filter field, docs guide "Use it as your mixer", screenshots. | S-M | 2-3 |
+| 5. Native PipeWire (optional) | Links, virtual devices, filter chains, as pwvucontrol and Helvum: a native PipeWire client (`pw-dump` / `pw-cli` or a C helper). | L | 7-10 |
+
+Phase 3 needs [Actions from outside](actions.md) phase 1 (`Act`, the registry, `channels` in `Snapshot`, about 3-4
+days on its own) and its `volume`, `loudness` and `slot N pick` from phase 2 (2-3 days). Those are not counted here.
+
+**Total:** phases 1-4 take 11-15 days, plus 5-7 days for actions.md phases 1-2 if they are not built by then: about
+three to four weeks at this pace. Phase 5 is a project of its own.
+
+**The cheapest useful path is phase 1 alone (4-5 days).** It replaces pavucontrol on the laptop on day one: every
+control pavucontrol has but meters, the profile switch that doesn't pause browsers, a small window, no daemon needed.
+It needs nothing of actions.md. The one thing it does worse than phase 3: a default set in the mixer is a default the
+daemon follows, exactly as with pavucontrol today. Phase 2 (meters) comes next, because a mixer without meters feels
+dead; phase 3 is where it becomes better than pavucontrol.
+
+### Tests (per AGENTS.md, lean)
+
+| What | Test | Where |
+|---|---|---|
+| `mixer_rows()`: the join of pulse and daemon, chips, slot and why, filter streams, show-all, known devices | pure, many cases, no Qt | `tests/gui/domain/test_mixer.py` |
+| `route()`: which write goes through `Act` and which direct, for each daemon feature set | pure | `tests/gui/domain/test_mixer_writes.py` |
+| `PulseBackend`: ports, capture volume, mute, move; the new fields of the snapshot | fake pulsectl connection | `tests/audio/test_pulse.py` |
+| `LevelWatch`: union of clients, sharing with the `Desk`, stop after the grace period, a client that goes | fake `Capturer`, looptime, exact intervals | `tests/daemon/test_levels.py` |
+| `Act` targets `output:`, `input:`, `card:`: delegate to the `ChoiceStrip`, else the backend | fake backend, a `ChoiceStrip` with choices | `tests/daemon/test_actions.py` |
+| Codec of `WatchLevels`, `Levels` | round trip | `tests/live/test_codec.py` |
+| The page: one happy path (a stream shows, a slider move reaches the fake backend once, coalesced) | one `Ui` test, `no_motion` | `tests/gui/quick/pages/test_mixer.py` |
+
+No tests for the look of rows, compact geometry or the meter's drawing. No host audio: the GUI's backend comes from
+`deps` (a fake there), the captures from a fake `Capturer`; `conftest.no_host` and `no_leaks` guard it.
+
+## 6. Risks
+
+| Risk | What could happen | Mitigation |
+|---|---|---|
+| 1. Cost of meters | 20 rows in view are 20 `pw-record` processes: memory (a few MB each) and wakeups (unmeasured) | capture only the rows in view, share with the `Desk`, stop when the window hides; measure in phase 2 before building the page part. If too costly: a small C helper (the project builds C with CMake already) with one PipeWire stream per target in one process. |
+| 2. pulsectl limits | No links, no filter chains, no node params; WirePlumber restores PulseAudio peak streams at 0 % (why the meters use `pw-record`) | phases 1-4 need nothing beyond the pulse API; phase 5 needs native PipeWire. |
+| 3. Two writers | The GUI writes levels directly while the daemon manages defaults and profiles | the table under "Writing": daemon features only through `Act`; direct only for what the daemon keeps no state of. Filter streams are not movable. |
+| 4. Fighting the fader | A slider in the GUI and a hand on the fader at once | the motor holds still while touched; the last write wins, as with pavucontrol today. |
+| 5. Startup time | The mixer window loads the editor's document and schema | the other pages are not built (`KeptLoader`); measure with `just probe` and add the start of `xtouch-daemon mixer` to it. The goal: on screen in under 0.5 s. |
+| 6. The GUI's asyncio thread | `AudioLoader` is a plain thread today; a `PulseBackend` in it adds a loop and lifecycle | one loop in one thread, stopped and awaited on quit (`no_leaks` checks it in tests). |
+| 7. Fast changing lists | A browser opens and closes streams per tab and sound | `KeyedListModel` by stream index; a row appears only after it existed 300 ms (open question 5). |
+
+## 7. Open questions
+
+1. **Start page and name.** Is "Mixer" the first page of the rail, and does `xtouch-daemon gui` open on it when no
+   configuration exists yet (the laptop)? Or keep Slots first?
+2. **A separate command.** `xtouch-daemon mixer` as an alias of `gui --page mixer`, or only the option?
+3. **Tray.** A tray icon needs QtWidgets and a native menu; a mixer in a popup is forbidden. Leave it out, or a tray
+   icon whose click only raises the mixer window?
+4. **Without a daemon on the laptop.** Should the laptop run the daemon with the virtual device (then channels, choices
+   and loudness work there too), or should the mixer work fully without one? Phase 1 works without; phases 3+ need it.
+5. **Short streams.** Show a stream that lives less than 300 ms (notification sounds), or hide it as noise?
+6. **The tab Channels.** Is it the place for choices and loudness, or should those be inline in Outputs and Playback
+   (a choice is an output, a loudness filter belongs to the streams of its channel)?
+7. **Monitor sources and filter streams.** Behind "Show all", or never?
+8. **Phase 5.** Is native routing (links, virtual devices) wanted at all, or is phases 1-4 the mixer?
+9. **Volume above 100 %.** Allow it in the mixer up to `behavior.max_volume`, as the strips do, or cap at 100 %?
