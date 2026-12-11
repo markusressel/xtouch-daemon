@@ -1,0 +1,14 @@
+module XTouch.Mixer
+MixerWindow 1.0 MixerWindow.qml
+MixerToolbar 1.0 MixerToolbar.qml
+SurfaceBar 1.0 SurfaceBar.qml
+StripBank 1.0 StripBank.qml
+MixerStrip 1.0 MixerStrip.qml
+SectionDivider 1.0 SectionDivider.qml
+StripLcd 1.0 StripLcd.qml
+StripKey 1.0 StripKey.qml
+StripFader 1.0 StripFader.qml
+StripMeter 1.0 StripMeter.qml
+BalanceKnob 1.0 BalanceKnob.qml
+ChoicePopover 1.0 ChoicePopover.qml
+CardsPopover 1.0 CardsPopover.qml

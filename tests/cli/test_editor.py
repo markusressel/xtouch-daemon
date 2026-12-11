@@ -30,7 +30,7 @@ def test_the_gui_starts_with_the_configuration(config_home: Path, monkeypatch: p
 
     paths: list[Path] = []
 
-    def run_gui(path: Path, times: object, shown: object, page: str | None) -> int:
+    def run_gui(path: Path, times: object, shown: object) -> int:
         paths.append(path)
         return 0
 

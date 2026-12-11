@@ -1,24 +1,29 @@
 """
-The mixer's own connection to the sound server: a `MixerBackend` (a `PulseBackend` of the GUI) that runs in an event
-loop of its own thread, follows the sound server (`changed`) and carries out the changes of the page Mixer
-(`submit`), coalesced per control (see `gui.domain.mixer.Coalescer`). Started when the page is first shown.
+The mixer's own connection to the sound server: a `MixerBackend` (a `PulseBackend` of the mixer) that runs in an event
+loop of its own thread, follows the sound server (`changed`), carries out the changes of the strips (`submit`, coalesced
+per control, see `gui.domain.mixer_writes.Coalescer`) and meters the strips in view (`watch_levels`, `levels`, see
+`gui.domain.mixer_levels.LevelBank`).
 """
 
 import asyncio
 import contextlib
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from xtouch_daemon.audio.meter import Capturer, CaptureTarget
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
-from xtouch_daemon.gui.domain.mixer import Coalescer, MixerBackend, Write
+from xtouch_daemon.gui.domain.mixer_levels import LevelBank
+from xtouch_daemon.gui.domain.mixer_writes import Coalescer, MixerBackend, Write
 
 log = logging.getLogger(__name__)
 
 STOP_TIMEOUT = 2.0
 """Seconds the window waits for the thread to end when it closes."""
+LOST = "Lost the sound server (is pipewire-pulse running?), trying again…"
+NOT_YET = "Not connected to the sound server yet"
 
 
 class MixerAudio(QObject):
@@ -26,13 +31,19 @@ class MixerAudio(QObject):
 
     changed = pyqtSignal(object, arguments=["state"])
     failed = pyqtSignal(str, arguments=["message"])
+    levels = pyqtSignal(object, arguments=["levels"])
+    """The levels of the strips metered (`dict[str, int]`, see `LevelBank.take`)."""
 
-    def __init__(self, make: Callable[[], MixerBackend]) -> None:
+    def __init__(self, make: Callable[[], MixerBackend], capturer: Capturer | None = None) -> None:
+        """`capturer` captures the meters (by default `pw-record`); tests give a fake."""
         super().__init__()
         self._make = make
+        self._capturer = capturer
         self._loop: asyncio.AbstractEventLoop | None = None
         self._task: asyncio.Task[None] | None = None
         self._writes: Coalescer | None = None
+        self._bank: LevelBank | None = None
+        self._watched: dict[str, frozenset[CaptureTarget]] = {}
         self._thread: threading.Thread | None = None
 
     @property
@@ -49,10 +60,18 @@ class MixerAudio(QObject):
         """Runs `write` in the thread of the connection; while one of `slot` runs, only the latest waits."""
         loop, writes = self._loop, self._writes
         if loop is None or writes is None:
-            self._emit(self.failed, "not connected to the sound server yet")
+            self._emit(self.failed, NOT_YET)
             return
         with contextlib.suppress(RuntimeError):  # the loop ended meanwhile
             loop.call_soon_threadsafe(writes.submit, slot, write)
+
+    def watch_levels(self, targets: Mapping[str, frozenset[CaptureTarget]]) -> None:
+        """Meters these strips from now on (by key), and no others; kept for a connection that comes later."""
+        self._watched = dict(targets)
+        loop, bank = self._loop, self._bank
+        if loop is not None and bank is not None:
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(bank.watch, self._watched)
 
     def stop(self) -> None:
         loop, task, thread = self._loop, self._task, self._thread
@@ -70,8 +89,11 @@ class MixerAudio(QObject):
     async def _run(self) -> None:
         backend = self._make()
         self._writes = Coalescer(backend, lambda message: self._emit(self.failed, message))
+        self._bank = LevelBank(self._capturer)
+        self._bank.watch(self._watched)
         self._task = asyncio.current_task()
         self._loop = asyncio.get_running_loop()
+        meters = asyncio.create_task(self._bank.run(lambda levels: self._emit(self.levels, levels)))
         try:
             await backend.run(self._state)
         except asyncio.CancelledError:
@@ -79,12 +101,18 @@ class MixerAudio(QObject):
         except Exception:
             log.exception("The mixer's connection to the sound server failed")
         finally:
-            await self._writes.close()
             self._loop = None
+            meters.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await meters
+            await self._bank.close()
+            await self._writes.close()
 
     def _state(self, state: AudioState) -> None:
         if state is DISCONNECTED:
-            self._emit(self.failed, "lost the sound server (is pipewire-pulse running?), trying again")
+            self._emit(self.failed, LOST)
+        if self._bank is not None:
+            self._bank.update(state)
         self._emit(self.changed, state)
 
     @staticmethod

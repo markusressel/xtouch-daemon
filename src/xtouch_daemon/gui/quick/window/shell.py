@@ -23,6 +23,7 @@ The parts around it use these (what it shows in the footer and the popovers is i
 """
 
 import logging
+import sys
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
@@ -109,7 +110,7 @@ from xtouch_daemon.gui.quick.window.session import Session, from_screen, to_scre
 from xtouch_daemon.gui.quick.window.sound import READING, SoundServer
 from xtouch_daemon.gui.splash import step
 from xtouch_daemon.live.messages import Request, Snapshot
-from xtouch_daemon.system import instance
+from xtouch_daemon.system import instance, launch
 from xtouch_daemon.system.code import installed_code, is_checkout, running_code
 from xtouch_daemon.system.instance import Instance
 from xtouch_daemon.system.systemd import ServiceError
@@ -122,14 +123,10 @@ log = logging.getLogger(__name__)
 SERVICE_POLL_MS = 3000
 APPLY_GRACE_MS = 2000
 """How long a reload may take before the window says that the daemon did not take the file."""
-RAIL = (
-    ("mixer", "Mixer"),
-    ("slots", "Slots"),
-    ("channels", "Channels"),
-    ("states", "States"),
-    ("settings", "Settings"),
-)
-"""The pages of the rail by name and title (`app.PAGES`), for Ctrl+1 to Ctrl+5."""
+MIXER = [sys.executable, "-m", "xtouch_daemon", "mixer"]
+"""What *View > Mixer* starts: the mixer of the same installation, in a window of its own."""
+RAIL = (("slots", "Slots"), ("channels", "Channels"), ("states", "States"), ("settings", "Settings"))
+"""The pages of the rail by name and title (`app.PAGES`), for Ctrl+1 to Ctrl+4."""
 SETTINGS = ("behavior", "device", "aliases", "mqtt", "homeassistant", "switching", "voip")
 """The sections of the settings: `showPage` takes these names too and shows the page Settings at the section."""
 
@@ -526,6 +523,8 @@ class Shell(QObject):
                 self.keysRequested.emit()
             case ["about"]:
                 self.aboutRequested.emit()
+            case ["mixer"]:
+                launch.spawn_detached(MIXER)
 
     @pyqtSlot(bool)
     def setRailLabels(self, shown: bool) -> None:
@@ -543,7 +542,6 @@ class Shell(QObject):
             "channels": self.app.channels,
             "states": self.app.states,
             "settings": self.app.settings,
-            "mixer": self.app.mixer,
         }.get(name)
 
     def _page_changed(self) -> None:
@@ -1058,7 +1056,6 @@ class Shell(QObject):
         self.live_preview.stop()
         self.timer.stop()
         self.sound.stop()
-        self.app.mixer.stop()
         self.geometry.save_size(self.window)
         if self.hover is not None:
             self.hover.stop()

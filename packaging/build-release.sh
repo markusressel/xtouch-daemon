@@ -13,7 +13,9 @@
 #                                              plugin (usr/share/xtouch-daemon/xtouch-daemon_linux_amd64.so; its build
 #                                              downloads TeamSpeak's plugin SDK)
 #   xtouch-daemon-gui-<version>-any.tar.gz     the GUI: an environment for the system's Python 3.14 and its PyQt6, with
-#                                              the GUI's other dependencies; it uses the daemon's packages
+#                                              the GUI's other dependencies; it uses the daemon's packages. The
+#                                              commands usr/bin/xtouch-daemon-gui and usr/bin/xtouch-mixer, their
+#                                              desktop files and icons
 #   sha256sums.txt                             the checksums of both
 #
 # Each tarball holds one directory, <name>-<version>-<arch>/, with LICENSE and the usr/ tree to install.
@@ -162,10 +164,19 @@ cat > "$gui_root/usr/bin/xtouch-daemon-gui" << 'EOF'
 exec "$(dirname "$(readlink -f "$0")")/../lib/xtouch-daemon-gui/bin/python3.14" -I -m xtouch_daemon gui "$@"
 EOF
 chmod 755 "$gui_root/usr/bin/xtouch-daemon-gui"
-cp "$repo_dir/packaging/xtouch-daemon-gui.desktop" "$gui_root/usr/share/applications/"
-# the icon of the desktop file (Icon=xtouch-daemon-gui), the one the GUI shows
+cat > "$gui_root/usr/bin/xtouch-mixer" << 'EOF'
+#!/bin/sh
+# The mixer of xtouch-daemon from the release package: the system's Python 3.14 and PyQt6, see /usr/lib/xtouch-daemon-gui.
+exec "$(dirname "$(readlink -f "$0")")/../lib/xtouch-daemon-gui/bin/python3.14" -I -m xtouch_daemon mixer "$@"
+EOF
+chmod 755 "$gui_root/usr/bin/xtouch-mixer"
+cp "$repo_dir/packaging/xtouch-daemon-gui.desktop" "$repo_dir/packaging/xtouch-mixer.desktop" \
+    "$gui_root/usr/share/applications/"
+# the icons of the desktop files (Icon=xtouch-daemon-gui, Icon=xtouch-mixer), the ones the windows show
 cp "$repo_dir/src/xtouch_daemon/gui/quick/images/icon.svg" \
     "$gui_root/usr/share/icons/hicolor/scalable/apps/xtouch-daemon-gui.svg"
+cp "$repo_dir/src/xtouch_daemon/gui/quick/images/mixer.svg" \
+    "$gui_root/usr/share/icons/hicolor/scalable/apps/xtouch-mixer.svg"
 cp "$repo_dir/LICENSE" "$gui_root/"
 
 # compile <tree> <directory>: the bytecode of everything in it, with the paths of the installed files. Nobody can write

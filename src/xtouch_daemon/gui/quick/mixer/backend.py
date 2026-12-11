@@ -1,0 +1,387 @@
+"""
+The mixer window's backend (`mixer` in `MixerWindow.qml`): the strips of the sound server and of the daemon's channels
+(`strips`, from `gui.domain.mixer`), the sound cards, the strips of the control surface as they show now (`surface`),
+the levels of the meters, and what a click, a drag or a turn of the wheel changes. Plain changes go to the sound server
+through the mixer's own connection (`MixerAudio`); a change of a channel goes to the daemon (`DaemonLink`), as a button
+of its strip, so the strip, its LCD and Home Assistant follow.
+"""
+
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
+from PyQt6.QtGui import QFont, QFontDatabase
+
+from xtouch_daemon.audio.meter import Capturer
+from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.gui.domain.mixer import (
+    MAX_VOLUME,
+    DaemonView,
+    Section,
+    card_rows,
+    mixer_strips,
+    section_items,
+    surface_strips,
+    volume_text,
+)
+from xtouch_daemon.gui.domain.mixer_levels import METER_TONES, level_targets
+from xtouch_daemon.gui.domain.mixer_writes import Change, Control, MixerBackend, act_of, write_of
+from xtouch_daemon.gui.domain.tokens import Size
+from xtouch_daemon.gui.quick.mixer.audio import LOST, MixerAudio
+from xtouch_daemon.gui.quick.mixer.link import DaemonLink
+from xtouch_daemon.gui.quick.mixer.settings import MixerSettings
+from xtouch_daemon.gui.quick.models import KeyedListModel
+from xtouch_daemon.system import launch
+
+CONNECTING = "Connecting to the sound server…"
+NO_CONNECTION = "The mixer has no connection to the sound server."
+WATCH_DELAY_MS = 300
+"""How long the strips in view stay put before their meters follow: scrolling doesn't start and end captures."""
+STATUS_MS = 6000
+"""How long a message of something that went wrong stays."""
+BALANCE_STEP = 0.1
+"""A step of the knob of the balance: a tenth of the way to one side."""
+VOLUME_STEP = 2
+"""A step of the wheel over a fader, in percent."""
+EDITOR = [sys.executable, "-m", "xtouch_daemon", "gui"]
+"""What *Open the editor* starts: the GUI of the same installation."""
+
+
+@dataclass
+class MixerDeps:
+    """What the mixer reaches outside of itself; tests give fakes."""
+
+    backend: Callable[[], MixerBackend] | None
+    """Makes the connection to the sound server (in its thread); None: the mixer has none."""
+    live_socket: Path
+    capturer: Capturer | None = None
+    """Captures the meters; None: `pw-record`."""
+    spawn: Callable[[list[str]], None] = launch.spawn_detached
+
+
+class Mixer(QObject):
+    """See the module."""
+
+    stripsChanged = pyqtSignal(arguments=[])
+    statusChanged = pyqtSignal(arguments=[])
+    surfaceChanged = pyqtSignal(arguments=[])
+    levelsChanged = pyqtSignal(arguments=[])
+    viewChanged = pyqtSignal(arguments=[])
+
+    def __init__(self, deps: MixerDeps) -> None:
+        super().__init__()
+        self.deps = deps
+        self.settings = MixerSettings()
+        self.audio: AudioState = DISCONNECTED
+        self.daemon: DaemonView | None = None
+        self._hidden = self.settings.hidden
+        self._compact = self.settings.compact
+        self._on_top = self.settings.on_top
+        self._meters = self.settings.meters
+        self._status = CONNECTING
+        self._levels: dict[str, int] = {}
+        self._level_map: dict[str, int] = {}
+        """The level of every strip, 0 for those not metered: complete for QML."""
+        self._in_view: set[str] = set()
+        self._strips = KeyedListModel(self)
+        self._cards = KeyedListModel(self)
+        self._status_timer = QTimer(self)
+        self._status_timer.setSingleShot(True)
+        self._status_timer.setInterval(STATUS_MS)
+        self._status_timer.timeout.connect(self._clear_status)
+        self._watch_timer = QTimer(self)
+        self._watch_timer.setSingleShot(True)
+        self._watch_timer.setInterval(WATCH_DELAY_MS)
+        self._watch_timer.timeout.connect(self._watch_levels)
+        self.connection: MixerAudio | None = None
+        if deps.backend is not None:
+            self.connection = MixerAudio(deps.backend, deps.capturer)
+            self.connection.changed.connect(self._audio_changed)
+            self.connection.failed.connect(self._failed)
+            self.connection.levels.connect(self._levels_came)
+        else:
+            self._status = NO_CONNECTION
+        self.link = DaemonLink(deps.live_socket, self)
+        self.link.changed.connect(self._daemon_changed)
+        self.link.failed.connect(self._failed)
+
+    def start(self) -> None:
+        if self.connection is not None:
+            self.connection.start()
+        self.link.start()
+
+    def stop(self) -> None:
+        self._watch_timer.stop()
+        self.link.stop()
+        if self.connection is not None:
+            self.connection.stop()
+
+    # -- what QML shows -------------------------------------------------------------------------------------------
+
+    @pyqtProperty(QObject, constant=True)
+    def strips(self) -> QObject:  # pyright: ignore[reportRedeclaration]
+        """The strips of the sections shown, with a header per section (see `mixer_strips`): `key` and `row`."""
+        return self._strips
+
+    @pyqtProperty(QObject, constant=True)
+    def cards(self) -> QObject:  # pyright: ignore[reportRedeclaration]
+        """The sound cards with their profiles (see `card_rows`)."""
+        return self._cards
+
+    @pyqtProperty("QVariantList", notify=stripsChanged)
+    def sections(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
+        return section_items(self.audio, self.daemon, self._hidden)
+
+    @pyqtProperty("QVariantList", notify=surfaceChanged)
+    def surface(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
+        """The strips of the control surface as they show now; none without a daemon."""
+        return surface_strips(self.daemon, self.audio)
+
+    @pyqtProperty(bool, notify=surfaceChanged)
+    def daemonRuns(self) -> bool:  # pyright: ignore[reportRedeclaration]
+        return self.daemon is not None
+
+    @pyqtProperty("QVariantMap", notify=levelsChanged)
+    def levels(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
+        """The level of each strip (LEDs lit, above `meterTones` the clip LED); 0 for a strip that is not metered."""
+        return self._level_map
+
+    @pyqtProperty(str, notify=statusChanged)
+    def status(self) -> str:  # pyright: ignore[reportRedeclaration]
+        """What the mixer says over its strips: connecting, or what went wrong last; "" while all is well."""
+        return self._status
+
+    @pyqtProperty(bool, notify=viewChanged)
+    def compact(self) -> bool:  # pyright: ignore[reportRedeclaration]
+        """Narrow strips without the knob and the names of the buttons: for a laptop, or a small window on top."""
+        return self._compact
+
+    @pyqtProperty(bool, notify=viewChanged)
+    def keepOnTop(self) -> bool:  # pyright: ignore[reportRedeclaration]
+        return self._on_top
+
+    @pyqtProperty(bool, notify=viewChanged)
+    def meters(self) -> bool:  # pyright: ignore[reportRedeclaration]
+        return self._meters
+
+    @pyqtProperty(int, constant=True)
+    def maxVolume(self) -> int:  # pyright: ignore[reportRedeclaration]
+        return MAX_VOLUME
+
+    @pyqtProperty("QVariantList", constant=True)
+    def meterTones(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
+        """The color of each LED of a meter from the bottom, without the clip LED: `low`, `mid`, `high`."""
+        return list(METER_TONES)
+
+    @pyqtProperty(int, notify=stripsChanged)
+    def keyRows(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """The rows of buttons each strip makes room for under its LCD, so the faders line up."""
+        field = "compactKeyRows" if self._compact else "keyRows"
+        return max((int(values[field]) for _, values in self._strips.rows), default=0)
+
+    @pyqtProperty(QFont, notify=viewChanged)
+    def lcdFont(self) -> QFont:  # pyright: ignore[reportRedeclaration]
+        """The characters of an LCD: a fixed font, as the device's."""
+        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+        font.setPixelSize(Size.MIXER_LCD_FONT_COMPACT if self._compact else Size.MIXER_LCD_FONT)
+        font.setWeight(QFont.Weight.DemiBold)
+        return font
+
+    @pyqtProperty(QFont, constant=True)
+    def printFont(self) -> QFont:  # pyright: ignore[reportRedeclaration]
+        """What is printed on a strip: its buttons, the scale of the fader."""
+        font = QFont()
+        font.setPixelSize(Size.MIXER_PRINT_FONT)
+        font.setBold(True)
+        return font
+
+    @pyqtSlot(bool, result="QVariantList")
+    def windowSize(self, compact: bool) -> list[int]:
+        """The size the window takes in a layout: the one it had last, else the first one of the layout."""
+        size = self.settings.size(compact)
+        if size is not None:
+            return list(size)
+        if compact:
+            return [Size.MIXER_COMPACT_WIDTH, Size.MIXER_COMPACT_HEIGHT]
+        return [Size.MIXER_WINDOW_WIDTH, Size.MIXER_WINDOW_HEIGHT]
+
+    @pyqtSlot(float, result=str)  # pyright: ignore[reportArgumentType]
+    def volumeText(self, percent: float) -> str:
+        return volume_text(percent)
+
+    @pyqtSlot(bool, int, int)
+    def keepSize(self, compact: bool, width: int, height: int) -> None:
+        self.settings.set_size(compact, width, height)
+
+    # -- what QML does --------------------------------------------------------------------------------------------
+
+    @pyqtSlot(str)
+    def toggleSection(self, name: str) -> None:
+        section = Section(name)
+        self._hidden = self._hidden ^ {section}
+        self.settings.hidden = self._hidden
+        self._show()
+
+    @pyqtSlot(bool)
+    def setCompact(self, on: bool) -> None:
+        self._compact = on
+        self.settings.compact = on
+        self.viewChanged.emit()
+
+    @pyqtSlot(bool)
+    def setKeepOnTop(self, on: bool) -> None:
+        self._on_top = on
+        self.settings.on_top = on
+        self.viewChanged.emit()
+
+    @pyqtSlot(bool)
+    def setMeters(self, on: bool) -> None:
+        self._meters = on
+        self.settings.meters = on
+        self.viewChanged.emit()
+        self._watch_levels()
+
+    @pyqtSlot(str, int)
+    def setVolume(self, key: str, percent: int) -> None:
+        self._change(Change(key, Control.VOLUME, max(0, min(MAX_VOLUME, percent))))
+
+    @pyqtSlot(str, int)
+    def stepVolume(self, key: str, steps: int) -> None:
+        """The wheel over a fader: steps of `VOLUME_STEP`, from the volume the strip shows."""
+        row = self._row(key)
+        if row is not None:
+            self.setVolume(key, int(row["volume"]) + VOLUME_STEP * steps)
+
+    @pyqtSlot(str)
+    def toggleMute(self, key: str) -> None:
+        row = self._row(key)
+        if row is not None:
+            self._change(Change(key, Control.MUTE, not row["muted"]))
+
+    @pyqtSlot(str, float)
+    def setBalance(self, key: str, balance: float) -> None:
+        self._change(Change(key, Control.BALANCE, max(-1.0, min(1.0, balance))))
+
+    @pyqtSlot(str, int)
+    def turnBalance(self, key: str, steps: int) -> None:
+        """The knob turned: steps of a tenth of the way to one side, from the balance the strip shows."""
+        row = self._row(key)
+        if row is not None and row["hasBalance"]:
+            self.setBalance(key, round(float(row["balance"]) + steps * BALANCE_STEP, 2))
+
+    @pyqtSlot(str)
+    def makeDefault(self, key: str) -> None:
+        self._change(Change(key, Control.DEFAULT))
+
+    @pyqtSlot(str, str, str)
+    def pick(self, key: str, control: str, value: str) -> None:
+        """A choice of a strip: `target`, `port`, `profile`, `choose` or `loudness_profile`."""
+        self._change(Change(key, Control(control), value))
+
+    @pyqtSlot(str)
+    def toggleLoudness(self, key: str) -> None:
+        row = self._row(key)
+        if row is not None:
+            self._change(Change(key, Control.LOUDNESS, not row["loudness"]))
+
+    @pyqtSlot(str, str, result=bool)  # pyright: ignore[reportArgumentType]
+    def canDrop(self, key: str, onto: str) -> bool:
+        """Whether the strip of `key` can be dropped onto the one of `onto`: a stream onto an output, ..."""
+        row, target = self._row(key), self._row(onto)
+        return row is not None and target is not None and row["drag"] != "" and row["drag"] == target["drop"]
+
+    @pyqtSlot(str, str)
+    def drop(self, key: str, onto: str) -> None:
+        """A stream dropped onto an output plays there, a recording dropped onto an input records it."""
+        if self.canDrop(key, onto):
+            self._change(Change(key, Control.TARGET, onto.partition(":")[2]))
+
+    @pyqtSlot(str, bool)
+    def showing(self, key: str, shown: bool) -> None:
+        """A strip came into view, or went out of it: its meter follows after a moment."""
+        if shown:
+            self._in_view.add(key)
+        else:
+            self._in_view.discard(key)
+        self._watch_timer.start()
+
+    @pyqtSlot(str, result=int)  # pyright: ignore[reportArgumentType]
+    def stripIndex(self, key: str) -> int:
+        """Where the strip of `key` is in `strips`, -1 for nowhere."""
+        keys = self._strips.keys()
+        return keys.index(key) if key in keys else -1
+
+    @pyqtSlot()
+    def openEditor(self) -> None:
+        self.deps.spawn(EDITOR)
+
+    # -- inside ---------------------------------------------------------------------------------------------------
+
+    def _row(self, key: str) -> dict[str, Any] | None:
+        return next((dict(values) for k, values in self._strips.rows + self._cards.rows if k == key), None)
+
+    def _change(self, change: Change) -> None:
+        act = act_of(change)
+        if act is not None:
+            self.link.act(act)
+            return
+        write = write_of(change, self.audio)
+        if write is not None and self.connection is not None:
+            self.connection.submit(change.slot, write)
+
+    def _audio_changed(self, state: AudioState) -> None:
+        self.audio = state
+        if state.connected and self._status in (CONNECTING, LOST):
+            self._set_status("")
+        self._show()
+
+    def _daemon_changed(self, view: DaemonView | None) -> None:
+        self.daemon = view
+        self._show()
+        self.surfaceChanged.emit()
+
+    def _failed(self, message: str) -> None:
+        self._set_status(message)
+        self._status_timer.start()
+
+    def _set_status(self, message: str) -> None:
+        if message != self._status:
+            self._status = message
+            self.statusChanged.emit()
+
+    def _clear_status(self) -> None:
+        if self.audio.connected:
+            self._set_status("")
+
+    def _levels_came(self, levels: dict[str, int]) -> None:
+        if levels != self._levels:
+            self._levels = levels
+            self._map_levels()
+
+    def _map_levels(self) -> None:
+        mapped = {key: self._levels.get(key, 0) for key in self._strips.keys()}  # noqa: SIM118 (a model, not a dict)
+        if mapped != self._level_map:
+            self._level_map = mapped
+            self.levelsChanged.emit()
+
+    def _show(self) -> None:
+        self._strips.show(mixer_strips(self.audio, self.daemon, self._hidden))
+        self._cards.show(card_rows(self.audio))
+        self._map_levels()
+        self.stripsChanged.emit()
+        if self.daemon is not None:
+            self.surfaceChanged.emit()
+        self._watch_timer.start()
+
+    def _watch_levels(self) -> None:
+        if self.connection is None:
+            return
+        keys = self._in_view & set(self._strips.keys()) if self._meters else set()
+        targets = {key: level_targets(key, self.audio, self.daemon) for key in sorted(keys)}
+        self.connection.watch_levels({key: wanted for key, wanted in targets.items() if wanted})
+        if not self._meters and self._levels:
+            self._levels = {}
+            self._map_levels()

@@ -1,0 +1,69 @@
+"""
+What the mixer remembers between runs, in ~/.config/xtouch-daemon/xtouch-mixer.conf: the sections it hides, the
+compact strips, whether it stays on top of other windows, the meters, and the size of its window. The theme is the
+one of the GUI (`gui/quick/theme.py`), so both windows look alike.
+"""
+
+from PyQt6.QtCore import QSettings
+
+from xtouch_daemon.gui.domain.mixer import Section
+
+ORGANIZATION = "xtouch-daemon"
+APPLICATION = "xtouch-mixer"
+
+
+class MixerSettings:
+    """See the module."""
+
+    def __init__(self) -> None:
+        self._settings = QSettings(ORGANIZATION, APPLICATION)
+
+    def _flag(self, key: str, default: bool) -> bool:
+        value = self._settings.value(key, default)
+        return value in (True, "true", "1", 1) if not isinstance(value, bool) else value
+
+    @property
+    def hidden(self) -> frozenset[Section]:
+        value = self._settings.value("hidden", "")
+        names = str(value).split(",") if value else []
+        return frozenset(Section(name) for name in names if name in Section._value2member_map_)
+
+    @hidden.setter
+    def hidden(self, sections: frozenset[Section]) -> None:
+        self._settings.setValue("hidden", ",".join(sorted(section.value for section in sections)))
+
+    @property
+    def compact(self) -> bool:
+        return self._flag("compact", False)
+
+    @compact.setter
+    def compact(self, on: bool) -> None:
+        self._settings.setValue("compact", on)
+
+    @property
+    def on_top(self) -> bool:
+        return self._flag("keepOnTop", False)
+
+    @on_top.setter
+    def on_top(self, on: bool) -> None:
+        self._settings.setValue("keepOnTop", on)
+
+    @property
+    def meters(self) -> bool:
+        return self._flag("meters", True)
+
+    @meters.setter
+    def meters(self, on: bool) -> None:
+        self._settings.setValue("meters", on)
+
+    def size(self, compact: bool) -> tuple[int, int] | None:
+        """The size the window had last in this layout, None for none."""
+        value = str(self._settings.value("compactSize" if compact else "size", ""))
+        try:
+            width, height = (int(part) for part in value.split("x"))
+        except ValueError:
+            return None
+        return width, height
+
+    def set_size(self, compact: bool, width: int, height: int) -> None:
+        self._settings.setValue("compactSize" if compact else "size", f"{width}x{height}")

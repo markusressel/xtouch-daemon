@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>xtouch-mixer</title>
+  <!-- The icon of the mixer: three strips of the device with their meters lit, a sibling of icon.svg -->
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1e23"/><stop offset="1" stop-color="#0e1013"/></linearGradient>
+    <linearGradient id="strip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262a31"/><stop offset="1" stop-color="#1a1d22"/></linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ec"/><stop offset="1" stop-color="#80868f"/></linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="44" fill="url(#panel)" stroke="#30343c" stroke-width="4"/>
+  <!-- strip 1 -->
+  <rect x="26" y="28" width="62" height="200" rx="10" fill="url(#strip)" stroke="#2f333b" stroke-width="2"/>
+  <rect x="33" y="38" width="48" height="26" rx="4" fill="#3fe0e6"/>
+  <rect x="39" y="45" width="30" height="4" rx="2" fill="#101215" opacity="0.75"/>
+  <rect x="39" y="53" width="18" height="4" rx="2" fill="#101215" opacity="0.75"/>
+  <rect x="41" y="80" width="5" height="136" rx="2.5" fill="#050607"/>
+  <rect x="31" y="128" width="26" height="18" rx="4" fill="url(#cap)"/>
+  <rect x="31" y="136" width="26" height="2" fill="#1b1d21"/>
+  <rect x="68" y="196" width="10" height="16" rx="2" fill="#34d65c"/>
+  <rect x="68" y="176" width="10" height="16" rx="2" fill="#34d65c"/>
+  <rect x="68" y="156" width="10" height="16" rx="2" fill="#34d65c"/>
+  <rect x="68" y="136" width="10" height="16" rx="2" fill="#30343c"/>
+  <rect x="68" y="116" width="10" height="16" rx="2" fill="#30343c"/>
+  <rect x="68" y="96" width="10" height="16" rx="2" fill="#30343c"/>
+  <!-- strip 2 -->
+  <rect x="97" y="28" width="62" height="200" rx="10" fill="url(#strip)" stroke="#2f333b" stroke-width="2"/>
+  <rect x="104" y="38" width="48" height="26" rx="4" fill="#e64dff"/>
+  <rect x="110" y="45" width="30" height="4" rx="2" fill="#101215" opacity="0.75"/>
+  <rect x="110" y="53" width="18" height="4" rx="2" fill="#101215" opacity="0.75"/>
+  <rect x="112" y="80" width="5" height="136" rx="2.5" fill="#050607"/>
+  <rect x="102" y="98" width="26" height="18" rx="4" fill="url(#cap)"/>
+  <rect x="102" y="106" width="26" height="2" fill="#1b1d21"/>
+  <rect x="139" y="196" width="10" height="16" rx="2" fill="#34d65c"/>
+  <rect x="139" y="176" width="10" height="16" rx="2" fill="#34d65c"/>
+  <rect x="139" y="156" width="10" height="16" rx="2" fill="#34d65c"/>
+  <rect x="139" y="136" width="10" height="16" rx="2" fill="#34d65c"/>
+  <rect x="139" y="116" width="10" height="16" rx="2" fill="#ff9f1c"/>
+  <rect x="139" y="96" width="10" height="16" rx="2" fill="#30343c"/>
+  <!-- strip 3 -->
+  <rect x="168" y="28" width="62" height="200" rx="10" fill="url(#strip)" stroke="#2f333b" stroke-width="2"/>
+  <rect x="175" y="38" width="48" height="26" rx="4" fill="#ffd23f"/>
+  <rect x="181" y="45" width="30" height="4" rx="2" fill="#101215" opacity="0.75"/>
+  <rect x="181" y="53" width="18" height="4" rx="2" fill="#101215" opacity="0.75"/>
+  <rect x="183" y="80" width="5" height="136" rx="2.5" fill="#050607"/>
+  <rect x="173" y="160" width="26" height="18" rx="4" fill="url(#cap)"/>
+  <rect x="173" y="168" width="26" height="2" fill="#1b1d21"/>
+  <rect x="210" y="196" width="10" height="16" rx="2" fill="#34d65c"/>
+  <rect x="210" y="176" width="10" height="16" rx="2" fill="#34d65c"/>
+  <rect x="210" y="156" width="10" height="16" rx="2" fill="#30343c"/>
+  <rect x="210" y="136" width="10" height="16" rx="2" fill="#30343c"/>
+  <rect x="210" y="116" width="10" height="16" rx="2" fill="#30343c"/>
+  <rect x="210" y="96" width="10" height="16" rx="2" fill="#30343c"/>
+</svg>

@@ -144,8 +144,11 @@ class Theme(QObject):
         `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
         `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`,
         `windowWidth`, `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
-        `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth`, `appIcon`, `mixerWidth`,
-        `mixerChoiceWidth`, `mixerBalanceWidth` and `mixerPercentWidth`.
+        `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth`, `appIcon`, and those of the mixer:
+        `mixerWindowWidth`, `mixerWindowHeight`, `mixerCompactWidth`, `mixerCompactHeight`, `mixerStripWidth`,
+        `mixerStripCompact`, `mixerSectionWidth`, `mixerLcdHeight`, `mixerLcdCompact`, `mixerKnob`, `mixerKeyHeight`,
+        `mixerCapWidth`, `mixerCapHeight`, `mixerSlotWidth`, `mixerLedWidth`, `mixerLedGap`, `mixerFaderMinimum`,
+        `mixerTileWidth`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -181,10 +184,24 @@ class Theme(QObject):
             "configurationMinimumHeight": Size.CONFIGURATION_MINIMUM_HEIGHT,
             "dialogWidth": Size.DIALOG_WIDTH,
             "appIcon": Size.APP_ICON,
-            "mixerWidth": Size.MIXER_WIDTH,
-            "mixerChoiceWidth": Size.MIXER_CHOICE_WIDTH,
-            "mixerBalanceWidth": Size.MIXER_BALANCE_WIDTH,
-            "mixerPercentWidth": Size.MIXER_PERCENT_WIDTH,
+            "mixerWindowWidth": Size.MIXER_WINDOW_WIDTH,
+            "mixerWindowHeight": Size.MIXER_WINDOW_HEIGHT,
+            "mixerCompactWidth": Size.MIXER_COMPACT_WIDTH,
+            "mixerCompactHeight": Size.MIXER_COMPACT_HEIGHT,
+            "mixerStripWidth": Size.MIXER_STRIP_WIDTH,
+            "mixerStripCompact": Size.MIXER_STRIP_COMPACT,
+            "mixerSectionWidth": Size.MIXER_SECTION_WIDTH,
+            "mixerLcdHeight": Size.MIXER_LCD_HEIGHT,
+            "mixerLcdCompact": Size.MIXER_LCD_COMPACT,
+            "mixerKnob": Size.MIXER_KNOB,
+            "mixerKeyHeight": Size.MIXER_KEY_HEIGHT,
+            "mixerCapWidth": Size.MIXER_CAP_WIDTH,
+            "mixerCapHeight": Size.MIXER_CAP_HEIGHT,
+            "mixerSlotWidth": Size.MIXER_SLOT_WIDTH,
+            "mixerLedWidth": Size.MIXER_LED_WIDTH,
+            "mixerLedGap": Size.MIXER_LED_GAP,
+            "mixerFaderMinimum": Size.MIXER_FADER_MINIMUM,
+            "mixerTileWidth": Size.MIXER_TILE_WIDTH,
         }
 
     @pyqtProperty("QVariantMap", constant=True)

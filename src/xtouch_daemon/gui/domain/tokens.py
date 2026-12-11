@@ -135,13 +135,40 @@ class Size:
     """The least size of the configuration between the panels at its sides, above and under it."""
     DIALOG_WIDTH = 460
     """The widest a dialog gets: a card, not a page."""
-    MIXER_WIDTH = 860
-    """The widest the rows of the page Mixer get: a slider across a whole screen is hard to aim."""
-    MIXER_CHOICE_WIDTH = 240
-    """A drop-down of a row of the mixer: an output, a port, a profile."""
-    MIXER_BALANCE_WIDTH = 120
-    MIXER_PERCENT_WIDTH = 48
-    """The volume beside the slider of a row of the mixer, up to `150 %`."""
+    MIXER_WINDOW_WIDTH = 1180
+    MIXER_WINDOW_HEIGHT = 680
+    """The size the mixer opens with the first time, as far as the screen allows."""
+    MIXER_COMPACT_WIDTH = 560
+    MIXER_COMPACT_HEIGHT = 440
+    """The size of the compact mixer the first time: a corner of a laptop's screen."""
+    MIXER_STRIP_WIDTH = 104
+    MIXER_STRIP_COMPACT = 68
+    """A strip of the mixer, and a compact one."""
+    MIXER_SECTION_WIDTH = 26
+    """The divider before a section of strips, with its name upright."""
+    MIXER_LCD_HEIGHT = 40
+    MIXER_LCD_COMPACT = 30
+    MIXER_KNOB = 42
+    """The encoder of a strip with its ring of LEDs: the balance."""
+    MIXER_KEY_HEIGHT = 22
+    """A button of a strip: Mute, Select, a choice."""
+    MIXER_CAP_WIDTH = 34
+    MIXER_CAP_HEIGHT = 18
+    """The cap of a fader."""
+    MIXER_SLOT_WIDTH = 6
+    """The slot a fader runs in."""
+    MIXER_LED_WIDTH = 7
+    MIXER_LED_GAP = 2
+    """An LED of the meter beside a fader, and the gap between two."""
+    MIXER_FADER_MINIMUM = 90
+    """The shortest a fader gets in a low window."""
+    MIXER_TILE_WIDTH = 78
+    """A strip of the control surface in the bar over the mixer."""
+    MIXER_LCD_FONT = 12
+    MIXER_LCD_FONT_COMPACT = 10
+    """The pixel size of the characters of an LCD of the mixer."""
+    MIXER_PRINT_FONT = 9
+    """The pixel size of what is printed on a strip of the mixer: its buttons, the scale of its fader."""
 
 
 class IconSize:
@@ -385,6 +412,10 @@ class Hardware:
     badge: str = "#c9283a"
     badge_text: str = "#ffffff"
     """On the problems badge: 5.5:1."""
+    lcd_text: str = LCD_TEXT
+    """The characters of an LCD over its backlight."""
+    lcd_text_off: str = LCD_TEXT_OFF
+    """The characters of a dark LCD."""
 
 
 HARDWARE = Hardware()

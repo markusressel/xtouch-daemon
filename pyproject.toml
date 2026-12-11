@@ -33,6 +33,8 @@ Issues = "https://github.com/markusressel/xtouch-daemon/issues"
 
 [project.scripts]
 xtouch-daemon = "xtouch_daemon.cli:main"
+# the mixer, a window of its own: needs the extra gui (without it, it says how to install it)
+xtouch-mixer = "xtouch_daemon.cli.mixer:main"
 
 [project.optional-dependencies]
 gui = [

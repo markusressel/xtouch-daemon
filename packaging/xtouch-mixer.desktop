@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=X-Touch Mixer
+GenericName=Volume control
+Comment=Set the volumes of applications, outputs and inputs, and switch the channels of the X-Touch Extender
+Exec=xtouch-mixer
+Icon=xtouch-mixer
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;Qt;
+Keywords=volume;mixer;sound;PipeWire;PulseAudio;pavucontrol;X-Touch;

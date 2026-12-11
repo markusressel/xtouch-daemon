@@ -137,6 +137,8 @@ class Stream:
     """
     media: str = ""
     """What it plays, as the application names it (`media.name`), e.g. `YouTube – lofi beats`."""
+    event: bool = False
+    """A notification or event sound (`media.role` event or notification, or an `event.id`): gone in a moment."""
 
     @property
     def playing(self) -> bool:

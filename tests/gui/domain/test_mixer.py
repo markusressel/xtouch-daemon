@@ -1,10 +1,17 @@
-import asyncio
-from collections.abc import Callable
 from typing import Any
 
-from xtouch_daemon.audio.backend import AudioCommandError
-from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Port, Profile, Stream
-from xtouch_daemon.gui.domain.mixer import Change, Coalescer, Control, Tab, mixer_rows, write_of
+from tests.support.gui import strip_state
+from xtouch_daemon.audio.model import AudioState, Device, Direction, Port, Stream
+from xtouch_daemon.gui.domain.mixer import (
+    DaemonView,
+    Section,
+    daemon_view,
+    mixer_strips,
+    section_items,
+    surface_strips,
+    volume_text,
+)
+from xtouch_daemon.live.messages import ChannelView, SlotsState, SlotView, Snapshot
 
 PHONES = "alsa_output.pci.analog-stereo"
 BUDS = "bluez_output.buds"
@@ -17,91 +24,147 @@ AUDIO = AudioState(
             64,
             False,
             True,
-            "onboard",
-            0.0,
-            None,
-            (Port("headphones", "Headphones", True), Port("lineout", "Line Out", False)),
-            "headphones",
+            ports=(
+                Port("headphones", "Headphones", True),
+                Port("lineout", "Line Out", None),
+                Port("spdif", "Digital", False),
+            ),
+            port="headphones",
         ),
-        Device(BUDS, "Buds", Direction.OUTPUT, 40, True, False, None, None, None, (Port("only", "Only"),), "only"),
+        Device(BUDS, "Buds", Direction.OUTPUT, 40, True, False),
     ),
-    streams=(Stream(7, "Firefox", "firefox", 72, False, False, 0.0, sink=BUDS, media="YouTube"),),
-    cards=(Card("onboard", "analog", (Profile("analog", "Analog"), Profile("hdmi", "HDMI", available=False))),),
+    streams=(
+        Stream(7, "Firefox", "firefox", 72, False, False, 0.0, sink="xtouch_loudness_browser", media="YouTube"),
+        Stream(8, "Spotify", "spotify", 90, False, False, 0.0, sink=BUDS),
+        Stream(9, "Telegram", "telegram", 100, False, False, sink=PHONES, event=True),
+    ),
     default_output=PHONES,
+)
+DAEMON = DaemonView(
+    channels=(
+        ChannelView(
+            "main", ("Phones", "Buds"), ("Phones",), "Phones", kind="output", color="cyan", volume=64, devices=(PHONES,)
+        ),
+        ChannelView(
+            "browser",
+            kind="apps",
+            label="Browser",
+            color="blue",
+            volume=72,
+            streams=(7,),
+            loudness=True,
+            loudness_profile="movies",
+        ),
+        ChannelView("lights", kind="homeassistant"),
+    ),
+    shown={"main": 1, "app:Spotify": 4},
+    strips=(strip_state(color="cyan"), strip_state(), strip_state(), strip_state(color="green")),
+    acts=True,
 )
 
 
-def rows(tab: Tab) -> dict[str, dict[str, Any]]:
-    return dict(mixer_rows(AUDIO, tab))
+def strips(daemon: DaemonView | None = None, hidden: frozenset[Section] = frozenset()) -> dict[str, dict[str, Any]]:
+    return dict(mixer_strips(AUDIO, daemon, hidden))
 
 
-def test_a_stream_shows_where_it_plays_and_can_move_to_every_output():
-    row = rows(Tab.PLAYBACK)["s:7"]
+def test_without_a_daemon_the_sound_server_shows_in_its_sections_and_notifications_stay_out():
+    shown = strips()
 
-    assert (row["title"], row["detail"], row["volume"]) == ("Firefox", "YouTube", 72)
-    assert [target["value"] for target in row["targets"]] == [PHONES, BUDS]
-    assert row["target"] == 1
-
-
-def test_an_output_has_its_default_ports_and_the_profiles_of_its_card():
-    outputs = rows(Tab.OUTPUTS)
-    phones, buds = outputs[f"o:{PHONES}"], outputs[f"o:{BUDS}"]
-
-    assert (phones["isDefault"], buds["isDefault"]) == (True, False)
-    assert phones["detail"] == ""
-    assert buds["detail"] == "Plays: Firefox"
-    assert [p["text"] for p in phones["ports"]] == ["Headphones", "Line Out (unplugged)"]
-    assert phones["port"] == 0
-    # one port is no choice, and a device without a card has no profiles
-    assert (buds["ports"], buds["profiles"]) == ([], [])
-    assert [p["text"] for p in phones["profiles"]] == ["Analog", "HDMI (unavailable)"]
+    assert list(shown) == [
+        "h:playback",
+        "s:7",
+        "s:8",
+        "h:recording",
+        "h:outputs",
+        f"o:{PHONES}",
+        f"o:{BUDS}",
+        "h:inputs",
+    ]
+    assert shown["h:recording"]["empty"] == "Nothing records"
+    assert (shown["s:8"]["color"], shown["s:8"]["channel"], shown["s:8"]["strip"]) == ("cyan", "", 0)
 
 
-class Recorder:
-    def __init__(self) -> None:
-        self.calls: list[tuple[str, tuple[Any, ...]]] = []
+def test_a_stream_in_a_loudness_filter_cant_move_and_a_free_one_can():
+    shown = strips()
+    filtered, free = shown["s:7"], shown["s:8"]
 
-    def __getattr__(self, name: str) -> Callable[..., Any]:
-        async def call(*args: Any) -> None:
-            self.calls.append((name, args))
-            await asyncio.sleep(0.1)
-            if args and args[-1] == "broken":
-                raise AudioCommandError("broken")
-
-        return call
+    assert (filtered["drag"], filtered["targets"], filtered["targetText"]) == ("", [], "Even loudness")
+    assert "browser" in filtered["targetTip"]
+    assert free["drag"] == "stream"
+    assert free["targetText"] == "Buds"
 
 
-async def run(change: Change) -> list[tuple[str, tuple[Any, ...]]]:
-    write = write_of(change, AUDIO)
-    assert write is not None
-    backend = Recorder()
-    await write(backend)  # pyright: ignore[reportArgumentType]
-    return backend.calls
+def test_an_output_offers_the_ports_that_may_be_plugged_in_and_takes_drops_of_streams():
+    phones = strips()[f"o:{PHONES}"]
+
+    assert [port["text"] for port in phones["ports"]] == ["Headphones", "Line Out"]
+    assert (phones["isDefault"], phones["drop"]) == (True, "stream")
 
 
-async def test_changes_reach_the_backend_with_the_right_target():
-    assert await run(Change("s:7", Control.TARGET, PHONES)) == [("move_stream", (7, PHONES))]
-    assert await run(Change("r:3", Control.MUTE, True)) == [("set_capture_mute", (3, True))]
-    assert await run(Change("i:mic", Control.DEFAULT)) == [("set_default", (Direction.INPUT, "mic"))]
-    # the profile of an output is the one of its card
-    assert await run(Change(f"o:{PHONES}", Control.PROFILE, "hdmi")) == [("set_card_profile", ("onboard", "hdmi"))]
-    assert write_of(Change(f"o:{BUDS}", Control.PROFILE, "x"), AUDIO) is None
-    assert write_of(Change("k:onboard", Control.VOLUME, 3), AUDIO) is None
+def test_the_daemon_adds_its_channels_their_colors_and_the_strips_that_show_them():
+    shown = strips(DAEMON)
+
+    assert list(shown)[:3] == ["h:channels", "c:main", "c:browser"]  # Home Assistant's channel has no volume
+    main = shown["c:main"]
+    assert [(c["value"], c["checked"], c["enabled"]) for c in main["choices"]] == [
+        ("Phones", True, True),
+        ("Buds", False, False),
+    ]
+    assert (main["strip"], main["stripColor"], main["detail"]) == (1, "cyan", "Phones")
+    browser = shown["c:browser"]
+    assert (browser["hasLoudness"], browser["loudness"], browser["loudnessProfile"]) == (True, True, "movies")
+    # the stream of a channel takes its color; a member of a pool shows on its strip
+    assert (shown["s:7"]["color"], shown["s:7"]["channel"]) == ("blue", "browser")
+    assert (shown["s:8"]["strip"], shown["s:8"]["stripColor"]) == (4, "green")
+    assert shown[f"o:{PHONES}"]["strip"] == 1
 
 
-async def test_a_slider_sends_only_the_latest_value_once_the_running_command_finished():
-    backend = Recorder()
-    failures: list[str] = []
-    writes = Coalescer(backend, failures.append)  # pyright: ignore[reportArgumentType]
+def test_the_faders_line_up_by_the_rows_of_buttons():
+    shown = strips(DAEMON)
 
-    writes.submit("s:7/volume", lambda b: b.set_stream_volume(7, 10))
-    await asyncio.sleep(0.05)  # it runs
-    for percent in (20, 30, 40):
-        writes.submit("s:7/volume", lambda b, p=percent: b.set_stream_volume(7, p))
-    writes.submit("k:onboard/profile", lambda b: b.set_card_profile("onboard", "broken"))
-    await asyncio.sleep(1)
+    assert (shown["c:main"]["keyRows"], shown["c:main"]["compactKeyRows"]) == (2, 2)
+    assert (shown["c:browser"]["keyRows"], shown["s:8"]["keyRows"], shown[f"o:{PHONES}"]["keyRows"]) == (1, 1, 2)
 
-    volumes = [args[1] for name, args in backend.calls if name == "set_stream_volume"]
-    assert volumes == [10, 40]
-    assert failures == ["broken"]
-    await writes.close()
+
+def test_hidden_sections_are_left_out_and_the_toolbar_says_what_it_would_show():
+    shown = strips(DAEMON, frozenset({Section.PLAYBACK, Section.CHANNELS}))
+
+    assert not any(key.startswith(("s:", "c:", "h:playback")) for key in shown)
+    items = {item["value"]: item for item in section_items(AUDIO, None, frozenset({Section.PLAYBACK}))}
+    assert (items["playback"]["checked"], items["playback"]["text"]) == (False, "Playback 2")
+    assert items["playback"]["tip"].startswith("Show")
+    assert items["channels"]["visible"] is False
+
+
+def test_the_view_of_the_daemon_comes_from_its_snapshot():
+    slots = SlotsState(
+        "normal",
+        None,
+        (SlotView(2, 0, "main", None, None, ()), SlotView(3, 0, None, "auto", "app:Spotify", ())),
+        (),
+        {},
+    )
+    snapshot = Snapshot(
+        "x",
+        True,
+        True,
+        None,
+        (strip_state(), strip_state(color="red"), strip_state()),
+        slots=slots,
+        features=("act",),
+        channels=DAEMON.channels,
+    )
+
+    view = daemon_view(snapshot)
+
+    assert view is not None
+    assert (view.shown, view.acts) == ({"main": 2, "app:Spotify": 3}, True)
+    tiles = [(tile["number"], tile["key"]) for tile in surface_strips(view, AUDIO)]
+    assert tiles == [(1, ""), (2, "c:main"), (3, "s:8")]
+    assert daemon_view(None) is None
+
+
+def test_a_volume_reads_in_percent_and_decibels():
+    assert volume_text(100) == "100 % · 0.0 dB"
+    assert volume_text(50) == "50 % · -18.1 dB"
+    assert volume_text(0) == "0 % · -∞ dB"

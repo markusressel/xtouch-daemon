@@ -1,13 +1,24 @@
-"""The page Mixer: one happy path, against a fake sound server in the mixer's own thread."""
+"""The mixer's window: a stream against a fake sound server, and a channel through a fake daemon."""
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
+import pytest
+from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickItem
+from pytestqt.qtbot import QtBot
 
-from tests.gui.quick.conftest import MakeUi
+from tests.support.gui import FakeLiveDaemon
+from tests.support.quick import Ui
 from xtouch_daemon.audio.model import AudioState, Device, Direction, Stream
+from xtouch_daemon.gui.quick.engine import make_engine
+from xtouch_daemon.gui.quick.mixer.app import close_mixer_window, load_mixer_window
+from xtouch_daemon.gui.quick.mixer.backend import EDITOR, Mixer, MixerDeps
+from xtouch_daemon.gui.quick.theme import Theme
+from xtouch_daemon.live.messages import Act, ChannelView, Snapshot
 
 AUDIO = AudioState(
     outputs=(Device("speaker", "Speaker", Direction.OUTPUT, 50, False, True),),
@@ -16,7 +27,7 @@ AUDIO = AudioState(
 )
 
 
-class FakeMixer:
+class FakeSoundServer:
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
 
@@ -31,6 +42,43 @@ class FakeMixer:
         return call
 
 
+MakeMixer = Callable[..., Ui]
+
+
+async def no_capture(*args: Any) -> None:
+    """The meters capture nothing: no `pw-record` on the machine of the test."""
+    await asyncio.Event().wait()
+
+
+@pytest.fixture
+def make_mixer(qtbot: QtBot, tmp_path: Path) -> Iterator[MakeMixer]:
+    made: list[tuple[Ui, Mixer]] = []
+    mistakes: list[str] = []
+
+    def make(sound: FakeSoundServer, socket: Path | None = None, **deps: Any) -> Ui:
+        deps.setdefault("capturer", no_capture)
+        mixer = Mixer(MixerDeps(lambda: sound, socket or tmp_path / "no-daemon.sock", **deps))  # pyright: ignore[reportArgumentType]
+        engine = make_engine(Theme())
+        window = load_mixer_window(mixer, engine)
+        engine.warnings.connect(
+            lambda warnings: mistakes.extend(w.toString() for w in warnings if "Error" in w.toString())
+        )
+        window.resize(1200, 700)
+        window.show()
+        qtbot.waitExposed(window)
+        mixer.start()
+        ui = Ui(qtbot, mixer, engine, window)  # pyright: ignore[reportArgumentType]
+        made.append((ui, mixer))
+        return ui
+
+    yield make
+    for ui, mixer in made:
+        close_mixer_window(ui.engine, mixer)
+    QGuiApplication.processEvents()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert not mistakes, "\n".join(mistakes)
+
+
 def inside(item: QQuickItem, name: str) -> QQuickItem:
     stack = list(item.childItems())
     while stack:
@@ -41,15 +89,35 @@ def inside(item: QQuickItem, name: str) -> QQuickItem:
     raise AssertionError(f"no {name!r} in {item.objectName()!r}")
 
 
-def test_a_stream_shows_and_its_mute_reaches_the_sound_server(make_ui: MakeUi):
-    fake = FakeMixer()
-    ui = make_ui(mixer_backend=lambda: fake, start_page="mixer")
-    try:
-        row = ui.item("mixer_row_s:1")
-        assert inside(row, "volume").property("value") == 72
+def test_a_stream_shows_as_a_strip_and_its_mute_and_the_wheel_reach_the_sound_server(make_mixer: MakeMixer):
+    sound = FakeSoundServer()
+    ui = make_mixer(sound)
 
-        ui.click(inside(row, "mute"))
+    strip = ui.item("strip_s:1")
+    assert inside(strip, "volume").property("text") == "72 %"
+    ui.click(inside(strip, "mute"))
+    ui.wait_until(lambda: ("set_stream_mute", (1, True)) in sound.calls)
 
-        ui.wait_until(lambda: fake.calls == [("set_stream_mute", (1, True))])
-    finally:
-        ui.app.mixer.stop()
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+    mixer.stepVolume("s:1", -3)
+    ui.wait_until(lambda: ("set_stream_volume", (1, 66)) in sound.calls)
+
+
+def test_a_choice_of_a_channel_goes_to_the_daemon(make_mixer: MakeMixer, live_daemon: FakeLiveDaemon):
+    ui = make_mixer(FakeSoundServer(), live_daemon.path)
+    ui.wait_until(lambda: bool(live_daemon.clients))
+    channel = ChannelView("main", ("Speaker", "Buds"), ("Speaker", "Buds"), "Speaker", kind="output", volume=50)
+    live_daemon.send(Snapshot("x", True, True, None, (), features=("act",), channels=(channel,)))
+
+    ui.click(inside(ui.item("strip_c:main"), "choice_Buds"))
+
+    ui.wait_until(lambda: Act("channel:main", "choose", {"choice": "Buds"}) in live_daemon.requests)
+
+
+def test_the_editor_opens_from_the_mixer(make_mixer: MakeMixer):
+    started: list[list[str]] = []
+    ui = make_mixer(FakeSoundServer(), spawn=started.append)
+
+    ui.click("editor")
+
+    assert started == [EDITOR]

@@ -30,7 +30,6 @@ from PyQt6.QtWidgets import QApplication
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.gui.domain import broker
 from xtouch_daemon.gui.domain.entities import Fetch
-from xtouch_daemon.gui.domain.mixer import MixerBackend
 from xtouch_daemon.gui.domain.slots_document import SlotsDocument
 from xtouch_daemon.gui.domain.tokens import Entity
 from xtouch_daemon.gui.quick.editor import Editor
@@ -46,7 +45,6 @@ from xtouch_daemon.system.instance import Instance
 from xtouch_daemon.system.systemd import Service
 
 if TYPE_CHECKING:
-    from xtouch_daemon.gui.quick.pages.mixer import MixerPage
     from xtouch_daemon.gui.quick.window.shell import Shell
 
 log = logging.getLogger(__name__)
@@ -92,7 +90,6 @@ def scale_for(zoom: float, own: str | None) -> str:
 
 
 PAGES = (
-    ("mixer", "Mixer", "tune-vertical-variant", "The volumes of the applications, outputs and inputs", None),
     ("slots", "Slots", "tune-vertical", "What each slot shows when", Entity.SLOT),
     ("channels", "Channels", "format-list-bulleted", "What a strip can control", Entity.CHANNEL),
     ("states", "States", "toggle-switch-outline", "The states and modes that decide what slots show", Entity.STATE),
@@ -124,10 +121,6 @@ class Dependencies:
     follow_audio: Follow | None = None
     dialogs: Asker | None = None
     """What asks the questions of the window; by default its own dialog (`window/dialogs.py`), tests give a fake."""
-    mixer_backend: Callable[[], MixerBackend] | None = None
-    """Makes the connection of the page Mixer to the sound server (in its thread); None: the mixer has none."""
-    start_page: str | None = None
-    """The page the window opens on (`xtouch-daemon gui --page`), by default the one of the session, else Slots."""
     extra: dict[str, object] = field(default_factory=dict)
 
 
@@ -141,7 +134,6 @@ class App(QObject):
         # the parts import the app: imported here, so each module can be imported alone
         from xtouch_daemon.gui.quick.device.panel import DevicePanel
         from xtouch_daemon.gui.quick.pages.channels import ChannelsPage
-        from xtouch_daemon.gui.quick.pages.mixer import MixerPage
         from xtouch_daemon.gui.quick.pages.settings import SettingsPage
         from xtouch_daemon.gui.quick.pages.slots import SlotsPage
         from xtouch_daemon.gui.quick.pages.states import StatesPage
@@ -150,19 +142,13 @@ class App(QObject):
         self.deps = deps
         session = deps.session
         self.editor = Editor(deps.document, session.history if session is not None else None)
-        if deps.start_page in self.page_names():
-            self._page = deps.start_page
-        elif session is not None and session.page in self.page_names():
-            self._page = session.page
-        else:
-            self._page = "slots"
+        self._page = session.page if session is not None and session.page in self.page_names() else "slots"
         self._shell = Shell(self)
         self._device = DevicePanel(self)
         self._slots = SlotsPage(self)
         self._channels = ChannelsPage(self)
         self._states = StatesPage(self)
         self._settings = SettingsPage(self)
-        self._mixer = MixerPage(self)
 
     @property
     def rezoom(self) -> float | None:
@@ -229,14 +215,6 @@ class App(QObject):
     def settings(self) -> QObject:  # pyright: ignore[reportRedeclaration]
         return self._settings
 
-    if TYPE_CHECKING:
-        mixer: MixerPage
-    else:
-
-        @pyqtProperty(QObject, constant=True)
-        def mixer(self) -> QObject:
-            return self._mixer
-
 
 class QmlError(RuntimeError):
     """QML that doesn't load: a mistake of ours, raised at once (tests fail on it)."""
@@ -270,9 +248,7 @@ def close_window(engine: QQmlApplicationEngine, app: App) -> None:
         sip.delete(app)
 
 
-def run_quick(
-    path: Path, times: StartTimes | None = None, shown: Callable[[], None] = lambda: None, page: str | None = None
-) -> int:
+def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], None] = lambda: None) -> int:
     """
     Shows the window until it is closed; raises `ConfigError` for a file it can't edit. Qt scales a whole application
     only when it starts (`QT_SCALE_FACTOR`), so a new zoom closes the window and starts the next application, which
@@ -280,7 +256,7 @@ def run_quick(
 
     The first frame of the first window calls `shown` (it ends the splash screen) and logs the `times` of the start.
     """
-    from xtouch_daemon.audio.pulse import PulseBackend, follow_state, read_state
+    from xtouch_daemon.audio.pulse import follow_state, read_state
     from xtouch_daemon.gui.quick import errors, qtlog
     from xtouch_daemon.gui.quick.settings import load_zoom
     from xtouch_daemon.gui.quick.window.quit import QuitWindows
@@ -307,9 +283,6 @@ def run_quick(
             lambda: read_state("xtouch-daemon-gui"),
             session=session,
             follow_audio=lambda on_state: follow_state("xtouch-daemon-gui", on_state),
-            mixer_backend=lambda: PulseBackend(client_name="xtouch-daemon-mixer"),
-            # the page asked for on the command line, only for the first window: a new zoom goes on where it was
-            start_page=page if session is None else None,
         )
         with step("Preparing the pages"):
             app = App(deps)

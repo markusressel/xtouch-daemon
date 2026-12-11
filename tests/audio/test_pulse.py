@@ -491,6 +491,7 @@ async def test_the_mixer_reads_ports_media_and_the_volume_of_recordings_and_chan
     ]
     fake.sinks[0].port_active = fake.sinks[0].port_list[0]
     fake.sink_inputs[0].proplist["media.name"] = "YouTube"
+    fake.sink_inputs[0].proplist["media.role"] = "Notification"
     fake.source_outputs[0].volume = volume(0.5, 0.25)
     fake.source_outputs[0].mute = 1
     state = await PulseBackend.snapshot(fake)
@@ -499,6 +500,7 @@ async def test_the_mixer_reads_ports_media_and_the_volume_of_recordings_and_chan
     assert speaker.port == "headphones"
     assert [(port.name, port.available) for port in speaker.ports] == [("headphones", True), ("lineout", False)]
     assert state.streams[0].media == "YouTube"
+    assert state.streams[0].event
     assert (state.captures[0].volume, state.captures[0].muted) == (50, True)
 
     backend = PulseBackend(lambda name: fake)

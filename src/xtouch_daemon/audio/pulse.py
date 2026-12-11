@@ -156,7 +156,16 @@ def _stream(info: Any, sinks: dict[int, str]) -> Stream:
         sink=sinks.get(getattr(info, "sink", -1)),
         loudness=properties.get(LOUDNESS_PROPERTY) or None,
         media=properties.get("media.name", ""),
+        event=_is_event(properties),
     )
+
+
+EVENT_ROLES = ("event", "notification")
+"""The `media.role` of a sound that only tells of something (a message came) and is gone in a moment."""
+
+
+def _is_event(properties: Any) -> bool:
+    return bool(properties.get("event.id")) or properties.get("media.role", "").lower() in EVENT_ROLES
 
 
 def _is_filter(info: Any) -> bool:
