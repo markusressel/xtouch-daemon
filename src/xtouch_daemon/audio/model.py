@@ -24,6 +24,18 @@ class Direction(StrEnum):
 
 
 @dataclass(frozen=True)
+class Port:
+    """A port of an output or an input: where the sound goes on the card, e.g. the headphone jack or line out."""
+
+    name: str
+    """E.g. `analog-output-headphones`."""
+    description: str
+    """E.g. `Headphones`."""
+    available: bool | None = None
+    """Whether something is plugged in; None while the card can't tell."""
+
+
+@dataclass(frozen=True)
 class Device:
     """An output (a sink) or an input (a source) of the sound server."""
 
@@ -42,6 +54,9 @@ class Device:
     """-1 (only left) .. 0 (centered) .. 1 (only right); None without left and right channels (mono)."""
     fraction: float | None = None
     """The volume of the loudest channel, not rounded: 1.0 is 100 %. None: `volume`."""
+    ports: tuple[Port, ...] = ()
+    port: str | None = None
+    """The name of the active port, None without ports."""
 
     @property
     def gain(self) -> float:
@@ -63,6 +78,8 @@ class Profile:
     """E.g. `output:iec958-stereo+input:analog-stereo`."""
     description: str
     """E.g. `Digital Stereo (IEC958) Output + Analog Stereo Input`."""
+    available: bool = True
+    """False while it can't work, e.g. the HDMI output of a screen that is off."""
 
     def matches(self, name: str) -> bool:
         return name in (self.name, self.description)
@@ -118,6 +135,8 @@ class Stream:
     The channel whose loudness filter (`audio.loudness`) this stream is the output of: what plays through the filter
     comes out of it. None for the stream of an application.
     """
+    media: str = ""
+    """What it plays, as the application names it (`media.name`), e.g. `YouTube – lofi beats`."""
 
     @property
     def playing(self) -> bool:
@@ -147,6 +166,11 @@ class Capture:
     """The node name of the input it records, or of the output whose monitor it records; None for anything else."""
     direction: Direction | None
     corked: bool
+    volume: int = 100
+    """Percent, the loudest channel."""
+    muted: bool = False
+    media: str = ""
+    """What it records, as the application names it (`media.name`)."""
 
     @property
     def recording(self) -> bool:

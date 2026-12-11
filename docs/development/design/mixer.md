@@ -1,6 +1,12 @@
 # Design: a software mixer
 
-Status: proposed. Nothing of this is built.
+Status: prototype of phase 1 on the branch `feat/mixer-prototype`, to judge the feel. The page Mixer
+(`xtouch-daemon gui --page mixer`, first in the rail) has the tabs Playback, Recording, Outputs, Inputs and Cards:
+volume (up to 150 %), Mute, balance, moving a stream or a recording, the default, the port and the card profile (with
+the null-output hold of `PulseBackend`). It reads and writes the sound server through its own `PulseBackend` in a
+thread (`gui/quick/window/mixer_audio.py`), slider writes coalesced (`gui/domain/mixer.py`), so it works without a
+daemon. Not built: meters, channels and slots, `Act`, the compact one-line rows, `xtouch-daemon mixer`, the window
+geometry per start page (the panel Device still takes the top of the window), the 300 ms delay for short streams.
 
 The GUI should become the everyday mixer of the machine, like pavucontrol or pwvucontrol: on a laptop without a
 control surface, and on the desktop next to the X-Touch Extender. This page compares what such a mixer needs with

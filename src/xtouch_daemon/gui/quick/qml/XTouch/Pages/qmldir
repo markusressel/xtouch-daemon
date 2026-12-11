@@ -1,5 +1,7 @@
 module XTouch.Pages
 SlotsPage 1.0 SlotsPage.qml
+MixerPage 1.0 MixerPage.qml
+MixerRow 1.0 MixerRow.qml
 ChannelsPage 1.0 ChannelsPage.qml
 StatesPage 1.0 StatesPage.qml
 SettingsPage 1.0 SettingsPage.qml

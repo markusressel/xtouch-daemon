@@ -15,7 +15,17 @@ from pulsectl import _pulsectl
 
 from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.loudness import PROPERTY as LOUDNESS_PROPERTY
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Capture, Card, Device, Direction, Profile, Stream
+from xtouch_daemon.audio.model import (
+    DISCONNECTED,
+    AudioState,
+    Capture,
+    Card,
+    Device,
+    Direction,
+    Port,
+    Profile,
+    Stream,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -92,7 +102,17 @@ def balanced_volume(info: Any, balance: float) -> list[float]:
     return values
 
 
+def _port(info: Any) -> Port:
+    available = getattr(info, "available", None)
+    return Port(
+        name=info.name,
+        description=info.description or info.name,
+        available=None if available is None or available == "unknown" else available == "yes",
+    )
+
+
 def _device(info: Any, direction: Direction, cards: dict[int, str]) -> Device:
+    active = getattr(info, "port_active", None)
     return Device(
         name=info.name,
         description=info.description or info.name,
@@ -103,6 +123,8 @@ def _device(info: Any, direction: Direction, cards: dict[int, str]) -> Device:
         card=cards.get(info.card),
         balance=balance_of(info),
         fraction=_fraction(info.volume),
+        ports=tuple(_port(port) for port in getattr(info, "port_list", None) or ()),
+        port=active.name if active is not None else None,
     )
 
 
@@ -110,7 +132,10 @@ def _card(info: Any) -> Card:
     return Card(
         name=info.name,
         profile=info.profile_active.name,
-        profiles=tuple(Profile(profile.name, profile.description or profile.name) for profile in info.profile_list),
+        profiles=tuple(
+            Profile(profile.name, profile.description or profile.name, bool(getattr(profile, "available", True)))
+            for profile in info.profile_list
+        ),
         description=info.proplist.get("device.description", ""),
     )
 
@@ -130,6 +155,7 @@ def _stream(info: Any, sinks: dict[int, str]) -> Stream:
         fraction=_fraction(info.volume),
         sink=sinks.get(getattr(info, "sink", -1)),
         loudness=properties.get(LOUDNESS_PROPERTY) or None,
+        media=properties.get("media.name", ""),
     )
 
 
@@ -163,6 +189,9 @@ def _capture(info: Any, targets: dict[int, tuple[str, Direction]]) -> Capture:
         device=device,
         direction=direction,
         corked=bool(info.corked),
+        volume=_percent(info.volume) if hasattr(info, "volume") else 100,
+        muted=bool(getattr(info, "mute", False)),
+        media=properties.get("media.name", ""),
     )
 
 
@@ -470,6 +499,36 @@ class PulseBackend:
         except PULSE_ERRORS as e:
             raise AudioCommandError(f"no output {sink!r}: {e}") from e
         await self._call(f"moving stream #{index} to {sink}", pulse.sink_input_move(index, target.index))
+
+    # -- commands of the mixer (the GUI) --------------------------------------------------------------------------
+
+    async def set_device_port(self, direction: Direction, name: str, port: str) -> None:
+        info = await self._device_info(direction, name)
+        await self._call(f"switching {name} to the port {port}", self._connected().port_set(info, port))
+
+    async def _capture_info(self, index: int) -> Any:
+        try:
+            return await self._connected().source_output_info(index)
+        except PULSE_ERRORS as e:
+            raise AudioCommandError(f"no recording #{index}: {e}") from e
+
+    async def set_capture_volume(self, index: int, percent: int) -> None:
+        info = await self._capture_info(index)
+        volume = Volume(scaled_volume(list(info.volume.values), percent))
+        await self._call(
+            f"setting the volume of recording #{index}", self._connected().source_output_volume_set(index, volume)
+        )
+
+    async def set_capture_mute(self, index: int, muted: bool) -> None:
+        await self._call(f"muting recording #{index}", self._connected().source_output_mute(index, muted))
+
+    async def move_capture(self, index: int, source: str) -> None:
+        pulse = self._connected()
+        try:
+            target = await pulse.get_source_by_name(source)
+        except PULSE_ERRORS as e:
+            raise AudioCommandError(f"no input {source!r}: {e}") from e
+        await self._call(f"moving recording #{index} to {source}", pulse.source_output_move(index, target.index))
 
 
 class SoundServerError(Exception):

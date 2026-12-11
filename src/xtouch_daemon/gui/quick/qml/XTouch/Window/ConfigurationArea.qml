@@ -98,6 +98,7 @@ Item {
                 }
             }
 
+            PageHolder { name: "mixer"; sourceComponent: MixerPage { app: config.app } }
             PageHolder { name: "slots"; sourceComponent: SlotsPage { app: config.app } }
             PageHolder { name: "channels"; sourceComponent: ChannelsPage { app: config.app } }
             PageHolder { name: "states"; sourceComponent: StatesPage { app: config.app } }

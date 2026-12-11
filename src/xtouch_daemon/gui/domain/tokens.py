@@ -135,6 +135,13 @@ class Size:
     """The least size of the configuration between the panels at its sides, above and under it."""
     DIALOG_WIDTH = 460
     """The widest a dialog gets: a card, not a page."""
+    MIXER_WIDTH = 860
+    """The widest the rows of the page Mixer get: a slider across a whole screen is hard to aim."""
+    MIXER_CHOICE_WIDTH = 240
+    """A drop-down of a row of the mixer: an output, a port, a profile."""
+    MIXER_BALANCE_WIDTH = 120
+    MIXER_PERCENT_WIDTH = 48
+    """The volume beside the slider of a row of the mixer, up to `150 %`."""
 
 
 class IconSize:

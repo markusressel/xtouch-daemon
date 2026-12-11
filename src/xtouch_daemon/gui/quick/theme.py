@@ -144,7 +144,8 @@ class Theme(QObject):
         `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
         `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`,
         `windowWidth`, `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
-        `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth` and `appIcon`.
+        `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth`, `appIcon`, `mixerWidth`,
+        `mixerChoiceWidth`, `mixerBalanceWidth` and `mixerPercentWidth`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -180,6 +181,10 @@ class Theme(QObject):
             "configurationMinimumHeight": Size.CONFIGURATION_MINIMUM_HEIGHT,
             "dialogWidth": Size.DIALOG_WIDTH,
             "appIcon": Size.APP_ICON,
+            "mixerWidth": Size.MIXER_WIDTH,
+            "mixerChoiceWidth": Size.MIXER_CHOICE_WIDTH,
+            "mixerBalanceWidth": Size.MIXER_BALANCE_WIDTH,
+            "mixerPercentWidth": Size.MIXER_PERCENT_WIDTH,
         }
 
     @pyqtProperty("QVariantMap", constant=True)

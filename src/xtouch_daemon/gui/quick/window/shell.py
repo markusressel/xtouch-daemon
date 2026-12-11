@@ -122,8 +122,14 @@ log = logging.getLogger(__name__)
 SERVICE_POLL_MS = 3000
 APPLY_GRACE_MS = 2000
 """How long a reload may take before the window says that the daemon did not take the file."""
-RAIL = (("slots", "Slots"), ("channels", "Channels"), ("states", "States"), ("settings", "Settings"))
-"""The pages of the rail by name and title (`app.PAGES`), for Ctrl+1 to Ctrl+4."""
+RAIL = (
+    ("mixer", "Mixer"),
+    ("slots", "Slots"),
+    ("channels", "Channels"),
+    ("states", "States"),
+    ("settings", "Settings"),
+)
+"""The pages of the rail by name and title (`app.PAGES`), for Ctrl+1 to Ctrl+5."""
 SETTINGS = ("behavior", "device", "aliases", "mqtt", "homeassistant", "switching", "voip")
 """The sections of the settings: `showPage` takes these names too and shows the page Settings at the section."""
 
@@ -537,6 +543,7 @@ class Shell(QObject):
             "channels": self.app.channels,
             "states": self.app.states,
             "settings": self.app.settings,
+            "mixer": self.app.mixer,
         }.get(name)
 
     def _page_changed(self) -> None:
@@ -1051,6 +1058,7 @@ class Shell(QObject):
         self.live_preview.stop()
         self.timer.stop()
         self.sound.stop()
+        self.app.mixer.stop()
         self.geometry.save_size(self.window)
         if self.hover is not None:
             self.hover.stop()
