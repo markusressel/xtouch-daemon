@@ -34,8 +34,8 @@ def act(channels: Mapping[str, StripController], request: Act) -> Reply:
 
 def _choose(name: str, strip: ChoiceStrip, args: dict[str, Any]) -> Reply:
     """
-    `{"choice": "Speaker"}` chooses it, `{"step": 1}` (or -1) the next (previous) one there is; `"only"`: a list of
-    choices to step through, in the order of the file.
+    `{"choice": "Speaker"}` chooses it (a pattern's label the one of its devices chosen last), `{"step": 1}` (or -1)
+    the next (previous) one there is; `"only"`: a list of choices to step through, in the order of the file.
     """
     choice, step, only = args.get("choice"), args.get("step"), args.get("only")
     if (choice is None) == (step is None) or (choice is not None and not isinstance(choice, str)):
@@ -45,20 +45,22 @@ def _choose(name: str, strip: ChoiceStrip, args: dict[str, Any]) -> Reply:
     if only is not None and (not isinstance(only, list) or not all(isinstance(each, str) for each in only)):
         return _no("bad_args", "only is a list of choices")
     if choice is not None:
-        index = _find(strip, choice)
-        if isinstance(index, Reply):
-            return index
-        if index not in strip.available:
-            return _no("not_there", f"{strip.options[index]} is not there")
+        members = _find(strip, choice)
+        if isinstance(members, Reply):
+            return members
+        found = strip.latest(members)
+        if found is None:
+            return _no("not_there", f"{choice} is not there")
+        index = found
     else:
         subset: set[int] | None = None
         if only:
             subset = set()
             for each in only:
-                found = _find(strip, each)
-                if isinstance(found, Reply):
-                    return found
-                subset.add(found)
+                members = _find(strip, each)
+                if isinstance(members, Reply):
+                    return members
+                subset |= set(members)
         stepped = strip.step(1 if step == 1 else -1, None if subset is None else frozenset(subset))
         if stepped is None:
             return _no("none_there", f"None of {', '.join(only or strip.options)} is there")
@@ -70,16 +72,12 @@ def _choose(name: str, strip: ChoiceStrip, args: dict[str, Any]) -> Reply:
     return Reply("act", True, f"{name}: {strip.options[index]}", data=data)
 
 
-def _find(strip: ChoiceStrip, choice: str) -> int | Reply:
-    """The index of a choice by its name (`options`, exact, else ignoring case), or `#N` (from 1)."""
-    if choice in strip.options:
-        return strip.options.index(choice)
-    folded = [index for index, option in enumerate(strip.options) if option.casefold() == choice.casefold()]
-    if len(folded) == 1:
-        return folded[0]
-    if choice.startswith("#") and choice[1:].isdigit() and 1 <= int(choice[1:]) <= len(strip.options):
-        return int(choice[1:]) - 1
-    return _no("unknown_choice", f"There is no choice {choice} ({', '.join(strip.options)})")
+def _find(strip: ChoiceStrip, choice: str) -> tuple[int, ...] | Reply:
+    """The choices of a name (see `ChoiceStrip.members`): a pattern's label stands for all of its devices."""
+    members = strip.members(choice)
+    if members is None:
+        return _no("unknown_choice", f"There is no choice {choice} ({', '.join(strip.options)})")
+    return members
 
 
 def _no(code: str, message: str) -> Reply:

@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- A choice with a wildcard in `device` and no `card` stands for every output it matches that no other choice names:
+  with two pairs of Bluetooth headphones, `bluez_output.*` gives each one a choice, `Buds` and `Buds 2` (or the start
+  of its description without a `label`), and Select reaches both. Before, only the first match could be chosen. Name
+  the pairs you own in choices before the pattern, and it catches the rest. In Home Assistant and `xtouch-daemon
+  channel` the pattern's label stands for all of its outputs.
 - `xtouch-daemon channel` (short `ch`): other programs tell the running daemon what to do with a channel, e.g. a click
   in polybar. `channel main_output choose Speaker` switches to a choice as Select does (the profile of the card first,
   without pausing the media of browsers), also while the channel is on no strip. `--next`, `--previous`, and
@@ -17,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
   Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.
+
+### Fixed
+
+- After a restart of WirePlumber or PipeWire, a browser could play beside its loudness filter, about 20 dB louder:
+  the filter was not ready when the daemon moved the stream back into it, and the daemon didn't try again until the
+  browser opened a new stream. It tries again every second now (up to 10 times), and meanwhile the stream plays at
+  the volume of the strip.
 
 ## [0.7.0] - 2026-12-10
 

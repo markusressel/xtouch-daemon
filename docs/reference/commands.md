@@ -266,7 +266,10 @@ $ xtouch-daemon channel main_output
 `choose` switches the channel to another choice, the same way Select on its strip does: the card switches its
 profile first if the choice needs one, the media of browsers don't pause, and the strip and Home Assistant show the
 new choice. It works while the channel is on no strip, too. A choice is named by its label (upper or lower case), or by
-`#N`, its place in `choices` from 1.
+`#N`, its place in the list from 1. The label of a choice with a wildcard
+([several devices of one pattern](../configuration/channels/devices.md#several-devices-of-one-pattern)) stands for
+all of its outputs: `choose Buds` picks the one of them that was the default last, and `--toggle Phones,Buds` steps
+through Phones and all of them.
 
 - `choose Speaker` switches to Speaker.
 - `--next` and `--previous` switch to the next or previous choice that is there, in the order of `choices`.
