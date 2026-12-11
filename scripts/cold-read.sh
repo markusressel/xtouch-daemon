@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # A cold read of a documentation page: a reader who knows nothing of the project reads the page and reports where it
-# fails a newcomer (explain back, a task, friction, open questions). The reader runs in an empty directory, so no
-# project instructions, code or other pages reach it; it sees the front page and Concepts as what it read before.
+# fails a newcomer (explain back, a task, friction, open questions). The reader runs in an empty directory under /tmp
+# and may read only there: reads in the repository or the home directory are denied, so no project instructions, code
+# or other pages reach it. It sees the front page and Concepts as what it read before. (The user's own
+# ~/.claude/CLAUDE.md still loads: only --bare skips it, and that needs an API key.)
 #
 #   scripts/cold-read.sh docs/configuration/slots.md [report.md]
 #
@@ -15,7 +17,7 @@ rel=${page#"$root"/}
 report=${2:-/tmp/cold-read/${rel//\//_}}
 model=${MODEL:-sonnet}
 
-dir=$(mktemp -d)
+dir=$(mktemp -d -p /tmp)   # not under $HOME, whose reads are denied below
 trap 'rm -rf "$dir"' EXIT
 before=""
 for prior in docs/index.md docs/concepts.md; do
@@ -52,6 +54,6 @@ EOF
 )
 
 mkdir -p "$(dirname "$report")"
-(cd "$dir" && claude -p "$prompt" --model "$model" --tools Read --allowedTools Read --strict-mcp-config \
-    --no-session-persistence </dev/null) >"$report"
+(cd "$dir" && claude -p "$prompt" --model "$model" --tools Read --allowedTools "Read(./**)" \
+    --disallowedTools "Read(/$root/**)" "Read(/$HOME/**)" --strict-mcp-config --no-session-persistence </dev/null) >"$report"
 echo "$report"
