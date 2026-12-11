@@ -358,6 +358,11 @@ class ChoiceStrip(DeviceStrip):
         another choice is chosen.
         """
         self._state = AudioState()
+        self.recent: list[str] = []
+        """
+        The choices that were the default, by their `options`, the latest last: `step()` goes back to the latest of a
+        subset. Kept over a reload (`carry()`), not over a restart.
+        """
         self.ha_select: MQTTSelect | None = None
         if env.bridge is not None:
             self.ha_select = MQTTSelect(
@@ -416,6 +421,7 @@ class ChoiceStrip(DeviceStrip):
         self.device = self._devices.get(self.choice) if self.choice is not None else None
         self.candidates = tuple(self._devices.values())
         self.card = None
+        self._remember(state)
         self._update_label()
         self._publish_choice()
         if self.device is None:
@@ -489,6 +495,22 @@ class ChoiceStrip(DeviceStrip):
             self.choose(index)
             self._back = back
 
+    def _remember(self, state: AudioState) -> None:
+        """The choice whose device is the default goes last in `recent`."""
+        if self._choosing is not None or self.choice is None or self.device is None:
+            return
+        if not state.is_default(self.device):
+            return
+        option = self.options[self.choice]
+        if self.recent[-1:] != [option]:
+            if option in self.recent:
+                self.recent.remove(option)
+            self.recent.append(option)
+
+    def carry(self, before: ChoiceStrip) -> None:
+        """The order the choices were the default in, from the strip of the same channel before a reload."""
+        self.recent = [option for option in before.recent if option in self.options]
+
     def _choice_config(self) -> ChoiceConfig | None:
         return self.choices[self.choice] if self.choice is not None else None
 
@@ -538,6 +560,42 @@ class ChoiceStrip(DeviceStrip):
         base = self._choosing.choice if self._choosing is not None else self.choice
         after = [index for index in self.available if base is None or index > base]
         self.choose((after or list(self.available))[0])
+
+    def step(self, step: int, only: frozenset[int] | None = None) -> int | None:
+        """
+        The choice after (`step` 1) or before (-1) the one shown, of those there are, wrapping around, in the order of
+        the file; with `only`, of those of the subset. From a choice outside the subset, the one of the subset that
+        was the default last (see `recent`), else its first. None: none of them is there.
+        """
+        there = [index for index in self.available if only is None or index in only]
+        if not there:
+            return None
+        base = self._choosing.choice if self._choosing is not None else self.choice
+        if only is not None and base not in only:
+            latest = next(
+                (self.options.index(option) for option in reversed(self.recent) if self.options.index(option) in there),
+                None,
+            )
+            return there[0] if latest is None else latest
+        if base is None:
+            return there[0] if step > 0 else there[-1]
+        if step > 0:
+            return next((index for index in there if index > base), there[0])
+        return next((index for index in reversed(there) if index < base), there[-1])
+
+    @property
+    def choosing(self) -> bool:
+        """Whether a switch is on its way (the card switches profile, or the device becomes the default)."""
+        return self._choosing is not None
+
+    def chosen(self, index: int) -> bool:
+        """Whether the choice is the default already, with no switch on its way."""
+        return (
+            self._choosing is None
+            and self.choice == index
+            and self.device is not None
+            and self._state.is_default(self.device)
+        )
 
     def show_next(self) -> None:
         """The strip shows the next choice whose device is there; the default stays (see `pinned_choice`)."""

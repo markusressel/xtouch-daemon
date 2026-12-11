@@ -33,6 +33,7 @@ from xtouch_daemon.strips import build_strip, look_of
 from xtouch_daemon.strips.apps import AppStrip, AutoStrip
 from xtouch_daemon.strips.base import Identity, Look, StripController, StripEnv, VolumeStrip
 from xtouch_daemon.strips.custom import custom_strips
+from xtouch_daemon.strips.device import ChoiceStrip
 from xtouch_daemon.strips.value import LIT, WatchedLine
 from xtouch_daemon.system.commands import Commands
 from xtouch_daemon.system.launch import Launcher
@@ -441,12 +442,16 @@ class SlotMixer:
     def carry(self, before: SlotMixer) -> None:
         """
         Goes on from where `before` was (a reload): the `apps` channels with the same id keep the volume they set
-        on the streams that come, which a paused video's browser ended.
+        on the streams that come, which a paused video's browser ended; channels with choices keep the order their
+        choices were the default in.
         """
         for name, controller in self.channels.items():
             old = before.channels.get(name)
-            if isinstance(controller, AppStrip) and isinstance(old, AppStrip):
-                controller.carry(old)
+            match controller, old:
+                case AppStrip(), AppStrip():
+                    controller.carry(old)
+                case ChoiceStrip(), ChoiceStrip():
+                    controller.carry(old)
 
     def close(self) -> None:
         self.controls.close()

@@ -326,3 +326,30 @@ async def test_headphones_that_connect_take_over_and_give_back_when_they_leave(
     strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False))
     await settle()
     assert backend.calls == []
+
+
+async def test_a_step_through_a_subset_goes_back_to_the_one_of_it_chosen_last(
+    surface: RecordingSurface, env: StripEnv
+) -> None:
+    strip = make_choices(surface, env)
+    phones_and_buds = frozenset({0, 2})
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER))
+    # none of the subset was the default yet: its first
+    assert strip.step(1, phones_and_buds) == 0
+    # in it, the next one of it in the order of the file, wrapping around
+    strip.update(sound(default=PHONES))
+    assert strip.step(1, phones_and_buds) == 2
+    strip.update(sound(default=BUDS))
+    assert strip.step(1, phones_and_buds) == 0
+    assert strip.step(-1, phones_and_buds) == 0
+    # from outside it, back to the one of it that was the default last
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER))
+    assert strip.step(1, phones_and_buds) == 2
+    # one that is not there is left out
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER, buds=False))
+    assert strip.step(1, phones_and_buds) == 0
+    assert strip.step(1, frozenset({2})) is None
+    # a reload keeps the order
+    again = make_choices(RecordingSurface(), env)
+    again.carry(strip)
+    assert again.recent == ["Phones", "Buds", "Speaker"]

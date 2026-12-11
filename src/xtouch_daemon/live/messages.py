@@ -21,7 +21,7 @@ VERSION = 2
 """Changes when a line means something else; a client ignores lines of another version."""
 
 
-FEATURES = ("preview", "mode", "override", "play", "situation", "on_device", "test", "log")
+FEATURES = ("preview", "mode", "override", "play", "situation", "on_device", "test", "log", "act")
 """The requests this daemon takes. An older daemon tells none, so the GUI knows that it can't preview."""
 
 
@@ -299,6 +299,22 @@ class SlotsState:
 
 
 @dataclass(frozen=True)
+class ChannelView:
+    """A channel of the configuration, whether a strip shows it or not: what `Act` can do to it."""
+
+    id: str
+    """The id of the channel (`[channel.<id>]`)."""
+    choices: tuple[str, ...] = ()
+    """The names of its `choices` (their labels, else devices, made unique); empty for a channel without."""
+    available: tuple[str, ...] = ()
+    """The choices that are there now (their device, or their card with its profile)."""
+    choice: str | None = None
+    """The choice it shows, or switches to; None while none is there, or without choices."""
+    choosing: bool = False
+    """Whether a switch to `choice` is on its way (its card switches profile, or it becomes the default)."""
+
+
+@dataclass(frozen=True)
 class Snapshot:
     """The state of the daemon and of everything the device shows."""
 
@@ -361,6 +377,8 @@ class Snapshot:
     The `text_hash()` of the configuration file the daemon took last, None for none (or an older daemon). The GUI
     tells by it that the daemon runs a file the GUI finds problems in: the GUI runs older code then.
     """
+    channels: tuple[ChannelView, ...] = ()
+    """The channels of the configuration, in the order of the file; empty from an older daemon."""
 
 
 @dataclass(frozen=True)
@@ -419,6 +437,18 @@ class SetOverride:
 
     state: str
     value: str
+
+
+@dataclass(frozen=True)
+class Act:
+    """
+    An action of another program (`xtouch-daemon channel`): `action` on `target` (`channel:<id>`), with its `args`.
+    The daemon does it as the button of the device does, and answers with a `Reply` of kind "act".
+    """
+
+    target: str
+    action: str
+    args: dict[str, Any] = dataclasses.field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -481,6 +511,7 @@ type DaemonRequest = (
     | EndPreview
     | SetMode
     | SetOverride
+    | Act
     | Play
     | ForgetDevice
     | StartTest
@@ -548,7 +579,7 @@ class LogLines:
     """The records the daemon kept, the answer to `WatchLog`: the client starts over with them."""
 
 
-type ReplyKind = Literal["preview", "ended", "mode", "override", "test", "test_ended", "error"]
+type ReplyKind = Literal["preview", "ended", "mode", "override", "act", "test", "test_ended", "error"]
 
 
 @dataclass(frozen=True)
@@ -558,13 +589,17 @@ class Reply:
     not, e.g. the errors of the configuration, as `check-config` tells them). "ended": the preview of this client
     ended, `message` says why. "mode" and "override": whether a `SetMode` (`message` is the mode then,
     or why not) or a `SetOverride` was carried out. "test": whether a `StartTest` runs now (`message` says why not).
-    "test_ended": the test of this client ended, `message` says why. "error": a request could not be read, or is not
-    allowed.
+    "test_ended": the test of this client ended, `message` says why. "act": whether an `Act` was carried out (`code`
+    says why not, for programs, `data` what it did). "error": a request could not be read, or is not allowed.
     """
 
     kind: ReplyKind
     ok: bool
     message: str = ""
+    code: str | None = None
+    """Why not, for programs (an `Act`): `unknown_target`, `unknown_action`, `bad_args`, `unknown_choice`, ..."""
+    data: dict[str, Any] | None = None
+    """What an `Act` did, e.g. `{"channel": "main_output", "choice": "Speaker"}`."""
 
 
 def text_hash(text: str) -> str:

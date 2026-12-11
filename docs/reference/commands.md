@@ -12,6 +12,7 @@
 | [`xtouch-daemon virtual-device`](#virtual-device) | Runs a virtual X-Touch Extender, for trying the daemon without a physical control surface. |
 | [`xtouch-daemon status`](#status) | Shows what the running daemon shows on each strip now, and its connections. |
 | [`xtouch-daemon mode`](#mode) | Shows the running daemon's mode, or picks another one. |
+| [`xtouch-daemon channel`](#channel) | Shows the channels of the running daemon, or switches one to another of its `choices`. |
 | [`xtouch-daemon why`](#why) | Says why a slot shows what it shows, or where a channel is and why. |
 | [`xtouch-daemon mumble-plugin`](#mumble-plugin) | Shows, builds or installs the Mumble plugin for the strips of people. |
 | [`xtouch-daemon teamspeak-plugin`](#teamspeak-plugin) | Shows, builds or installs the TeamSpeak plugin for the strips of people. |
@@ -27,7 +28,7 @@ Every command takes `-h`/`--help`. `xtouch-daemon -V` (`--version`) shows the ve
 `check-config`, `list-apps`, `test` and `gui` take it. (`simulate` and `init-config` take the file as an argument.)
 
 `--json` prints JSON instead of text, for scripts and coding agents. `check-config`, `list-devices`, `list-apps`,
-`status`, `mode`, `why` and `simulate` take it; see [JSON output](#json-output).
+`status`, `mode`, `channel`, `why` and `simulate` take it; see [JSON output](#json-output).
 
 As root, every command except `schema` and `simulate` fails: the daemon and the tools around it run as your user.
 A configuration file that other users can change is an error too, see
@@ -244,6 +245,49 @@ one that is on, and says whether it was picked by hand. `mode gaming` picks the 
 `--previous` the one after or before it, and `auto` (no mode name) lets the rules decide again. It needs the running
 daemon. How long a pick lasts: [States and modes](../configuration/slots.md#states-and-modes).
 
+## `channel`
+
+```shell
+xtouch-daemon channel [CHANNEL]
+xtouch-daemon channel CHANNEL choose CHOICE | --next | --previous | --toggle A,B [--only A,B] [--wait]
+```
+
+Tells the running daemon what to do with a channel, for a click in a bar, a hotkey or a script. `ch` is short for
+`channel`. Without a channel it lists the channels and the choice each one shows. With a channel it lists the
+`choices` of that channel: `*` marks the one it shows, `-` one that is not there (Bluetooth headphones that are off):
+
+```
+$ xtouch-daemon channel main_output
+  Phones
+* Speaker
+- Buds
+```
+
+`choose` switches the channel to another choice, the same way Select on its strip does: the card switches its
+profile first if the choice needs one, the media of browsers don't pause, and the strip and Home Assistant show the
+new choice. It works while the channel is on no strip, too. A choice is named by its label (upper or lower case), or by
+`#N`, its place in `choices` from 1.
+
+- `choose Speaker` switches to Speaker.
+- `--next` and `--previous` switch to the next or previous choice that is there, in the order of `choices`.
+- `--only A,B` with `--next` or `--previous` steps through those choices only. From another choice, it goes back to
+  the one of them that was chosen last.
+- `--toggle A,B` is short for `--next --only A,B`.
+- `--wait` returns once the switch is done, at most 15 seconds later. Without it, `choose` returns when the switch
+  starts.
+
+In a [polybar](https://github.com/polybar/polybar) module, a left click switches between your headphones and a right
+click picks the speakers:
+
+```ini
+click-left = xtouch-daemon channel main_output choose --toggle Phones,Buds
+click-right = xtouch-daemon channel main_output choose Speaker
+```
+
+The exit code tells a script what went wrong: 1 the daemon refused (no such channel or choice, or the choice is not
+there), 2 wrong arguments, 3 none of the choices of `--only` is there, 4 no daemon runs, 5 the daemon is older than
+the command and needs a restart.
+
 ## `why`
 
 ```shell
@@ -296,6 +340,7 @@ With `--json`, a command prints one JSON object instead of its text. The keys:
 | `list-apps` | `apps`: per application its `app`, `alias`, `binary`, `presets`, `volume`, `muted`, `paused` and where it `goes_to`. |
 | `status` | `daemon_version`, the connections (`control_surface`, `virtual`, `sound_server`, `mqtt`, `homeassistant`, `voip`; `null` for one the daemon does not have), `showing` (`configuration`, `test`, `simulation` or `preview`), `mode`, `mode_by_hand`, `states_on` (each state with what turned it on), `waiting`, and `strips`: per strip its `slot` (`channel`, `pool`, `member`), `lcd`, `color`, `leds`, `fader` (0 to 1), `touched`, `meter`, `ring`, `ring_mode` and `controls`. |
 | `mode` | `mode`, `by_hand`, `modes`; after a pick only the `mode` picked. |
+| `channel` | `channels`: per channel its `id`, `choices`, those `available`, the `choice` it shows and whether a switch to it is on its way (`choosing`); with a channel only that channel. After `choose`: the `channel` and the `choice`. |
 | `why` | For a slot: `slot`, `candidate`, `channel`, `pool`, `member` and the lines of `why`. For a channel: `channel`, `where` and `hold`. For a slot, `hold` (`subject`, `present`, `reasons`, `pending`) and `then` come with the rest. |
 | `simulate` | `slots` (per slot `slot`, `shows`, `channel`, `pool`, `member`, `why`) and `waiting`; with `--table` the `outcomes`; with `--replay` the `events`, the `summary` and the `flaps`. |
 

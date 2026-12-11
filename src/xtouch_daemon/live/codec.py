@@ -9,6 +9,8 @@ from typing import Any
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.messages import (
     VERSION,
+    Act,
+    ChannelView,
     EndLog,
     EndPreview,
     EndTest,
@@ -90,7 +92,7 @@ def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | 
     if "known_devices" in data:
         return KnownDevices(tuple(KnownDevice(**device) for device in data["known_devices"]))
     if "reply" in data:
-        return Reply(data["reply"], bool(data["ok"]), str(data.get("message", "")))
+        return Reply(data["reply"], bool(data["ok"]), str(data.get("message", "")), data.get("code"), data.get("data"))
     if "twin" in data:
         twin = data["twin"]
         slots = _slots(twin["slots"])
@@ -122,6 +124,14 @@ def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | 
         tuple(data.get("broken_touch", ())),
         data.get("daemon_code"),
         data.get("file_taken"),
+        # a daemon before 0.8.0 tells no channels
+        tuple(_channel(channel) for channel in data.get("channels", ())),
+    )
+
+
+def _channel(value: dict[str, Any]) -> ChannelView:
+    return ChannelView(
+        value["id"], tuple(value["choices"]), tuple(value["available"]), value["choice"], bool(value["choosing"])
     )
 
 
@@ -204,7 +214,12 @@ def _voip(value: dict[str, Any] | None) -> VoipState | None:
 
 
 def encode_reply(reply: Reply) -> bytes:
-    return json.dumps({"reply": reply.kind, "ok": reply.ok, "message": reply.message}).encode() + b"\n"
+    data: dict[str, Any] = {"reply": reply.kind, "ok": reply.ok, "message": reply.message}
+    if reply.code is not None:
+        data["code"] = reply.code
+    if reply.data is not None:
+        data["data"] = reply.data
+    return json.dumps(data).encode() + b"\n"
 
 
 _REQUEST_NAMES: dict[type, str] = {
@@ -213,6 +228,7 @@ _REQUEST_NAMES: dict[type, str] = {
     EndPreview: "end_preview",
     SetMode: "mode",
     SetOverride: "override",
+    Act: "act",
     Play: "play",
     ForgetDevice: "forget_device",
     StartTest: "test",
@@ -243,6 +259,8 @@ def encode_request(request: Request) -> bytes:
         data["mode"] = request.mode
     elif isinstance(request, SetOverride):
         data |= {"state": request.state, "value": request.value}
+    elif isinstance(request, Act):
+        data |= {"target": request.target, "action": request.action, "args": request.args}
     elif isinstance(request, ForgetDevice):
         data |= {"name": request.name, "direction": request.direction}
     elif isinstance(request, Play):
@@ -282,6 +300,11 @@ def decode_request(line: bytes) -> Request:
             return SetMode(mode)
         case {"request": "override", "state": str(state), "value": str(value)}:
             return SetOverride(state, value)
+        case {"request": "act", "target": str(target), "action": str(action)}:
+            args = data.get("args", {})
+            if not isinstance(args, dict):
+                raise ValueError("args is no object")
+            return Act(target, action, args)
         case {"request": "forget_device", "name": str(name), "direction": "output" | "input" as direction}:
             return ForgetDevice(name, direction)
         case {"request": "play", "event": str(name), "strip": int(strip)} if name in _EVENTS:

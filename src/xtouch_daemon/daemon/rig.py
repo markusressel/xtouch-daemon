@@ -17,11 +17,12 @@ from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import PW_RECORD, Capturer
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.model import Config
+from xtouch_daemon.daemon.actions import act
 from xtouch_daemon.daemon.binder import SlotMixer
 from xtouch_daemon.daemon.desk import Desk, touchless
 from xtouch_daemon.daemon.slots import BATCH, PROCESS_INTERVAL, SlotEngine
 from xtouch_daemon.hardware.surface import Surface
-from xtouch_daemon.live.messages import Reply
+from xtouch_daemon.live.messages import Act, Reply
 from xtouch_daemon.live.server import voip_state
 from xtouch_daemon.slots.resolver import Result
 from xtouch_daemon.slots.states import Override
@@ -222,6 +223,13 @@ class Rig:
         self.slots.set_override(name, Override(value))
         self.step()
         return Reply("override", True, value)
+
+    def act(self, request: Act) -> Reply:
+        """An action of another program (`live.Act`) on a channel, as its button does it (see `daemon.actions`)."""
+        reply = act(self.mixer.channels, request)
+        if reply.ok:
+            self.logger.info(f"Action {request.action} on {request.target}: {reply.message} ({MANUAL})")
+        return reply
 
     def _on_chord(self) -> None:
         if self.slots.fixed:
