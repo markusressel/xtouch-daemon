@@ -1,10 +1,12 @@
 """Strips for the playback streams of applications: a configured group of them, or one `auto` picked."""
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 
+from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.loudness import sink_name
 from xtouch_daemon.audio.meter import CaptureTarget
 from xtouch_daemon.audio.model import AudioState, Stream
@@ -21,6 +23,11 @@ if TYPE_CHECKING:
     from xtouch_daemon.strips.homeassistant import HomeAssistantControls
 
 _LOGGER = logging.getLogger(__name__)
+
+MOVE_RETRY = 1.0
+"""Seconds until a stream that didn't go to the loudness filter tries again (its sink may not be ready yet)."""
+MOVE_TRIES = 10
+"""How often a stream tries to go to the loudness filter before it stays out of it."""
 
 
 class AppStrip(VolumeStrip):
@@ -75,6 +82,8 @@ class AppStrip(VolumeStrip):
         self._output: Stream | None = None
         """The stream that comes out of the loudness filter, while there is one."""
         self._moving: set[int] = set()
+        self._move_failures: dict[int, int] = {}
+        """How often each stream failed to go to the loudness filter."""
         self._profile_notice: str | None = None
         """The profile the LCD names after a press of `loudness_profile`, or of `loudness` that turns it on."""
         """The streams on their way to the loudness filter."""
@@ -240,7 +249,7 @@ class AppStrip(VolumeStrip):
         self._output = output
         self._moving &= {index for index, stream in streams.items() if stream.sink != sink}
         for index, stream in streams.items():
-            if stream.sink != sink and index not in self._moving:
+            if stream.sink != sink and index not in self._moving and self._move_failures.get(index, 0) < MOVE_TRIES:
                 self._moving.add(index)
                 _LOGGER.info(f"{self.label}: {stream.app} plays through the loudness filter")
                 self.run_command(self._move_in(stream, sink), f"loudness filter for {stream.app}")
@@ -257,10 +266,35 @@ class AppStrip(VolumeStrip):
         first: at 100 % on the output, it would play louder for a moment.
         """
         backend = self.env.backend
-        await backend.move_stream(stream.index, sink)
+        try:
+            await backend.move_stream(stream.index, sink)
+        except AudioCommandError:
+            await self._move_failed(stream)
+            raise
+        self._move_failures.pop(stream.index, None)
         await backend.set_stream_volume(stream.index, 100)
         if stream.muted:
             await backend.set_stream_mute(stream.index, False)
+
+    async def _move_failed(self, stream: Stream) -> None:
+        """
+        Until it goes to the filter, the stream plays at the volume of the strip, not at the 100 % it had in the
+        filter (after a restart of the sound server it is back on the output): it tries again in a moment.
+        """
+        self._move_failures[stream.index] = self._move_failures.get(stream.index, 0) + 1
+        if self.group_volume is not None and stream.volume != self.group_volume:
+            with contextlib.suppress(AudioCommandError):
+                await self.env.backend.set_stream_volume(stream.index, self.group_volume)
+
+        async def again() -> None:
+            await asyncio.sleep(MOVE_RETRY)
+            self._moving.discard(stream.index)
+            if self.state is not None:
+                self.update(self.state)
+
+        task = asyncio.create_task(again(), name=f"{self.identity.name}: loudness filter for {stream.app} again")
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
 
     @property
     def title(self) -> str:

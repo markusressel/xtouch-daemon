@@ -23,6 +23,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
   Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.
 
+### Fixed
+
+- After a restart of WirePlumber or PipeWire, a browser could play beside its loudness filter, about 20 dB louder:
+  the filter was not ready when the daemon moved the stream back into it, and the daemon didn't try again until the
+  browser opened a new stream. It tries again every second now (up to 10 times), and meanwhile the stream plays at
+  the volume of the strip.
+
 ## [0.7.0] - 2026-12-10
 
 ### Added

@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import replace
 
 import pytest
@@ -14,7 +15,7 @@ from xtouch_daemon.config.audio_strips import AppsStripConfig, AutoStripConfig
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.strips import look_of
-from xtouch_daemon.strips.apps import AppGroupStrip, AutoStrip
+from xtouch_daemon.strips.apps import MOVE_RETRY, AppGroupStrip, AutoStrip
 from xtouch_daemon.strips.base import Look, StripController, StripEnv
 
 BROWSERS = ("brave", "firefox")
@@ -790,3 +791,28 @@ async def test_a_group_stays_while_its_channel_is_present(surface: RecordingSurf
     present.clear()
     strip.update(state())
     assert not strip.active
+
+
+async def test_a_stream_the_loudness_filter_did_not_take_plays_at_the_strips_volume_and_tries_again(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    env.commands.loudness = Filters()  # type: ignore[assignment]
+    strip = group(surface, env)
+    strip.loudness = ID.id
+    sink = sink_name(ID.id)
+    output = replace(stream(50, "pipewire", "pipewire", volume=40), sink="speaker", loudness=ID.id)
+    strip.group_volume = 40
+    # the sound server restarted: the browser is back on the speaker at the 100 % it had in the filter, and the filter
+    # is not ready for it yet
+    backend.failing.add("move_stream")
+    strip.update(replace(state(replace(stream(1, volume=100), sink="speaker")), filters=(output,)))
+    await settle()
+    # not 20 dB louder meanwhile: the volume of the strip
+    assert backend.calls == [("move_stream", 1, sink), ("set_stream_volume", 1, 40)]
+
+    backend.calls.clear()
+    backend.failing.clear()
+    await asyncio.sleep(MOVE_RETRY)
+    await settle()
+    # again, by itself, without a new state
+    assert backend.calls == [("move_stream", 1, sink), ("set_stream_volume", 1, 100)]
