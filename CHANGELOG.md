@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `xtouch-daemon channel` (short `ch`): other programs tell the running daemon what to do with a channel, e.g. a click
+  in polybar. `channel main_output choose Speaker` switches to a choice as Select does (the profile of the card first,
+  without pausing the media of browsers), also while the channel is on no strip. `--next`, `--previous`, and
+  `--toggle Phones,Buds` steps through some choices only; from another choice it goes back to the one of them chosen
+  last. `--wait` returns once the switch is done, and the exit codes tell a refusal (1), none there (3), no daemon (4)
+  and a daemon that is too old (5) apart. `channel` alone lists the channels and their choices, also as `--json`.
+
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
   Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.
 

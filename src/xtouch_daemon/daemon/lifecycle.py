@@ -33,6 +33,7 @@ from xtouch_daemon.config.audio_strips import AppsStripConfig
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import default_config_path, load_config, parse_config
 from xtouch_daemon.config.model import Config
+from xtouch_daemon.daemon.actions import channel_views
 from xtouch_daemon.daemon.binder import SlotMixer
 from xtouch_daemon.daemon.device_memory import DEVICES_FILE_NAME, DeviceMemory
 from xtouch_daemon.daemon.homeassistant import SlotEntities
@@ -49,6 +50,7 @@ from xtouch_daemon.homeassistant.client import HomeAssistant
 from xtouch_daemon.live.log import LogBuffer
 from xtouch_daemon.live.messages import (
     FEATURES,
+    Act,
     DaemonRequest,
     EndPreview,
     EndTest,
@@ -508,6 +510,8 @@ class Daemon(Rig):
                 return self.request_mode(name)
             case SetOverride(state=name, value=value):
                 return self.request_override(name, value)
+            case Act():
+                return self.act(request)
             case Play(event=event, preview=True):
                 if (session := self._twins.get(client)) is not None:
                     session.twin.play(event)
@@ -1066,6 +1070,7 @@ class Daemon(Rig):
                 (participant.name for participant in self.voip.participants if participant.talking),
             ),
             broken_touch=tuple(sorted(index + 1 for index in self.surface.broken_touch)),
+            channels=channel_views(self.mixer.channels),
         )
 
     def _status(self) -> str:
@@ -1094,5 +1099,7 @@ def _refused(request: DaemonRequest) -> Reply | None:
             return Reply("mode", False, why)
         case SetOverride():
             return Reply("override", False, why)
+        case Act():
+            return Reply("act", False, why, code="stopping")
         case _:
             return None
