@@ -44,7 +44,7 @@ ApplicationWindow {
 
     Shortcut { sequence: "Ctrl+M"; onActivated: window.mixer.setCompact(!window.mixer.compact) }
     Shortcut { sequence: "Ctrl+T"; onActivated: window.mixer.setKeepOnTop(!window.mixer.keepOnTop) }
-    Shortcut { sequence: StandardKey.Quit; onActivated: window.close() }
+    Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
 
     ColumnLayout {
         anchors.fill: parent
