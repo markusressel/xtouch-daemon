@@ -1022,6 +1022,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Choices">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#several-devices-of-one-pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Several devices of one pattern
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3095,6 +3112,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Choices">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#several-devices-of-one-pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Several devices of one pattern
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3400,7 +3434,7 @@ card to the profile it needs first:</p>
 <tr>
 <td><code>device</code></td>
 <td>required</td>
-<td>The node name or description, wildcards as above (the first match).</td>
+<td>The node name or description, wildcards as above. Without <code>card</code>, a wildcard stands for every output it matches; see <a href="#several-devices-of-one-pattern">Several devices of one pattern</a>. With <code>card</code>, the first match.</td>
 </tr>
 <tr>
 <td><code>label</code></td>
@@ -3463,6 +3497,32 @@ the card name without <code>alsa_card.</code>, a dot, and the output part of the
 <li><strong>Without making it the default:</strong> give Select the action <code>next</code>, e.g. <code>select = { hold = "next" }</code> (<code>press</code> does
   it at a press). See <a href="../../strip/leds/#buttons">Buttons</a>.</li>
 <li>A default chosen elsewhere (pavucontrol, headphones that connect) shows on the strip if it is one of the choices.</li>
+</ul>
+<h3 id="several-devices-of-one-pattern">Several devices of one pattern<a class="headerlink" href="#several-devices-of-one-pattern" title="Permanent link">&para;</a></h3>
+<p>With two pairs of Bluetooth headphones connected, <code>device = "bluez_output.*"</code> matches both. A choice with a wildcard
+and no <code>card</code> gives each output it matches a choice of its own, so Select reaches both pairs. An output that another
+choice names already is left out, so you can name the pairs you own and let the pattern catch the rest:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[[channel.out.choices]]</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Liberty"</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"soundcore Liberty 4 Pro"</span><span class="w">   </span><span class="c1"># by its description</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">switch_on_connect</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">[[channel.out.choices]]</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Buds"</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"bluez_output.*"</span><span class="w">            </span><span class="c1"># every other Bluetooth output: Buds, Buds 2, ...</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">switch_on_connect</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</span></code></pre></div>
+<ul>
+<li><strong>Where and in which order:</strong> the outputs of the pattern come where the pattern is in <code>choices</code>, in the order they
+  were first there.</li>
+<li><strong>Labels:</strong> the first output of the pattern shows the pattern's <code>label</code>, the second <code>label 2</code>, and so on. Without a
+  <code>label</code>, each one shows the start of its description, e.g. <code>Fairbud</code> for "Fairbuds 2".</li>
+<li><strong>An output that leaves</strong> keeps its choice, which is then not there, until the daemon restarts or loads the
+  configuration again.</li>
+<li><strong>Every option of the pattern</strong> (<code>switch_on_connect</code>, <code>min_volume</code>, <code>max_volume</code>) holds for each of its outputs.</li>
+<li><strong>By name:</strong> the label of the pattern stands for all of its outputs in Home Assistant and in
+  <a href="../../../reference/commands/#channel"><code>xtouch-daemon channel</code></a>: choosing <code>Buds</code> switches to the one of them that
+  was the default last.</li>
 <li>Two choices on the same card and profile only switch the default.</li>
 <li>Fader, Mute and the encoder act on the output of the choice shown, in the choice's range, else the strip's.</li>
 <li>While no choice is there, the strip is dark and shows <code>off</code>; <code>"out if present"</code> in a slot shows something else.</li>
@@ -3482,13 +3542,13 @@ a volume range. The GUI shows <code>profiles</code> only for a channel that has 
 <p>A sound card has profiles that decide which outputs and inputs it has, e.g. analog or digital (S/PDIF, IEC958)
 output. Each profile has an output of its own, so name <code>device</code> with a wildcard that matches all of them. Rec
 switches the card to the next profile:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[channel.out]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"output"</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"alsa_output.pci-0000_11_00.4.*"</span><span class="w">   </span><span class="c1"># the analog and the digital output of the card</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">profiles</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"Phones"</span><span class="p">,</span><span class="w"> </span><span class="n">profile</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"output:analog-stereo+input:analog-stereo"</span><span class="w"> </span><span class="p">},</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"Speaker"</span><span class="p">,</span><span class="w"> </span><span class="n">profile</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"output:iec958-stereo+input:analog-stereo"</span><span class="p">,</span><span class="w"> </span><span class="n">max_volume</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">200</span><span class="w"> </span><span class="p">},</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">]</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[channel.out]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"output"</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"alsa_output.pci-0000_11_00.4.*"</span><span class="w">   </span><span class="c1"># the analog and the digital output of the card</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">profiles</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"Phones"</span><span class="p">,</span><span class="w"> </span><span class="n">profile</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"output:analog-stereo+input:analog-stereo"</span><span class="w"> </span><span class="p">},</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"Speaker"</span><span class="p">,</span><span class="w"> </span><span class="n">profile</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"output:iec958-stereo+input:analog-stereo"</span><span class="p">,</span><span class="w"> </span><span class="n">max_volume</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">200</span><span class="w"> </span><span class="p">},</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">]</span>
 </span></code></pre></div>
 <table>
 <thead>
