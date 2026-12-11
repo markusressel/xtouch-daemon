@@ -617,5 +617,11 @@
     "topic": "monitoring",
     "question": "I run Prometheus and Grafana on my home server. Can I see in Grafana whether my control surface is connected and how often I press its buttons?",
     "answer": "Yes: turn on `[metrics]` (`enabled = true`; off by default). The daemon then serves its metrics for Prometheus at `http://<listen>:<port>/metrics`, by default on 127.0.0.1 port 9798; for Prometheus on another machine, set `listen = \"0.0.0.0\"` (the metrics have no password) and add the computer as a target of a scrape job. `xtouch_surface_connected` is 1 while the control surface is connected, and `xtouch_button_presses_total` counts the presses by `strip` and `button`. The GUI has the options on the page Settings, under Metrics; a reload takes them."
+  },
+  {
+    "id": "q35",
+    "topic": "mixer",
+    "question": "On my laptop I don't have the control surface with me. Is there a window where I can set the volume of Firefox and move it to my Bluetooth headphones, and can it switch my main_output channel to Speaker when the daemon runs?",
+    "answer": "Yes: the mixer, `xtouch-mixer` (or `xtouch-daemon mixer`, \"X-Touch Extender Mixer\" in the desktop menu; in xtouch-daemon-gui-bin or the extra `gui`). It needs no daemon. Firefox has a strip in Playback: drag its fader, and drag its LCD onto the strip of the headphones in Outputs to move it (or click the output button under its LCD). While the daemon runs, the section Channels has a strip for main_output with a button per choice; clicking Speaker switches it through the daemon as Select does (without pausing the browser's media). Compact (Ctrl+M) and on top (Ctrl+T) suit a laptop."
   }
 ]

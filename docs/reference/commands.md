@@ -485,6 +485,24 @@ Qt keeps the QML of the window it compiled in the runtime directory (`$XDG_RUNTI
 memory), not in `~/.cache`: after an upgrade it writes all of it again, which took 7 to 16 s on ZFS. Each boot starts
 with an empty cache, which costs the first start less than 0.1 s. `QML_DISK_CACHE_PATH` sets another place.
 
+## `mixer`
+
+```shell
+xtouch-daemon mixer
+xtouch-mixer
+```
+
+Shows the [mixer](../guides/mixer.md): the volumes of the applications, outputs and inputs, and the channels of the
+running daemon. It needs the same optional part `gui` as `gui`; `xtouch-mixer` is the same command on its own (the Arch
+package `xtouch-daemon-gui-bin` has it, with the desktop entry "X-Touch Extender Mixer").
+
+It has its own connection to the sound server (it is the client `xtouch-mixer` there), so it works without a daemon.
+While a daemon runs, it reads its live view and asks it to switch choices, even loudness and the volume and Mute of a
+channel, as `channel` does; it tries to reach a daemon every 3 s. Its meters are passive captures with `pw-record` of
+the strips in view, 20 readings a second, which stop 0.3 s after a strip scrolls out of view. It keeps what it shows
+(sections, compact, on top, meters, the size of each layout) in `~/.config/xtouch-daemon/xtouch-mixer.conf`, and takes
+the theme of the GUI.
+
 ## `simulate`
 
 ```shell

@@ -1,12 +1,49 @@
 # Design: a software mixer
 
-Status: prototype of phase 1 on the branch `feat/mixer-prototype`, to judge the feel. The page Mixer
-(`xtouch-daemon gui --page mixer`, first in the rail) has the tabs Playback, Recording, Outputs, Inputs and Cards:
-volume (up to 150 %), Mute, balance, moving a stream or a recording, the default, the port and the card profile (with
-the null-output hold of `PulseBackend`). It reads and writes the sound server through its own `PulseBackend` in a
-thread (`gui/quick/window/mixer_audio.py`), slider writes coalesced (`gui/domain/mixer.py`), so it works without a
-daemon. Not built: meters, channels and slots, `Act`, the compact one-line rows, `xtouch-daemon mixer`, the window
-geometry per start page (the panel Device still takes the top of the window), the 300 ms delay for short streams.
+Status: built on the branch `feat/mixer-prototype` as a standalone application, to try out; the rest of this page
+is the proposal it started from. The user decided on shape B below (a window of its own, not a page of the editor), and
+on the daemon's features in the first version. See [Mixer](../../guides/mixer.md) for what it does.
+
+## As built
+
+```mermaid
+graph LR
+    QML[XTouch.Mixer QML] --> Mixer[mixer/backend.py Mixer]
+    Mixer --> Domain[gui/domain/mixer*.py]
+    Mixer --> Audio[mixer/audio.py MixerAudio thread]
+    Mixer --> Link[mixer/link.py DaemonLink]
+    Audio --> Pulse[PulseBackend, xtouch-mixer]
+    Audio --> Levels[LevelBank: a Meter per strip in view]
+    Link --> Live[LiveView: Snapshot, Act]
+```
+
+| Module | What |
+|---|---|
+| `cli/mixer.py` | `xtouch-daemon mixer` and the console script `xtouch-mixer` (`pyproject.toml`); without the extra `gui` it says how to install it. |
+| `gui/quick/mixer/app.py` | `run_mixer()`: a `QApplication`, `make_engine()` (the theme and style of the GUI) and `XTouch.Mixer/MixerWindow.qml`. Nothing of the editor: no document, no forms, no pages. |
+| `gui/quick/mixer/backend.py` | `Mixer`, the root object of the QML: the strips (`KeyedListModel`, key per strip), the cards, the sections, the strips of the control surface, the levels, and the slots for every change. |
+| `gui/quick/mixer/audio.py` | `MixerAudio`: its own `PulseBackend` in a thread with an asyncio loop; the writes through `Coalescer`, the meters through `LevelBank`. |
+| `gui/quick/mixer/link.py` | `DaemonLink`: the `LiveView` of the daemon (retried every 3 s), its snapshot as a `DaemonView`, `Act` requests and their refusals. |
+| `gui/quick/mixer/settings.py` | What it remembers (`xtouch-mixer.conf`): hidden sections, compact, on top, meters, the size of each layout. |
+| `gui/domain/mixer.py` | Pure: `mixer_strips(audio, daemon, hidden)` joins the sound server with the daemon (a stream's channel by `ChannelView.streams`, an output's by `devices`, the strip of the control surface by the slots), `section_items`, `card_rows`, `surface_strips`, `volume_text` (percent and dB of the cubic volume). |
+| `gui/domain/mixer_writes.py` | `Change` → `write_of()` (the sound server) or `act_of()` (a channel: `choose`, `volume`, `mute`, `loudness`, `loudness_profile`); `Coalescer`. |
+| `gui/domain/mixer_levels.py` | `level_targets()` per strip (post-fader: a stream's own node, an output's monitor scaled by its gain), `LevelBank` (a `Meter` of `audio/meter.py` per strip in view, falling one LED per reading). |
+| `qml/XTouch/Mixer/` | `MixerWindow`, `MixerToolbar`, `SurfaceBar`, `StripBank` (a horizontal `ListView`: it builds only the strips in view, which are the ones metered), `MixerStrip` and its parts in the look of the device: `StripLcd`, `BalanceKnob`, `StripKey`, `StripFader`, `StripMeter`; `SectionDivider`, `ChoicePopover`, `CardsPopover`. |
+| `daemon/actions.py` | The `Act` actions `volume`, `mute`, `loudness`, `loudness_profile`, and `ChannelView` with kind, label, color, volume, Mute, devices, streams and even loudness (see [Actions from outside](actions.md)). |
+
+Decisions taken while building it:
+
+- **The meters are the mixer's own captures**, not a `WatchLevels` of the daemon: the same passive `pw-record` as the
+  strips of the device, only for the strips in view, after 0.3 s without scrolling. With the daemon, a strip the device
+  shows is captured twice. The levels go to QML 20 times a second while any LED is lit, then stop.
+- **Plain strips write to the sound server, channels through the daemon.** A stream that a channel takes still has its
+  own strip in Playback that sets its own volume; the channel's strip in Channels sets the channel's.
+- **Notification sounds are no strips** (`Stream.event`: `media.role` event or notification, or an `event.id`).
+- **Unplugged ports are no choice**, unless in use; ports that can't tell stay.
+- **The faders line up**: each strip makes room for as many rows of buttons as the strip with the most (`keyRows`).
+
+Not built yet: the 300 ms delay for short streams, the default output through a choice (`output:<node>` targets), pins
+to a slot, known devices that are off, a "Default" entry in the outputs of a stream, volumes per channel (unlocked).
 
 The GUI should become the everyday mixer of the machine, like pavucontrol or pwvucontrol: on a laptop without a
 control surface, and on the desktop next to the X-Touch Extender. This page compares what such a mixer needs with

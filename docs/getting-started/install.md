@@ -52,4 +52,7 @@ xtouch-daemon gui -c FILE    # source install: the same, with -c after gui
 
 Without the extra, `xtouch-daemon gui` says how to install it.
 
+The same package brings the [mixer](../guides/mixer.md), a window with the volume of every application, output and
+input: "X-Touch Extender Mixer" in the menu of your desktop, `xtouch-mixer` in a terminal.
+
 Next: [First steps](first-steps.md), then the [Setup tour](tour.md).

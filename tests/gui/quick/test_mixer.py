@@ -121,3 +121,18 @@ def test_the_editor_opens_from_the_mixer(make_mixer: MakeMixer):
     ui.click("editor")
 
     assert started == [EDITOR]
+
+
+def test_a_stream_dropped_onto_an_output_plays_there_and_a_hidden_section_stays_hidden(make_mixer: MakeMixer):
+    sound = FakeSoundServer()
+    ui = make_mixer(sound)
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+    ui.item("strip_s:1")
+
+    assert not mixer.canDrop("o:speaker", "s:1")
+    mixer.drop("s:1", "o:speaker")
+    ui.wait_until(lambda: ("move_stream", (1, "speaker")) in sound.calls)
+
+    mixer.toggleSection("playback")
+    ui.wait_until(lambda: ui.grab() is not None and ui.find("strip_s:1") is None)
+    assert Mixer(MixerDeps(None, Path("/nonexistent"))).sections[1]["checked"] is False

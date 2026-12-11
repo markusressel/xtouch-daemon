@@ -79,9 +79,10 @@ docs-versions port="8001":
     git fetch origin gh-pages:gh-pages
     uv run --group docs mike serve --dev-addr localhost:{{port}}
 
-# render the screenshots of the documentation into docs/images/ (offscreen, with a demo configuration)
+# render the screenshots of the documentation into docs/images/ (offscreen, with a demo configuration): the GUI, the mixer
 screenshot out="docs/images":
     uv run --extra gui python scripts/screenshot.py {{out}}
+    uv run --extra gui python scripts/screenshot_mixer.py {{out}}
 
 # run the daemon in the foreground
 run *ARGS:

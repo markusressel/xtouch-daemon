@@ -13,7 +13,7 @@ ApplicationWindow {
     readonly property var startSize: mixer.windowSize(mixer.compact)
 
     objectName: "mixer_window"
-    title: "X-Touch Mixer"
+    title: "X-Touch Extender Mixer"
     width: Math.min(startSize[0], Screen.desktopAvailableWidth)
     height: Math.min(startSize[1], Screen.desktopAvailableHeight)
     minimumWidth: Theme.size.mixerStripCompact * 3

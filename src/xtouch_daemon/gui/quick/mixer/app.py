@@ -65,7 +65,7 @@ def run_mixer() -> int:
     # the theme and zoom of the GUI: both windows look alike (`mixer/settings.py` has the mixer's own)
     name_application()
     qapp = QApplication(sys.argv[:1])
-    qapp.setApplicationDisplayName("X-Touch Mixer")
+    qapp.setApplicationDisplayName("X-Touch Extender Mixer")
     qapp.setDesktopFileName(CLIENT_NAME)
     qapp.setWindowIcon(QIcon(str(MIXER_ICON)))
     mixer = Mixer(MixerDeps(lambda: PulseBackend(client_name=CLIENT_NAME), instance.socket_file()))
