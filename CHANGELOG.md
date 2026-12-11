@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `--toggle Phones,Buds` steps through some choices only; from another choice it goes back to the one of them chosen
   last. `--wait` returns once the switch is done, and the exit codes tell a refusal (1), none there (3), no daemon (4)
   and a daemon that is too old (5) apart. `channel` alone lists the channels and their choices, also as `--json`.
+- `xtouch-daemon channel CHANNEL volume 40` (or `+5`, `-5`), `mute [on|off|toggle]`, `loudness [on|off|toggle]` and
+  `loudness-profile NAME|--next` change a channel as its fader, Mute and buttons do, also while it is on no strip.
+  `channel` shows the volume, Mute and even loudness of each channel, and its `--json` (and the live view) more about
+  each one: its type, label, color, outputs or inputs, and playback streams.
 
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
   Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.

@@ -130,8 +130,22 @@ def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | 
 
 
 def _channel(value: dict[str, Any]) -> ChannelView:
+    # an older daemon tells only the choices
     return ChannelView(
-        value["id"], tuple(value["choices"]), tuple(value["available"]), value["choice"], bool(value["choosing"])
+        value["id"],
+        tuple(value["choices"]),
+        tuple(value["available"]),
+        value["choice"],
+        bool(value["choosing"]),
+        value.get("kind", ""),
+        value.get("label", ""),
+        value.get("color", ""),
+        value.get("volume"),
+        value.get("muted"),
+        tuple(value.get("devices", ())),
+        tuple(value.get("streams", ())),
+        value.get("loudness"),
+        value.get("loudness_profile"),
     )
 
 

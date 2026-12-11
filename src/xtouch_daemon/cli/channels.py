@@ -6,15 +6,18 @@ bar, a hotkey or a script. See docs/development/design/actions.md.
 import time
 from collections.abc import Iterator
 from dataclasses import asdict
-from typing import Any
+from typing import Any, get_args
 
 import click
 
 from xtouch_daemon.cli.modes import _connect, _live_lines
 from xtouch_daemon.cli.options import JSON_OPTION, echo_json
+from xtouch_daemon.config.loudness import Profile
 from xtouch_daemon.live.codec import encode_request
 from xtouch_daemon.live.messages import Act, ChannelView, Reply, Snapshot, TwinView
 
+PROFILES: tuple[Profile, ...] = get_args(Profile)
+"""The profiles of even loudness."""
 WAIT = 15.0
 """Seconds `--wait` waits for a switch (a card that switches profile takes a few)."""
 
@@ -112,6 +115,20 @@ class _Daemon:
                 continue
 
 
+def _level(view: ChannelView) -> str:
+    """`40%`, `40% muted`, or nothing while idle."""
+    if view.volume is None:
+        return ""
+    return f"{view.volume}%{' muted' if view.muted else ''}"
+
+
+def _loudness(view: ChannelView) -> str:
+    """`loudness music`, `loudness off`, or nothing without even loudness."""
+    if view.loudness is None:
+        return ""
+    return f"loudness {view.loudness_profile if view.loudness else 'off'}"
+
+
 def _choice_lines(view: ChannelView) -> list[str]:
     """`*` the choice, ` ` one that is there, `-` one that is not."""
     marks = {
@@ -135,9 +152,9 @@ class _ChannelGroup(click.Group):
 @click.pass_context
 def channel(ctx: click.Context, name: str | None, as_json: bool) -> None:
     """
-    The channels of the running daemon, or one CHANNEL with its choices (`*` chosen, `-` not there); a command
-    tells the daemon what to do with it, as a button of the device does. Exit codes: 1 refused, 3 none of the
-    choices is there, 4 no daemon, 5 the daemon is too old.
+    The channels of the running daemon, or one CHANNEL with its volume, even loudness and choices (`*` chosen, `-`
+    not there); a command tells the daemon what to do with it, as the device does. Exit codes: 1 refused, 3 none of
+    the choices is there, 4 no daemon, 5 the daemon is too old.
     """
     ctx.obj = name
     if ctx.invoked_subcommand is not None:
@@ -148,15 +165,22 @@ def channel(ctx: click.Context, name: str | None, as_json: bool) -> None:
             if as_json:
                 echo_json({"channels": [asdict(view) for view in views]})
                 return
-            width = max((len(view.id) for view in views), default=0)
-            for view in views:
-                click.echo(f"{view.id:<{width}}  {view.choice or ''}".rstrip())
+            rows = [(view.id, view.choice or "", _level(view), _loudness(view)) for view in views]
+            # the columns some channel has, each as wide as its widest
+            widths = [max(len(row[column]) for row in rows) for column in range(4)] if rows else []
+            for row in rows:
+                cells = [f"{cell:<{width}}" for cell, width in zip(row, widths, strict=True) if width]
+                click.echo("  ".join(cells).rstrip())
             return
         view = daemon.channel(name)
         if as_json:
             echo_json(asdict(view))
             return
-        if not view.choices:
+        if view.volume is not None:
+            click.echo(f"Volume: {_level(view)}")
+        if view.loudness is not None:
+            click.echo(f"Even loudness: {'on, ' + str(view.loudness_profile) if view.loudness else 'off'}")
+        if not view.choices and view.volume is None and view.loudness is None:
             click.echo(f"{name} has no choices")
         for line in _choice_lines(view):
             click.echo(line)
@@ -211,3 +235,69 @@ def choose(
         echo_json(data)
     else:
         click.echo(reply.message)
+
+
+def _act(name: str | None, action: str, args: dict[str, Any], as_json: bool) -> None:
+    """Sends the action on the channel and prints the reply: its message, or its data as JSON."""
+    if name is None:
+        raise click.UsageError(f"Name the channel: xtouch-daemon channel CHANNEL {action.replace('_', '-')} ...")
+    with _Daemon() as daemon:
+        reply = daemon.act(Act(f"channel:{name}", action, args))
+    if as_json:
+        echo_json(reply.data or {})
+    else:
+        click.echo(reply.message)
+
+
+@channel.command(context_settings={"ignore_unknown_options": True})
+@click.argument("value", metavar="N|+N|-N")
+@JSON_OPTION
+@click.pass_obj
+def volume(name: str | None, value: str, as_json: bool) -> None:
+    """
+    Sets the volume of CHANNEL to N percent, or raises (+N) or lowers (-N) it, within the range of its fader. The
+    fader follows, as for the encoder.
+    """
+    try:
+        number = int(value)
+    except ValueError as e:
+        raise click.UsageError(f"{value} is no volume: N, +N or -N, in whole percent") from e
+    relative = value.startswith(("+", "-"))
+    _act(name, "volume", {"delta": number} if relative else {"volume": number}, as_json)
+
+
+SWITCH = click.Choice(["on", "off", "toggle"])
+
+
+def _switch_args(key: str, value: str) -> dict[str, Any]:
+    return {"toggle": True} if value == "toggle" else {key: value == "on"}
+
+
+@channel.command()
+@click.argument("value", metavar="[on|off|toggle]", type=SWITCH, default="toggle")
+@JSON_OPTION
+@click.pass_obj
+def mute(name: str | None, value: str, as_json: bool) -> None:
+    """Mutes CHANNEL (on), unmutes it (off), or toggles it, as Mute does."""
+    _act(name, "mute", _switch_args("muted", value), as_json)
+
+
+@channel.command()
+@click.argument("value", metavar="[on|off|toggle]", type=SWITCH, default="toggle")
+@JSON_OPTION
+@click.pass_obj
+def loudness(name: str | None, value: str, as_json: bool) -> None:
+    """Switches the even loudness of CHANNEL on, off, or toggles it, as the button `loudness` does."""
+    _act(name, "loudness", _switch_args("on", value), as_json)
+
+
+@channel.command("loudness-profile")
+@click.argument("profile", required=False, type=click.Choice(PROFILES))
+@click.option("--next", "step", is_flag=True, help="The next profile, as the button `loudness_profile` does.")
+@JSON_OPTION
+@click.pass_obj
+def loudness_profile(name: str | None, profile: str | None, step: bool, as_json: bool) -> None:
+    """Gives the even loudness of CHANNEL the PROFILE, or the next one; the LCD names it."""
+    if (profile is None) == (not step):
+        raise click.UsageError("Give a PROFILE, or --next")
+    _act(name, "loudness_profile", {"step": 1} if step else {"profile": profile}, as_json)

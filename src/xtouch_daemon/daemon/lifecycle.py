@@ -1070,7 +1070,7 @@ class Daemon(Rig):
                 (participant.name for participant in self.voip.participants if participant.talking),
             ),
             broken_touch=tuple(sorted(index + 1 for index in self.surface.broken_touch)),
-            channels=channel_views(self.mixer.channels),
+            channels=channel_views(self.mixer.channels, self.mixer.kinds),
         )
 
     def _status(self) -> str:

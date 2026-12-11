@@ -12,7 +12,7 @@
 | [`xtouch-daemon virtual-device`](#virtual-device) | Runs a virtual X-Touch Extender, for trying the daemon without a physical control surface. |
 | [`xtouch-daemon status`](#status) | Shows what the running daemon shows on each strip now, and its connections. |
 | [`xtouch-daemon mode`](#mode) | Shows the running daemon's mode, or picks another one. |
-| [`xtouch-daemon channel`](#channel) | Shows the channels of the running daemon, or switches one to another of its `choices`. |
+| [`xtouch-daemon channel`](#channel) | Shows the channels of the running daemon, or changes one: its choice, volume, Mute or even loudness. |
 | [`xtouch-daemon why`](#why) | Says why a slot shows what it shows, or where a channel is and why. |
 | [`xtouch-daemon mumble-plugin`](#mumble-plugin) | Shows, builds or installs the Mumble plugin for the strips of people. |
 | [`xtouch-daemon teamspeak-plugin`](#teamspeak-plugin) | Shows, builds or installs the TeamSpeak plugin for the strips of people. |
@@ -250,14 +250,31 @@ daemon. How long a pick lasts: [States and modes](../configuration/slots.md#stat
 ```shell
 xtouch-daemon channel [CHANNEL]
 xtouch-daemon channel CHANNEL choose CHOICE | --next | --previous | --toggle A,B [--only A,B] [--wait]
+xtouch-daemon channel CHANNEL volume N | +N | -N
+xtouch-daemon channel CHANNEL mute [on | off | toggle]
+xtouch-daemon channel CHANNEL loudness [on | off | toggle]
+xtouch-daemon channel CHANNEL loudness-profile music | movies | speech | --next
 ```
 
 Tells the running daemon what to do with a channel, for a click in a bar, a hotkey or a script. `ch` is short for
-`channel`. Without a channel it lists the channels and the choice each one shows. With a channel it lists the
-`choices` of that channel: `*` marks the one it shows, `-` one that is not there (Bluetooth headphones that are off):
+`channel`. Without a channel it lists the channels with the choice each one shows, its volume (`muted` after it while
+it is muted) and its even loudness. A channel without a volume, or one that is idle (no application plays), shows
+none:
+
+```
+$ xtouch-daemon channel
+main_output  Speaker  50%
+mic                   80% muted
+browser               40%        loudness music
+lamp
+```
+
+With a channel it shows its volume, its even loudness and its `choices`: `*` marks the choice it shows, `-` one that
+is not there (Bluetooth headphones that are off):
 
 ```
 $ xtouch-daemon channel main_output
+Volume: 50%
   Phones
 * Speaker
 - Buds
@@ -287,9 +304,24 @@ click-left = xtouch-daemon channel main_output choose --toggle Phones,Buds
 click-right = xtouch-daemon channel main_output choose Speaker
 ```
 
-The exit code tells a script what went wrong: 1 the daemon refused (no such channel or choice, or the choice is not
-there), 2 wrong arguments, 3 none of the choices of `--only` is there, 4 no daemon runs, 5 the daemon is older than
-the command and needs a restart.
+The other commands change the channel as its strip would, also while the channel is on no strip:
+
+- `volume 40` sets the volume to 40 %, `volume +5` raises it by 5 points, and `volume -5` lowers it. The volume stays
+  within the range of the fader (`min_volume`, `max_volume`), and the fader moves there as for the encoder.
+- `mute on` mutes the channel, `mute off` unmutes it, and `mute` alone toggles it, as Mute does.
+- `loudness on`, `loudness off` and `loudness` alone switch the
+  [even loudness](../configuration/channels/applications.md#even-loudness) of an `apps` channel, as a button with
+  `loudness` does. The LCD names the profile when it goes on.
+- `loudness-profile movies` gives the even loudness that profile, and `loudness-profile --next` the next one, as a
+  button with `loudness_profile` does. The LCD names the new profile.
+
+`volume` and `mute` fail while the channel is idle (an `apps` channel whose applications don't play, an output that
+is not there). `loudness` and `loudness-profile` fail for a channel without even loudness. Each command prints one
+line, e.g. `browser: 45%`, and the data of the reply with `--json`, e.g. `{"channel": "browser", "volume": 45}`.
+
+The exit code tells a script what went wrong: 1 the daemon refused (no such channel or choice, the choice is not
+there, the channel is idle or has no such setting), 2 wrong arguments, 3 none of the choices of `--only` is there, 4
+no daemon runs, 5 the daemon is older than the command and needs a restart.
 
 ## `why`
 
@@ -343,7 +375,7 @@ With `--json`, a command prints one JSON object instead of its text. The keys:
 | `list-apps` | `apps`: per application its `app`, `alias`, `binary`, `presets`, `volume`, `muted`, `paused` and where it `goes_to`. |
 | `status` | `daemon_version`, the connections (`control_surface`, `virtual`, `sound_server`, `mqtt`, `homeassistant`, `voip`; `null` for one the daemon does not have), `showing` (`configuration`, `test`, `simulation` or `preview`), `mode`, `mode_by_hand`, `states_on` (each state with what turned it on), `waiting`, and `strips`: per strip its `slot` (`channel`, `pool`, `member`), `lcd`, `color`, `leds`, `fader` (0 to 1), `touched`, `meter`, `ring`, `ring_mode` and `controls`. |
 | `mode` | `mode`, `by_hand`, `modes`; after a pick only the `mode` picked. |
-| `channel` | `channels`: per channel its `id`, `choices`, those `available`, the `choice` it shows and whether a switch to it is on its way (`choosing`); with a channel only that channel. After `choose`: the `channel` and the `choice`. |
+| `channel` | `channels`: per channel its `id`, `choices`, those `available`, the `choice` it shows and whether a switch to it is on its way (`choosing`), its `kind` (the type in the configuration), `label`, `color`, `volume` and `muted` (`null` while idle), the node names of its output or input (`devices`), the indexes of its playback `streams`, and its even loudness (`loudness` on or off and `loudness_profile`, `null` without); with a channel only that channel. After `choose`: the `channel` and the `choice`; after `volume` the `volume`, after `mute` `muted`, after `loudness` `loudness` and `profile`, after `loudness-profile` `profile`. |
 | `why` | For a slot: `slot`, `candidate`, `channel`, `pool`, `member` and the lines of `why`. For a channel: `channel`, `where` and `hold`. For a slot, `hold` (`subject`, `present`, `reasons`, `pending`) and `then` come with the rest. |
 | `simulate` | `slots` (per slot `slot`, `shows`, `channel`, `pool`, `member`, `why`) and `waiting`; with `--table` the `outcomes`; with `--replay` the `events`, the `summary` and the `flaps`. |
 

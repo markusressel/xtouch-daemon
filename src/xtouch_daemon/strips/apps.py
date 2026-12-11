@@ -7,10 +7,11 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 
 from xtouch_daemon.audio.backend import AudioCommandError
-from xtouch_daemon.audio.loudness import sink_name
+from xtouch_daemon.audio.loudness import LoudnessFilters, sink_name
 from xtouch_daemon.audio.meter import CaptureTarget
 from xtouch_daemon.audio.model import AudioState, Stream
 from xtouch_daemon.config.buttons import Action
+from xtouch_daemon.config.loudness import Profile
 from xtouch_daemon.config.values import EncoderMode
 from xtouch_daemon.hardware.protocol import Button, Led
 from xtouch_daemon.hardware.strip import Strip
@@ -133,20 +134,34 @@ class AppStrip(VolumeStrip):
             filters.toggle(self.loudness)
             if filters.is_on(self.loudness):
                 # on again: the LCD names the profile it plays with, as after `loudness_profile`
-                self._profile_notice = filters.profile(self.loudness)
-                self.notify(self._profile_notice)
-                self.show()
+                self._name_profile(filters.profile(self.loudness))
             return
         if (
             action == "loudness_profile"
             and self.loudness is not None
             and (filters := self.env.commands.loudness) is not None
         ):
-            self._profile_notice = filters.next_profile(self.loudness)
-            self.notify(self._profile_notice)
-            self.show()
+            self._name_profile(filters.next_profile(self.loudness))
             return
         super().do(action)
+
+    @property
+    def filters(self) -> LoudnessFilters | None:
+        """The loudness filters, if the channel has even loudness (`loudness`)."""
+        return self.env.commands.loudness if self.loudness is not None else None
+
+    def set_loudness_profile(self, profile: Profile) -> None:
+        """Gives its even loudness the profile, and the LCD names it, as after `loudness_profile`."""
+        filters = self.filters
+        assert filters is not None, "the channel has even loudness"
+        assert self.loudness is not None, "even loudness has a channel"
+        filters.set_profile(self.loudness, profile)
+        self._name_profile(profile)
+
+    def _name_profile(self, profile: str) -> None:
+        self._profile_notice = profile
+        self.notify(profile)
+        self.show()
 
     def inactive_text(self) -> str:
         return "idle"

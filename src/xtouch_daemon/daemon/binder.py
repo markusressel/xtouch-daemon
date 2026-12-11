@@ -141,6 +141,8 @@ class SlotMixer:
             for name, strip in self.setup.channels.items()
         }
         """A controller per channel, for as long as the configuration."""
+        self.kinds: dict[str, str] = {name: strip.type for name, strip in self.setup.channels.items()}
+        """The type of each channel in the configuration (`output`, `apps`, ...)."""
         self.on_presence = on_presence
         self.customs = custom_strips(self.channels)
         """The strips of the custom channels: what `[controls]` set of them, and whether they are there."""

@@ -312,6 +312,24 @@ class ChannelView:
     """The choice it shows, or switches to; None while none is there, or without choices."""
     choosing: bool = False
     """Whether a switch to `choice` is on its way (its card switches profile, or it becomes the default)."""
+    kind: str = ""
+    """The type of the channel in the configuration (`output`, `apps`, `homeassistant`, ...); empty if not known."""
+    label: str = ""
+    """What the top line of its strip names it; empty for none."""
+    color: str = ""
+    """The color of its LCD (`ColorName`, e.g. `cyan`), also while it is idle; empty for none."""
+    volume: int | None = None
+    """The volume, in percent, it shows (a set one before the sound server confirms it); None while idle or without."""
+    muted: bool | None = None
+    """Whether it is muted; None while idle or without a volume."""
+    devices: tuple[str, ...] = ()
+    """The node names of the output or input it controls now."""
+    streams: tuple[int, ...] = ()
+    """The indexes of the playback streams it controls now (not the stream out of its loudness filter)."""
+    loudness: bool | None = None
+    """Whether its even loudness is on; None for a channel without even loudness."""
+    loudness_profile: str | None = None
+    """The profile of its even loudness (`music`, `movies`, `speech`); None without even loudness."""
 
 
 @dataclass(frozen=True)
