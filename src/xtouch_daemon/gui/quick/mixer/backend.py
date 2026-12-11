@@ -17,6 +17,7 @@ from PyQt6.QtGui import QFont, QFontDatabase
 
 from xtouch_daemon.audio.meter import Capturer
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.gui.domain.looks import METER_TONES, meter_leds
 from xtouch_daemon.gui.domain.mixer import (
     MAX_VOLUME,
     DaemonView,
@@ -27,13 +28,14 @@ from xtouch_daemon.gui.domain.mixer import (
     surface_strips,
     volume_text,
 )
-from xtouch_daemon.gui.domain.mixer_levels import METER_TONES, level_targets
+from xtouch_daemon.gui.domain.mixer_levels import level_targets
 from xtouch_daemon.gui.domain.mixer_writes import Change, Control, MixerBackend, act_of, write_of
 from xtouch_daemon.gui.domain.tokens import Size
 from xtouch_daemon.gui.quick.mixer.audio import LOST, MixerAudio
 from xtouch_daemon.gui.quick.mixer.link import DaemonLink
 from xtouch_daemon.gui.quick.mixer.settings import MixerSettings
 from xtouch_daemon.gui.quick.models import KeyedListModel
+from xtouch_daemon.gui.quick.settings import load_zoom, save_zoom, zoom_step, zoom_text
 from xtouch_daemon.system import launch
 
 CONNECTING = "Connecting to the sound server…"
@@ -70,6 +72,8 @@ class Mixer(QObject):
     surfaceChanged = pyqtSignal(arguments=[])
     levelsChanged = pyqtSignal(arguments=[])
     viewChanged = pyqtSignal(arguments=[])
+    restart = pyqtSignal(arguments=[])
+    """The window closes for a new zoom: the next one starts at once (see `app.run_mixer`)."""
 
     def __init__(self, deps: MixerDeps) -> None:
         super().__init__()
@@ -81,6 +85,9 @@ class Mixer(QObject):
         self._compact = self.settings.compact
         self._on_top = self.settings.on_top
         self._meters = self.settings.meters
+        self._zoom = load_zoom()
+        self.rezoom: float | None = None
+        """The zoom the next window gets, None while the window closes for good."""
         self._status = CONNECTING
         self._levels: dict[str, int] = {}
         self._level_map: dict[str, int] = {}
@@ -146,7 +153,7 @@ class Mixer(QObject):
 
     @pyqtProperty("QVariantMap", notify=levelsChanged)
     def levels(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
-        """The level of each strip (LEDs lit, above `meterTones` the clip LED); 0 for a strip that is not metered."""
+        """The LEDs lit of the meter of each strip, as the device lights them (`looks.meter_leds`); 0: not metered."""
         return self._level_map
 
     @pyqtProperty(str, notify=statusChanged)
@@ -173,14 +180,13 @@ class Mixer(QObject):
 
     @pyqtProperty("QVariantList", constant=True)
     def meterTones(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
-        """The color of each LED of a meter from the bottom, without the clip LED: `low`, `mid`, `high`."""
+        """The color of each LED of a meter from the quiet end, the clip LED last: `low`, `mid`, `high`."""
         return list(METER_TONES)
 
-    @pyqtProperty(int, notify=stripsChanged)
-    def keyRows(self) -> int:  # pyright: ignore[reportRedeclaration]
-        """The rows of buttons each strip makes room for under its LCD, so the faders line up."""
-        field = "compactKeyRows" if self._compact else "keyRows"
-        return max((int(values[field]) for _, values in self._strips.rows), default=0)
+    @pyqtProperty(str, constant=True)
+    def zoomText(self) -> str:  # pyright: ignore[reportRedeclaration]
+        """The zoom of the window, shared with the GUI, e.g. `125 %`."""
+        return zoom_text(self._zoom)
 
     @pyqtProperty(QFont, notify=viewChanged)
     def lcdFont(self) -> QFont:  # pyright: ignore[reportRedeclaration]
@@ -314,6 +320,15 @@ class Mixer(QObject):
         keys = self._strips.keys()
         return keys.index(key) if key in keys else -1
 
+    @pyqtSlot(int)
+    def zoomBy(self, steps: int) -> None:
+        """A zoom level up or down (0: back to 100 %): the window starts again in it, as the GUI does."""
+        zoom = zoom_step(self._zoom, steps) if steps else 1.0
+        if zoom != self._zoom:
+            save_zoom(zoom)
+            self.rezoom = zoom
+            self.restart.emit()
+
     @pyqtSlot()
     def openEditor(self) -> None:
         self.deps.spawn(EDITOR)
@@ -362,7 +377,7 @@ class Mixer(QObject):
             self._map_levels()
 
     def _map_levels(self) -> None:
-        mapped = {key: self._levels.get(key, 0) for key in self._strips.keys()}  # noqa: SIM118 (a model, not a dict)
+        mapped = {key: meter_leds(self._levels.get(key, 0)) for key in self._strips.keys()}  # noqa: SIM118 (a model, not a dict)
         if mapped != self._level_map:
             self._level_map = mapped
             self.levelsChanged.emit()

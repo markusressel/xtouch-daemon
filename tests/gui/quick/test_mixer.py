@@ -136,3 +136,15 @@ def test_a_stream_dropped_onto_an_output_plays_there_and_a_hidden_section_stays_
     mixer.toggleSection("playback")
     ui.wait_until(lambda: ui.grab() is not None and ui.find("strip_s:1") is None)
     assert Mixer(MixerDeps(None, Path("/nonexistent"))).sections[1]["checked"] is False
+
+
+def test_a_new_zoom_is_the_guis_and_starts_the_window_again(make_mixer: MakeMixer):
+    from xtouch_daemon.gui.quick.settings import load_zoom
+
+    ui = make_mixer(FakeSoundServer())
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+
+    ui.click("zoom_in")
+
+    assert (mixer.rezoom, load_zoom()) == (1.1, 1.1)
+    ui.wait_until(lambda: not ui.window.isVisible())

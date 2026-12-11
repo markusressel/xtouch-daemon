@@ -135,39 +135,44 @@ class Size:
     """The least size of the configuration between the panels at its sides, above and under it."""
     DIALOG_WIDTH = 460
     """The widest a dialog gets: a card, not a page."""
-    MIXER_WINDOW_WIDTH = 1180
-    MIXER_WINDOW_HEIGHT = 680
+    MIXER_WINDOW_WIDTH = 1040
+    MIXER_WINDOW_HEIGHT = 780
     """The size the mixer opens with the first time, as far as the screen allows."""
-    MIXER_COMPACT_WIDTH = 560
-    MIXER_COMPACT_HEIGHT = 440
+    MIXER_COMPACT_WIDTH = 620
+    MIXER_COMPACT_HEIGHT = 520
     """The size of the compact mixer the first time: a corner of a laptop's screen."""
-    MIXER_STRIP_WIDTH = 104
-    MIXER_STRIP_COMPACT = 68
-    """A strip of the mixer, and a compact one."""
-    MIXER_SECTION_WIDTH = 26
-    """The divider before a section of strips, with its name upright."""
-    MIXER_LCD_HEIGHT = 40
+    MIXER_LCD_WIDTH = 260
+    MIXER_LCD_COMPACT_WIDTH = 150
+    """The LCD at the left of a strip of the mixer (a row), and of a compact one: room for the whole name."""
+    MIXER_LCD_HEIGHT = 46
     MIXER_LCD_COMPACT = 30
-    MIXER_KNOB = 42
+    MIXER_SECTION_HEIGHT = 34
+    """The heading of a section of strips."""
+    MIXER_KNOB = 44
     """The encoder of a strip with its ring of LEDs: the balance."""
-    MIXER_KEY_HEIGHT = 22
-    """A button of a strip: Mute, Select, a choice."""
-    MIXER_CAP_WIDTH = 34
-    MIXER_CAP_HEIGHT = 18
-    """The cap of a fader."""
+    MIXER_KEY_HEIGHT = 26
+    MIXER_KEY_WIDTH = 72
+    """A button of a strip: Mute, a choice, DEFAULT; a choice with a longer name is wider."""
+    MIXER_KEYS_WIDTH = 330
+    """The buttons at the right of a strip: they wrap into a second row where they need more."""
+    MIXER_CAP_WIDTH = 16
+    MIXER_CAP_HEIGHT = 30
+    """The cap of a fader, lying: narrow along the slot, wide across it."""
     MIXER_SLOT_WIDTH = 6
     """The slot a fader runs in."""
-    MIXER_LED_WIDTH = 7
-    MIXER_LED_GAP = 2
-    """An LED of the meter beside a fader, and the gap between two."""
-    MIXER_FADER_MINIMUM = 90
-    """The shortest a fader gets in a low window."""
-    MIXER_TILE_WIDTH = 78
+    MIXER_LED_HEIGHT = 7
+    MIXER_LED_GAP = 3
+    """An LED of the meter along a fader, and the gap between two."""
+    MIXER_FADER_MINIMUM = 160
+    """The shortest a fader gets in a narrow window."""
+    MIXER_VOLUME_WIDTH = 66
+    """The volume beside a fader: room for `150 %`."""
+    MIXER_TILE_WIDTH = 92
     """A strip of the control surface in the bar over the mixer."""
-    MIXER_LCD_FONT = 12
-    MIXER_LCD_FONT_COMPACT = 10
+    MIXER_LCD_FONT = 15
+    MIXER_LCD_FONT_COMPACT = 13
     """The pixel size of the characters of an LCD of the mixer."""
-    MIXER_PRINT_FONT = 9
+    MIXER_PRINT_FONT = 11
     """The pixel size of what is printed on a strip of the mixer: its buttons, the scale of its fader."""
 
 

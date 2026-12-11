@@ -13,6 +13,8 @@ Item {
     property font font
     // one line only: the compact strip, or a tile that is small
     property bool oneLine: false
+    // the text at the left (a strip of the mixer, with room for a long name), else in the middle as on the device
+    property bool leftAligned: false
 
     readonly property color backlight: Theme.lcd[hue] !== undefined ? Theme.lcd[hue] : Theme.lcd.white
     readonly property bool dark: hue === "off"
@@ -47,18 +49,21 @@ Item {
 
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                x: Theme.space.xs
-                width: parent.width - 2 * Theme.space.xs
+                x: lcd.leftAligned ? Theme.space.s : Theme.space.xs
+                width: parent.width - 2 * x
                 spacing: 0
                 Repeater {
-                    model: lcd.oneLine ? [lcd.upper] : [lcd.upper, lcd.lower]
+                    // without a lower line, a long name takes both
+                    model: lcd.oneLine || lcd.lower === "" ? [lcd.upper] : [lcd.upper, lcd.lower]
                     Text {
                         required property string modelData
                         width: parent.width
                         text: modelData
                         font: lcd.font
+                        wrapMode: lcd.oneLine ? Text.NoWrap : Text.Wrap
+                        maximumLineCount: 2
                         elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignHCenter
+                        horizontalAlignment: lcd.leftAligned ? Text.AlignLeft : Text.AlignHCenter
                         color: lcd.dark || !lcd.lit ? Theme.hardware.lcd_text_off : Theme.hardware.lcd_text
                         Behavior on color { ColorFade {} }
                     }

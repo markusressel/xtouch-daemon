@@ -60,6 +60,7 @@ DAEMON = DaemonView(
     shown={"main": 1, "app:Spotify": 4},
     strips=(strip_state(color="cyan"), strip_state(), strip_state(), strip_state(color="green")),
     acts=True,
+    mixes=True,
 )
 
 
@@ -119,11 +120,27 @@ def test_the_daemon_adds_its_channels_their_colors_and_the_strips_that_show_them
     assert shown[f"o:{PHONES}"]["strip"] == 1
 
 
-def test_the_faders_line_up_by_the_rows_of_buttons():
-    shown = strips(DAEMON)
+def test_an_older_daemon_shows_its_channels_as_the_control_surface_does_without_a_fader():
+    # a daemon of before `mix`: ids and choices only, so no volume to show (not 0 %), no idle
+    old = DaemonView(
+        channels=(
+            ChannelView("main_output", ("Phones", "Buds"), ("Phones",), "Phones"),
+            ChannelView("browser"),
+            ChannelView("lights"),
+        ),
+        shown={"main_output": 1, "browser": 2},
+        strips=(strip_state(text=("Phones", "60%"), color="cyan"), strip_state(text=("Browser", "51%"), color="blue")),
+        acts=True,
+    )
 
-    assert (shown["c:main"]["keyRows"], shown["c:main"]["compactKeyRows"]) == (2, 2)
-    assert (shown["c:browser"]["keyRows"], shown["s:8"]["keyRows"], shown[f"o:{PHONES}"]["keyRows"]) == (1, 1, 2)
+    shown = strips(old)
+
+    assert [key for key in shown if key.startswith("c:")] == ["c:main_output", "c:browser"]
+    main = shown["c:main_output"]
+    assert (main["title"], main["detail"], main["color"], main["hasVolume"]) == ("Phones", "60%", "cyan", False)
+    assert main["note"]
+    assert main["choices"][0]["enabled"]
+    assert (shown["c:browser"]["title"], shown["c:browser"]["strip"]) == ("Browser", 2)
 
 
 def test_hidden_sections_are_left_out_and_the_toolbar_says_what_it_would_show():

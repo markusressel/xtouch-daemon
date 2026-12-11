@@ -1,6 +1,7 @@
-// The fader of a strip, as the motor fader of the device: a cap in a slot with a printed scale. It glides to a volume
-// set elsewhere, and stays in the hand while dragged. A press on the slot jumps there; the wheel steps (`stepped`), a
-// double-click asks for 100 % (`unity`), the middle button for Mute (`muteToggled`). `moved` says each new volume.
+// The fader of a strip, as the motor fader of the device lying down: a cap in a slot with printed marks, loud at the
+// right. It glides to a volume set elsewhere, and stays in the hand while dragged. A press on the slot jumps there; a
+// double-click asks for 100 % (`unity`), the middle button for Mute (`muteToggled`). The wheel scrolls the mixer; with
+// Shift, or turned sideways, it steps the fader (`stepped`). `moved` says each new volume.
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -11,9 +12,6 @@ Item {
     property int volume: 0
     property int maxVolume: 150
     property bool muted: false
-    property font face
-    // the scale of percent: none on a compact strip
-    property bool scaleShown: true
     property string tip: ""
 
     signal moved(int percent)
@@ -24,69 +22,59 @@ Item {
     readonly property bool dragging: area.dragging
     // the volume the cap shows: the hand's while it holds it
     readonly property real shown: dragging ? area.value : volume
-    readonly property real capHeight: Theme.size.mixerCapHeight
-    readonly property real travel: Math.max(1, height - capHeight)
-    readonly property real slotX: scaleShown ? width - Theme.size.mixerCapWidth / 2 : width / 2
+    readonly property real capWidth: Theme.size.mixerCapWidth
+    readonly property real travel: Math.max(1, width - capWidth)
 
-    function yOf(percent) { return capHeight / 2 + travel * (1 - percent / maxVolume) }
-    function percentAt(y) { return Math.max(0, Math.min(maxVolume, Math.round((1 - (y - capHeight / 2) / travel) * maxVolume))) }
+    function xOf(percent) { return capWidth / 2 + travel * percent / maxVolume }
+    function percentAt(x) { return Math.max(0, Math.min(maxVolume, Math.round((x - capWidth / 2) / travel * maxVolume))) }
 
-    implicitWidth: Theme.size.mixerCapWidth + (scaleShown ? Theme.space.l : 0)
+    implicitHeight: Theme.size.mixerCapHeight
+    implicitWidth: Theme.size.mixerFaderMinimum
 
-    // the printed scale
+    // the printed marks: 0, 50, 100 (longer) and the end
     Repeater {
-        model: fader.scaleShown ? [0, 50, 100, fader.maxVolume] : []
-        Item {
+        model: [0, 50, 100, fader.maxVolume]
+        Rectangle {
             required property int modelData
-            width: fader.width
-            y: fader.yOf(modelData)
-            Rectangle {
-                x: fader.slotX - Theme.size.mixerCapWidth / 2
-                width: modelData === 100 ? Theme.size.mixerCapWidth : Theme.space.xs
-                height: 1
-                color: modelData === 100 ? Theme.hardware.print : Theme.hardware.print_dim
-            }
-            Text {
-                anchors.verticalCenter: parent.top
-                x: 0
-                text: modelData
-                font: fader.face
-                color: modelData === 100 ? Theme.hardware.print : Theme.hardware.print_dim
-            }
+            x: fader.xOf(modelData) - width / 2
+            width: 1
+            height: modelData === 100 ? fader.height : fader.height / 2
+            y: (fader.height - height) / 2
+            color: modelData === 100 ? Theme.hardware.print : Theme.hardware.print_dim
         }
     }
     // the slot
     Rectangle {
-        x: fader.slotX - width / 2
-        y: fader.capHeight / 2 - width / 2
-        width: Theme.size.mixerSlotWidth
-        height: fader.travel + width
-        radius: width / 2
+        x: fader.capWidth / 2 - height / 2
+        y: (fader.height - height) / 2
+        width: fader.travel + height
+        height: Theme.size.mixerSlotWidth
+        radius: height / 2
         color: Theme.hardware.slot
     }
     // the cap
     Rectangle {
         id: cap
         objectName: "cap"
-        x: fader.slotX - width / 2
-        y: fader.yOf(fader.shown) - height / 2
-        width: Theme.size.mixerCapWidth
-        height: fader.capHeight
+        x: fader.xOf(fader.shown) - width / 2
+        width: fader.capWidth
+        height: fader.height
         radius: Theme.radius.small
         border.width: 1
         border.color: Theme.hardware.cap_line
         opacity: fader.muted ? Theme.disabledOpacity : 1
         gradient: Gradient {
+            orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Theme.hardware.cap_top }
             GradientStop { position: 1; color: Theme.hardware.cap_bottom }
         }
         // the motor glides; the hand doesn't wait for it
-        Behavior on y { enabled: !fader.dragging; NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: !fader.dragging; NumberAnimation { duration: Theme.resize; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberFade {} }
         Rectangle {
             anchors.centerIn: parent
-            width: parent.width - 2 * Theme.space.xs
-            height: 2
+            width: 2
+            height: parent.height - 2 * Theme.space.xs
             color: Theme.hardware.cap_line
         }
     }
@@ -102,16 +90,16 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
         hoverEnabled: true
         preventStealing: true
-        cursorShape: Qt.SizeVerCursor
+        cursorShape: Qt.SizeHorCursor
 
         onPressed: mouse => {
             if (mouse.button === Qt.MiddleButton) {
                 fader.muteToggled()
                 return
             }
-            const capY = fader.yOf(fader.volume)
-            grip = Math.abs(mouse.y - capY) <= fader.capHeight / 2 ? mouse.y - capY : 0
-            value = fader.percentAt(mouse.y - grip)
+            const capX = fader.xOf(fader.volume)
+            grip = Math.abs(mouse.x - capX) <= fader.capWidth / 2 ? mouse.x - capX : 0
+            value = fader.percentAt(mouse.x - grip)
             dragging = true
             if (value !== fader.volume)
                 fader.moved(value)
@@ -119,7 +107,7 @@ Item {
         onPositionChanged: mouse => {
             if (!dragging)
                 return
-            const next = fader.percentAt(mouse.y - grip)
+            const next = fader.percentAt(mouse.x - grip)
             if (next !== value) {
                 value = next
                 fader.moved(next)
@@ -128,10 +116,17 @@ Item {
         onReleased: dragging = false
         onCanceled: dragging = false
         onDoubleClicked: mouse => { if (mouse.button === Qt.LeftButton) fader.unity() }
-        // a touchpad turns in small parts of a notch: they add up
+        // the wheel scrolls the strips; sideways or with Shift it steps the fader. A touchpad turns in small parts of a
+        // notch: they add up.
         property real turned: 0
         onWheel: wheel => {
-            turned += wheel.angleDelta.y / 120
+            const sideways = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x
+                : (wheel.modifiers & Qt.ShiftModifier) ? wheel.angleDelta.y : 0
+            if (sideways === 0) {
+                wheel.accepted = false
+                return
+            }
+            turned += sideways / 120
             const steps = turned > 0 ? Math.floor(turned) : Math.ceil(turned)
             if (steps !== 0) {
                 turned -= steps

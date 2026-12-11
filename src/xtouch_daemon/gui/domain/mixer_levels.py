@@ -15,17 +15,11 @@ from collections.abc import Callable, Iterable, Mapping
 from xtouch_daemon.audio.meter import Capturer, CaptureTarget, Meter
 from xtouch_daemon.audio.model import AudioState, Direction
 from xtouch_daemon.gui.domain.mixer import DaemonView
-from xtouch_daemon.hardware.protocol import METER_SIGNAL_MAX
 
 INTERVAL = 0.05
 """Seconds between two readings of the levels: 20 a second, enough for LEDs that step."""
 FALL = 1
 """LEDs a meter falls per reading while nothing louder comes: from full to dark in about 0.7 s, as the device."""
-METER_TONES = ("low",) * 8 + ("mid",) * 3 + ("high",)
-"""
-The LEDs of the meter of a strip from the bottom, one per level of `audio.meter` (5 dB each, from -60 dB), by their
-color: green, then orange from -20 dB, red at the top. Above them the clip LED (`METER_MAX`).
-"""
 
 
 def level_targets(key: str, audio: AudioState, daemon: DaemonView | None) -> frozenset[CaptureTarget]:
@@ -77,14 +71,11 @@ def gain(target: CaptureTarget, audio: AudioState) -> float | None:
     return None if device is None else device.gain
 
 
-assert len(METER_TONES) == METER_SIGNAL_MAX
-
-
 class LevelBank:
     """
     The meters of the strips in view, by the key of the strip. `watch()` says which strips to meter (captures start
-    and end with them), `take()` gives every metered strip's level since the last call, 0..`LEVEL_LEDS`. Lives in the
-    event loop of the mixer's connection.
+    and end with them), `take()` gives every metered strip's level since the last call, 0..`protocol.METER_MAX` as the
+    daemon sends them to the device. Lives in the event loop of the mixer's connection.
     """
 
     def __init__(self, capturer: Capturer | None = None, clock: Callable[[], float] = time.monotonic) -> None:

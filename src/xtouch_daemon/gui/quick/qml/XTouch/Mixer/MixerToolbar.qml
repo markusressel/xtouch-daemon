@@ -1,5 +1,6 @@
 // The bar over the mixer: the sections to show (each with its number of strips), what went wrong last, and the view:
-// the meters, compact strips, the window on top of the others, the sound cards, and the editor of the configuration.
+// the zoom (the GUI's), the meters, compact strips, the window on top of the others, the sound cards, and the editor of
+// the configuration.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -44,6 +45,30 @@ Rectangle {
             elide: Text.ElideRight
         }
 
+        ToolButton {
+            objectName: "zoom_out"
+            text: "−"
+            ToolTip.visible: hovered
+            ToolTip.text: "Zoom out (Ctrl+−): the GUI zooms with the mixer"
+            ToolTip.delay: Theme.tipDelay
+            onClicked: toolbar.mixer.zoomBy(-1)
+        }
+        ToolButton {
+            objectName: "zoom"
+            text: toolbar.mixer.zoomText
+            ToolTip.visible: hovered
+            ToolTip.text: "The zoom of the mixer and the GUI: click for 100 % (Ctrl+0)"
+            ToolTip.delay: Theme.tipDelay
+            onClicked: toolbar.mixer.zoomBy(0)
+        }
+        ToolButton {
+            objectName: "zoom_in"
+            text: "+"
+            ToolTip.visible: hovered
+            ToolTip.text: "Zoom in (Ctrl++): the GUI zooms with the mixer"
+            ToolTip.delay: Theme.tipDelay
+            onClicked: toolbar.mixer.zoomBy(1)
+        }
         IconButton {
             objectName: "meters"
             iconName: "chart-bar"
@@ -54,10 +79,10 @@ Rectangle {
         }
         IconButton {
             objectName: "compact"
-            iconName: "view-column-outline"
+            iconName: "view-agenda-outline"
             checkable: true
             checked: toolbar.mixer.compact
-            tip: toolbar.mixer.compact ? "Full strips (Ctrl+M)" : "Compact strips (Ctrl+M)"
+            tip: toolbar.mixer.compact ? "Full strips (Ctrl+M)" : "Compact strips: low rows, fewer buttons (Ctrl+M)"
             onClicked: toolbar.mixer.setCompact(!toolbar.mixer.compact)
         }
         IconButton {

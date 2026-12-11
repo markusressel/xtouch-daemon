@@ -55,7 +55,7 @@ Row {
                     lower: tile.modelData.bottom
                     font: bar.mixer.lcdFont
                 }
-                // the meter of the strip, lying down
+                // the meter of the strip lying down, as in the strips below: the clip LED at the right
                 Row {
                     spacing: Theme.size.mixerLedGap
                     Repeater {

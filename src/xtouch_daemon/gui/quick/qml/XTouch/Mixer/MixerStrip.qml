@@ -1,8 +1,8 @@
-// A strip of the mixer, as a strip of the device: the encoder with its ring (the balance), the LCD in the color of its
-// channel, its buttons (the choices of a channel, its even loudness, where a stream plays to, the default of an output),
-// the motor fader with the meter beside it, Mute, and the tag with the number of the strip of the control surface that
-// shows it now. The strip (`row`) is complete; the backend (`mixer`) does the changes. A stream or recording is dragged
-// by its LCD onto an output or input.
+// A strip of the mixer, as one row with the parts of a strip of the device: the LCD in the color of its channel at the
+// left, the encoder with its ring (the balance), the motor fader lying with the meter along it, the volume, Mute, its
+// buttons (the choices of a channel, its even loudness, where a stream plays to, the default of an output), and the tag
+// with the number of the strip of the control surface that shows it now. The strip (`row`) is complete; the backend
+// (`mixer`) does the changes. A stream or recording is dragged by its LCD onto an output or input.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -25,7 +25,7 @@ Item {
     readonly property bool dropping: dropArea.containsDrag
 
     objectName: "strip_" + key
-    implicitWidth: compact ? Theme.size.mixerStripCompact : Theme.size.mixerStripWidth
+    implicitHeight: line.implicitHeight + 2 * line.anchors.margins
 
     // the light of the strip that the control surface shows, or of an output a stream is dragged onto
     Rectangle {
@@ -51,22 +51,11 @@ Item {
         }
     }
 
-    ColumnLayout {
-        id: column
+    RowLayout {
+        id: line
         anchors.fill: parent
-        anchors.margins: Theme.space.s
-        spacing: Theme.space.s
-
-        BalanceKnob {
-            objectName: "balance"
-            visible: !strip.compact
-            enabled: strip.row.hasBalance
-            balance: strip.row.balance
-            tip: strip.row.hasBalance ? "Balance: turn or drag sideways, double-click to center" : "No balance: it has one channel"
-            Layout.alignment: Qt.AlignHCenter
-            onTurned: steps => strip.mixer.turnBalance(strip.key, steps)
-            onCentered: strip.mixer.setBalance(strip.key, 0)
-        }
+        anchors.margins: strip.compact ? Theme.space.xs : Theme.space.s
+        spacing: strip.compact ? Theme.space.s : Theme.space.m
 
         StripLcd {
             id: lcd
@@ -75,9 +64,12 @@ Item {
             lit: strip.row.lit
             upper: strip.row.title
             lower: strip.row.detail
+            oneLine: strip.compact
+            leftAligned: true
             font: strip.mixer.lcdFont
-            implicitHeight: strip.compact ? Theme.size.mixerLcdCompact : Theme.size.mixerLcdHeight
-            Layout.fillWidth: true
+            Layout.preferredWidth: strip.compact ? Theme.size.mixerLcdCompactWidth : Theme.size.mixerLcdWidth
+            Layout.preferredHeight: strip.compact ? Theme.size.mixerLcdCompact : Theme.size.mixerLcdHeight
+            Layout.alignment: Qt.AlignVCenter
 
             HoverHandler { id: lcdHover }
             ToolTip.visible: lcdHover.hovered && !drag.active && strip.row.tip !== ""
@@ -102,149 +94,26 @@ Item {
             }
         }
 
-        // the buttons: as many rows as the strip with the most has, so the faders line up
-        Item {
-            Layout.fillWidth: true
-            implicitHeight: strip.mixer.keyRows * (Theme.size.mixerKeyHeight + Theme.space.xs)
-            visible: strip.mixer.keyRows > 0
-
-            Column {
-                width: parent.width
-                spacing: Theme.space.xs
-
-                Repeater {
-                    model: strip.row.choices
-                    StripKey {
-                        required property var modelData
-                        objectName: "choice_" + modelData.value
-                        width: parent.width
-                        text: modelData.text
-                        face: strip.mixer.printFont
-                        led: Theme.hardware.select
-                        lit: modelData.checked
-                        enabled: modelData.enabled
-                        tip: modelData.tip
-                        onClicked: strip.mixer.pick(strip.key, "choose", modelData.value)
-                    }
-                }
-                Row {
-                    visible: strip.row.hasLoudness
-                    width: parent.width
-                    spacing: Theme.space.xs
-                    StripKey {
-                        objectName: "loudness"
-                        width: strip.compact ? parent.width : (parent.width - Theme.space.xs) / 2
-                        text: "LOUD"
-                        face: strip.mixer.printFont
-                        led: Theme.hardware.solo
-                        lit: strip.row.loudness
-                        tip: strip.row.loudness ? "Even loudness is on: click to turn it off" : "Even loudness: each sound as loud as the next"
-                        onClicked: strip.mixer.toggleLoudness(strip.key)
-                    }
-                    StripKey {
-                        id: profileKey
-                        objectName: "loudness_profile"
-                        visible: !strip.compact
-                        width: (parent.width - Theme.space.xs) / 2
-                        text: strip.row.loudnessProfile.toUpperCase()
-                        face: strip.mixer.printFont
-                        led: Theme.hardware.solo
-                        enabled: strip.row.loudness
-                        tip: "The profile of even loudness: how it evens the sound out"
-                        onClicked: profiles.toggle()
-                        ChoicePopover {
-                            id: profiles
-                            anchor: profileKey
-                            title: "Even loudness"
-                            items: strip.row.loudnessProfiles.map(name => ({ value: name, text: name }))
-                            current: strip.row.loudnessProfiles.indexOf(strip.row.loudnessProfile)
-                            onPicked: value => strip.mixer.pick(strip.key, "loudness_profile", value)
-                        }
-                    }
-                }
-                StripKey {
-                    id: targetKey
-                    objectName: "target"
-                    visible: !strip.compact && strip.row.targetText !== ""
-                    width: parent.width
-                    text: strip.row.targetText
-                    face: strip.mixer.printFont
-                    led: Theme.hardware.ring
-                    enabled: strip.row.targets.length > 0
-                    tip: strip.row.targetTip
-                    onClicked: targets.toggle()
-                    ChoicePopover {
-                        id: targets
-                        anchor: targetKey
-                        title: strip.row.section === "playback" ? "Plays to" : "Records"
-                        items: strip.row.targets
-                        current: strip.row.target
-                        onPicked: value => strip.mixer.pick(strip.key, "target", value)
-                    }
-                }
-                StripKey {
-                    objectName: "default"
-                    visible: !strip.compact && strip.row.canDefault
-                    width: parent.width
-                    text: "DEFAULT"
-                    face: strip.mixer.printFont
-                    led: Theme.hardware.select
-                    lit: strip.row.isDefault
-                    tip: strip.row.isDefault ? "The default: new sound goes here" : "Make it the default"
-                    onClicked: if (!strip.row.isDefault) strip.mixer.makeDefault(strip.key)
-                }
-                Row {
-                    visible: !strip.compact && (strip.row.ports.length > 0 || strip.row.profiles.length > 0)
-                    width: parent.width
-                    spacing: Theme.space.xs
-                    readonly property int keys: (strip.row.ports.length > 0 ? 1 : 0) + (strip.row.profiles.length > 0 ? 1 : 0)
-                    StripKey {
-                        id: portKey
-                        objectName: "port"
-                        visible: strip.row.ports.length > 0
-                        width: (parent.width - (parent.keys - 1) * Theme.space.xs) / parent.keys
-                        text: "PORT"
-                        face: strip.mixer.printFont
-                        led: Theme.hardware.ring
-                        tip: "The port: where the sound goes on the card"
-                        onClicked: ports.toggle()
-                        ChoicePopover {
-                            id: ports
-                            anchor: portKey
-                            title: "Port"
-                            items: strip.row.ports
-                            current: strip.row.port
-                            onPicked: value => strip.mixer.pick(strip.key, "port", value)
-                        }
-                    }
-                    StripKey {
-                        id: cardKey
-                        objectName: "profile"
-                        visible: strip.row.profiles.length > 0
-                        width: (parent.width - (parent.keys - 1) * Theme.space.xs) / parent.keys
-                        text: "CARD"
-                        face: strip.mixer.printFont
-                        led: Theme.hardware.ring
-                        tip: "The profile of the sound card: which outputs and inputs it has"
-                        onClicked: cardProfiles.toggle()
-                        ChoicePopover {
-                            id: cardProfiles
-                            anchor: cardKey
-                            title: "Profile of the card"
-                            items: strip.row.profiles
-                            current: strip.row.profile
-                            onPicked: value => strip.mixer.pick(strip.key, "profile", value)
-                        }
-                    }
-                }
-            }
+        BalanceKnob {
+            objectName: "balance"
+            visible: !strip.compact
+            enabled: strip.row.hasBalance
+            balance: strip.row.balance
+            tip: strip.row.hasBalance ? "Balance: turn or drag sideways, double-click to center" : "No balance: it has one channel"
+            Layout.alignment: Qt.AlignVCenter
+            // a channel has no balance of its own: the knob keeps its place, so the faders line up
+            opacity: strip.row.section === "channels" ? 0 : enabled ? 1 : Theme.disabledOpacity
+            onTurned: steps => strip.mixer.turnBalance(strip.key, steps)
+            onCentered: strip.mixer.setBalance(strip.key, 0)
         }
 
-        RowLayout {
+        // the fader with the meter along it, the loud end at the right
+        ColumnLayout {
+            visible: strip.row.hasVolume
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.minimumHeight: Theme.size.mixerFaderMinimum
-            spacing: Theme.space.xs
+            Layout.minimumWidth: Theme.size.mixerFaderMinimum
+            Layout.alignment: Qt.AlignVCenter
+            spacing: Theme.space.xxs
 
             StripFader {
                 id: fader
@@ -252,11 +121,8 @@ Item {
                 volume: strip.row.volume
                 maxVolume: strip.mixer.maxVolume
                 muted: strip.row.muted
-                face: strip.mixer.printFont
-                scaleShown: !strip.compact
-                tip: strip.mixer.volumeText(fader.shown) + "\nWheel: steps · double-click: 100 % · middle button: Mute"
+                tip: strip.mixer.volumeText(fader.shown) + "\nShift and the wheel: steps · double-click: 100 % · middle button: Mute"
                 Layout.fillWidth: true
-                Layout.fillHeight: true
                 onMoved: percent => strip.mixer.setVolume(strip.key, percent)
                 onStepped: steps => strip.mixer.stepVolume(strip.key, steps)
                 onUnity: strip.mixer.setVolume(strip.key, 100)
@@ -267,22 +133,37 @@ Item {
                 visible: strip.mixer.meters
                 level: strip.level
                 tones: strip.mixer.meterTones
-                Layout.fillHeight: true
+                // as long as the way of the cap: the clip LED ends where 150 % is
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.size.mixerCapWidth / 2
+                Layout.rightMargin: Theme.size.mixerCapWidth / 2
             }
+        }
+        // a channel the mixer can't set: why, where the fader would be
+        Label {
+            objectName: "note"
+            visible: !strip.row.hasVolume
+            Layout.fillWidth: true
+            Layout.minimumWidth: Theme.size.mixerFaderMinimum
+            text: strip.row.note
+            color: Theme.hardware.print_dim
+            elide: Text.ElideRight
         }
 
         Text {
             objectName: "volume"
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            text: Math.round(fader.shown) + " %"
+            Layout.preferredWidth: Theme.size.mixerVolumeWidth
+            horizontalAlignment: Text.AlignRight
+            text: strip.row.hasVolume ? Math.round(fader.shown) + " %" : ""
             font: strip.mixer.lcdFont
             color: strip.row.muted ? Theme.hardware.print_dim : Theme.hardware.print
         }
 
         StripKey {
             objectName: "mute"
-            Layout.fillWidth: true
+            enabled: strip.row.hasVolume
+            opacity: strip.row.hasVolume ? 1 : 0
+            Layout.preferredWidth: Theme.size.mixerKeyWidth
             text: "MUTE"
             face: strip.mixer.printFont
             led: Theme.hardware.mute
@@ -291,19 +172,146 @@ Item {
             onClicked: strip.mixer.toggleMute(strip.key)
         }
 
-        // the light tag at the bottom of the device: the number of the strip that shows it
+        // the buttons: in one row as far as they fit, else in more
+        Flow {
+            id: keys
+            // the widest a button gets: the name of an output may be long
+            readonly property real widest: strip.compact ? Theme.size.mixerKeysWidth / 2 : Theme.size.mixerKeysWidth
+            // narrower where the window is: the buttons wrap
+            Layout.preferredWidth: widest
+            Layout.minimumWidth: Theme.size.mixerKeyWidth
+            Layout.alignment: Qt.AlignVCenter
+            spacing: Theme.space.xs
+
+            Repeater {
+                model: strip.row.choices
+                StripKey {
+                    required property var modelData
+                    objectName: "choice_" + modelData.value
+                    width: Math.min(keys.widest, Math.max(Theme.size.mixerKeyWidth, implicitWidth))
+                    text: modelData.text
+                    face: strip.mixer.printFont
+                    led: Theme.hardware.select
+                    lit: modelData.checked
+                    enabled: modelData.enabled
+                    tip: modelData.tip
+                    onClicked: strip.mixer.pick(strip.key, "choose", modelData.value)
+                }
+            }
+            StripKey {
+                objectName: "loudness"
+                visible: strip.row.hasLoudness
+                width: Theme.size.mixerKeyWidth
+                text: "LOUD"
+                face: strip.mixer.printFont
+                led: Theme.hardware.solo
+                lit: strip.row.loudness
+                tip: strip.row.loudness ? "Even loudness is on: click to turn it off" : "Even loudness: each sound as loud as the next"
+                onClicked: strip.mixer.toggleLoudness(strip.key)
+            }
+            StripKey {
+                id: profileKey
+                objectName: "loudness_profile"
+                visible: strip.row.hasLoudness && !strip.compact
+                width: Theme.size.mixerKeyWidth
+                text: strip.row.loudnessProfile.toUpperCase()
+                face: strip.mixer.printFont
+                led: Theme.hardware.solo
+                enabled: strip.row.loudness
+                tip: "The profile of even loudness: how it evens the sound out"
+                onClicked: profiles.toggle()
+                ChoicePopover {
+                    id: profiles
+                    anchor: profileKey
+                    title: "Even loudness"
+                    items: strip.row.loudnessProfiles.map(name => ({ value: name, text: name }))
+                    current: strip.row.loudnessProfiles.indexOf(strip.row.loudnessProfile)
+                    onPicked: value => strip.mixer.pick(strip.key, "loudness_profile", value)
+                }
+            }
+            StripKey {
+                id: targetKey
+                objectName: "target"
+                visible: !strip.compact && strip.row.targetText !== ""
+                width: Math.min(keys.widest, Math.max(2 * Theme.size.mixerKeyWidth, implicitWidth))
+                text: strip.row.targetText
+                face: strip.mixer.printFont
+                led: Theme.hardware.ring
+                enabled: strip.row.targets.length > 0
+                tip: strip.row.targetTip
+                onClicked: targets.toggle()
+                ChoicePopover {
+                    id: targets
+                    anchor: targetKey
+                    title: strip.row.section === "playback" ? "Plays to" : "Records"
+                    items: strip.row.targets
+                    current: strip.row.target
+                    onPicked: value => strip.mixer.pick(strip.key, "target", value)
+                }
+            }
+            StripKey {
+                objectName: "default"
+                visible: !strip.compact && strip.row.canDefault
+                width: Theme.size.mixerKeyWidth
+                text: "DEFAULT"
+                face: strip.mixer.printFont
+                led: Theme.hardware.select
+                lit: strip.row.isDefault
+                tip: strip.row.isDefault ? "The default: new sound goes here" : "Make it the default"
+                onClicked: if (!strip.row.isDefault) strip.mixer.makeDefault(strip.key)
+            }
+            StripKey {
+                id: portKey
+                objectName: "port"
+                visible: !strip.compact && strip.row.ports.length > 0
+                width: Theme.size.mixerKeyWidth
+                text: "PORT"
+                face: strip.mixer.printFont
+                led: Theme.hardware.ring
+                tip: "The port: where the sound goes on the card"
+                onClicked: ports.toggle()
+                ChoicePopover {
+                    id: ports
+                    anchor: portKey
+                    title: "Port"
+                    items: strip.row.ports
+                    current: strip.row.port
+                    onPicked: value => strip.mixer.pick(strip.key, "port", value)
+                }
+            }
+            StripKey {
+                id: cardKey
+                objectName: "profile"
+                visible: !strip.compact && strip.row.profiles.length > 0
+                width: Theme.size.mixerKeyWidth
+                text: "CARD"
+                face: strip.mixer.printFont
+                led: Theme.hardware.ring
+                tip: "The profile of the sound card: which outputs and inputs it has"
+                onClicked: cardProfiles.toggle()
+                ChoicePopover {
+                    id: cardProfiles
+                    anchor: cardKey
+                    title: "Profile of the card"
+                    items: strip.row.profiles
+                    current: strip.row.profile
+                    onPicked: value => strip.mixer.pick(strip.key, "profile", value)
+                }
+            }
+        }
+
+        // the light tag of the device: the number of the strip that shows it
         Rectangle {
             objectName: "tag"
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: tagText.implicitWidth + 2 * Theme.space.s
-            implicitHeight: tagText.implicitHeight + Theme.space.xxs
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: Theme.size.mixerKeyHeight
+            implicitHeight: Theme.size.mixerKeyHeight
             radius: Theme.radius.small
             color: strip.row.strip > 0 ? Theme.hardware.tag : "transparent"
             Behavior on color { ColorFade {} }
             Text {
-                id: tagText
                 anchors.centerIn: parent
-                text: strip.row.strip > 0 ? strip.row.strip : " "
+                text: strip.row.strip > 0 ? strip.row.strip : ""
                 font: strip.mixer.printFont
                 color: Theme.hardware.tag_text
             }
@@ -325,6 +333,8 @@ Item {
         hue: strip.row.color
         upper: strip.row.title
         lower: strip.row.section === "playback" ? "→ an output" : "→ an input"
+        oneLine: strip.compact
+        leftAligned: true
         font: strip.mixer.lcdFont
         opacity: Theme.wash.outline + Theme.wash.hover
         Drag.active: drag.active

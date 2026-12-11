@@ -141,14 +141,14 @@ class Theme(QObject):
         """
         The sizes in px of the parts of controls: `checkBox`, `switchWidth`, `switchHeight`, `switchKnob`,
         `switchKnobPressed`, `switchInset`, `sliderHandle`, `sliderTrack`, `sliderLength`, `scrollBarIdle`,
-        `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
-        `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`,
-        `windowWidth`, `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
+        `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`, `menuTextWidth`,
+        `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`, `windowWidth`,
+        `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
         `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth`, `appIcon`, and those of the mixer:
-        `mixerWindowWidth`, `mixerWindowHeight`, `mixerCompactWidth`, `mixerCompactHeight`, `mixerStripWidth`,
-        `mixerStripCompact`, `mixerSectionWidth`, `mixerLcdHeight`, `mixerLcdCompact`, `mixerKnob`, `mixerKeyHeight`,
-        `mixerCapWidth`, `mixerCapHeight`, `mixerSlotWidth`, `mixerLedWidth`, `mixerLedGap`, `mixerFaderMinimum`,
-        `mixerTileWidth`.
+        `mixerWindowWidth`, `mixerWindowHeight`, `mixerCompactWidth`, `mixerCompactHeight`, `mixerLcdWidth`,
+        `mixerLcdCompactWidth`, `mixerLcdHeight`, `mixerLcdCompact`, `mixerSectionHeight`, `mixerKnob`,
+        `mixerKeyHeight`, `mixerKeyWidth`, `mixerKeysWidth`, `mixerCapWidth`, `mixerCapHeight`, `mixerSlotWidth`,
+        `mixerLedHeight`, `mixerLedGap`, `mixerFaderMinimum`, `mixerVolumeWidth`, `mixerTileWidth`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -188,19 +188,22 @@ class Theme(QObject):
             "mixerWindowHeight": Size.MIXER_WINDOW_HEIGHT,
             "mixerCompactWidth": Size.MIXER_COMPACT_WIDTH,
             "mixerCompactHeight": Size.MIXER_COMPACT_HEIGHT,
-            "mixerStripWidth": Size.MIXER_STRIP_WIDTH,
-            "mixerStripCompact": Size.MIXER_STRIP_COMPACT,
-            "mixerSectionWidth": Size.MIXER_SECTION_WIDTH,
+            "mixerLcdWidth": Size.MIXER_LCD_WIDTH,
+            "mixerLcdCompactWidth": Size.MIXER_LCD_COMPACT_WIDTH,
             "mixerLcdHeight": Size.MIXER_LCD_HEIGHT,
             "mixerLcdCompact": Size.MIXER_LCD_COMPACT,
+            "mixerSectionHeight": Size.MIXER_SECTION_HEIGHT,
             "mixerKnob": Size.MIXER_KNOB,
             "mixerKeyHeight": Size.MIXER_KEY_HEIGHT,
+            "mixerKeyWidth": Size.MIXER_KEY_WIDTH,
+            "mixerKeysWidth": Size.MIXER_KEYS_WIDTH,
             "mixerCapWidth": Size.MIXER_CAP_WIDTH,
             "mixerCapHeight": Size.MIXER_CAP_HEIGHT,
             "mixerSlotWidth": Size.MIXER_SLOT_WIDTH,
-            "mixerLedWidth": Size.MIXER_LED_WIDTH,
+            "mixerLedHeight": Size.MIXER_LED_HEIGHT,
             "mixerLedGap": Size.MIXER_LED_GAP,
             "mixerFaderMinimum": Size.MIXER_FADER_MINIMUM,
+            "mixerVolumeWidth": Size.MIXER_VOLUME_WIDTH,
             "mixerTileWidth": Size.MIXER_TILE_WIDTH,
         }
 

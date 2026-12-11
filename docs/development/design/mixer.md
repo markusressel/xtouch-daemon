@@ -28,7 +28,7 @@ graph LR
 | `gui/domain/mixer.py` | Pure: `mixer_strips(audio, daemon, hidden)` joins the sound server with the daemon (a stream's channel by `ChannelView.streams`, an output's by `devices`, the strip of the control surface by the slots), `section_items`, `card_rows`, `surface_strips`, `volume_text` (percent and dB of the cubic volume). |
 | `gui/domain/mixer_writes.py` | `Change` → `write_of()` (the sound server) or `act_of()` (a channel: `choose`, `volume`, `mute`, `loudness`, `loudness_profile`); `Coalescer`. |
 | `gui/domain/mixer_levels.py` | `level_targets()` per strip (post-fader: a stream's own node, an output's monitor scaled by its gain), `LevelBank` (a `Meter` of `audio/meter.py` per strip in view, falling one LED per reading). |
-| `qml/XTouch/Mixer/` | `MixerWindow`, `MixerToolbar`, `SurfaceBar`, `StripBank` (a horizontal `ListView`: it builds only the strips in view, which are the ones metered), `MixerStrip` and its parts in the look of the device: `StripLcd`, `BalanceKnob`, `StripKey`, `StripFader`, `StripMeter`; `SectionDivider`, `ChoicePopover`, `CardsPopover`. |
+| `qml/XTouch/Mixer/` | `MixerWindow`, `MixerToolbar`, `SurfaceBar`, `StripBank` (a vertical `ListView` of rows: it builds only the strips in view, which are the ones metered), `MixerStrip` and its parts in the look of the device: `StripLcd`, `BalanceKnob`, `StripKey`, `StripFader`, `StripMeter`; `SectionDivider`, `ChoicePopover`, `CardsPopover`. |
 | `daemon/actions.py` | The `Act` actions `volume`, `mute`, `loudness`, `loudness_profile`, and `ChannelView` with kind, label, color, volume, Mute, devices, streams and even loudness (see [Actions from outside](actions.md)). |
 
 Decisions taken while building it:
@@ -40,7 +40,18 @@ Decisions taken while building it:
   own strip in Playback that sets its own volume; the channel's strip in Channels sets the channel's.
 - **Notification sounds are no strips** (`Stream.event`: `media.role` event or notification, or an `event.id`).
 - **Unplugged ports are no choice**, unless in use; ports that can't tell stay.
-- **The faders line up**: each strip makes room for as many rows of buttons as the strip with the most (`keyRows`).
+- **Strips are rows**, one under the other: a PC scrolls up and down with the wheel. The parts have fixed widths, so
+  the faders line up; the buttons at the right wrap into a second row. The wheel scrolls; Shift and the wheel (or a
+  wheel turned sideways) step a fader.
+- **The meter is the device's**: the 8 LEDs of `looks.METER_TONES` (4 green, 3 orange, the red clip LED), lit by
+  `looks.meter_leds` from the levels 0..14 of `audio.meter`, as the device lights them.
+- **The zoom is the GUI's** (`settings.load_zoom`, one value in `xtouch-daemon-gui.conf`): a new zoom closes the window
+  and `run_mixer` starts the next one, as `run_quick` does.
+- **An older daemon** (without the feature `mix`) tells only the choices of its channels: the mixer shows its channels
+  with choices and those on a strip, with the LCD of that strip and a note instead of a fader, and refuses `volume`,
+  `mute` and `loudness` before sending them.
+- **A warning of QML only logs** in the real window (`load_mixer_window(strict=False)`), and fails the tests: a
+  desktop's key bound twice once kept the window from starting.
 
 Not built yet: the 300 ms delay for short streams, the default output through a choice (`output:<node>` targets), pins
 to a slot, known devices that are off, a "Default" entry in the outputs of a stream, volumes per channel (unlocked).

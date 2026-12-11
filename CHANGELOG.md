@@ -24,13 +24,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `channel` shows the volume, Mute and even loudness of each channel, and its `--json` (and the live view) more about
   each one: its type, label, color, outputs or inputs, and playback streams.
 
-- The mixer (`xtouch-mixer`, also `xtouch-daemon mixer`, "X-Touch Extender Mixer" in the menu of the desktop): a window with
-  a strip per application that plays or records, per output and per input, which looks like the strips of the control
-  surface: an LCD in the color of the channel that takes it, a knob for the balance, a fader that glides, an LED meter
-  and Mute. A stream moves to another output when you drag it there; outputs have their default, port and card
-  profile. While the daemon runs, it adds its channels with their choices and even loudness, which it switches through
-  the daemon as the buttons of a strip do, and the control surface as it shows now. Compact strips and a window that
-  stays on top suit a laptop. It replaces the page Mixer of the prototype: *View > Mixer* in the editor opens it.
+- The mixer (`xtouch-mixer`, also `xtouch-daemon mixer`, "X-Touch Extender Mixer" in the menu of the desktop): a window
+  with a row per application that plays or records, per output and per input, which looks like a strip of the control
+  surface lying down: an LCD in the color of the channel that takes it, a knob for the balance, a fader that glides with
+  the 8 LEDs of the device's meter along it, and Mute. The rows scroll with the wheel; the zoom is the GUI's (Ctrl++,
+  Ctrl+−). A stream moves to another output when you drag it there; outputs have their default, port and card profile.
+  While the daemon runs, it adds its channels with their choices and even loudness, which it switches through the daemon
+  as the buttons of a strip do (of a daemon started before, only the choices), and the control surface as it shows now.
+  Compact strips and a window that stays on top suit a laptop. It replaces the page Mixer of the prototype: *View >
+  Mixer* in the editor opens it.
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
   Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.
 

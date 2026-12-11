@@ -1,5 +1,6 @@
-// The meter beside a fader, as the LEDs of the device: `level` lights as many from the bottom, in the colors of `tones`
-// (one per LED: `low`, `mid`, `high`), and the clip LED on top lights above them all. The LEDs step; they don't fade.
+// The meter along a fader, as the 8 LEDs of the device lying down: `level` lights as many from the quiet end at the
+// left, in the colors of `tones` (one per LED, `low`, `mid` or `high`: those of the virtual device), so the red clip
+// LED is at the loud end. The LEDs step; they don't fade.
 import QtQuick
 import XTouch
 import XTouch.Controls
@@ -8,24 +9,21 @@ Item {
     id: meter
     property int level: 0
     property var tones: []
-    readonly property int count: tones.length + 1
-    readonly property real pitch: (height + Theme.size.mixerLedGap) / count
+    readonly property real pitch: (width + Theme.size.mixerLedGap) / Math.max(1, tones.length)
 
-    implicitWidth: Theme.size.mixerLedWidth
+    implicitHeight: Theme.size.mixerLedHeight
 
     Repeater {
-        model: meter.count
+        model: meter.tones
         Rectangle {
             required property int index
-            // the clip LED is the last, at the top
-            readonly property bool clip: index === meter.tones.length
-            readonly property color hue: clip ? Theme.hardware.meter_high : Theme.hardware["meter_" + meter.tones[index]]
-            readonly property bool lit: clip ? meter.level > meter.tones.length : meter.level > index
-            width: meter.width
-            height: meter.pitch - Theme.size.mixerLedGap
-            y: meter.height - (index + 1) * meter.pitch + Theme.size.mixerLedGap
+            required property string modelData
+            readonly property color hue: Theme.hardware["meter_" + modelData]
+            x: index * meter.pitch
+            width: meter.pitch - Theme.size.mixerLedGap
+            height: meter.height
             radius: 1
-            color: lit ? hue : Qt.tint(Theme.hardware.led_off, Theme.tint(hue, Theme.wash.rest))
+            color: meter.level > index ? hue : Qt.tint(Theme.hardware.led_off, Theme.tint(hue, Theme.wash.rest))
         }
     }
 }

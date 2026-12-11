@@ -183,7 +183,7 @@ def demo_daemon() -> Any:
         lcd("red", "Mic", "72%", 6),
     )
     shown = {"main_output": 1, "browser": 2, "music": 3, "voip": 4, "app:Steam": 5, "mic": 8}
-    return DaemonView(channels, shown, strips, acts=True)
+    return DaemonView(channels, shown, strips, acts=True, mixes=True)
 
 
 LEVELS = {
@@ -193,7 +193,7 @@ LEVELS = {
     "c:voip": 5,
     "c:mic": 6,
     "s:412": 9,
-    "s:418": 10,
+    "s:418": 14,
     "s:431": 5,
     "r:501": 6,
     "o:alsa_output.pci-0000_11_00.4.analog-stereo": 8,
@@ -246,9 +246,9 @@ def shoot(home: Path, out: Path) -> None:
     app = QApplication(sys.argv[:1])
     audio = demo_audio()
     shots = [
-        ("xtouch-mixer.png", demo_daemon(), False, (1480, 760)),
-        ("xtouch-mixer-plain.png", None, False, (1180, 680)),
-        ("xtouch-mixer-compact.png", demo_daemon(), True, (620, 460)),
+        ("xtouch-mixer.png", demo_daemon(), False, (1180, 1040)),
+        ("xtouch-mixer-plain.png", None, False, (1180, 760)),
+        ("xtouch-mixer-compact.png", demo_daemon(), True, (720, 640)),
     ]
     for name, daemon, compact, (width, height) in shots:
         mixer = Mixer(MixerDeps(lambda: DemoBackend(audio), home / "no-daemon.sock"))  # pyright: ignore[reportArgumentType]

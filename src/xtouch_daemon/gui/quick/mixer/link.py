@@ -16,7 +16,9 @@ from xtouch_daemon.live.messages import Act, Reply, Snapshot
 RETRY_MS = 3000
 """How often the link looks for a daemon while it has none."""
 NO_DAEMON = "The daemon doesn't run: start it to switch its channels"
-OLD_DAEMON = "The daemon is older than the mixer: restart it to switch its channels"
+OLD_DAEMON = "The daemon is older than the mixer: restart it to change its channels here"
+MIXES = frozenset({"volume", "mute", "loudness", "loudness_profile"})
+"""The actions a daemon takes only with the feature `mix`."""
 
 
 class DaemonLink(QObject):
@@ -47,7 +49,7 @@ class DaemonLink(QObject):
         """Asks the daemon to change a channel; says why not (`failed`) when it can't."""
         if self.view is None:
             self.failed.emit(NO_DAEMON)
-        elif not self.view.acts:
+        elif not self.view.acts or (request.action in MIXES and not self.view.mixes):
             self.failed.emit(OLD_DAEMON)
         elif not self.live.send(request):
             self.failed.emit(NO_DAEMON)

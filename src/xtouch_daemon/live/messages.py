@@ -21,7 +21,7 @@ VERSION = 2
 """Changes when a line means something else; a client ignores lines of another version."""
 
 
-FEATURES = ("preview", "mode", "override", "play", "situation", "on_device", "test", "log", "act")
+FEATURES = ("preview", "mode", "override", "play", "situation", "on_device", "test", "log", "act", "mix")
 """The requests this daemon takes. An older daemon tells none, so the GUI knows that it can't preview."""
 
 

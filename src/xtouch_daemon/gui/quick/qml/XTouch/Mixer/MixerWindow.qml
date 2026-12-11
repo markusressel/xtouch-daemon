@@ -1,6 +1,6 @@
 // The window of the mixer (`xtouch-mixer`): the toolbar on top, the control surface as it shows now (while the daemon
-// runs), and the strips. The backend (`mixer`) says what they show and does what they change. Compact, the strips are
-// narrow and the window small; on top, it stays over the other windows.
+// runs), and the strips as rows. The backend (`mixer`) says what they show and does what they change. Compact, the
+// strips are low and the window small; on top, it stays over the other windows. Its zoom is the GUI's.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -16,8 +16,8 @@ ApplicationWindow {
     title: "X-Touch Extender Mixer"
     width: Math.min(startSize[0], Screen.desktopAvailableWidth)
     height: Math.min(startSize[1], Screen.desktopAvailableHeight)
-    minimumWidth: Theme.size.mixerStripCompact * 3
-    minimumHeight: Theme.size.mixerFaderMinimum * 3
+    minimumWidth: Theme.size.mixerLcdCompactWidth + Theme.size.mixerFaderMinimum + Theme.size.mixerKeysWidth
+    minimumHeight: Theme.size.mixerLcdHeight * 6
     visible: true
     flags: mixer.keepOnTop ? (Qt.Window | Qt.WindowStaysOnTopHint) : Qt.Window
 
@@ -42,8 +42,18 @@ ApplicationWindow {
         onTriggered: window.mixer.keepSize(window.mixer.compact, window.width, window.height)
     }
 
-    Shortcut { sequence: "Ctrl+M"; onActivated: window.mixer.setCompact(!window.mixer.compact) }
-    Shortcut { sequence: "Ctrl+T"; onActivated: window.mixer.setKeepOnTop(!window.mixer.keepOnTop) }
+    // a new zoom starts the window again (Qt scales an application only when it starts)
+    Connections {
+        target: window.mixer
+        function onRestart() { window.close() }
+    }
+
+    Shortcut { sequences: ["Ctrl+M"]; onActivated: window.mixer.setCompact(!window.mixer.compact) }
+    Shortcut { sequences: ["Ctrl+T"]; onActivated: window.mixer.setKeepOnTop(!window.mixer.keepOnTop) }
+    // as in the GUI: the zoom is the same for both
+    Shortcut { sequences: [StandardKey.ZoomIn, "Ctrl+="]; onActivated: window.mixer.zoomBy(1) }
+    Shortcut { sequences: [StandardKey.ZoomOut]; onActivated: window.mixer.zoomBy(-1) }
+    Shortcut { sequences: ["Ctrl+0"]; onActivated: window.mixer.zoomBy(0) }
     Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
 
     ColumnLayout {

@@ -4,7 +4,8 @@ The mixer (`xtouch-mixer`), without Qt: what each strip of the mixer shows (`mix
 channels, their choices and even loudness, and which strip of the control surface shows what), and the cards
 (`card_rows`).
 
-A strip of the mixer is a column like a strip of the device: an LCD in a color, a meter, a fader, Mute. The sections are
+A strip of the mixer is a row with the parts of a strip of the device: an LCD in a color, a fader with its meter, Mute,
+buttons. The sections are
 the daemon's channels (only while it runs), the applications that play, those that record, the outputs and the inputs.
 A stream that a channel takes gets the color of that channel; a strip that the control surface shows right now gets
 its number ("on strip 3").
@@ -20,6 +21,7 @@ from typing import Any
 
 from xtouch_daemon.audio.loudness import sink_name
 from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Stream
+from xtouch_daemon.gui.domain.looks import meter_leds
 from xtouch_daemon.live.messages import ChannelView, Snapshot, StripState
 
 MAX_VOLUME = 150
@@ -60,6 +62,10 @@ EMPTY = {
     Section.INPUTS: "No input",
 }
 """What a section says while it has no strips."""
+OLD_DAEMON_NOTE = "Restart the daemon to set the volume here"
+"""What a channel of an older daemon says instead of its fader: the daemon tells no volume."""
+IDLE_NOTE = "Idle: nothing to control right now"
+"""What an idle channel says instead of its fader."""
 
 COLORS = {
     Section.CHANNELS: "white",
@@ -87,7 +93,20 @@ class DaemonView:
     strips: tuple[StripState, ...] = ()
     """The strips of the control surface as they show now."""
     acts: bool = False
-    """The daemon takes `Act` requests: the channels can be changed through it."""
+    """The daemon takes `Act` requests: the choices of the channels can be changed through it."""
+    mixes: bool = False
+    """
+    The daemon tells the volume, Mute and even loudness of each channel and takes them as `Act` requests (`mix`). An
+    older daemon tells only the choices: its channels show what the control surface shows, and only their choices
+    can be changed.
+    """
+
+    def lcd_of(self, id: str) -> tuple[str, str] | None:
+        """The two lines of the LCD of the strip of the control surface that shows the channel; None for none."""
+        number = self.shown.get(id, 0)
+        if 1 <= number <= len(self.strips):
+            return self.strips[number - 1].text
+        return None
 
     def channel(self, id: str) -> ChannelView | None:
         return next((channel for channel in self.channels if channel.id == id), None)
@@ -120,7 +139,8 @@ def daemon_view(snapshot: Snapshot | None) -> DaemonView | None:
             for name in (slot.channel, slot.member):
                 if name is not None:
                     shown.setdefault(name, slot.slot)
-    return DaemonView(snapshot.channels, shown, snapshot.strips, "act" in snapshot.features)
+    features = snapshot.features
+    return DaemonView(snapshot.channels, shown, snapshot.strips, "act" in features, "mix" in features)
 
 
 # -- strips ---------------------------------------------------------------------------------------------------------
@@ -144,8 +164,10 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "icon": icon,
         "color": COLORS[section],
         "lit": True,
+        "hasVolume": True,
         "volume": 0,
         "muted": False,
+        "note": "",
         "hasBalance": False,
         "balance": 0.0,
         "targets": [],
@@ -174,20 +196,7 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "empty": "",
     }
     strip.update(values)
-    strip["keyRows"], strip["compactKeyRows"] = _key_rows(strip)
     return strip
-
-
-def _key_rows(strip: dict[str, Any]) -> tuple[int, int]:
-    """
-    The rows of buttons under the LCD of a strip, and of a compact one: the choices of a channel and its even loudness;
-    where a stream plays to; the default of an output, and its port and profile. The strips line their faders up by
-    the most of them.
-    """
-    channel = len(strip["choices"]) + (1 if strip["hasLoudness"] else 0)
-    other = (1 if strip["targetText"] else 0) + (1 if strip["canDefault"] else 0)
-    other += 1 if strip["ports"] or strip["profiles"] else 0
-    return channel + other, channel
 
 
 def _lcd_line(muted: bool, detail: str, volume: int) -> str:
@@ -319,7 +328,8 @@ def _device_strip(audio: AudioState, device: Device, daemon: DaemonView | None) 
         Section.OUTPUTS if output else Section.INPUTS,
         device.description,
         _output_icon(device) if output else "microphone",
-        detail=_lcd_line(device.muted, "", device.volume),
+        # the volume stands beside the fader: the LCD keeps both lines for a long name
+        detail="muted" if device.muted else "",
         lit=device.running,
         volume=device.volume,
         muted=device.muted,
@@ -353,15 +363,36 @@ def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) 
         }
         for choice in channel.choices
     ]
+    lcd = daemon.lcd_of(channel.id)
+    if not daemon.mixes:
+        # an older daemon tells no volume: the channel shows what its strip of the control surface shows
+        top, bottom = (lcd[0].strip(), lcd[1].strip()) if lcd is not None else ("", "")
+        return _strip(
+            Section.CHANNELS,
+            top or channel.id,
+            "tune-vertical-variant",
+            detail=bottom,
+            lit=lcd is not None,
+            hasVolume=False,
+            note=OLD_DAEMON_NOTE,
+            color=daemon.color_of_strip(daemon.strip_of(channel.id)) if lcd is not None else COLORS[Section.CHANNELS],
+            channel=channel.id,
+            choices=choices,
+            choosing=channel.choosing,
+            tip=channel.id,
+            **_shown_on(daemon, channel.id),
+        )
     idle = channel.volume is None
     return _strip(
         Section.CHANNELS,
-        channel.label or channel.id,
+        channel.label or (lcd[0].strip() if lcd is not None else "") or channel.id,
         "tune-vertical-variant",
         detail="idle" if idle else _lcd_line(bool(channel.muted), channel.choice or "", channel.volume or 0),
         lit=not idle,
+        hasVolume=not idle,
         volume=channel.volume or 0,
         muted=bool(channel.muted),
+        note=IDLE_NOTE if idle else "",
         color=channel.color if channel.color not in ("", "off") else COLORS[Section.CHANNELS],
         channel=channel.id,
         choices=choices,
@@ -390,11 +421,14 @@ def volume_text(percent: float) -> str:
     return f"{round(percent)} % · {60 * math.log10(percent / 100):+.1f} dB".replace("+0.0", "0.0")
 
 
-def _mixes(channel: ChannelView) -> bool:
-    """A channel the mixer shows: one with a volume or choices (not Home Assistant's, not an empty strip)."""
-    if channel.kind in ("homeassistant", "empty"):
-        return False
-    return channel.volume is not None or bool(channel.choices or channel.streams or channel.devices)
+def _mixes(channel: ChannelView, daemon: DaemonView) -> bool:
+    """
+    A channel the mixer shows: not Home Assistant's, not an empty strip. Of an older daemon, which tells neither
+    their types nor their volumes, the channels with choices and those a strip of the control surface shows.
+    """
+    if not daemon.mixes:
+        return bool(channel.choices) or channel.id in daemon.shown
+    return channel.kind not in ("homeassistant", "empty")
 
 
 def _header(section: Section, count: int) -> dict[str, Any]:
@@ -417,7 +451,7 @@ def mixer_strips(
     """
     sections: list[tuple[Section, list[tuple[str, dict[str, Any]]]]] = []
     if daemon is not None:
-        channels = [channel for channel in daemon.channels if _mixes(channel)]
+        channels = [channel for channel in daemon.channels if _mixes(channel, daemon)]
         sections.append((Section.CHANNELS, [(f"c:{c.id}", _channel_strip(audio, c, daemon)) for c in channels]))
     sections += [
         (Section.PLAYBACK, [(f"s:{s.index}", _stream_strip(audio, s, daemon)) for s in _playing(audio)]),
@@ -436,7 +470,7 @@ def mixer_strips(
 def section_items(audio: AudioState, daemon: DaemonView | None, hidden: frozenset[Section]) -> list[dict[str, Any]]:
     """The switches of the sections in the toolbar: `value`, `text` and `short` with the count, `checked`, `tip`."""
     counts = {
-        Section.CHANNELS: len([c for c in daemon.channels if _mixes(c)]) if daemon is not None else 0,
+        Section.CHANNELS: len([c for c in daemon.channels if _mixes(c, daemon)]) if daemon is not None else 0,
         Section.PLAYBACK: len(_playing(audio)),
         Section.RECORDING: len(audio.captures),
         Section.OUTPUTS: len(audio.outputs),
@@ -497,7 +531,7 @@ def surface_strips(daemon: DaemonView | None, audio: AudioState) -> list[dict[st
             "color": strip.color,
             "top": strip.text[0],
             "bottom": strip.text[1],
-            "meter": strip.meter,
+            "meter": meter_leds(strip.meter),
             "muted": strip.leds.get("mute", "off") != "off",
             "key": keys.get(number, ""),
         }
@@ -516,4 +550,4 @@ def _key_of(name: str, daemon: DaemonView, audio: AudioState) -> str:
             return f"o:{rest}"
         return f"i:{rest}" if audio.device(Direction.INPUT, rest) is not None else ""
     channel = daemon.channel(name)
-    return f"c:{name}" if channel is not None and _mixes(channel) else ""
+    return f"c:{name}" if channel is not None and _mixes(channel, daemon) else ""

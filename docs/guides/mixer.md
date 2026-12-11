@@ -26,7 +26,8 @@ The mixer needs no running daemon and no control surface: on a laptop it is a mi
 
 ## The strips
 
-The strips stand side by side in sections. Each section starts with its name, written upward:
+Each strip is a row, and the rows stand one under the other in sections; the wheel scrolls them. Each section starts
+with its name:
 
 - **Channels**: the channels of your configuration (what the strips of the control surface control), only while the
   daemon runs (see [Channels from the daemon](#channels-from-the-daemon)).
@@ -37,26 +38,28 @@ The strips stand side by side in sections. Each section starts with its name, wr
 
 The buttons in the bar at the top show or hide each section, with the number of its strips. The mixer remembers them.
 
-A strip has, from the top:
+A strip has, from the left:
 
-- **The encoder** (the knob) with its ring of LEDs: the balance between left and right. Turn it with the wheel, or drag
-  it sideways; a double-click centers it. It stays dark for mono sound, which has no left and right.
-- **The LCD**: as much of the name as fits, and under it what plays ("Daft Punk – Veridis Quo"), "muted", or the volume.
-  Its color says the section: cyan for an application that plays, magenta for one that records, blue for an output, red
-  for an input. While the daemon runs, a strip that one of your channels controls has the color of that channel instead:
-  if your configuration has a blue channel `browser` for Firefox (see [Application
+- **The LCD**: the name, and under it what plays ("Daft Punk – Veridis Quo") or "muted". The name of an output or input
+  may take both lines. Its color says the section: cyan for an application that plays, magenta for one that records,
+  blue for an output, red for an input. While the daemon runs, a strip that one of your channels controls has the color
+  of that channel instead: if your configuration has a blue channel `browser` for Firefox (see [Application
   channels](../configuration/channels/applications.md)), the LCD of Firefox is blue. A dim LCD means that no sound
   flows: the application paused, or the output sleeps.
-- **The buttons** under the LCD. An application has a button with the name of the output it plays to: click it to pick
+- **The encoder** (the knob) with its ring of [LEDs](../configuration/strip/leds.md): the balance between left and
+  right. Turn it with the wheel, or drag it sideways; a double-click centers it. It stays dark for mono sound, which has
+  no left and right.
+- **The fader** with the meter along it, loud at the right. Drag the cap, or click the slot to jump there. Shift and the
+  wheel step it by 2 % (the wheel alone scrolls), a double-click sets 100 %, the middle mouse button mutes. Above 100 %
+  PipeWire amplifies the sound, up to 150 %. The meter has the 8 LEDs of the control surface, the red clip LED last. It
+  shows what you hear from the strip, after its volume and Mute.
+- **The volume** in percent; the tooltip of the fader adds the decibels.
+- **MUTE**, red while muted.
+- **The buttons** at the right. An application has a button with the name of the output it plays to: click it to pick
   another one. An output or input has **DEFAULT**, lit while new sound goes there; click it to make it the default.
   **PORT** picks the jack (headphones or line out), **CARD** the profile of the sound card (analog, digital, a Bluetooth
   codec).
-- **The fader** and the meter beside it. Drag the cap, or click the slot to jump there. The wheel steps by 2 %, a
-  double-click sets 100 %, the middle mouse button mutes. Above 100 % PipeWire amplifies the sound, up to 150 %. The
-  meter shows what you hear from the strip, after its volume and Mute.
-- **The volume** in percent; the tooltip of the fader adds the decibels.
-- **MUTE**, red while muted.
-- **The tag** at the foot: the number of the strip of the control surface that shows the same thing at the moment, while
+- **The tag** at the end: the number of the strip of the control surface that shows the same thing at the moment, while
   the daemon runs.
 
 To move an application to another output, drag its LCD onto the strip of that output. A recording moves to another input
@@ -80,11 +83,13 @@ While the daemon runs, the mixer shows more:
 - **LOUD** on a channel with [even loudness](loudness.md) turns it on and off; the button beside it picks its profile
   (`music`, `movies`, `speech`).
 - **A colored frame** around a strip of the mixer while a strip of the control surface shows the same thing. The frame
-  has the color of that strip's LCD, and the tag at the foot has its number.
+  has the color of that strip's LCD, and the tag at the end has its number.
 
 A channel's fader, Mute and buttons in the mixer act through the daemon, as the fader and buttons of its strip on the
-control surface do. So the control surface and Home Assistant follow. The strips of the other sections change the sound
-server directly, and the daemon follows them, as it follows pavucontrol.
+control surface do. So the control surface and Home Assistant follow. A daemon that started before the mixer was
+installed tells no volumes: its channels show what their strips of the control surface show, and only their choices work
+until you restart the daemon. The strips of the other sections change the sound server directly, and the daemon follows
+them, as it follows pavucontrol.
 
 While even loudness is on for a channel, its applications play through a filter of the daemon, which evens out their
 loudness. The strips of these applications say "Even loudness" instead of an output, and they can't be moved until you
@@ -92,14 +97,16 @@ turn LOUD off on that channel.
 
 ## The view
 
-Three buttons at the right of the bar change the view; the mixer remembers them:
+Buttons at the right of the bar change the view; the mixer remembers them:
 
 - **The meters**: switched off, the mixer captures no sound at all. Switched on, it measures the level of the strips in
   view. A meter never wakes a sound device: it shows a level only while an application plays or records there anyway. So
   it doesn't keep Bluetooth headphones awake, and it doesn't light the microphone indicator of the desktop.
-- **Compact** (Ctrl+M): narrow strips with the LCD, the choices of channels, the fader, the meter and MUTE, without the
-  encoder and without the buttons for outputs, DEFAULT, PORT and CARD. The compact window keeps its own size, so it
-  stays small while the full window stays big.
+- **The zoom** (Ctrl++, Ctrl+−, Ctrl+0 for 100 %): the size of everything in the window. It is the zoom of the GUI too:
+  a new zoom starts the window again, and the GUI takes it when it starts next.
+- **Compact** (Ctrl+M): low strips with one line of the LCD, the choices of channels, the fader, the meter and MUTE,
+  without the encoder and without the buttons for outputs, DEFAULT, PORT and CARD. The compact window keeps its own
+  size, so it stays small while the full window stays big.
 - **On top** (Ctrl+T): the window stays over the other windows, e.g. small in a corner of a laptop's screen.
 
 ![The compact mixer](../images/xtouch-mixer-compact.png)
