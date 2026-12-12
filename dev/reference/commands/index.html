@@ -3742,7 +3742,7 @@ schema of the <a href="../voice-chat-bridge/">voice chat bridge</a> instead, for
 <h2 id="list-devices"><code>list-devices</code><a class="headerlink" href="#list-devices" title="Permanent link">&para;</a></h2>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>xtouch-daemon<span class="w"> </span>list-devices<span class="w"> </span><span class="o">[</span>--snippet<span class="o">]</span>
 </span></code></pre></div>
-<p>Lists the outputs and inputs with the node names to use as <code>device</code>, their descriptions, volumes and states; <code>*</code>
+<p>Lists the outputs and inputs with the node names to use as <code>device</code>, their descriptions, volumes and states (<code>boost +10 dB</code> for one with a <a href="../../configuration/behavior/#boost">boost</a>); <code>*</code>
 marks the defaults. Then it lists each sound card with its outputs, inputs and profiles, for <code>card</code> and <code>profile</code> of
 <a href="../../configuration/channels/devices/#choices"><code>choices</code></a> and for
 <a href="../../configuration/channels/devices/#profiles"><code>profiles</code></a>; <code>*</code> marks the active ones. <code>--snippet</code> prints a
@@ -3875,7 +3875,7 @@ none:</p>
 </span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>browser               40%        loudness music
 </span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>lamp
 </span></code></pre></div>
-<p>With a channel it shows its volume, its even loudness and its <code>choices</code>: <code>*</code> marks the choice it shows, <code>-</code> one that
+<p>With a channel it shows its volume, its even loudness, the <a href="../../configuration/behavior/#boost">boost</a> of its output or input and its <code>choices</code>: <code>*</code> marks the choice it shows, <code>-</code> one that
 is not there (Bluetooth headphones that are off):</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$ xtouch-daemon channel main_output
 </span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>Volume: 50%
@@ -3969,7 +3969,7 @@ a pool tells it for its application, person or sound device.</p>
 </tr>
 <tr>
 <td><code>list-devices</code></td>
-<td><code>outputs</code> and <code>inputs</code> (each with <code>name</code>, <code>description</code>, <code>default</code>, <code>volume</code>, <code>muted</code>, <code>running</code>, <code>card</code>), <code>cards</code> (<code>name</code>, <code>description</code>, the active <code>profile</code>, <code>profiles</code>).</td>
+<td><code>outputs</code> and <code>inputs</code> (each with <code>name</code>, <code>description</code>, <code>default</code>, <code>volume</code>, <code>muted</code>, <code>running</code>, <code>card</code>, and the <code>boost</code> in dB, <code>null</code> without one), <code>cards</code> (<code>name</code>, <code>description</code>, the active <code>profile</code>, <code>profiles</code>).</td>
 </tr>
 <tr>
 <td><code>list-apps</code></td>
@@ -3985,7 +3985,7 @@ a pool tells it for its application, person or sound device.</p>
 </tr>
 <tr>
 <td><code>channel</code></td>
-<td><code>channels</code>: per channel its <code>id</code>, <code>choices</code>, those <code>available</code>, the <code>choice</code> it shows and whether a switch to it is on its way (<code>choosing</code>), its <code>kind</code> (the type in the configuration), <code>label</code>, <code>color</code>, <code>volume</code> and <code>muted</code> (<code>null</code> while idle), the node names of its output or input (<code>devices</code>), the indexes of its playback <code>streams</code>, its even loudness (<code>loudness</code> on or off and <code>loudness_profile</code>, <code>null</code> without), its <code>name</code> in the configuration (its <code>label</code>, else its id), the node name of the output or input of each choice (<code>choice_devices</code>, empty for a choice whose output or input isn't there), the <code>device</code> option of each choice in the configuration (<code>choice_patterns</code>), and of a custom channel its <code>value</code> (between <code>value_min</code> and <code>value_max</code>, <code>null</code> while not known), the value as its <code>format</code> writes it (<code>value_text</code>), the <code>level</code> of its meter (0 to 1, <code>null</code> without one) and the <code>buttons</code> whose press does something (<code>name</code>, <code>tip</code>, <code>led</code>); with a channel only that channel. After <code>choose</code>: the <code>channel</code> and the <code>choice</code>; after <code>volume</code> the <code>volume</code>, after <code>mute</code> <code>muted</code>, after <code>loudness</code> <code>loudness</code> and <code>profile</code>, after <code>loudness-profile</code> <code>profile</code>.</td>
+<td><code>channels</code>: per channel its <code>id</code>, <code>choices</code>, those <code>available</code>, the <code>choice</code> it shows and whether a switch to it is on its way (<code>choosing</code>), its <code>kind</code> (the type in the configuration), <code>label</code>, <code>color</code>, <code>volume</code> and <code>muted</code> (<code>null</code> while idle), the node names of its output or input (<code>devices</code>), the indexes of its playback <code>streams</code>, its even loudness (<code>loudness</code> on or off and <code>loudness_profile</code>, <code>null</code> without), the <code>boost</code> of its output or input in dB (<code>null</code> without), its <code>name</code> in the configuration (its <code>label</code>, else its id), the node name of the output or input of each choice (<code>choice_devices</code>, empty for a choice whose output or input isn't there), the <code>device</code> option of each choice in the configuration (<code>choice_patterns</code>), and of a custom channel its <code>value</code> (between <code>value_min</code> and <code>value_max</code>, <code>null</code> while not known), the value as its <code>format</code> writes it (<code>value_text</code>), the <code>level</code> of its meter (0 to 1, <code>null</code> without one) and the <code>buttons</code> whose press does something (<code>name</code>, <code>tip</code>, <code>led</code>); with a channel only that channel. After <code>choose</code>: the <code>channel</code> and the <code>choice</code>; after <code>volume</code> the <code>volume</code>, after <code>mute</code> <code>muted</code>, after <code>loudness</code> <code>loudness</code> and <code>profile</code>, after <code>loudness-profile</code> <code>profile</code>.</td>
 </tr>
 <tr>
 <td><code>why</code></td>

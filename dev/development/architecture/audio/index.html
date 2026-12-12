@@ -1652,6 +1652,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#boosts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Boosts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-meters" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3074,6 +3085,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#boosts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Boosts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-meters" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3260,6 +3282,31 @@ goes to <code>AudioState.filters</code>; one that <code>behavior.hide_streams</c
 <code>captures</code>; the rest are applications. The sinks and sources stay outputs and inputs. A change of the setting
 (<code>set_hide_streams()</code>, on a reload) takes a new snapshot at once. The mixer has its own connection and doesn't read
 the file: it takes the setting from the daemon's <code>Snapshot.hide_streams</code>, <code>"filters"</code> without a daemon.</p>
+<h2 id="boosts">Boosts<a class="headerlink" href="#boosts" title="Permanent link">&para;</a></h2>
+<p>A boost (<code>[boost]</code>, <code>audio/boost.py</code>) is a <code>pipewire -c &lt;file&gt;</code> of its own per sound device, like the loudness
+filters: a filter chain of a <code>linear</code> gain per channel and the Compressor of LSP Plugins (mono or stereo, with the
+stereo one limiting on the louder channel) as a peak limiter at -1 dBFS. For an output it is a sink
+<code>xtouch_boost_&lt;name&gt;</code> and a stream to the output; for an input a passive stream from the input and a source
+<code>xtouch_boost_&lt;name&gt;</code>. Both nodes carry <code>xtouch.boost</code> (the node name of the device), the sink or source also
+<code>xtouch.boost.db</code>.</p>
+<ul>
+<li><code>PulseBackend.snapshot()</code> hides the boost's sink or source and shows the device by its own name with the volume,
+  Mute, balance, serial and node of the boost (<code>Device.boost</code>, <code>Device.boost_node</code>, <code>Device.endpoint</code>). Streams on the
+  boost report the device, the boost's own streams are never applications (whatever <code>hide_streams</code> says), and the
+  default is mapped. <code>AudioState.boosts</code> has what <code>Boosts</code> needs: the device's own volume, Mute and streams.</li>
+<li>Volume, Mute, balance, channels, the default and moves go to the boost (<code>_target()</code>); ports go to the device itself.
+  <code>raw=True</code> skips the map: <code>Boosts</code> uses it to hold the device at 100 % and to hand back at the end.</li>
+<li>The volume is cubic, so G dB is a factor 10^(G/60) on the volume (<code>volume_factor()</code>). At the start the boost takes
+  the device's volume divided by it, at the end the device takes the boost's volume times it.</li>
+<li>The boost's stream lingers (<code>node.linger</code>, <code>node.dont-fallback</code>) while its device is gone, so it links again when
+  the card's profile comes back. During a switch of the profile (<code>_hold_default</code>), a boost sink of one of the card's
+  outputs counts as the card's: its streams go to the hold sink and back to the new output's boost. Streams with
+  <code>xtouch.boost</code> or <code>node.dont-fallback</code> stay where they are.</li>
+<li>A new value for a running boost sets the gain with <code>pw-cli set-param &lt;node&gt; Props</code>, without a restart. The node keeps
+  the <code>xtouch.boost.db</code> it started with.</li>
+<li>The mixer writes <code>[boost]</code> itself (<code>gui/domain/boost_file.py</code>, debounced by <code>gui/quick/mixer/boost.py</code>): the
+  daemon reloads the file and starts, stops or changes the boost.</li>
+</ul>
 <h2 id="the-meters">The meters<a class="headerlink" href="#the-meters" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Passive, native captures.</strong> The meters use <code>pw-record</code> with <code>node.passive = true</code>: a capture never wakes a

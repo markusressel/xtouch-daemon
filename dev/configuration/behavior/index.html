@@ -1404,6 +1404,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#boost" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>[boost]</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#metrics" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3278,6 +3289,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#boost" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>[boost]</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#metrics" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3386,13 +3408,14 @@
 
 
 <h1 id="general-settings">General settings<a class="headerlink" href="#general-settings" title="Permanent link">&para;</a></h1>
-<p>Five sections that you only need when the defaults do not fit:</p>
+<p>Six sections that you only need when the defaults do not fit:</p>
 <ul>
 <li><code>[device]</code> is about the control surface itself.</li>
 <li><code>[faders]</code> sets how fast the motors move the faders.</li>
 <li><code>[behavior]</code> sets the volume scale of the faders, the steps of the encoders and the meters of all strips, and which
   streams count as applications.</li>
 <li><code>[aliases]</code> sets the names that application strips show.</li>
+<li><code>[boost]</code> makes quiet outputs and inputs louder, e.g. speakers that are quieter than your headphones.</li>
 <li><code>[metrics]</code> serves numbers about the daemon to Prometheus, e.g. for a dashboard in Grafana.</li>
 </ul>
 <p>The <a href="../../guides/gui/">GUI</a> has them on the page Settings.</p>
@@ -3734,14 +3757,52 @@ at most 7 ASCII characters, to fit the LCD; <code>check-config</code> reports a 
 </span></code></pre></div>
 <p>The key is the application name the sound server reports, with the same upper and lower case. <code>xtouch-daemon list-apps</code>
 and the GUI's suggestions show it.</p>
+<h2 id="boost"><code>[boost]</code><a class="headerlink" href="#boost" title="Permanent link">&para;</a></h2>
+<p>Some outputs are much quieter than others at the same volume: your speakers at 100 % may be as loud as your
+headphones at 40 %. A boost makes an output or an input louder by a number of decibels (dB), so 100 % is loud enough.
+A volume above 100 % (<code>max_volume</code>) makes it louder too, but loud parts then clip. A boost has a limiter that keeps
+the loud peaks below full scale, so they don't clip. The daemon runs the boost as a filter: a virtual sound device of
+its own in front of yours, with the same name.</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[boost.outputs]</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="s2">"alsa_output.pci-0000_11_00.4.iec958-stereo"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">   </span><span class="c1"># the speakers: 10 dB louder</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s2">"bluez_output.*"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">                                 </span><span class="c1"># all Bluetooth headphones: 3 dB louder</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="k">[boost.inputs]</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="s2">"Blue Yeti"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">6</span><span class="w">                                      </span><span class="c1"># a quiet microphone, by its description</span>
+</span></code></pre></div>
+<p><code>[boost.outputs]</code> has the outputs, <code>[boost.inputs]</code> the inputs. Each key names a sound device, each value is the
+boost in dB, from 0 to 20:</p>
+<ul>
+<li>A key is the node name of the sound device (<code>alsa_output....</code> above) or its description (<code>Blue Yeti</code>), as
+  <code>xtouch-daemon list-devices</code> shows them. <code>*</code> stands for any text and <code>?</code> for one character, as in <code>device</code> of
+  <a href="../channels/devices/"><code>output</code> and <code>input</code> channels</a>.</li>
+<li>If several keys match a sound device, the key with its exact node name wins. Without one, the first key in the
+  file wins, and the log has a warning.</li>
+<li>0 is no boost. It is useful under a wildcard: <code>"bluez_output.buds" = 0</code> leaves out the buds from
+  <code>"bluez_output.*" = 3</code> above.</li>
+</ul>
+<p>The sound device keeps its name, its strip and its row in the <a href="../../guides/mixer/">mixer</a>. Its fader and its volume
+bar work as before, on the boosted sound. The volume keys of your desktop work too: the virtual sound device of the
+boost becomes the default, so they set its volume. Other volume controls, e.g. pavucontrol, show both: the virtual
+sound device, and your sound device itself, which stays at 100 %. The daemon sets it back there when you change it. When a boost starts or ends, the daemon converts the volume, so the
+loudness doesn't jump. The mixer sets a boost too, in the details of a sound device.</p>
+<ul>
+<li>A boost needs the package <code>lsp-plugins-lv2</code> (on Arch Linux; elsewhere the LV2 plugins of LSP), like
+  <a href="../channels/applications/#even-loudness">even loudness</a>. Without it, the log has a warning, and nothing gets louder.</li>
+<li>It works for sound devices with one channel (mono) or two (stereo). A surround output gets no boost, and the log
+  has a warning.</li>
+<li>A boost runs while the daemon runs. When the daemon stops, the sound device plays without it.</li>
+</ul>
+<p>The daemon applies a change when it loads the file again: a new boost starts, and a new value for a boost that runs
+applies without a gap in the sound.</p>
 <h2 id="metrics"><code>[metrics]</code><a class="headerlink" href="#metrics" title="Permanent link">&para;</a></h2>
 <p>The daemon can serve its metrics to <a href="https://prometheus.io/">Prometheus</a>, a program that collects numbers over time:
 whether the control surface is connected, which channel each slot shows, which states are on, how often you press each
 button. Grafana can then draw them on a dashboard.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[metrics]</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">listen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="w">   </span><span class="c1"># Prometheus runs on another machine</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9798</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">[metrics]</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">listen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="w">   </span><span class="c1"># Prometheus runs on another machine</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9798</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -3774,10 +3835,10 @@ of the applications that play and of your states. A reload takes every option: t
 metrics without a restart. If the port is taken, the log says so and the daemon runs on without metrics.</p>
 <p>Prometheus reads the metrics with a job like this one in its <code>prometheus.yml</code> (<code>desktop</code> is the name of the computer
 that runs the daemon):</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">scrape_configs</span><span class="p">:</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xtouch-daemon</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"desktop:9798"</span><span class="p p-Indicator">]</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">scrape_configs</span><span class="p">:</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xtouch-daemon</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"desktop:9798"</span><span class="p p-Indicator">]</span>
 </span></code></pre></div>
 <p><a href="../../reference/metrics/">Metrics</a> lists every metric and its labels.</p>
 <p>Next: <a href="../../reference/commands/">Commands</a>, <a href="../../guides/troubleshooting/">Troubleshooting</a>.</p>

@@ -729,6 +729,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#a-boost-for-a-quiet-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A boost for a quiet output
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3127,6 +3138,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#a-boost-for-a-quiet-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A boost for a quiet output
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3363,7 +3385,8 @@ volume or Mute of such a row, its time starts again from the beginning.</p>
   plays ("Front left", "Front right"), with its volume in percent. The volume bar of the row then moves all the
   channels together and keeps how they differ. The mixer remembers the lock per application and per output or
   input;</li>
-<li>the port (headphones or line out) and the profile of the sound card (analog, digital, a Bluetooth codec).</li>
+<li>the port (headphones or line out) and the profile of the sound card (analog, digital, a Bluetooth codec);</li>
+<li>the boost of an output or input, see <a href="#a-boost-for-a-quiet-output">below</a>.</li>
 </ul>
 </li>
 </ul>
@@ -3380,6 +3403,16 @@ Home sets 0 % and End 100 %. The tooltip of a bar says the volume in percent and
 goes into the details.</p>
 <p>To move an application to another output, drag its name onto the row of that output: that pins it there. A recording
 moves to another input the same way.</p>
+<h3 id="a-boost-for-a-quiet-output">A boost for a quiet output<a class="headerlink" href="#a-boost-for-a-quiet-output" title="Permanent link">&para;</a></h3>
+<p>Your speakers may be much quieter than your headphones at the same volume. The details of an output or input have a
+<strong>Boost</strong> box: the decibels (dB) that the sound device gets louder, from 0 (no boost) to 20, with a limiter that keeps
+the loud peaks from clipping. Set your speakers to 10, and they play louder at every volume.
+The row keeps its volume bar: the daemon converts the volume, so the loudness doesn't jump.</p>
+<p>The mixer saves the boost in <a href="../../configuration/behavior/#boost"><code>[boost]</code></a> of the daemon's configuration file, half a
+second after your last click, and keeps the comments of the file. It writes the node name of the sound device as the
+key. If a key with a wildcard, e.g. <code>"bluez_output.*"</code>, names this sound device and no other one that is there, the
+mixer changes that key instead. Without the daemon, the mixer still saves the boost, and the details say that it
+applies while the daemon runs.</p>
 <p><strong>The sound cards</strong> button in the bar at the bottom lists every sound card with its profile. The list also has the
 cards that have no output in the rows at the moment, e.g. the HDMI card of your graphics card while its profile is
 "Off".</p>
