@@ -3783,7 +3783,11 @@ on the daemon's features in the first version. See <a href="../../../guides/mixe
 </tr>
 <tr>
 <td><code>gui/quick/mixer/settings.py</code></td>
-<td>What it remembers (<code>xtouch-mixer.conf</code>): folded sections, compact, on top, meters, the size of each layout.</td>
+<td>What it remembers (<code>xtouch-mixer.conf</code>): folded sections, compact, on top, meters, volumes above 100 %, the unlocked channels (by <code>app:&lt;name&gt;</code> and <code>device:&lt;node&gt;</code>), the size of each layout.</td>
+</tr>
+<tr>
+<td><code>audio/pins.py</code></td>
+<td><code>Pins</code>: which streams and recordings are pinned to a target, from PipeWire's <code>default</code> metadata (<code>pw-metadata -m</code>), and writing them; <code>PinningBackend</code>, the <code>PulseBackend</code> of the mixer, whose moves pin and whose states fill <code>Stream.pinned</code>. In <code>audio/</code> so the daemon can use it later.</td>
 </tr>
 <tr>
 <td><code>gui/domain/mixer.py</code></td>
@@ -3838,7 +3842,12 @@ on the daemon's features in the first version. See <a href="../../../guides/mixe
   balance, port, card profile, even loudness. Under <code>mixerNarrow</code> (640 px) a row takes two lines and the dropdown goes
   into the details; the content keeps <code>mixerContentMaximum</code> in the middle of a wide window.</li>
 <li><strong>Our own volume bar</strong> (<code>VolumeBar</code>), not Qt's slider: a slim track filled in the color of the row, a slim cap (a
-  fader cap from the side), small ticks every 25 % with a taller notch at 100 % (<code>Range.ticks</code>). A drag moves relative
+  fader cap from the side), small ticks every 25 % and a line across the track at 100 % (<code>Size.VOLUME_UNITY</code>), the
+  fill above 100 % brighter (<code>Wash.FILL_ABOVE</code>). The bars of a group share one scale (<code>scale_groups</code>: a channel with
+  its rows, else a section), from 0 to the furthest <code>maxVolume</code> in it (<code>Range.start</code>/<code>end</code>, <code>shown</code>), so 100 % lines
+  up; a bar takes only its own <code>minVolume</code>..<code>maxVolume</code> and is thin beyond (<code>Size.VOLUME_TRACK_OUTSIDE</code>). Not one
+  scale for the window: one choice up to 200 % would halve every bar. A bar keeps its scale during a drag and glides
+  to a new one after (<code>Theme.resize</code>). A drag moves relative
   to where it started, so a click doesn't jump (an accidental click doesn't blast the sound); near 100 % it snaps (2 %),
   Shift is five times finer without the snap. The wheel over the bar steps 5 % (Shift 1 %), as in GNOME's mixers;
   elsewhere it scrolls. Keys: arrows, Page Up/Down, Home 0 %, End 100 % (not 150 %). A change from outside follows in
@@ -3917,6 +3926,35 @@ on the daemon's features in the first version. See <a href="../../../guides/mixe
 <li><strong>An older daemon</strong> (without the feature <code>mix</code>) tells only the choices of its channels: the mixer shows its channels
   with choices and those on a strip, with the lower line of the LCD of that strip, a disabled volume bar with a
   tooltip of why, and refuses <code>volume</code>, <code>mute</code> and <code>loudness</code> before sending them.</li>
+<li><strong>"Default" in the dropdown of a stream</strong> (and of a recording): the stream follows the default output, or is
+  pinned to one. The pin is PipeWire's: the keys <code>target.object</code> (the <code>object.serial</code> of the target) and <code>target.node</code>
+  (its node id), type <code>Spa:Id</code>, in the <code>default</code> metadata, with the stream's node id (<code>object.id</code>) as subject; -1 or no
+  key follows the default. <code>pactl move-sink-input</code> pins too, but a move to the current default output unpins (sets
+  -1): before, picking the current default silently unpinned, and nothing could pin to it. So the mixer writes the
+  metadata itself with <code>pw-metadata</code> (WirePlumber moves the stream when its keys change, as pwvucontrol does it) and
+  reads it with a long-running <code>pw-metadata -m -n default</code>. Picking an output, or dropping a stream on it, pins,
+  also to the current default; "Default" unpins (both keys -1). A pinned stream shows a pin before the name of its
+  output. Everywhere but the streams in a loudness filter, which keep "Even loudness" without a list. Without
+  <code>pw-metadata</code> (or while it doesn't run) the pins are unknown (<code>pinned</code> None): no "Default", a move is a plain move.
+  The recording of an output's monitor has no "Default": what an output plays is no input.</li>
+<li><strong>The format</strong> in the details (<code>format_text</code>: "Stereo · 48 kHz · 32-bit float", the tooltip <code>2ch 48000Hz F32LE</code>), from
+  pulsectl's <code>sample_spec</code>. pulsectl keeps that field as the ctypes struct of libpulse, which points into memory
+  libpulse frees after its callback: <code>audio/pulse.py</code> copies it while the struct is there (<code>_keep_sample_spec</code>, set as
+  <code>_init_from_struct</code> of the four info classes). Not on channel rows (several streams); a choice row shows its device's.</li>
+<li><strong>Volumes per channel</strong>: the line Channels in the details has a lock. Locked (at first): the balance, as before.
+  Unlocked: a bar per channel named by its position ("Front left", <code>position_name</code>), with its percent; the volume bar
+  of the row still moves them together and keeps their ratios (<code>scaled_volume</code>). The lock is remembered per
+  application and per device (<code>lockKey</code>), not per row, so a new stream of Firefox comes unlocked. Not on channel rows
+  (several streams) nor held ones; a choice row acts on its device. <code>channel_volumes</code> caps a channel at the end of the
+  row's bar.</li>
+<li><strong>Volume above 100 %</strong> is a switch, on at first (open question 9): on, the bars of streams and devices end at 150 %;
+  off, at 100 %, and a volume above that stretches its bar to the next tick over it (<code>volume_maximum</code>), so it doesn't
+  jump down and the bar doesn't change with every percent. A channel's bar ends where its fader does
+  (<code>ChannelView.max_volume</code>, its <code>max_volume</code> else <code>behavior.max_volume</code>; 150 from an older daemon), whatever the
+  switch says: the daemon caps it there anyway. Each end has its <code>BarScale</code> (<code>Mixer.scaleFor</code>).</li>
+<li><strong>Settings and keys in one popover</strong> (a <code>Popover</code> from the button before the gear, F1): the switch and the list of
+  keys. One table, <code>backend.KEYS</code>, gives both the <code>Shortcut</code>s of the window (<code>shortcuts</code>, through an <code>Instantiator</code>)
+  and the list (<code>keyGroups</code>), so they can't drift.</li>
 <li><strong>A warning of QML only logs</strong> in the real window (<code>load_mixer_window(strict=False)</code>), and fails the tests: a
   desktop's key bound twice once kept the window from starting.</li>
 </ul>
@@ -3925,7 +3963,8 @@ configuration: the application's name goes into the channel's <code>match</code>
 keeps comments), and the daemon reloads its configuration by itself, so the stream moves under the channel. The drop
 would need a confirmation of what changes in the file.</p>
 <p>Not built yet: the 300 ms delay for short streams, the default output through a choice (<code>output:&lt;node&gt;</code> targets), pins
-to a slot, known devices that are off, a "Default" entry in the outputs of a stream, volumes per channel (unlocked).</p>
+to a slot, known devices that are off, the volume of the monitor of an output, the style of the meters, a beep on a
+change of the volume.</p>
 <p>The GUI should become the everyday mixer of the machine, like pavucontrol or pwvucontrol: on a laptop without a
 control surface, and on the desktop next to the X-Touch Extender. This page compares what such a mixer needs with
 what the project has, proposes where the mixer lives and how it reaches the sound server, sketches the page, and
@@ -3989,10 +4028,10 @@ socket, "GUI" the window. "Has" means it exists and works today.</p>
 </tr>
 <tr>
 <td>Stream: volume per channel (unlocked)</td>
-<td>missing (only the loudest channel and the balance)</td>
+<td>has (<code>channels</code>, <code>positions</code>, <code>set_*_channels</code>)</td>
 <td>–</td>
-<td>–</td>
-<td><code>channels</code> field, setter: M</td>
+<td>the details, unlocked</td>
+<td>built</td>
 </tr>
 <tr>
 <td>Stream: move to output</td>
@@ -4745,7 +4784,8 @@ dead; phase 3 is where it becomes better than pavucontrol.</p>
    (a choice is an output, a loudness filter belongs to the streams of its channel)?</li>
 <li><strong>Monitor sources and filter streams.</strong> Behind "Show all", or never?</li>
 <li><strong>Phase 5.</strong> Is native routing (links, virtual devices) wanted at all, or is phases 1-4 the mixer?</li>
-<li><strong>Volume above 100 %.</strong> Allow it in the mixer up to <code>behavior.max_volume</code>, as the strips do, or cap at 100 %?</li>
+<li><strong>Volume above 100 %.</strong> Decided: a switch in the settings, on at first (150 %); channels end at their
+   <code>max_volume</code>.</li>
 </ol>
 
 
