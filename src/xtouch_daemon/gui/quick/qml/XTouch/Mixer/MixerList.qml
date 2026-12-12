@@ -80,6 +80,7 @@ ListView {
     // the list puts each row at the left: the row is in the middle inside it
     delegate: Item {
         id: holder
+        required property int index
         required property string key
         required property var row
         width: ListView.view.width
@@ -97,7 +98,7 @@ ListView {
 
         Component {
             id: divider
-            SectionDivider { key: holder.key; row: holder.row; mixer: bank.mixer }
+            SectionDivider { key: holder.key; row: holder.row; mixer: bank.mixer; first: holder.index === 0 }
         }
         Component {
             id: strip

@@ -8,11 +8,14 @@ Item {
     required property string key
     required property var row
     required property QtObject mixer
+    // the first section starts at the top of the window: no room above it for a section before
+    property bool first: false
 
     objectName: "section_" + row.section
-    implicitHeight: Theme.size.mixerSectionHeight
+    implicitHeight: first ? heading.implicitHeight : Theme.size.mixerSectionHeight
 
     SectionHeading {
+        id: heading
         objectName: "heading_" + divider.row.section
         anchors.left: parent.left
         anchors.right: parent.right
