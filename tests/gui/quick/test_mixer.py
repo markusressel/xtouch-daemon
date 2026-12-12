@@ -21,7 +21,7 @@ from xtouch_daemon.gui.quick.engine import make_engine
 from xtouch_daemon.gui.quick.mixer.app import close_mixer_window, load_mixer_window
 from xtouch_daemon.gui.quick.mixer.backend import EDITOR, Mixer, MixerDeps
 from xtouch_daemon.gui.quick.theme import Theme
-from xtouch_daemon.live.messages import Act, ChannelView, Snapshot
+from xtouch_daemon.live.messages import Act, ButtonView, ChannelView, Snapshot
 
 AUDIO = AudioState(
     outputs=(
@@ -189,6 +189,35 @@ def test_a_choice_of_a_channel_goes_to_the_daemon(make_mixer: MakeMixer, live_da
     live_daemon.send(Snapshot("x", True, True, None, (), features=("act",), channels=(tree,)))
     ui.click(inside(ui.item("strip_x:main:Buds"), "default"))
     ui.wait_until(lambda: Act("channel:main", "choose", {"choice": "Buds"}) in live_daemon.requests)
+
+
+def test_a_custom_channel_sets_its_value_and_presses_its_buttons_through_the_daemon(
+    make_mixer: MakeMixer, live_daemon: FakeLiveDaemon
+):
+    ui = make_mixer(FakeSoundServer(), live_daemon.path)
+    ui.wait_until(lambda: bool(live_daemon.clients))
+    screen = ChannelView(
+        "screen",
+        kind="custom",
+        name="Left",
+        value=0.79,
+        value_min=0.3,
+        value_max=1.0,
+        value_text="79%",
+        level=0.5,
+        buttons=(ButtonView("mute", "Runs a program of your own.", "on"),),
+    )
+    live_daemon.send(Snapshot("x", True, True, None, (), features=("act", "mix", "custom"), channels=(screen,)))
+
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+    row = ui.item("strip_c:screen")
+    assert ui.value(row, "row")["volume"] == 70  # of its range
+    assert inside(row, "volume").property("text") == "79%"
+    assert mixer.levels["c:screen"] > 0
+    mixer.setVolume("c:screen", 50)
+    ui.wait_until(lambda: Act("channel:screen", "value", {"value": 0.65}) in live_daemon.requests)
+    ui.click(inside(row, "press_mute"))
+    ui.wait_until(lambda: Act("channel:screen", "press", {"button": "mute"}) in live_daemon.requests)
 
 
 def test_with_channels_their_streams_stand_under_them_fold_and_the_mouse_dims_the_rest(

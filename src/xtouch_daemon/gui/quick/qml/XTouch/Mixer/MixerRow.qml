@@ -257,12 +257,13 @@ Item {
                     objectName: "volume"
                     width: parent.width
                     horizontalAlignment: Text.AlignRight
-                    text: line.row.hasVolume ? Math.round(volumeBar.shown) + " %" : ""
+                    // a custom channel: its value as its format writes it
+                    text: !line.row.hasVolume ? "" : line.row.custom ? line.row.valueText : Math.round(volumeBar.shown) + " %"
                     color: line.row.muted ? Theme.colors.text_muted : Theme.colors.text
                 }
                 Label {
                     objectName: "volume_db"
-                    visible: !line.compact && line.row.hasVolume
+                    visible: !line.compact && line.row.hasVolume && !line.row.custom
                     width: parent.width
                     horizontalAlignment: Text.AlignRight
                     text: line.mixer.decibelText(Math.round(volumeBar.shown))
@@ -274,7 +275,9 @@ Item {
                 objectName: "mute"
                 Layout.row: 0
                 Layout.column: 6
-                enabled: line.row.hasVolume
+                // a custom channel has no Mute of its own: its buttons are those of the strip
+                enabled: line.row.hasVolume && !line.row.custom
+                opacity: line.row.custom ? 0 : 1
                 iconName: line.row.muted ? (line.row.isInput ? "microphone-off" : "volume-off")
                                          : (line.row.isInput ? "microphone" : "volume-high")
                 iconColor: line.row.muted ? Theme.hardware.mute : null
@@ -303,10 +306,30 @@ Item {
             }
             Item {
                 // the room of a dropdown in a row without one, so the tags line up
-                visible: !line.narrow && line.row.routeControl === ""
+                visible: !line.narrow && line.row.routeControl === "" || line.row.buttons.length > 0
                 Layout.row: 0
                 Layout.column: 8
                 Layout.preferredWidth: line.wide ? Theme.size.mixerRouteWidth : Theme.size.mixerRouteNarrow
+                Layout.preferredHeight: buttons.implicitHeight
+                // the buttons of a custom channel whose press does something, lit as their LEDs
+                Row {
+                    id: buttons
+                    spacing: Theme.space.xs
+                    Repeater {
+                        model: line.row.buttons
+                        ToolButton {
+                            required property var modelData
+                            objectName: "press_" + modelData.name
+                            text: modelData.text
+                            checked: modelData.on
+                            palette.buttonText: modelData.on ? Theme.hardware[modelData.name] : Theme.colors.text
+                            ToolTip.visible: hovered && modelData.tip !== ""
+                            ToolTip.text: modelData.tip
+                            ToolTip.delay: Theme.tipDelay
+                            onClicked: line.mixer.press(line.key, modelData.name)
+                        }
+                    }
+                }
             }
             StripTag {
                 Layout.row: 0

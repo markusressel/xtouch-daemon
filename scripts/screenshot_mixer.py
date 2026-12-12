@@ -119,7 +119,7 @@ ENDED = _ended()
 
 def demo_daemon() -> Any:
     from xtouch_daemon.gui.domain.mixer import DaemonView
-    from xtouch_daemon.live.messages import ChannelView, KnownDevice, StripState
+    from xtouch_daemon.live.messages import ButtonView, ChannelView, KnownDevice, StripState
 
     def lcd(color: str, top: str, bottom: str, meter: int = 0, mute: bool = False) -> StripState:
         return StripState(
@@ -190,6 +190,20 @@ def demo_daemon() -> Any:
             muted=False,
             devices=("alsa_input.usb-RODE_NT-USB-00.analog-stereo",),
         ),
+        # the brightness of a screen, with programs of your own: no sound
+        ChannelView(
+            "screen",
+            kind="custom",
+            label="Screen",
+            color="white",
+            name="Screen",
+            value=0.72,
+            value_min=0.3,
+            value_max=1.0,
+            value_text="72%",
+            level=0.72,
+            buttons=(ButtonView("mute", "Runs a program of your own."),),
+        ),
     )
     strips = (
         lcd("cyan", "Main", "Phones", 7),
@@ -213,7 +227,7 @@ def demo_daemon() -> Any:
         45,
         False,
     )
-    return DaemonView(channels, shown, strips, acts=True, mixes=True, known=(digital,))
+    return DaemonView(channels, shown, strips, acts=True, mixes=True, known=(digital,), customs=True)
 
 
 LEVELS = {

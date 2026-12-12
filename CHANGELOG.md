@@ -49,6 +49,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   color bar or strip tag. The channel shows its name with the choice under it. A held row says why and how long on a
   badge beside its name, also in compact rows. The live view tells each channel's `name`, the devices of its choices
   (`choice_devices`, `choice_patterns`), and the volume each remembered device had when it went.
+  A channel looks in use while something plays or records through it, or while it is the default output; a
+  microphone nothing records is not in use. A custom channel has its own volume bar for its value (written in its
+  `format`), the level of its `meter`, and its buttons that have a `press`, all through the daemon: the live view
+  tells their `value`, `level` and `buttons`, and `Act` takes `value` and `press` (feature `custom`).
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
   Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.
 

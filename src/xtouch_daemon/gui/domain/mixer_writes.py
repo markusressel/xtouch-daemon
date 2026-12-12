@@ -60,6 +60,10 @@ class Control(StrEnum):
     CHOOSE = "choose"
     LOUDNESS = "loudness"
     LOUDNESS_PROFILE = "loudness_profile"
+    VALUE = "value"
+    """The value of a custom channel, in its units."""
+    PRESS = "press"
+    """A press of a button of a custom channel, by its name."""
 
 
 @dataclass(frozen=True)
@@ -143,6 +147,10 @@ def act_of(change: Change) -> Act | None:
             return Act(target, "loudness", {"on": bool(value)})
         case Control.LOUDNESS_PROFILE:
             return Act(target, "loudness_profile", {"profile": str(value)})
+        case Control.VALUE:
+            return Act(target, "value", {"value": float(value)})
+        case Control.PRESS:
+            return Act(target, "press", {"button": str(value)})
         case _:
             return None
 

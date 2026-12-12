@@ -88,6 +88,10 @@ OLD_DAEMON_NOTE = "Restart the daemon to set the volume here"
 """What a channel of an older daemon says instead of its fader: the daemon tells no volume."""
 IDLE_NOTE = "Idle: nothing to control right now"
 """What an idle channel says instead of its fader."""
+OLD_CUSTOM_NOTE = "Restart the daemon to control it here"
+"""What a custom channel of an older daemon says instead of its fader: the daemon tells no value."""
+BUTTON_NAMES = {"select": "Select", "rec": "Rec", "solo": "Solo", "mute": "Mute"}
+"""The buttons of a custom channel, as the control surface prints them."""
 
 COLORS = {
     Section.CHANNELS: "white",
@@ -124,6 +128,8 @@ class DaemonView:
     """
     known: tuple[KnownDevice, ...] = ()
     """The devices the daemon remembers (`KnownDevices`): what a choice that isn't there is, and its volume then."""
+    customs: bool = False
+    """The daemon tells the value, meter and buttons of its custom channels and takes them as `Act` (`custom`)."""
 
     def lcd_of(self, id: str) -> tuple[str, str] | None:
         """The two lines of the LCD of the strip of the control surface that shows the channel; None for none."""
@@ -169,7 +175,9 @@ def daemon_view(snapshot: Snapshot | None) -> DaemonView | None:
                 if name is not None:
                     shown.setdefault(name, slot.slot)
     features = snapshot.features
-    return DaemonView(snapshot.channels, shown, snapshot.strips, "act" in features, "mix" in features)
+    return DaemonView(
+        snapshot.channels, shown, snapshot.strips, "act" in features, "mix" in features, customs="custom" in features
+    )
 
 
 # -- strips ---------------------------------------------------------------------------------------------------------
@@ -239,6 +247,12 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "canChoose": False,
         "device": "",
         "unavailable": False,
+        "custom": False,
+        "valueText": "",
+        "valueMin": 0.0,
+        "valueMax": 1.0,
+        "level": -1.0,
+        "buttons": [],
     }
     strip.update(values)
     return strip
@@ -450,6 +464,8 @@ def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) 
             tip=channel.id,
             **_shown_on(daemon, channel.id),
         )
+    if channel.kind == "custom":
+        return _custom_strip(channel, daemon)
     idle = channel.volume is None
     return _strip(
         Section.CHANNELS,
@@ -473,6 +489,51 @@ def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) 
         loudnessProfile=channel.loudness_profile or "",
         loudnessProfiles=list(LOUDNESS_PROFILES) if channel.loudness is not None else [],
         tip=f"{channel.id}: {', '.join(names)}" if names else f"{channel.id}: nothing right now",
+        **_shown_on(daemon, channel.id),
+    )
+
+
+def _custom_strip(channel: ChannelView, daemon: DaemonView) -> dict[str, Any]:
+    """
+    A custom channel (screen brightness, ...): no audio. Its fader sets its value through the daemon, in percent of
+    its range; the text is the value in its `format`. Its meter is the level of its `meter`, and the buttons whose press
+    does something are buttons of the row, lit as their LED.
+    """
+    known = channel.value is not None
+    span = channel.value_max - channel.value_min
+    fraction = (channel.value - channel.value_min) / span if channel.value is not None and span else 0.0
+    buttons = [
+        {
+            "name": button.name,
+            "text": BUTTON_NAMES.get(button.name, button.name),
+            "tip": f"{BUTTON_NAMES.get(button.name, button.name)}: {button.tip}" if button.tip else "",
+            "on": button.led != "off",
+        }
+        for button in channel.buttons
+    ]
+    usable = known or bool(buttons)
+    note = "" if usable else IDLE_NOTE if daemon.customs else OLD_CUSTOM_NOTE
+    name = channel.name or channel.label or channel.id
+    return _strip(
+        Section.CHANNELS,
+        name,
+        "cog-outline",
+        # what it is: the value stands at the right
+        subtitle="Custom · no sound" if usable else note,
+        detail=channel.value_text,
+        lit=usable,
+        hasVolume=known,
+        volume=round(max(0.0, min(1.0, fraction)) * 100),
+        note=note,
+        color=channel.color if channel.color not in ("", "off") else COLORS[Section.CHANNELS],
+        channel=channel.id,
+        custom=True,
+        valueText=channel.value_text,
+        valueMin=channel.value_min,
+        valueMax=channel.value_max,
+        level=channel.level if channel.level is not None else -1.0,
+        buttons=buttons,
+        tip=f"{channel.id}: no sound, programs of your own",
         **_shown_on(daemon, channel.id),
     )
 

@@ -132,6 +132,12 @@ While the daemon runs, the mixer shows more:
   keeps playing. A choice that is not there (Buds are off) is dim.
 - **Even loudness** in the details of a channel with [even loudness](loudness.md) turns it on and off, with its profile
   (`music`, `movies`, `speech`).
+- **Custom channels** (see [Custom channels](../configuration/channels/custom.md)), e.g. a channel `screen_left` that
+  sets the brightness of your left screen, have a cog for an icon and no rows under them: they play no sound. Their
+  volume bar sets their value as their fader does, from its `min` (empty bar) to its `max` (full bar), and the value
+  beside it is written as its `format` says, e.g. `72%`. The meter shows the level of its `meter`, if it has one. Its
+  Mute, Solo, Rec and Select are buttons of the row, but only those with a `press`. A click does what a press on the
+  control surface does, and a button lights while its LED does.
 
 A channel's volume, Mute and choices in the mixer act through the daemon, as the fader and buttons of its strip on the
 control surface do. So the control surface and Home Assistant follow. A daemon that started before the mixer was

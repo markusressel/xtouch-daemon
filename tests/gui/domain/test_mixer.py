@@ -4,6 +4,8 @@ from typing import Any
 from tests.support.gui import strip_state
 from xtouch_daemon.audio.model import AudioState, Capture, Card, Device, Direction, Port, Profile, Stream
 from xtouch_daemon.gui.domain.mixer import (
+    IDLE_NOTE,
+    OLD_CUSTOM_NOTE,
     DaemonView,
     Section,
     card_rows,
@@ -292,6 +294,15 @@ def test_a_channel_looks_active_while_it_is_in_use_not_while_it_is_there():
     assert looks(audio) == ["inactive", "active", "inactive", "inactive"]
     recording = replace(audio, inputs=(replace(mic, running=True),), default_output=BUDS)
     assert looks(recording) == ["active", "active", "inactive", "active"]
+
+
+def test_a_custom_channel_is_a_channel_without_rows_that_says_why_it_cant_be_set():
+    screen = ChannelView("screen", kind="custom", label="Left")
+    old = dict(mixer_strips(AUDIO, replace(DAEMON, channels=(screen,))))["c:screen"]
+    absent = dict(mixer_strips(AUDIO, replace(DAEMON, channels=(screen,), customs=True)))["c:screen"]
+
+    assert (old["hasVolume"], old["note"], old["children"], old["level"]) == (False, OLD_CUSTOM_NOTE, 0, -1.0)
+    assert (absent["note"], absent["look"]) == (IDLE_NOTE, "inactive")
 
 
 def test_a_row_names_its_channel_with_its_rows_and_where_it_plays():

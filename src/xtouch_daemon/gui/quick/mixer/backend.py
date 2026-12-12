@@ -39,6 +39,7 @@ from xtouch_daemon.gui.quick.mixer.settings import MixerSettings
 from xtouch_daemon.gui.quick.models import KeyedListModel
 from xtouch_daemon.gui.quick.settings import load_zoom, save_zoom, zoom_step, zoom_text
 from xtouch_daemon.gui.quick.volume import BarScale, balance_scale, volume_scale
+from xtouch_daemon.hardware.protocol import METER_MAX
 from xtouch_daemon.system import launch
 
 CONNECTING = "Connecting to the sound server…"
@@ -276,9 +277,20 @@ class Mixer(QObject):
 
     @pyqtSlot(str, int)
     def setVolume(self, key: str, percent: int) -> None:
+        row = self._row(key)
+        if row is not None and row["custom"]:
+            # the value of a custom channel: the bar is its range
+            low, high = float(row["valueMin"]), float(row["valueMax"])
+            self._change(Change(key, Control.VALUE, round(low + (high - low) * max(0, min(100, percent)) / 100, 6)))
+            return
         percent = max(0, min(MAX_VOLUME, percent))
         if not self._want(key, volume=percent):
             self._change(Change(self._target(key), Control.VOLUME, percent))
+
+    @pyqtSlot(str, str)
+    def press(self, key: str, button: str) -> None:
+        """A button of a custom channel (`buttons` of its row): does what its press on the strip does."""
+        self._change(Change(key, Control.PRESS, button))
 
     @pyqtSlot(str)
     def toggleMute(self, key: str) -> None:
@@ -477,6 +489,10 @@ class Mixer(QObject):
 
     def _map_levels(self) -> None:
         mapped = {key: meter_leds(self._levels.get(key, 0)) for key in self._strips.keys()}  # noqa: SIM118 (a model, not a dict)
+        # the meter of a custom channel: the level the daemon tells, no capture
+        for key, row in self._strips.rows:
+            if row["level"] >= 0:
+                mapped[key] = meter_leds(round(row["level"] * METER_MAX))
         if mapped != self._level_map:
             self._level_map = mapped
             self.levelsChanged.emit()
