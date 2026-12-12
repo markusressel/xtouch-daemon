@@ -24,7 +24,9 @@ from typing import Any, assert_never
 from haad_mqtt_autodiscovery.entity import MQTTEntity
 
 from xtouch_daemon import __version__
+from xtouch_daemon.audio import boost
 from xtouch_daemon.audio.backend import AudioBackend
+from xtouch_daemon.audio.boost import Boosts
 from xtouch_daemon.audio.loudness import LOUDNESS_FILE_NAME, LoudnessFilters, Wanted, leveling
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import PW_RECORD
@@ -195,6 +197,7 @@ class Daemon(Rig):
         hass: HomeAssistant | None = None,
         easyeffects: EasyEffects | None = None,
         loudness: LoudnessFilters | None = None,
+        boosts: Boosts | None = None,
         last_good: str | None = None,
     ):
         """
@@ -208,9 +211,9 @@ class Daemon(Rig):
         `commands` runs the programs of bindings and custom channels (`set`, `watch`, `run`). `hass` is the connection
         to Home Assistant for the parts bound to its entities (it connects while the configuration has some, with
         `[homeassistant]`); the twins read it too. `easyeffects` is the connection to EasyEffects for the buttons and
-        LEDs of `{ easyeffects = ... }`, `loudness` runs the loudness filters of the channels with `loudness`.
-        `last_good`: the errors of the file when `config` is the last good configuration instead (see
-        `daemon.last_good`).
+        LEDs of `{ easyeffects = ... }`, `loudness` runs the loudness filters of the channels with `loudness`,
+        `boosts` the boosts of the outputs and inputs of `[boost]`. `last_good`: the errors of the file when `config`
+        is the last good configuration instead (see `daemon.last_good`).
         """
         self.players = players
         self.config = config
@@ -280,6 +283,12 @@ class Daemon(Rig):
             )
         )
         """The loudness filters of the channels with `loudness` (only the device's strips play through them)."""
+        self.boosts = boosts if boosts is not None else Boosts(instance.runtime_file().parent, backend)
+        """The boosts of the outputs and inputs of `[boost]`."""
+        self._boosted: dict[boost.Key, boost.Wanted] = {}
+        """The boosts the daemon wants: those of the devices that were there since the configuration came."""
+        self._boost_warned: set[boost.Key] = set()
+        """The devices whose boost the log warned about (several keys, or neither mono nor stereo)."""
         commands = commands if commands is not None else Commands()
         commands.hass = self.hass
         commands.easyeffects = self.easyeffects
@@ -407,6 +416,7 @@ class Daemon(Rig):
         self.backend.set_hide_streams(config.behavior.hide_streams)
         self.reconfigure(config)
         self._want_loudness()
+        self._want_boosts(self.mixer.state, reload=True)
         self._connect_hass()
         self.metrics.configure(config.metrics)
         self._changed()
@@ -421,6 +431,15 @@ class Daemon(Rig):
             },
             self.config.loudness,
         )
+
+    def _want_boosts(self, state: AudioState, reload: bool = False) -> None:
+        """Runs the boosts of `[boost]` (see `audio.boost.wanted()`); a reload warns again."""
+        if reload:
+            self._boost_warned.clear()
+        wanted = boost.wanted(self.config.boost, state, self._boosted, self._boost_warned)
+        if wanted != self._boosted or reload:
+            self._boosted = wanted
+            self.boosts.want(wanted)
 
     def _connect_hass(self) -> None:
         """
@@ -996,6 +1015,8 @@ class Daemon(Rig):
         await self.easyeffects.close()
         # while the sound server is there: the streams go back to the output before their filter ends
         await self.loudness.close()
+        # after the loudness filters: their streams went to the boosts
+        await self.boosts.close()
         assert self._mixer_task is not None, "run() starts the mixer"
         others = [*parts, self._mixer_task, *self._background, *([self._voip_task] if self._voip_task else [])]
         if self._watchdog is not None:
@@ -1025,6 +1046,8 @@ class Daemon(Rig):
 
     def _on_state(self, state: AudioState) -> None:
         self.loudness.update(state)
+        self._want_boosts(state)
+        self.boosts.update(state)
         was_connected = self.mixer.state.connected
         self.on_state(state)
         self._reality_changed()
@@ -1092,7 +1115,7 @@ class Daemon(Rig):
                 (participant.name for participant in self.voip.participants if participant.talking),
             ),
             broken_touch=tuple(sorted(index + 1 for index in self.surface.broken_touch)),
-            channels=channel_views(self.mixer.channels, self.mixer.kinds),
+            channels=channel_views(self.mixer.channels, self.mixer.kinds, self.boosts.decibels),
             hide_streams=self.config.behavior.hide_streams,
             last_good=self.last_good is not None,
         )

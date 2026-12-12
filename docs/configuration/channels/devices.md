@@ -2,7 +2,8 @@
 
 An `output` or `input` channel controls one sound device at a time: an output such as your speakers or an input such as your
 microphone. It can follow a fixed one, pick one of several, or follow whichever is the default. With
-[`choices`](#choices), Select switches between several, each optionally in a profile of its sound card.
+[`choices`](#choices), Select switches between several, each optionally in a profile of its sound card. A sound device
+that is too quiet even at 100 % gets louder with a [boost](../behavior.md#boost).
 
 | Option | Default | Meaning |
 |---|---|---|

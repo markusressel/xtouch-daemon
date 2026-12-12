@@ -77,6 +77,7 @@ own; `check-config` checks the rest, e.g. that a slot names a channel that exist
 | `[device]` | Which sound card is the control surface, and its startup and shutdown. | [General settings](behavior.md#device) |
 | `[behavior]` | Volume limit, encoder step, reset volume, meters. | [General settings](behavior.md#behavior) |
 | `[aliases]` | Names to show for applications on `apps` and `auto` slots. | [General settings](behavior.md#aliases) |
+| `[boost]` | Outputs and inputs that get louder, with a limiter. | [General settings](behavior.md#boost) |
 | `[switching]` | The chord (Solo buttons held together switch the modes) and the banner of a new mode. | [Controls](slots.md#controls-and-the-chord) |
 | `[mqtt]` | The MQTT broker of Home Assistant. | [Home Assistant](../guides/home-assistant.md#mqtt) |
 

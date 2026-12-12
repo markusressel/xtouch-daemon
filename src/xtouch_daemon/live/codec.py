@@ -171,6 +171,9 @@ def _channel(value: dict[str, Any]) -> ChannelView:
         tuple(_button(button) for button in value.get("buttons", ())),
         # a daemon before the switch of the mixer for volumes above 100 % doesn't tell it
         int(value.get("max_volume", 150)),
+        int(value.get("min_volume", 0)),
+        # a daemon before boosts doesn't tell them
+        value.get("boost"),
     )
 
 

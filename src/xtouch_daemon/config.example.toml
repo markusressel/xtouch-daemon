@@ -80,6 +80,13 @@ type = "input"              # the default input
 # listen = "0.0.0.0"         # to every network of this computer: the metrics have no password
 # port = 9798
 #
+# [boost.outputs]            # outputs that get louder, in dB, with a limiter (needs lsp-plugins-lv2); 0 is none
+# "alsa_output.pci-0000_11_00.4.iec958-stereo" = 10   # the speakers, by node name (xtouch-daemon list-devices)
+# "bluez_output.*" = 3       # all Bluetooth headphones; a node name wins over a wildcard
+#
+# [boost.inputs]             # inputs that get louder, e.g. a quiet microphone
+# "Blue Yeti" = 6            # by its description
+#
 # [behavior]
 # hide_streams = "filters"   # the output of filter chains (an equalizer, a boost) is no application: no strip, no row
 #                            # in the mixer; "virtual" also leaves out loopbacks and echo cancellation, "none" nothing

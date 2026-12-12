@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from pydantic import PrivateAttr
 
 from xtouch_daemon.config.base import Model
+from xtouch_daemon.config.boost import BoostConfig
 from xtouch_daemon.config.loudness import LoudnessConfig
 from xtouch_daemon.config.metrics import MetricsConfig
 from xtouch_daemon.config.sections import (
@@ -37,6 +38,8 @@ class Config(Model):
     Names to show on `auto` strips for applications, at most 7 characters: for the name the sound server reports
     (`xtouch-daemon list-apps`), the label, e.g. "Discord" for "WEBRTC VoiceEngine".
     """
+    boost: BoostConfig = BoostConfig()
+    """Outputs and inputs that get louder, with a limiter that keeps the peaks below full scale."""
     mqtt: MqttConfig | None = None
     """The MQTT broker, needed by `homeassistant` channels and controls."""
     homeassistant: HomeAssistantConfig | None = None

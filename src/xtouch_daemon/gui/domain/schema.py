@@ -256,7 +256,8 @@ def _kind(annotation: Any) -> Kind:
         return Kind.CHOICE
     if annotation == tuple[str, ...]:
         return Kind.LIST
-    if annotation == ServiceData:
+    if annotation == ServiceData or get_origin(annotation) is dict:
+        # a table typed as an inline table of TOML: the data of a service, the boosts by device
         return Kind.DATA
     if get_origin(annotation) is tuple and _unwrap(get_args(annotation)[0])[0] is int:
         return Kind.NUMBERS

@@ -94,7 +94,13 @@ PAGES = (
     ("slots", "Slots", "tune-vertical", "What each slot shows when", Entity.SLOT),
     ("channels", "Channels", "format-list-bulleted", "What a strip can control", Entity.CHANNEL),
     ("states", "States", "toggle-switch-outline", "The states and modes that decide what slots show", Entity.STATE),
-    ("settings", "Settings", "cog-outline", "The device, behavior, aliases, Home Assistant, the voice chat", None),
+    (
+        "settings",
+        "Settings",
+        "cog-outline",
+        "The device, behavior, aliases, boosts, Home Assistant, the voice chat",
+        None,
+    ),
 )
 """
 The pages of the rail: name, title, icon, tip, and the thing of the configuration it edits, whose color its icon has

@@ -99,7 +99,8 @@ A row has, from the left:
       plays ("Front left", "Front right"), with its volume in percent. The volume bar of the row then moves all the
       channels together and keeps how they differ. The mixer remembers the lock per application and per output or
       input;
-    - the port (headphones or line out) and the profile of the sound card (analog, digital, a Bluetooth codec).
+    - the port (headphones or line out) and the profile of the sound card (analog, digital, a Bluetooth codec);
+    - the boost of an output or input, see [below](#a-boost-for-a-quiet-output).
 
 To change a volume with the mouse:
 
@@ -116,6 +117,19 @@ goes into the details.
 
 To move an application to another output, drag its name onto the row of that output: that pins it there. A recording
 moves to another input the same way.
+
+### A boost for a quiet output
+
+Your speakers may be much quieter than your headphones at the same volume. The details of an output or input have a
+**Boost** box: the decibels (dB) that the sound device gets louder, from 0 (no boost) to 20, with a limiter that keeps
+the loud peaks from clipping. Set your speakers to 10, and they play louder at every volume.
+The row keeps its volume bar: the daemon converts the volume, so the loudness doesn't jump.
+
+The mixer saves the boost in [`[boost]`](../configuration/behavior.md#boost) of the daemon's configuration file, half a
+second after your last click, and keeps the comments of the file. It writes the node name of the sound device as the
+key. If a key with a wildcard, e.g. `"bluez_output.*"`, names this sound device and no other one that is there, the
+mixer changes that key instead. Without the daemon, the mixer still saves the boost, and the details say that it
+applies while the daemon runs.
 
 **The sound cards** button in the bar at the bottom lists every sound card with its profile. The list also has the
 cards that have no output in the rows at the moment, e.g. the HDMI card of your graphics card while its profile is

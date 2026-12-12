@@ -37,14 +37,15 @@ def level_targets(key: str, audio: AudioState, daemon: DaemonView | None) -> fro
             if capture is None or capture.device is None:
                 return frozenset()
             return frozenset({CaptureTarget(capture.device, monitor=capture.direction == Direction.OUTPUT)})
-        case "o":
-            return frozenset({CaptureTarget(id, monitor=True)})
-        case "i":
-            return frozenset({CaptureTarget(id, monitor=False)})
+        case "o" | "i":
+            output = kind == "o"
+            device = audio.device(Direction.OUTPUT if output else Direction.INPUT, id)
+            # a device with a boost: the sink or source of the boost, what applications play to or record from
+            return frozenset({CaptureTarget(device.endpoint if device is not None else id, monitor=output)})
         case "c" if daemon is not None and (channel := daemon.channel(id)) is not None:
             streams = {CaptureTarget(str(index), monitor=False) for index in channel.streams}
             devices = {
-                CaptureTarget(device.name, monitor=device.direction == Direction.OUTPUT)
+                CaptureTarget(device.endpoint, monitor=device.direction == Direction.OUTPUT)
                 for device in (*audio.outputs, *audio.inputs)
                 if device.name in channel.devices
             }

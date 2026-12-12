@@ -4,10 +4,11 @@ the same code a button of the device runs, so the strip, Home Assistant and the 
 doesn't pause the media of browsers) stay as they are for a press. See docs/development/design/actions.md.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Any, get_args
 
+from xtouch_daemon.audio.model import Direction
 from xtouch_daemon.config.loudness import Profile
 from xtouch_daemon.hardware.protocol import Color, Led
 from xtouch_daemon.live.messages import Act, ButtonView, ChannelView, Reply
@@ -206,12 +207,21 @@ def _no(code: str, message: str) -> Reply:
     return Reply("act", False, message, code=code)
 
 
-def channel_views(channels: Mapping[str, StripController], kinds: Mapping[str, str]) -> tuple[ChannelView, ...]:
-    """The channels for the snapshot of the live view: their choices, volume, mute and even loudness."""
-    return tuple(_view(name, controller, kinds.get(name, "")) for name, controller in channels.items())
+def channel_views(
+    channels: Mapping[str, StripController],
+    kinds: Mapping[str, str],
+    boost: Callable[[Direction, str], float | None] = lambda direction, name: None,
+) -> tuple[ChannelView, ...]:
+    """
+    The channels for the snapshot of the live view: their choices, volume, mute, even loudness and the boost of their
+    device (`boost` tells the decibels of the boost of a device that runs).
+    """
+    return tuple(_view(name, controller, kinds.get(name, ""), boost) for name, controller in channels.items())
 
 
-def _view(name: str, controller: StripController, kind: str) -> ChannelView:
+def _view(
+    name: str, controller: StripController, kind: str, boost: Callable[[Direction, str], float | None]
+) -> ChannelView:
     choices: tuple[str, ...] = ()
     available: tuple[str, ...] = ()
     choice: str | None = None
@@ -262,6 +272,9 @@ def _view(name: str, controller: StripController, kind: str) -> ChannelView:
         **custom,
         max_volume=top,
         min_volume=bottom,
+        boost=boost(controller.direction, controller.device.name)
+        if isinstance(controller, DeviceStrip) and controller.device is not None
+        else None,
     )
 
 

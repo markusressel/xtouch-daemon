@@ -377,6 +377,8 @@ class ChannelView:
     The volume, in percent, of its fader at the bottom (its `min_volume`, else 0): the mixer's bar takes no volume
     below it. 0 from a daemon that doesn't tell it.
     """
+    boost: float | None = None
+    """Decibels of the boost of the output or input it controls now (`[boost]`); None without one."""
 
 
 @dataclass(frozen=True)

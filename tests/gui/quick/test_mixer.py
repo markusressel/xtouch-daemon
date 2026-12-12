@@ -15,6 +15,7 @@ from pytestqt.qtbot import QtBot
 from tests.support.gui import FakeLiveDaemon, strip_state
 from tests.support.quick import MOUSE, Ui
 from xtouch_daemon.audio.model import AudioState, Device, Direction, Port, Stream
+from xtouch_daemon.gui.domain import boost_file
 from xtouch_daemon.gui.domain.mixer import DaemonView, Section
 from xtouch_daemon.gui.domain.tokens import Motion
 from xtouch_daemon.gui.quick.engine import make_engine
@@ -262,10 +263,11 @@ def test_the_editor_opens_from_the_mixer(make_mixer: MakeMixer):
 
 
 def test_a_dropped_stream_plays_there_the_details_change_the_output_and_a_folded_section_stays_folded(
-    make_mixer: MakeMixer,
+    make_mixer: MakeMixer, tmp_path: Path
 ):
     sound = FakeSoundServer()
-    ui = make_mixer(sound)
+    config = tmp_path / "config.toml"
+    ui = make_mixer(sound, config_path=lambda: config)
     mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
     ui.item("strip_s:1")
 
@@ -280,6 +282,14 @@ def test_a_dropped_stream_plays_there_the_details_change_the_output_and_a_folded
     ui.wait_until(lambda: ("set_device_balance", (Direction.OUTPUT, "speaker", -1.0)) in sound.calls)
     mixer.pickIndex("o:speaker", "port", 1)
     ui.wait_until(lambda: ("set_device_port", (Direction.OUTPUT, "speaker", "phones")) in sound.calls)
+    # its boost, saved in the file also without a daemon, which the details say
+    assert ui.item("boost").property("value") == 0
+    assert ui.item("boost_note").property("visible")
+    mixer.setBoost("o:speaker", 4)
+    ui.wait_until(lambda: ui.item("boost").property("value") == 4)
+    assert mixer.boost_writer is not None
+    mixer.boost_writer.flush()
+    assert boost_file.read(config)[Direction.OUTPUT] == {"speaker": 4}
 
     # a click on the heading folds the section: the heading stays, with the names of its rows
     ui.click(ui.item("heading_playback"))

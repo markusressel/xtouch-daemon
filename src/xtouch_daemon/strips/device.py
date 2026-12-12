@@ -180,7 +180,8 @@ class DeviceStrip(VolumeStrip):
         device = self._shown(state)
         if not self.meter or device is None:
             return set()
-        return {CaptureTarget(device.name, monitor=self.direction == Direction.OUTPUT)}
+        # a device with a boost: the sink or source of the boost, what applications play to or record from
+        return {CaptureTarget(device.endpoint, monitor=self.direction == Direction.OUTPUT)}
 
     def is_playing(self, target: CaptureTarget, state: AudioState) -> bool:
         device = state.device(self.direction, target.node)
@@ -645,7 +646,7 @@ class ChoiceStrip(DeviceStrip):
     def meter_targets(self, state: AudioState) -> set[CaptureTarget]:
         if not self.meter or self.device is None:
             return set()
-        return {CaptureTarget(self.device.name, monitor=self.direction == Direction.OUTPUT)}
+        return {CaptureTarget(self.device.endpoint, monitor=self.direction == Direction.OUTPUT)}
 
     # -- switching --------------------------------------------------------------------------------------------------
 

@@ -7,6 +7,7 @@ their names. A test keeps every option of those sections in here, so a new optio
 PAGE_ICONS = {
     "behavior": "tune-variant",
     "aliases": "tag-text-outline",
+    "boost": "volume-plus",
     "mqtt": "home-assistant",
     "switching": "gesture-tap-button",
     "voip": "headset",
@@ -58,6 +59,10 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "provider": "headset",
         "participants": "account-group-outline",
         "leveling": "account-voice",
+    },
+    "boost": {
+        "outputs": "speaker",
+        "inputs": "microphone",
     },
     "metrics": {
         "enabled": "chart-line",

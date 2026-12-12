@@ -23,6 +23,7 @@ from typing import Any
 from xtouch_daemon.audio.loudness import sink_name
 from xtouch_daemon.audio.model import AudioFormat, AudioState, Card, Device, Direction, Stream
 from xtouch_daemon.config.values import HideStreams
+from xtouch_daemon.gui.domain.boost_file import Keys, decibels_of
 from xtouch_daemon.gui.domain.mixer_holds import Held
 from xtouch_daemon.gui.domain.mixer_writes import FOLLOW_DEFAULT
 from xtouch_daemon.live.messages import ChannelView, KnownDevice, Snapshot, StripState
@@ -138,6 +139,8 @@ class DaemonView:
     """The daemon tells the value, meter and buttons of its custom channels and takes them as `Act` (`custom`)."""
     hide_streams: HideStreams = "filters"
     """The streams the daemon takes for no applications (`behavior.hide_streams`): the mixer leaves them out too."""
+    config: str = ""
+    """The fingerprint of the configuration the daemon runs: a new one is a new `[boost]` for the mixer too."""
 
     def lcd_of(self, id: str) -> tuple[str, str] | None:
         """The two lines of the LCD of the strip of the control surface that shows the channel; None for none."""
@@ -191,6 +194,7 @@ def daemon_view(snapshot: Snapshot | None) -> DaemonView | None:
         "mix" in features,
         customs="custom" in features,
         hide_streams=snapshot.hide_streams,
+        config=snapshot.config,
     )
 
 
@@ -278,6 +282,10 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "channelsText": "",
         "formatText": "",
         "formatTip": "",
+        "hasBoost": False,
+        "boost": 0,
+        "boostNote": "",
+        "boostTip": "",
         "routePinned": False,
     }
     strip.update(values)
@@ -524,8 +532,30 @@ def _recording_strip(
     )
 
 
+BOOST_NOTE = "The boost applies while the daemon runs."
+"""What the details of a device say under its boost while no daemon runs."""
+
+
+def _boost(device: Device, daemon: DaemonView | None, boosts: Mapping[Direction, Keys] | None) -> dict[str, Any]:
+    """The boost of a device in its details (`[boost]` of the file), none while the mixer doesn't know the file."""
+    if boosts is None:
+        return {}
+    decibels = decibels_of(boosts.get(device.direction, {}), device.name, device.description)
+    table = "outputs" if device.direction == Direction.OUTPUT else "inputs"
+    return {
+        "hasBoost": True,
+        "boost": round(decibels),
+        "boostNote": "" if daemon is not None else BOOST_NOTE,
+        "boostTip": f"Decibels it gets louder, with a limiter; 0 is none. Saved in [boost.{table}] of the file",
+    }
+
+
 def _device_strip(
-    audio: AudioState, device: Device, daemon: DaemonView | None, unlocked: frozenset[str] = frozenset()
+    audio: AudioState,
+    device: Device,
+    daemon: DaemonView | None,
+    unlocked: frozenset[str] = frozenset(),
+    boosts: Mapping[Direction, Keys] | None = None,
 ) -> dict[str, Any]:
     output = device.direction == Direction.OUTPUT
     if output:
@@ -572,6 +602,7 @@ def _device_strip(
         tip=tip,
         **_channels(device.channels, device.positions, f"device:{device.name}", unlocked),
         **_format(device.format),
+        **_boost(device, daemon, boosts),
         **_taken_by(channel),
         # a choice the channel doesn't control now isn't on its strip
         **_shown_on(
@@ -846,6 +877,7 @@ def mixer_strips(
     wanted: Mapping[str, tuple[int | None, bool | None]] | None = None,
     unlocked: frozenset[str] = frozenset(),
     above: bool = True,
+    boosts: Mapping[Direction, Keys] | None = None,
 ) -> list[tuple[str, dict[str, Any]]]:
     """
     The strips, in order, each with a stable key: `c:` a channel, `s:` a stream, `a:` an application the mixer holds
@@ -861,7 +893,8 @@ def mixer_strips(
     the output a stream plays to, the streams that play to an output (the same for recordings and inputs).
 
     The applications (`app:<name>`) and devices (`device:<node>`) of `unlocked` show a bar per channel in their
-    details. Without volumes `above` 100 %, the bars of streams and devices end at 100 % (see `_finish`).
+    details. Without volumes `above` 100 %, the bars of streams and devices end at 100 % (see `_finish`). The details
+    of a device show its boost of `boosts` (the tables of `[boost]`), None: no boost.
     """
     homes = homes or {}
     if daemon is not None:
@@ -877,8 +910,11 @@ def mixer_strips(
             Section.RECORDING,
             [(f"r:{c.index}", _recording_strip(audio, c.index, daemon, unlocked)) for c in audio.captures],
         ),
-        (Section.OUTPUTS, [(f"o:{d.name}", _device_strip(audio, d, daemon, unlocked)) for d in audio.outputs]),
-        (Section.INPUTS, [(f"i:{d.name}", _device_strip(audio, d, daemon, unlocked)) for d in audio.inputs]),
+        (
+            Section.OUTPUTS,
+            [(f"o:{d.name}", _device_strip(audio, d, daemon, unlocked, boosts)) for d in audio.outputs],
+        ),
+        (Section.INPUTS, [(f"i:{d.name}", _device_strip(audio, d, daemon, unlocked, boosts)) for d in audio.inputs]),
     ]
     rows: list[tuple[str, dict[str, Any]]] = []
     if daemon is not None and channels:
