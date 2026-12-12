@@ -225,9 +225,11 @@ def _view(name: str, controller: StripController, kind: str) -> ChannelView:
         choice_patterns = tuple(each.device for each in controller.choices)
     volume: int | None = None
     muted: bool | None = None
+    bottom, top = ChannelView.min_volume, ChannelView.max_volume
     if isinstance(controller, VolumeStrip):
         label, color = controller.label, controller.color_name
         volume, muted = controller.volume, controller.muted
+        bottom, top = controller.volume_range()
     else:
         label, color = controller.look.label or "", _color_name(controller.color)
     devices = (controller.device.name,) if isinstance(controller, DeviceStrip) and controller.device is not None else ()
@@ -258,6 +260,8 @@ def _view(name: str, controller: StripController, kind: str) -> ChannelView:
         choice_devices,
         choice_patterns,
         **custom,
+        max_volume=top,
+        min_volume=bottom,
     )
 
 

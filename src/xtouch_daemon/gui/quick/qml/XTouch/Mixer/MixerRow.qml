@@ -229,7 +229,8 @@ Item {
                     id: volumeBar
                     objectName: "slider"
                     anchors.fill: parent
-                    scale: line.mixer.volumeScale
+                    // where it ends: 150 %, 100 % without volumes above it, or the channel's own end
+                    scale: line.mixer.scaleFor(line.row.minVolume, line.row.maxVolume, line.row.scaleEnd)
                     enabled: line.row.hasVolume
                     value: line.row.volume
                     hue: line.hue
@@ -365,6 +366,8 @@ Item {
             key: line.key
             mixer: line.mixer
             withRoute: line.narrow
+            hue: line.hue
+            edge: line.edge
         }
     }
 

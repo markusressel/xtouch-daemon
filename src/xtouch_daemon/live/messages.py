@@ -366,6 +366,16 @@ class ChannelView:
     """The level of the `meter` of a custom channel, 0..1; None without one, or while it is not known."""
     buttons: tuple[ButtonView, ...] = ()
     """The buttons of a custom channel that do something when pressed (`Act` "press"), in the order of the strip."""
+    max_volume: int = 150
+    """
+    The volume, in percent, of its fader at the top (its `max_volume`, else `behavior.max_volume`): where the bar of
+    the mixer ends. 150 from a daemon that doesn't tell it, the end the mixer had before.
+    """
+    min_volume: int = 0
+    """
+    The volume, in percent, of its fader at the bottom (its `min_volume`, else 0): the mixer's bar takes no volume
+    below it. 0 from a daemon that doesn't tell it.
+    """
 
 
 @dataclass(frozen=True)

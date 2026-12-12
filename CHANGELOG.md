@@ -55,6 +55,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   tells their `value`, `level` and `buttons`, and `Act` takes `value` and `press` (feature `custom`).
   On the light theme, a color bar and a volume fill too pale for the window (a white or yellow channel) have a thin
   grey outline.
+  The dropdown of an application starts with "Default · <the default output>": it follows the default output. Any
+  other entry, and a drop onto an output, pins it there, also to the output that is the default now (before, that
+  let it follow the default without a word); a pinned application shows a pin. The same for a recording and the
+  default input. The pins are PipeWire's (`target.object` in its `default` metadata, through `pw-metadata`); without
+  `pw-metadata` there is no "Default", as before. The details show the format of the sound ("Stereo · 48 kHz · 32-bit
+  float") and the channels with a lock: unlocked, a volume bar per channel ("Front left", "Front right"); the mixer
+  remembers the lock per application and device. Settings (F1, the button before the gear) has the switch "Volume
+  above 100 %" (on: the bars end at 150 % as before; off: at 100 %) and the list of keys. The bar of a channel ends at
+  its `max_volume`, which the live view tells (`ChannelView.max_volume`, and `min_volume` for its start). The bars of
+  a group (a channel with its rows, or the rows of a section) share one scale, up to the furthest end in the group,
+  so 100 % stands at the same place in each: a line across the track marks it, a bar takes only its own range (the
+  track is thin beyond it), and the fill above 100 % is brighter.
 - A button takes a `label`, the name of what it does, e.g. `mute = { press = { run = "..." }, label = "Black" }`.
   The mixer shows it on the button of a custom channel, the tooltip of the button on the virtual device starts with it,
   and the editor has a field for it. The live view tells it with each button of a custom channel.

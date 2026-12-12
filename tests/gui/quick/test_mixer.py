@@ -413,3 +413,33 @@ def test_a_change_of_a_channel_that_the_daemon_cant_take_says_why(qtbot: QtBot, 
     link.act(choose)  # the socket is gone: it can't send
 
     assert said == [NO_DAEMON, OLD_DAEMON, OLD_DAEMON, NO_DAEMON]
+
+
+def test_settings_and_keys_open_with_f1_and_a_stream_follows_the_default_or_sets_each_channel(make_mixer: MakeMixer):
+    sound = FakeSoundServer()
+    ui = make_mixer(sound)
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+    ui.item("strip_s:1")
+    stereo = replace(AUDIO.streams[0], pinned=True, channels=(0.72, 0.72), positions=("front-left", "front-right"))
+    sound.push(replace(AUDIO, streams=(stereo,)))
+
+    # pinned to the speaker: "Default" lets it follow the default output again
+    route = inside(ui.item("strip_s:1"), "route")
+    ui.wait_until(lambda: inside(route, "pinned").property("visible"))
+    assert route.property("currentText") == "Speaker"
+    mixer.pickRoute("s:1", 0)
+    ui.wait_until(lambda: ("follow_default_stream", (1,)) in sound.calls)
+
+    # unlocked, a bar per channel: the right one alone
+    ui.click(inside(ui.item("strip_s:1"), "details"))
+    ui.click(ui.item("channels_lock"))
+    ui.click(ui.item("channel_1"))
+    ui.key(Qt.Key.Key_Home)
+    ui.wait_until(lambda: ("set_stream_channels", (1, (0.72, 0.0))) in sound.calls)
+    assert "app:Firefox" in Mixer(MixerDeps(None, Path("/nonexistent"))).settings.unlocked
+
+    # F1: the settings; without volumes above 100 %, the bar ends at 100 %
+    ui.key(Qt.Key.Key_F1)
+    ui.click(ui.item("above_unity"))
+    ui.wait_until(lambda: inside(ui.item("strip_s:1"), "slider").property("scale").property("maximum") == 100)
+    assert not Mixer(MixerDeps(None, Path("/nonexistent"))).settings.above_unity

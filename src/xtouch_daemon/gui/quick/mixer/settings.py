@@ -1,6 +1,7 @@
 """
 What the mixer remembers between runs, in ~/.config/xtouch-daemon/xtouch-mixer.conf: the sections it folds, the
-compact strips, whether it stays on top of other windows, the meters, and the size of its window. The theme is the
+compact strips, whether it stays on top of other windows, the meters, volumes above 100 %, the applications and
+devices whose channels are unlocked, and the size of its window. The theme is the
 one of the GUI (`gui/quick/theme.py`), so both windows look alike.
 """
 
@@ -65,6 +66,27 @@ class MixerSettings:
     @meters.setter
     def meters(self, on: bool) -> None:
         self._settings.setValue("meters", on)
+
+    @property
+    def above_unity(self) -> bool:
+        """Volumes above 100 %: the bars of streams and devices end at 150 %, else at 100 %."""
+        return self._flag("volumeAbove100", True)
+
+    @above_unity.setter
+    def above_unity(self, on: bool) -> None:
+        self._settings.setValue("volumeAbove100", on)
+
+    @property
+    def unlocked(self) -> frozenset[str]:
+        """The applications (`app:<name>`) and devices (`device:<node>`) with a volume bar per channel."""
+        value = self._settings.value("unlocked", [])
+        if isinstance(value, str):
+            value = [value] if value else []
+        return frozenset(str(each) for each in value or [])
+
+    @unlocked.setter
+    def unlocked(self, keys: frozenset[str]) -> None:
+        self._settings.setValue("unlocked", sorted(keys))
 
     def size(self, compact: bool) -> tuple[int, int] | None:
         """The size the window had last in this layout, None for none."""

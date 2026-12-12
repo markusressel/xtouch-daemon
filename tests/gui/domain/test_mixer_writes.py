@@ -6,7 +6,7 @@ import pytest
 
 from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Profile
-from xtouch_daemon.gui.domain.mixer_writes import Change, Coalescer, Control, act_of, write_of
+from xtouch_daemon.gui.domain.mixer_writes import FOLLOW_DEFAULT, Change, Coalescer, Control, act_of, write_of
 from xtouch_daemon.live.messages import Act
 
 PHONES = "alsa_output.pci.analog-stereo"
@@ -66,6 +66,14 @@ async def run(change: Change) -> list[tuple[str, tuple[Any, ...]]]:
         (Change(f"o:{PHONES}", Control.BALANCE, 0.25), ("set_device_balance", (Direction.OUTPUT, PHONES, 0.25))),
         (Change(f"o:{PHONES}", Control.PORT, "hp"), ("set_device_port", (Direction.OUTPUT, PHONES, "hp"))),
         (Change("k:onboard", Control.PROFILE, "hdmi"), ("set_card_profile", ("onboard", "hdmi"))),
+        # the entry "Default": it follows the default output, or input
+        (Change("s:7", Control.TARGET, FOLLOW_DEFAULT), ("follow_default_stream", (7,))),
+        (Change("r:3", Control.TARGET, FOLLOW_DEFAULT), ("follow_default_capture", (3,))),
+        (Change("s:7", Control.CHANNELS, [0.5, 0.4]), ("set_stream_channels", (7, (0.5, 0.4)))),
+        (
+            Change(f"o:{PHONES}", Control.CHANNELS, (1.0, 0.8)),
+            ("set_device_channels", (Direction.OUTPUT, PHONES, (1.0, 0.8))),
+        ),
     ],
 )
 async def test_each_control_of_each_row_reaches_its_command(change: Change, call: tuple[str, tuple[Any, ...]]):

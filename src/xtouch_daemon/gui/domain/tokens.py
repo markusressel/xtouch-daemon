@@ -199,6 +199,10 @@ class Size:
     """The height of a volume bar: where the mouse grabs it, taller than what it draws."""
     VOLUME_TRACK = 4
     """The height of the track of a volume bar."""
+    VOLUME_TRACK_OUTSIDE = 1
+    """The height of the track where a bar shows more than it takes (a bar in a group whose others go further)."""
+    VOLUME_UNITY = 14
+    """The height of the line across the track at 100 %: the notches of a group stand in one column."""
     VOLUME_CAP_WIDTH = 4
     VOLUME_CAP_HEIGHT = 16
     VOLUME_CAP_HOVER = 20
@@ -419,6 +423,8 @@ class Wash:
     stays calm; the color bar of the row keeps the full hue, and the cap is bright."""
     FILL_MUTED = 0.3
     """The fill of a muted volume bar: far softer than `FILL`, still in its hue."""
+    FILL_ABOVE = 0.9
+    """The fill of a volume bar above 100 % (the sound is amplified): brighter than `FILL`."""
     FILL_INACTIVE = 0.22
     """The fill of the volume bar of a row not in use (nothing plays, a choice not chosen): nearly the track's grey,
     a trace of its hue; the cap stays bright, the bar works."""

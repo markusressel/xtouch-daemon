@@ -22,7 +22,7 @@ ApplicationWindow {
     flags: mixer.keepOnTop ? (Qt.Window | Qt.WindowStaysOnTopHint) : Qt.Window
 
     // at the bottom: the rows come first
-    footer: MixerToolbar { mixer: window.mixer }
+    footer: MixerToolbar { id: toolbar; mixer: window.mixer }
 
     // each layout keeps its own size: the compact window stays small, the full one big
     Connections {
@@ -49,13 +49,20 @@ ApplicationWindow {
         function onRestart() { window.close() }
     }
 
-    Shortcut { sequences: ["Ctrl+M"]; onActivated: window.mixer.setCompact(!window.mixer.compact) }
-    Shortcut { sequences: ["Ctrl+T"]; onActivated: window.mixer.setKeepOnTop(!window.mixer.keepOnTop) }
-    // as in the GUI: the zoom is the same for both
-    Shortcut { sequences: [StandardKey.ZoomIn, "Ctrl+="]; onActivated: window.mixer.zoomBy(1) }
-    Shortcut { sequences: [StandardKey.ZoomOut]; onActivated: window.mixer.zoomBy(-1) }
-    Shortcut { sequences: ["Ctrl+0"]; onActivated: window.mixer.zoomBy(0) }
-    Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
+    // the keys of the window, from the backend's table (the settings list them from the same)
+    Instantiator {
+        model: window.mixer.shortcuts
+        delegate: Shortcut {
+            required property var modelData
+            sequences: modelData.keys
+            onActivated: window.mixer.trigger(modelData.action)
+        }
+    }
+    Connections {
+        target: window.mixer
+        function onKeysAsked() { toolbar.openSettings() }
+        function onQuitAsked() { window.close() }
+    }
 
     ColumnLayout {
         anchors.fill: parent

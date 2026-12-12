@@ -25,7 +25,8 @@ graph LR
 | `gui/quick/volume.py`, `gui/domain/volume.py` | `BarScale` for QML (`volume_scale()`, `balance_scale()`) over the pure `Range`: a drag relative to its start, the detent at the notch, steps to the next multiple, `balance_text`. |
 | `gui/quick/mixer/audio.py` | `MixerAudio`: its own `PulseBackend` in a thread with an asyncio loop; the writes through `Coalescer`, the meters through `LevelBank`. |
 | `gui/quick/mixer/link.py` | `DaemonLink`: the `LiveView` of the daemon (retried every 3 s), its snapshot as a `DaemonView`, `Act` requests and their refusals. |
-| `gui/quick/mixer/settings.py` | What it remembers (`xtouch-mixer.conf`): folded sections, compact, on top, meters, the size of each layout. |
+| `gui/quick/mixer/settings.py` | What it remembers (`xtouch-mixer.conf`): folded sections, compact, on top, meters, volumes above 100 %, the unlocked channels (by `app:<name>` and `device:<node>`), the size of each layout. |
+| `audio/pins.py` | `Pins`: which streams and recordings are pinned to a target, from PipeWire's `default` metadata (`pw-metadata -m`), and writing them; `PinningBackend`, the `PulseBackend` of the mixer, whose moves pin and whose states fill `Stream.pinned`. In `audio/` so the daemon can use it later. |
 | `gui/domain/mixer.py` | Pure: `mixer_strips(audio, daemon, collapsed, expanded, held, folded, homes)` joins the sound server with the daemon (a stream's channel by `ChannelView.streams`, an output's by `devices`, the strip of the control surface by the slots), the heading of each section (its count, and the summary of a folded one), `card_rows`, `decibel_text` and `volume_text` (percent and dB of the cubic volume); `_finish` adds what a row shows that follows from the rest (the dropdown, the tips, `expanded`). |
 | `gui/domain/mixer_writes.py` | `Change` → `write_of()` (the sound server) or `act_of()` (a channel: `choose`, `volume`, `mute`, `loudness`, `loudness_profile`); `Coalescer`. |
 | `gui/domain/mixer_holds.py` | `StreamHolds`: the applications whose streams went that keep their row (`Lingering` and `app_matches` of `slots/inputs.py`), what was set on them meanwhile (`Apply`), `hold_timer` (the share and badge of a held row). |
@@ -60,7 +61,12 @@ Decisions taken while building it:
   balance, port, card profile, even loudness. Under `mixerNarrow` (640 px) a row takes two lines and the dropdown goes
   into the details; the content keeps `mixerContentMaximum` in the middle of a wide window.
 - **Our own volume bar** (`VolumeBar`), not Qt's slider: a slim track filled in the color of the row, a slim cap (a
-  fader cap from the side), small ticks every 25 % with a taller notch at 100 % (`Range.ticks`). A drag moves relative
+  fader cap from the side), small ticks every 25 % and a line across the track at 100 % (`Size.VOLUME_UNITY`), the
+  fill above 100 % brighter (`Wash.FILL_ABOVE`). The bars of a group share one scale (`scale_groups`: a channel with
+  its rows, else a section), from 0 to the furthest `maxVolume` in it (`Range.start`/`end`, `shown`), so 100 % lines
+  up; a bar takes only its own `minVolume`..`maxVolume` and is thin beyond (`Size.VOLUME_TRACK_OUTSIDE`). Not one
+  scale for the window: one choice up to 200 % would halve every bar. A bar keeps its scale during a drag and glides
+  to a new one after (`Theme.resize`). A drag moves relative
   to where it started, so a click doesn't jump (an accidental click doesn't blast the sound); near 100 % it snaps (2 %),
   Shift is five times finer without the snap. The wheel over the bar steps 5 % (Shift 1 %), as in GNOME's mixers;
   elsewhere it scrolls. Keys: arrows, Page Up/Down, Home 0 %, End 100 % (not 150 %). A change from outside follows in
@@ -139,6 +145,35 @@ Decisions taken while building it:
 - **An older daemon** (without the feature `mix`) tells only the choices of its channels: the mixer shows its channels
   with choices and those on a strip, with the lower line of the LCD of that strip, a disabled volume bar with a
   tooltip of why, and refuses `volume`, `mute` and `loudness` before sending them.
+- **"Default" in the dropdown of a stream** (and of a recording): the stream follows the default output, or is
+  pinned to one. The pin is PipeWire's: the keys `target.object` (the `object.serial` of the target) and `target.node`
+  (its node id), type `Spa:Id`, in the `default` metadata, with the stream's node id (`object.id`) as subject; -1 or no
+  key follows the default. `pactl move-sink-input` pins too, but a move to the current default output unpins (sets
+  -1): before, picking the current default silently unpinned, and nothing could pin to it. So the mixer writes the
+  metadata itself with `pw-metadata` (WirePlumber moves the stream when its keys change, as pwvucontrol does it) and
+  reads it with a long-running `pw-metadata -m -n default`. Picking an output, or dropping a stream on it, pins,
+  also to the current default; "Default" unpins (both keys -1). A pinned stream shows a pin before the name of its
+  output. Everywhere but the streams in a loudness filter, which keep "Even loudness" without a list. Without
+  `pw-metadata` (or while it doesn't run) the pins are unknown (`pinned` None): no "Default", a move is a plain move.
+  The recording of an output's monitor has no "Default": what an output plays is no input.
+- **The format** in the details (`format_text`: "Stereo · 48 kHz · 32-bit float", the tooltip `2ch 48000Hz F32LE`), from
+  pulsectl's `sample_spec`. pulsectl keeps that field as the ctypes struct of libpulse, which points into memory
+  libpulse frees after its callback: `audio/pulse.py` copies it while the struct is there (`_keep_sample_spec`, set as
+  `_init_from_struct` of the four info classes). Not on channel rows (several streams); a choice row shows its device's.
+- **Volumes per channel**: the line Channels in the details has a lock. Locked (at first): the balance, as before.
+  Unlocked: a bar per channel named by its position ("Front left", `position_name`), with its percent; the volume bar
+  of the row still moves them together and keeps their ratios (`scaled_volume`). The lock is remembered per
+  application and per device (`lockKey`), not per row, so a new stream of Firefox comes unlocked. Not on channel rows
+  (several streams) nor held ones; a choice row acts on its device. `channel_volumes` caps a channel at the end of the
+  row's bar.
+- **Volume above 100 %** is a switch, on at first (open question 9): on, the bars of streams and devices end at 150 %;
+  off, at 100 %, and a volume above that stretches its bar to the next tick over it (`volume_maximum`), so it doesn't
+  jump down and the bar doesn't change with every percent. A channel's bar ends where its fader does
+  (`ChannelView.max_volume`, its `max_volume` else `behavior.max_volume`; 150 from an older daemon), whatever the
+  switch says: the daemon caps it there anyway. Each end has its `BarScale` (`Mixer.scaleFor`).
+- **Settings and keys in one popover** (a `Popover` from the button before the gear, F1): the switch and the list of
+  keys. One table, `backend.KEYS`, gives both the `Shortcut`s of the window (`shortcuts`, through an `Instantiator`)
+  and the list (`keyGroups`), so they can't drift.
 - **A warning of QML only logs** in the real window (`load_mixer_window(strict=False)`), and fails the tests: a
   desktop's key bound twice once kept the window from starting.
 
@@ -148,7 +183,8 @@ keeps comments), and the daemon reloads its configuration by itself, so the stre
 would need a confirmation of what changes in the file.
 
 Not built yet: the 300 ms delay for short streams, the default output through a choice (`output:<node>` targets), pins
-to a slot, known devices that are off, a "Default" entry in the outputs of a stream, volumes per channel (unlocked).
+to a slot, known devices that are off, the volume of the monitor of an output, the style of the meters, a beep on a
+change of the volume.
 
 The GUI should become the everyday mixer of the machine, like pavucontrol or pwvucontrol: on a laptop without a
 control surface, and on the desktop next to the X-Touch Extender. This page compares what such a mixer needs with
@@ -184,7 +220,7 @@ socket, "GUI" the window. "Has" means it exists and works today.
 | Stream: media name ("YouTube – …"), icon | missing (`media.name`, `application.icon_name` are in the proplist) | – | – | two fields: S |
 | Stream: volume, mute | has (`set_stream_volume`, `set_stream_mute`) | through a strip | the virtual device only | slider and button: S |
 | Stream: balance | has (`balance`, `set_stream_balance`) | encoder `balance` | – | S |
-| Stream: volume per channel (unlocked) | missing (only the loudest channel and the balance) | – | – | `channels` field, setter: M |
+| Stream: volume per channel (unlocked) | has (`channels`, `positions`, `set_*_channels`) | – | the details, unlocked | built |
 | Stream: move to output | has (`sink`, `move_stream`) | `apps` with `device` | – | combo box: S |
 | Recording streams: list | has (`Capture`: app, device, corked) | presence (`records_matching`) | – | S |
 | Recording stream: volume, mute, move to input | missing (no volume, mute, setters) | – | – | fields and three setters: S |
@@ -630,4 +666,5 @@ No tests for the look of rows, compact geometry or the meter's drawing. No host 
    (a choice is an output, a loudness filter belongs to the streams of its channel)?
 7. **Monitor sources and filter streams.** Behind "Show all", or never?
 8. **Phase 5.** Is native routing (links, virtual devices) wanted at all, or is phases 1-4 the mixer?
-9. **Volume above 100 %.** Allow it in the mixer up to `behavior.max_volume`, as the strips do, or cap at 100 %?
+9. **Volume above 100 %.** Decided: a switch in the settings, on at first (150 %); channels end at their
+   `max_volume`.

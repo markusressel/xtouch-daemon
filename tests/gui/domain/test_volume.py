@@ -23,6 +23,16 @@ def test_a_drag_moves_the_volume_by_how_far_the_mouse_went(start: int, moved: fl
     assert VOLUME.dragged(start, moved, 300, fine) == expected
 
 
+def test_a_bar_of_a_group_shows_more_than_it_takes_and_a_drag_follows_what_it_shows():
+    channel = Range(20, 100, 100, 0, 150)  # takes 20 to 100 %, shows 0 to 150 % as the others of its group
+
+    assert channel.shown == (0, 150)
+    assert channel.dragged(50, 30, 300) == 65  # 30 px of 300 is a tenth of the 150 % shown
+    assert (channel.dragged(50, 1000, 300), channel.dragged(50, -1000, 300)) == (100, 20)
+    assert channel.ticks() == [0, 25, 50, 75, 100, 125, 150]
+    assert Range(0, 150, 100, 0, 100).shown == (0, 150)  # never less than it takes
+
+
 def test_a_drag_on_a_bar_without_width_changes_nothing():
     assert VOLUME.dragged(72, 50, 0) == 72
 

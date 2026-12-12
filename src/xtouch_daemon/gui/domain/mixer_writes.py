@@ -21,6 +21,9 @@ from xtouch_daemon.live.messages import Act
 
 log = logging.getLogger(__name__)
 
+FOLLOW_DEFAULT = "@default"
+"""The value of the entry "Default" of where a stream plays to (a recording records): it follows the default."""
+
 
 class MixerBackend(Protocol):
     """What the mixer needs of the sound server: `PulseBackend` has it, tests give a fake."""
@@ -39,6 +42,11 @@ class MixerBackend(Protocol):
     async def set_capture_volume(self, index: int, percent: int) -> None: ...
     async def set_capture_mute(self, index: int, muted: bool) -> None: ...
     async def move_capture(self, index: int, source: str) -> None: ...
+    async def follow_default_stream(self, index: int) -> None: ...
+    async def follow_default_capture(self, index: int) -> None: ...
+    async def set_device_channels(self, direction: Direction, name: str, values: tuple[float, ...]) -> None: ...
+    async def set_stream_channels(self, index: int, values: tuple[float, ...]) -> None: ...
+    async def set_capture_channels(self, index: int, values: tuple[float, ...]) -> None: ...
 
 
 # -- writes ---------------------------------------------------------------------------------------------------------
@@ -53,6 +61,8 @@ class Control(StrEnum):
     VOLUME = "volume"
     MUTE = "mute"
     BALANCE = "balance"
+    CHANNELS = "channels"
+    """The volume of each channel (a tuple of fractions, 1.0 is 100 %)."""
     TARGET = "target"
     DEFAULT = "default"
     PORT = "port"
@@ -91,14 +101,23 @@ def write_of(change: Change, audio: AudioState) -> Write | None:
             return lambda b: b.set_stream_mute(int(id), bool(value))
         case "s", Control.BALANCE:
             return lambda b: b.set_stream_balance(int(id), float(value))
+        case "s", Control.TARGET if value == FOLLOW_DEFAULT:
+            return lambda b: b.follow_default_stream(int(id))
         case "s", Control.TARGET:
+            # pins it, also to the default output (see `audio.pins`)
             return lambda b: b.move_stream(int(id), str(value))
+        case "s", Control.CHANNELS:
+            return lambda b: b.set_stream_channels(int(id), tuple(value))
         case "r", Control.VOLUME:
             return lambda b: b.set_capture_volume(int(id), int(value))
         case "r", Control.MUTE:
             return lambda b: b.set_capture_mute(int(id), bool(value))
+        case "r", Control.TARGET if value == FOLLOW_DEFAULT:
+            return lambda b: b.follow_default_capture(int(id))
         case "r", Control.TARGET:
             return lambda b: b.move_capture(int(id), str(value))
+        case "r", Control.CHANNELS:
+            return lambda b: b.set_capture_channels(int(id), tuple(value))
         case (("o" | "i"), _):
             direction = Direction.OUTPUT if kind == "o" else Direction.INPUT
             match control:
@@ -108,6 +127,8 @@ def write_of(change: Change, audio: AudioState) -> Write | None:
                     return lambda b: b.set_device_mute(direction, id, bool(value))
                 case Control.BALANCE:
                     return lambda b: b.set_device_balance(direction, id, float(value))
+                case Control.CHANNELS:
+                    return lambda b: b.set_device_channels(direction, id, tuple(value))
                 case Control.DEFAULT:
                     return lambda b: b.set_default(direction, id)
                 case Control.PORT:
