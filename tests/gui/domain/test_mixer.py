@@ -240,7 +240,13 @@ def test_a_channel_with_choices_has_a_row_per_choice_the_active_one_with_its_out
 
 def test_a_switch_of_a_channel_keeps_its_rows_in_place_through_every_step():
     digital = "alsa_output.pci.iec958-stereo"
-    main = replace(DAEMON.channels[0], choices=("Phones", "Speaker"), available=("Phones", "Speaker"), name="Main")
+    main = replace(
+        DAEMON.channels[0],
+        choices=("Phones", "Speaker"),
+        available=("Phones", "Speaker"),
+        name="Main",
+        choice_patterns=(PHONES, digital),
+    )
     speaker = Device(digital, "Digital", Direction.OUTPUT, 30, False, True)
     on_speaker = replace(AUDIO, outputs=(speaker, AUDIO.outputs[1]), default_output=digital)
     # what a switch from Speaker to Phones sends: the choice, the card's profile (one sink goes, the other comes),
@@ -250,9 +256,11 @@ def test_a_switch_of_a_channel_keeps_its_rows_in_place_through_every_step():
         (on_speaker, replace(main, choice="Phones", choosing=True, devices=(digital,), choice_devices=("", digital))),
         (
             replace(on_speaker, outputs=(AUDIO.outputs[1],)),
-            replace(main, choice="Phones", choosing=True, choice_devices=("", "")),
+            replace(main, choice="Phones", choosing=True, devices=(), choice_devices=("", "")),
         ),
-        (AUDIO, replace(main, choice="Phones", choosing=True, choice_devices=(PHONES, ""))),
+        # the new sink comes a moment before the daemon names it: it is Phones already, not under Other outputs
+        (AUDIO, replace(main, choice="Phones", choosing=True, devices=(), choice_devices=("", ""))),
+        (AUDIO, replace(main, choice="Phones", choosing=True, devices=(), choice_devices=(PHONES, ""))),
         (AUDIO, replace(main, choice="Phones", devices=(PHONES,), choice_devices=(PHONES, ""))),
     ]
     keys = []
@@ -260,6 +268,7 @@ def test_a_switch_of_a_channel_keeps_its_rows_in_place_through_every_step():
         rows = dict(mixer_strips(audio, replace(DAEMON, channels=(channel, *DAEMON.channels[1:]))))
         keys.append([key for key in rows if key.startswith("x:main:")])
         assert rows["c:main"]["children"] == 2
+        assert not {f"o:{PHONES}", f"o:{digital}"} & rows.keys()
 
     assert all(each == ["x:main:Phones", "x:main:Speaker"] for each in keys)
 

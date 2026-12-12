@@ -16,7 +16,7 @@ See docs/development/design/mixer.md.
 import fnmatch
 import math
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import Any
 
@@ -637,6 +637,8 @@ def mixer_strips(
     the output a stream plays to, the streams that play to an output (the same for recordings and inputs).
     """
     homes = homes or {}
+    if daemon is not None:
+        daemon = _arrived(daemon, audio)
     channels = [channel for channel in daemon.channels if _mixes(channel, daemon)] if daemon is not None else []
     kinds: list[tuple[Section, list[tuple[str, dict[str, Any]]]]] = [
         (
@@ -666,6 +668,32 @@ def mixer_strips(
         if not folded_section:
             rows.extend((key, _finish(strip, key in expanded)) for key, strip in strips)
     return _linked(rows)
+
+
+def _arrived(daemon: DaemonView, audio: AudioState) -> DaemonView:
+    """
+    The daemon, with the devices of its choices that came before it told them: a card that switches profile brings
+    the device of the new choice a moment before the daemon's next snapshot names it. Without this, the device
+    would show under "Other outputs" for that moment, then jump under its channel.
+    """
+    channels = []
+    for channel in daemon.channels:
+        if not channel.choice_devices or all(channel.choice_devices):
+            channels.append(channel)
+            continue
+        devices = audio.inputs if channel.kind == "input" else audio.outputs
+        taken = set(channel.choice_devices)
+        nodes = list(channel.choice_devices)
+        for place, node in enumerate(nodes):
+            pattern = channel.choice_patterns[place] if place < len(channel.choice_patterns) else ""
+            if node or not pattern:
+                continue
+            found = next((d.name for d in devices if d.name not in taken and d.matches(pattern)), "")
+            if found:
+                nodes[place] = found
+                taken.add(found)
+        channels.append(replace(channel, choice_devices=tuple(nodes)))
+    return replace(daemon, channels=tuple(channels))
 
 
 def _tree(
