@@ -158,7 +158,7 @@ class Theme(QObject):
         `mixerRowTwoLines`, `mixerSectionHeight`, `mixerAccentWidth`, `mixerAccentHeight`, `mixerNameWidth`,
         `mixerNameNarrow`, `mixerRouteWidth`, `mixerRouteNarrow`, `mixerPercentWidth`, `mixerDetailsLabel`,
         `mixerDetailsField`, `mixerLedWidth`, `mixerLedHeight`, `mixerLedGap`, `mixerLedCompact`, `mixerLedGapCompact`,
-        `mixerIndent`, `mixerTreeLine`, `mixerCountdown`, `mixerTagWidth`, `mixerTagHeight`; and of the volume bar:
+        `mixerIndent`, `mixerTreeLine`, `mixerTagWidth`, `mixerTagHeight`; and of the volume bar:
         `volumeHeight`, `volumeTrack`,
         `volumeCapWidth`, `volumeCapHeight`, `volumeCapHover`, `volumeNotch`, `volumeTick`, `volumeTickWidth`.
         """
@@ -220,7 +220,6 @@ class Theme(QObject):
             "mixerLedGapCompact": Size.MIXER_LED_GAP_COMPACT,
             "mixerIndent": Size.MIXER_INDENT,
             "mixerTreeLine": Size.MIXER_TREE_LINE,
-            "mixerCountdown": Size.MIXER_COUNTDOWN,
             "volumeHeight": Size.VOLUME_HEIGHT,
             "volumeTrack": Size.VOLUME_TRACK,
             "volumeCapWidth": Size.VOLUME_CAP_WIDTH,

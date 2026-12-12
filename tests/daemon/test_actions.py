@@ -57,6 +57,9 @@ async def test_choose_switches_as_select_does_and_says_why_not(
             volume=50,
             muted=False,
             devices=("speaker",),
+            name="Strip 1",
+            choice_devices=("phones", "speaker", "buds"),
+            choice_patterns=("phones", "speaker", "buds"),
         ),
     )
     # the toggle of polybar: none of the two was the default since the start but Phones
@@ -149,6 +152,7 @@ async def test_loudness_and_its_profile_go_as_the_buttons_do(
             streams=(7,),
             loudness=True,
             loudness_profile="music",
+            name="Strip 1",
         ),
     )
     assert do("loudness", toggle=True).data == {"channel": "browser", "loudness": False, "profile": "music"}

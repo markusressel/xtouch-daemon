@@ -187,10 +187,14 @@ def _view(name: str, controller: StripController, kind: str) -> ChannelView:
     choices: tuple[str, ...] = ()
     available: tuple[str, ...] = ()
     choice: str | None = None
+    choice_devices: tuple[str, ...] = ()
+    choice_patterns: tuple[str, ...] = ()
     if isinstance(controller, ChoiceStrip):
         choices = controller.options
         available = tuple(controller.options[index] for index in controller.available)
         choice = None if controller.choice is None else controller.options[controller.choice]
+        choice_devices = controller.choice_devices
+        choice_patterns = tuple(each.device for each in controller.choices)
     volume: int | None = None
     muted: bool | None = None
     if isinstance(controller, VolumeStrip):
@@ -221,6 +225,9 @@ def _view(name: str, controller: StripController, kind: str) -> ChannelView:
         streams,
         loudness,
         profile,
+        controller.identity.name,
+        choice_devices,
+        choice_patterns,
     )
 
 

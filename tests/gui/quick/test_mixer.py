@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +15,8 @@ from pytestqt.qtbot import QtBot
 from tests.support.gui import FakeLiveDaemon, strip_state
 from tests.support.quick import MOUSE, Ui
 from xtouch_daemon.audio.model import AudioState, Device, Direction, Port, Stream
-from xtouch_daemon.gui.domain.mixer import Section
+from xtouch_daemon.gui.domain.mixer import DaemonView, Section
+from xtouch_daemon.gui.domain.tokens import Motion
 from xtouch_daemon.gui.quick.engine import make_engine
 from xtouch_daemon.gui.quick.mixer.app import close_mixer_window, load_mixer_window
 from xtouch_daemon.gui.quick.mixer.backend import EDITOR, Mixer, MixerDeps
@@ -181,11 +183,19 @@ def test_a_choice_of_a_channel_goes_to_the_daemon(make_mixer: MakeMixer, live_da
 
     ui.wait_until(lambda: Act("channel:main", "choose", {"choice": "Buds"}) in live_daemon.requests)
 
+    # under the channel: a row per choice; a click on one it doesn't control now switches to it
+    live_daemon.requests.clear()
+    tree = replace(channel, devices=("speaker",), name="Main", choice_devices=("speaker", ""))
+    live_daemon.send(Snapshot("x", True, True, None, (), features=("act",), channels=(tree,)))
+    ui.click(ui.item("strip_x:main:Buds"))
+    ui.wait_until(lambda: Act("channel:main", "choose", {"choice": "Buds"}) in live_daemon.requests)
+
 
 def test_with_channels_their_streams_stand_under_them_fold_and_the_mouse_dims_the_rest(
     make_mixer: MakeMixer, live_daemon: FakeLiveDaemon
 ):
-    ui = make_mixer(FakeSoundServer(), live_daemon.path)
+    sound = FakeSoundServer()
+    ui = make_mixer(sound, live_daemon.path)
     ui.wait_until(lambda: bool(live_daemon.clients))
     browser = ChannelView("browser", kind="apps", label="Browser", color="blue", volume=72, streams=(1,))
     live_daemon.send(Snapshot("x", True, True, None, (), features=("act", "mix"), channels=(browser,)))
@@ -198,8 +208,14 @@ def test_with_channels_their_streams_stand_under_them_fold_and_the_mouse_dims_th
     ui.wait_until(lambda: ui.item("strip_o:speaker").opacity() < 1)
     assert stream.opacity() == 1
 
+    # its stream ends: the row stays under the channel, its badge says why and how long
+    sound.push(replace(AUDIO, streams=()))
+    held = ui.item("strip_a:Firefox")
+    assert ui.value(held, "row")["tree"] == "last"
+    assert inside(held, "hold_badge").property("text").startswith("Ended · ")
+
     ui.click(inside(channel, "fold"))
-    ui.wait_until(lambda: ui.grab() is not None and ui.find("strip_s:1") is None)
+    ui.wait_until(lambda: ui.grab() is not None and ui.find("strip_a:Firefox") is None)
     assert "browser" in Mixer(MixerDeps(None, Path("/nonexistent"))).settings.folded
 
 
@@ -246,14 +262,46 @@ def test_a_stream_that_went_stays_a_while_and_its_next_stream_gets_the_mute_set_
 
     sound.push(AudioState(outputs=AUDIO.outputs, default_output="speaker"))
     row = ui.item("strip_a:Firefox")
-    assert inside(row, "countdown").property("visible")
-    assert inside(row, "subtitle").property("text").startswith("Ended · hides in ")
+    assert inside(row, "hold_badge").property("text").startswith("Ended · ")
     ui.click(inside(row, "mute"))
 
     sound.push(AudioState(outputs=AUDIO.outputs, streams=(Stream(2, "Firefox", "firefox", 72, False, False),)))
     ui.wait_until(lambda: ("set_stream_mute", (2, True)) in sound.calls)
     ui.item("strip_s:2")
     assert ui.find("strip_a:Firefox") is None
+
+
+def test_outputs_that_change_channel_or_come_back_while_rows_move_stay_whole(
+    make_mixer: MakeMixer, monkeypatch: pytest.MonkeyPatch
+):
+    # with motion: a row that came back (fading in) and moved at once used to stay faded, an empty gap
+    monkeypatch.setattr(Motion, "enabled", True)
+    sound = FakeSoundServer()
+    ui = make_mixer(sound)
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+    buds = Device("buds", "Buds", Direction.OUTPUT, 40, False, False)
+    audio = replace(AUDIO, outputs=(*AUDIO.outputs, buds))
+    main = ChannelView("main", ("Speaker", "Buds"), ("Speaker", "Buds"), "Speaker", kind="output", volume=50)
+
+    def main_on(device: str) -> DaemonView:
+        return DaemonView((replace(main, devices=(device,)),), mixes=True, acts=True)
+
+    sound.push(audio)
+    for _ in range(3):
+        mixer._daemon_changed(main_on("buds"))  # pyright: ignore[reportPrivateUsage]
+        ui.qtbot.wait(20)
+        sound.push(replace(audio, outputs=(buds,)))  # the card switches its profile: the speaker goes
+        ui.qtbot.wait(20)
+        sound.push(audio)
+        mixer._daemon_changed(main_on("speaker"))  # pyright: ignore[reportPrivateUsage]
+        ui.qtbot.wait(20)
+    ui.qtbot.wait(Motion.RESIZE * 3)
+
+    keys = [key for key, row in mixer._strips.rows if not row["header"]]  # pyright: ignore[reportPrivateUsage]
+    assert keys == ["c:main", "o:speaker", "s:1", "o:buds"]
+    for key in keys:
+        holder = ui.item(f"strip_{key}").parentItem().parentItem()  # pyright: ignore[reportOptionalMemberAccess]
+        assert (holder.opacity(), holder.height() > 0) == (1.0, True), key
 
 
 def test_a_new_zoom_is_the_guis_and_starts_the_window_again(make_mixer: MakeMixer):

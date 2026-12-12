@@ -13,6 +13,7 @@ its number ("on strip 3").
 See docs/development/design/mixer.md.
 """
 
+import fnmatch
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -22,7 +23,7 @@ from typing import Any
 from xtouch_daemon.audio.loudness import sink_name
 from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Stream
 from xtouch_daemon.gui.domain.mixer_holds import Held
-from xtouch_daemon.live.messages import ChannelView, Snapshot, StripState
+from xtouch_daemon.live.messages import ChannelView, KnownDevice, Snapshot, StripState
 
 MAX_VOLUME = 150
 """The end of a fader, in percent: above 100 % the sound server amplifies, as pavucontrol allows."""
@@ -121,6 +122,8 @@ class DaemonView:
     older daemon tells only the choices: its channels show what the control surface shows, and only their choices
     can be changed.
     """
+    known: tuple[KnownDevice, ...] = ()
+    """The devices the daemon remembers (`KnownDevices`): what a choice that isn't there is, and its volume then."""
 
     def lcd_of(self, id: str) -> tuple[str, str] | None:
         """The two lines of the LCD of the strip of the control surface that shows the channel; None for none."""
@@ -146,8 +149,13 @@ class DaemonView:
         return next((channel for channel in self.channels if index in channel.streams), None)
 
     def device_channel(self, node: str) -> ChannelView | None:
-        """The channel that controls the output or input now."""
-        return next((channel for channel in self.channels if node in channel.devices), None)
+        """
+        The channel of an output or input: the one that controls it now, else the first that has it as a choice. A
+        device has one channel only, even if several have it as a choice.
+        """
+        return next((channel for channel in self.channels if node in channel.devices), None) or next(
+            (channel for channel in self.channels if node in channel.choice_devices), None
+        )
 
 
 def daemon_view(snapshot: Snapshot | None) -> DaemonView | None:
@@ -227,6 +235,10 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "tree": "",
         "children": 0,
         "folded": False,
+        "choiceRow": False,
+        "choiceOf": "",
+        "canChoose": False,
+        "savedVolume": -1,
     }
     strip.update(values)
     return strip
@@ -397,7 +409,10 @@ def _device_strip(audio: AudioState, device: Device, daemon: DaemonView | None) 
         drop="stream" if output else "recording",
         tip=tip,
         **_taken_by(channel),
-        **_shown_on(daemon, *([channel.id] if channel else []), f"device:{device.name}"),
+        # a choice the channel doesn't control now isn't on its strip
+        **_shown_on(
+            daemon, *([channel.id] if channel and device.name in channel.devices else []), f"device:{device.name}"
+        ),
     )
 
 
@@ -438,9 +453,10 @@ def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) 
     idle = channel.volume is None
     return _strip(
         Section.CHANNELS,
-        channel.label or (lcd[0].strip() if lcd is not None else "") or channel.id,
+        # its name in the configuration: the label of a channel with choices names the choice, its subtitle says it
+        channel.name or channel.label or (lcd[0].strip() if lcd is not None else "") or channel.id,
         "tune-vertical-variant",
-        subtitle="Idle: nothing to control right now" if idle else ", ".join(names),
+        subtitle="Idle: nothing to control right now" if idle else channel.choice or ", ".join(names),
         isInput=channel.kind == "input",
         detail="idle" if idle else _lcd_line(bool(channel.muted), channel.choice or "", channel.volume or 0),
         lit=not idle,
@@ -523,10 +539,8 @@ def _held_strip(audio: AudioState, held: Held, daemon: DaemonView | None, home: 
     strip = _stream_strip(audio, held.stream, daemon)
     channel = daemon.channel(home) if daemon is not None and home else None
     strip.update(_taken_by(channel))
-    reason = "Paused" if held.paused else "Ended"
     strip.update(
         icon="pause-circle-outline" if held.paused else "stop-circle-outline",
-        subtitle=reason,
         lit=False,
         targets=[],
         targetText="",
@@ -669,26 +683,93 @@ def _tree(
         others.append((section, rest, OTHER_TITLES[section], OTHER_EMPTY[section]))
     tree: list[tuple[str, dict[str, Any]]] = []
     for channel in channels:
-        children = under[channel.id]
+        children = _children(audio, channel, under[channel.id], daemon)
         shut = channel.id in folded
         strip = _channel_strip(audio, channel, daemon)
         strip.update(tree="parent" if children and not shut else "", children=len(children), folded=shut)
         tree.append((f"c:{channel.id}", strip))
-        if shut:
-            continue
-        for place, (key, child) in enumerate(children):
-            kind = KINDS[key[0]]
-            tree.append(
-                (
-                    key,
-                    {
-                        **child,
-                        "tree": "last" if place == len(children) - 1 else "child",
-                        "subtitle": f"{kind} · {child['subtitle']}" if child["subtitle"] else kind,
-                    },
-                )
-            )
+        if not shut:
+            tree += [
+                (key, {**child, "tree": "last" if place == len(children) - 1 else "child"})
+                for place, (key, child) in enumerate(children)
+            ]
     return [(Section.CHANNELS, tree, SECTION_TITLES[Section.CHANNELS], EMPTY[Section.CHANNELS]), *others]
+
+
+def _children(
+    audio: AudioState, channel: ChannelView, rows: list[tuple[str, dict[str, Any]]], daemon: DaemonView
+) -> list[tuple[str, dict[str, Any]]]:
+    """
+    The rows under a channel, each with what it is in its subtitle: its applications, then its output or input. A
+    channel with choices has a row per choice instead, in their order: the one it controls now is the row of its
+    device; another one is a low row (`choiceRow`) that says what a click does, and the click switches to it.
+    """
+
+    def kind(key: str, row: dict[str, Any], what: str = "") -> tuple[str, dict[str, Any]]:
+        what = what or KINDS[key[0]]
+        return key, {**row, "subtitle": f"{what} · {row['subtitle']}" if row["subtitle"] else what}
+
+    apps = [kind(key, row) for key, row in rows if key[0] not in "oi"]
+    devices = {key[2:]: (key, row) for key, row in rows if key[0] in "oi"}
+    if not channel.choice_devices:
+        # without choices, or a daemon that doesn't tell their devices: the device it controls
+        return apps + [kind(key, row) for key, row in devices.values()]
+    choices = []
+    for place, label in enumerate(channel.choices):
+        node = channel.choice_devices[place] if place < len(channel.choice_devices) else ""
+        if node in channel.devices and node in devices:
+            key, row = devices[node]
+            choices.append(kind(key, {**row, "title": label, "subtitle": row["title"]}, "Active"))
+        else:
+            choices.append((f"x:{channel.id}:{label}", _choice_strip(audio, channel, label, node, daemon)))
+    return apps + choices
+
+
+def _choice_strip(audio: AudioState, channel: ChannelView, label: str, node: str, daemon: DaemonView) -> dict[str, Any]:
+    """
+    A choice of a channel that it doesn't control now: what a click on it does, or why it can't; the device the daemon
+    remembers for it (another profile of the card, Buds that are off) with the volume it had last.
+    """
+    there = label in channel.available
+    place = channel.choices.index(label)
+    pattern = node or (channel.choice_patterns[place] if place < len(channel.choice_patterns) else "")
+    direction = "input" if channel.kind == "input" else "output"
+    device = audio.device(Direction.INPUT if direction == "input" else Direction.OUTPUT, node) if node else None
+    known = next((each for each in daemon.known if each.direction == direction and _known_matches(each, pattern)), None)
+    # its device while it's there, else the one the daemon remembers
+    description = device.description if device is not None else known.description if known is not None else ""
+    volume = device.volume if device is not None else known.volume if known is not None else None
+    if not there:
+        reason = "not connected"
+    elif node:
+        reason = "click to switch to it"
+    else:
+        # its device comes with another profile of its sound card
+        reason = "switches the card's profile"
+    output = channel.kind != "input"
+    return _strip(
+        Section.OUTPUTS if output else Section.INPUTS,
+        label,
+        "speaker" if output else "microphone",
+        subtitle=f"{description} · {reason}" if description else reason,
+        savedVolume=-1 if volume is None else volume,
+        lit=there,
+        hasVolume=False,
+        choiceRow=True,
+        choiceOf=f"c:{channel.id}",
+        canChoose=there and daemon.acts,
+        tip=f"{label}: a choice of {channel.name or channel.id}, {reason}",
+        **_taken_by(channel),
+    )
+
+
+def _known_matches(device: KnownDevice, pattern: str) -> bool:
+    """As `Device.matches`: by node name or description, with wildcards."""
+    if not pattern:
+        return False
+    if "*" in pattern or "?" in pattern:
+        return fnmatch.fnmatchcase(device.name, pattern) or fnmatch.fnmatchcase(device.description, pattern)
+    return pattern in (device.name, device.description)
 
 
 def _linked(rows: list[tuple[str, dict[str, Any]]]) -> list[tuple[str, dict[str, Any]]]:

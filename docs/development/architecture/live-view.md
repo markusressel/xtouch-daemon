@@ -40,7 +40,10 @@ that on the Unix socket `$XDG_RUNTIME_DIR/xtouch-daemon.sock` (mode 0600, next t
 - **The devices it saw.** A line of its own, `{"known_devices": [...]}` (`KnownDevices`), when a client connects (if
   there are any) and whenever they change: every output and input the sound server had, with its card, the profile
   the card was in and when it was there last (`daemon/device_memory.py`, kept in `devices.json` of the state
-  directory, forgotten after 90 days). The GUI suggests them while they are not there; the CLI skips the line.
+  directory, forgotten after 90 days). With them, apart in `volumes` (in the same order, so a client from before
+  them reads the line as it did), the volume and Mute each had when it went last (kept while it stays only every
+  hour, not at every step of its volume). The GUI suggests them while they are not there, the mixer shows the
+  volume on a choice that isn't there; the CLI skips the line.
 - **Applied or not.** The fingerprint is a hash of the whole configuration (secrets included). The GUI compares it
   with the one of the saved file, so it can say whether the daemon took the file instead of assuming a reload worked
   (it keeps the old configuration when the new one has errors or a changed `[mqtt]`).

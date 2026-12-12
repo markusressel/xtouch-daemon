@@ -5,6 +5,7 @@ that change a channel through the daemon (`act`), as a button of its strip does.
 all the same; the link tries again every few seconds, so a daemon that starts later shows up.
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
@@ -33,6 +34,7 @@ class DaemonLink(QObject):
         self.live = LiveView(path, self)
         self.live.changed.connect(self._changed)
         self.live.replied.connect(self._replied)
+        self.live.known_changed.connect(lambda _: self._changed(self.live.snapshot))
         self.timer = QTimer(self)
         self.timer.setInterval(RETRY_MS)
         self.timer.timeout.connect(self._retry)
@@ -60,6 +62,9 @@ class DaemonLink(QObject):
 
     def _changed(self, snapshot: Snapshot | None) -> None:
         view = daemon_view(snapshot)
+        if view is not None:
+            # the devices it remembers: the volume a choice that isn't there had last
+            view = replace(view, known=self.live.known)
         if view != self.view:
             self.view = view
             self.changed.emit(view)

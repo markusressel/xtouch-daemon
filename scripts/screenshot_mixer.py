@@ -119,7 +119,7 @@ ENDED = _ended()
 
 def demo_daemon() -> Any:
     from xtouch_daemon.gui.domain.mixer import DaemonView
-    from xtouch_daemon.live.messages import ChannelView, StripState
+    from xtouch_daemon.live.messages import ChannelView, KnownDevice, StripState
 
     def lcd(color: str, top: str, bottom: str, meter: int = 0, mute: bool = False) -> StripState:
         return StripState(
@@ -140,11 +140,20 @@ def demo_daemon() -> Any:
             ("Phones", "Speaker", "Fairbud"),
             "Phones",
             kind="output",
-            label="Main",
+            label="Phones",
             color="cyan",
             volume=64,
             muted=False,
             devices=("alsa_output.pci-0000_11_00.4.analog-stereo",),
+            name="Main",
+            # Speaker is another profile of the card, Liberty isn't connected: only in the dropdown
+            choice_devices=("alsa_output.pci-0000_11_00.4.analog-stereo", "", "", "bluez_output.AC_80_0A_12_34_56.1"),
+            choice_patterns=(
+                "alsa_output.pci-0000_11_00.4.analog-stereo",
+                "alsa_output.pci-0000_11_00.4.iec958-stereo",
+                "Liberty*",
+                "bluez_output.*",
+            ),
         ),
         ChannelView(
             "browser",
@@ -193,7 +202,18 @@ def demo_daemon() -> Any:
         lcd("red", "Mic", "72%", 6),
     )
     shown = {"main_output": 1, "browser": 2, "music": 3, "voip": 4, "app:Steam": 5, "mic": 8}
-    return DaemonView(channels, shown, strips, acts=True, mixes=True)
+    # the digital output of the card, remembered from when the card was in its profile
+    digital = KnownDevice(
+        "alsa_output.pci-0000_11_00.4.iec958-stereo",
+        "Family 17h HD Audio Digital",
+        "output",
+        "alsa_card.pci-0000_11_00.4",
+        "output:iec958-stereo",
+        0.0,
+        45,
+        False,
+    )
+    return DaemonView(channels, shown, strips, acts=True, mixes=True, known=(digital,))
 
 
 LEVELS = {

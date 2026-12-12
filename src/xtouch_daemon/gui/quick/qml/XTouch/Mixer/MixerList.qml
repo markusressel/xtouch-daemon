@@ -92,12 +92,16 @@ ListView {
             id: loader
             x: bank.columnX
             width: bank.column
-            sourceComponent: holder.row.header ? divider : strip
+            sourceComponent: holder.row.header ? divider : holder.row.choiceRow ? choiceRow : strip
         }
 
         Component {
             id: divider
             SectionDivider { key: holder.key; row: holder.row; mixer: bank.mixer }
+        }
+        Component {
+            id: choiceRow
+            ChoiceRow { key: holder.key; row: holder.row; mixer: bank.mixer; host: bank }
         }
         Component {
             id: strip

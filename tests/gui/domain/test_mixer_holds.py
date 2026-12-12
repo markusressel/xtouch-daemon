@@ -66,10 +66,11 @@ def test_a_volume_set_while_held_goes_to_the_next_stream_once_and_starts_the_tim
 
 
 def test_the_badge_counts_seconds_under_a_minute_and_minutes_above():
-    assert hide_text(7.2) == "hides in 8 s"
-    assert hide_text(252) == "hides in 4:12"
-    assert hide_text(-3) == "hides in 0 s"
+    assert hide_text(7.2) == "8 s"
+    assert hide_text(252) == "4:12"
+    assert hide_text(-3) == "0 s"
     holds = StreamHolds()
     holds.update([BRAVE], frozenset(), 0.0)
     holds.update([], frozenset(), 100.0)
-    assert hold_timer(holds.held[0], 104.0) == {"share": 0.6, "ms": 6000.0, "text": "Ended · hides in 6 s"}
+    timer = hold_timer(holds.held[0], 104.0)
+    assert (timer["share"], timer["ms"], timer["text"]) == (0.6, 6000.0, "Ended · 6 s")

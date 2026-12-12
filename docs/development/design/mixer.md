@@ -77,12 +77,31 @@ Decisions taken while building it:
   `parent`, `child`, `last`), playback, recording, output, input in that order, and the rest into "Other ..."
   sections with a grey bar (the accent looked like the blue of a channel). The daemon tells a channel's playback
   streams (`ChannelView.streams`) and devices (`devices`), not its recordings: a recording goes with the playback of
-  its application. A device of two channels stands under the first only (`DaemonView.device_channel`). A held
+  its application. A device of two channels stands under the first only (`DaemonView.device_channel`: the channel
+  that controls it now first).
+- **A row per choice** (the user's decision): under a channel with choices, one row per choice, whatever it is
+  underneath (a device, a profile of a card; a wildcard choice is one choice per device it found, one without a match
+  isn't there). The choice it controls now is the full row of its device ("Active", its live volume bar and meter).
+  Each other one is a low row (`ChoiceRow`, `x:<channel>:<choice>`): its label, its device's description, what a
+  click does ("switches the card's profile", "click to switch to it") or why it can't ("not connected"), and the
+  volume its device had last, dim. A click sends `choose`, the switch that keeps a browser playing. Why not the
+  device rows of all choices: Phones and Speaker are two profiles of one card, each its own sink, only one there at a
+  time; a choice that isn't there has no live volume to show, but WirePlumber keeps one per sink, which the daemon
+  now remembers (`KnownDevice.volume`, kept when the device goes, and every hour while it stays, in `devices.json`)
+  instead of the mixer reading WirePlumber's own state files. Outside channels (Other outputs, without a daemon) a
+  row is an output, its ports and the profile of its card stay in its details: no rows per port.
+- **What the live view adds for it**: `ChannelView.name` (the channel's `label` in the configuration, else its id:
+  `label` names the choice), `choice_devices` (the node name of each choice's device, empty while it isn't there,
+  from `ChoiceStrip.choice_devices`) and `choice_patterns` (each choice's `device` in the configuration, to find it
+  among the devices the daemon remembers). New fields with defaults: an older daemon or mixer reads the other's
+  snapshots; the volumes of `KnownDevices` go in a list of their own for the same reason. A held
   application stays under the channel it had (`stream_homes`). Without channels the sections stand flat, not as
   "Other ..." everywhere. A channel folds its rows (its chevron, remembered per channel id).
 - **Rows move, they don't jump**: `KeyedListModel.show` moves a row that changes its place (`beginMoveRows`, the
   fewest: those out of the longest run in order), so when Main switches its output the output glides to its new
-  place (the `move` transition of the list).
+  place (the `move` transition of the list). `SlideTransition` (every list's `displaced` and `move`) also brings
+  opacity and scale to 1: Qt leaves an `add` transition where it was when a move cuts it short, and a row that came
+  back (a profile switch removes and adds a sink) and moved at once stayed faded out, an empty gap.
 - **Focus on hover**: each row names the rows related to it (`links`, pure: its channel with the channel's rows, the
   output it plays to and the streams that play to it). After the mouse rests `Theme.focusDelay` (150 ms) on a row, the
   rows not related to it fade to `Theme.focusDim` (38 %) and the related ones are tinted in their color; it ends the
@@ -92,8 +111,9 @@ Decisions taken while building it:
   `app_matches` of `slots/inputs.py`, and the MPRIS players of `audio/media.py`): a browser ends the stream of a
   paused video a few seconds after the pause. The mixer has its own times, not the daemon's configuration:
   `PAUSED_HOLD` (300 s) while a media player of the application is paused, then (or right away) `ENDED_HOLD` (10 s).
-  A held row is dim, says "Paused" or "Ended" with the time left ("Ended · hides in 8 s"), and drains a thin bar in
-  its color along its bottom edge. Its volume and Mute still work: the mixer keeps them per application and sets them
+  A held row is dim and has a badge beside its name ("Ended · 8 s", `HoldBadge`), whose fill in the row's color
+  drains until the row goes; its tooltip says the rest. A badge, not the subtitle: a compact row has no subtitle, and
+  a line along the bottom edge of the row read as a separator. Its volume and Mute still work: the mixer keeps them per application and sets them
   on its next stream, once. WirePlumber restores the volume an application had on its new stream itself; the mixer sets
   only what changed while the row was held, so the two never fight. A change on a held row starts its time again.
   Tests don't reach the session bus: `MixerDeps.players` is None there, so no player is paused.

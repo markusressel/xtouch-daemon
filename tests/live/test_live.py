@@ -392,11 +392,18 @@ def test_every_event_a_hand_plays_goes_through_a_line(event: protocol.StripEvent
 
 
 def test_the_devices_the_daemon_remembers_go_through_a_line_and_are_no_snapshot():
-    known = KnownDevices((KnownDevice("buds", "Buds", "output", None, None, 1.5),))
+    known = KnownDevices((KnownDevice("buds", "Buds", "output", None, None, 1.5, 40, True),))
     line = encode_known(known)
     assert line.count(b"\n") == 1
     assert decode_message(line) == known
     assert decode(line) is None
+    # the devices themselves have the fields a client from before the volumes knows; a daemon from then sends none
+    data = json.loads(line)
+    assert "volume" not in data["known_devices"][0]
+    del data["volumes"]
+    assert decode_message(json.dumps(data).encode()) == KnownDevices(
+        (KnownDevice("buds", "Buds", "output", None, None, 1.5),)
+    )
 
 
 @pytest.mark.parametrize("request_", [StartTest(), KeepTest(), EndTest()])

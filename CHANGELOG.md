@@ -43,11 +43,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   application's playback), with a chevron that folds them; the rest go into "Other playback", "Other recording",
   "Other outputs" and "Other inputs", with a grey bar. A row that changes its channel glides to its new place. The
   mouse resting on a row dims the rows not related to it.
+  A channel with choices has a row per choice under it: the active one with its volume bar and meter, the others low
+  rows that say what a click does ("switches the card's profile", "not connected") with the volume they had last; a
+  click switches to it. The channel shows its name with the choice under it. A held row says why and how long on a
+  badge beside its name, also in compact rows. The live view tells each channel's `name`, the devices of its choices
+  (`choice_devices`, `choice_patterns`), and the volume each remembered device had when it went.
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
   Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.
 
 ### Fixed
 
+- GUI: a row of a list that came back and moved at once (e.g. an output whose card switched profile while its
+  channel switched) stayed faded out, an empty gap: a row that moves now always ends whole.
 - Loudness filter: Mute of an `apps` strip with `loudness` also shows when you mute all its applications elsewhere
   (e.g. in a mixer): the LED lights, and Mute on the control surface unmutes them again. Before, only a mute of the
   filter showed.

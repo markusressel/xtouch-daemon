@@ -330,6 +330,15 @@ class ChannelView:
     """Whether its even loudness is on; None for a channel without even loudness."""
     loudness_profile: str | None = None
     """The profile of its even loudness (`music`, `movies`, `speech`); None without even loudness."""
+    name: str = ""
+    """
+    Its name as the configuration gives it: the `label` of the channel, else its id (the label of a channel with
+    choices names the choice). Empty from a daemon that doesn't tell it.
+    """
+    choice_devices: tuple[str, ...] = ()
+    """The node name of the device of each of its `choices`, in their order; empty for one whose device isn't there."""
+    choice_patterns: tuple[str, ...] = ()
+    """The `device` of each of its `choices` in the configuration (a name, a description or a wildcard)."""
 
 
 @dataclass(frozen=True)
@@ -563,6 +572,10 @@ class KnownDevice:
     """The profile the card was in when the device was there: the one that makes it."""
     seen: float
     """When it was there last, in seconds since the epoch."""
+    volume: int | None = None
+    """Its volume, in percent, when it went last (kept now and then while it stays); None before that."""
+    muted: bool | None = None
+    """Whether it was muted when it went last; None before that."""
 
 
 @dataclass(frozen=True)

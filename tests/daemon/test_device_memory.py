@@ -39,13 +39,38 @@ def test_the_devices_seen_are_remembered_with_the_profile_of_their_card(tmp_path
     assert memory.see(STATE)
 
     assert memory.known().devices == (
-        KnownDevice("buds", "buds description", "output", None, None, clock.now),
-        KnownDevice("speaker", "speaker description", "output", "card0", "analog", clock.now),
-        KnownDevice("mic", "mic description", "input", None, None, clock.now),
+        KnownDevice("buds", "buds description", "output", None, None, clock.now, 50, False),
+        KnownDevice("speaker", "speaker description", "output", "card0", "analog", clock.now, 50, False),
+        KnownDevice("mic", "mic description", "input", None, None, clock.now, 80, False),
     )
     # kept for the next start, and read back
     assert len(json.loads(path.read_text())) == 3
     assert DeviceMemory(path, clock).known() == memory.known()
+
+
+def test_the_volume_of_a_device_is_kept_when_it_goes_not_at_every_step(tmp_path: Path):
+    clock = Clock()
+    path = tmp_path / "devices.json"
+    memory = DeviceMemory(path, clock)
+    memory.see(STATE)
+
+    clock.now += 60
+    quieter = AudioState(outputs=(output("speaker", card="card0"), output("buds", 30, True)), cards=STATE.cards)
+    assert not memory.see(quieter)  # a new volume alone isn't written
+    assert memory.see(AudioState(outputs=(output("speaker", card="card0"),), cards=STATE.cards))  # the buds go
+
+    buds = next(d for d in DeviceMemory(path, clock).known().devices if d.name == "buds")
+    assert (buds.volume, buds.muted) == (30, True)
+
+
+def test_a_file_from_before_the_volumes_reads_without_them(tmp_path: Path):
+    path = tmp_path / "devices.json"
+    entry = {"name": "buds", "description": "Buds", "direction": "output", "card": None, "profile": None, "seen": 1.0}
+    path.write_text(json.dumps([entry]))
+
+    (buds,) = DeviceMemory(path, Clock(2.0)).known().devices
+
+    assert (buds.description, buds.volume, buds.muted) == ("Buds", None, None)
 
 
 def test_a_device_not_seen_for_a_long_time_is_forgotten(tmp_path: Path):

@@ -68,11 +68,13 @@ def decode(line: bytes) -> Snapshot | None:
 
 
 def encode_known(known: KnownDevices) -> bytes:
-    """The devices the daemon remembers, one line for every client."""
-    return (
-        json.dumps({"known_devices": [asdict(device) for device in known.devices]}, separators=(",", ":")).encode()
-        + b"\n"
-    )
+    """
+    The devices the daemon remembers, one line for every client. Their volumes go apart (`volumes`, in the same order):
+    a client from before them builds a `KnownDevice` of the fields it knows, and ignores `volumes`.
+    """
+    devices = [asdict(device) for device in known.devices]
+    volumes = [[device.pop("volume"), device.pop("muted")] for device in devices]
+    return json.dumps({"known_devices": devices, "volumes": volumes}, separators=(",", ":")).encode() + b"\n"
 
 
 def encode_log(lines: LogLines) -> bytes:
@@ -90,7 +92,13 @@ def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | 
     if "log" in data:
         return LogLines(tuple(LogEntry(**entry) for entry in data["log"]), bool(data.get("backlog", False)))
     if "known_devices" in data:
-        return KnownDevices(tuple(KnownDevice(**device) for device in data["known_devices"]))
+        volumes = data.get("volumes") or [[None, None]] * len(data["known_devices"])
+        return KnownDevices(
+            tuple(
+                KnownDevice(**device, volume=volume, muted=muted)
+                for device, (volume, muted) in zip(data["known_devices"], volumes, strict=False)
+            )
+        )
     if "reply" in data:
         return Reply(data["reply"], bool(data["ok"]), str(data.get("message", "")), data.get("code"), data.get("data"))
     if "twin" in data:
@@ -146,6 +154,10 @@ def _channel(value: dict[str, Any]) -> ChannelView:
         tuple(value.get("streams", ())),
         value.get("loudness"),
         value.get("loudness_profile"),
+        # a daemon before the tree of the mixer tells neither
+        value.get("name", ""),
+        tuple(value.get("choice_devices", ())),
+        tuple(value.get("choice_patterns", ())),
     )
 
 

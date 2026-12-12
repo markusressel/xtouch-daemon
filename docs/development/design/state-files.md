@@ -9,7 +9,7 @@ default `~/.local/state/xtouch-daemon/` (`system/instance.py` `state_dir()`).
 |---|---|---|
 | `slots.json` | `daemon/slot_files.py` | The overrides of states and the mode picked by hand. |
 | `people.json` | `daemon/slot_files.py` | The order of the people. |
-| `devices.json` | `daemon/device_memory.py` | The sound devices the daemon saw, for the GUI's suggestions. A device not seen for 90 days is forgotten. |
+| `devices.json` | `daemon/device_memory.py` | The sound devices the daemon saw, for the GUI's suggestions, with the volume and Mute each had when it went (for the mixer). A device not seen for 90 days is forgotten. |
 | `loudness.json` | `audio/loudness.py` | The even loudness switched with the buttons (on or off, the profile) by channel, with the configuration it was switched from: a change of the configuration wins. |
 
 Together they are about 2 KB. A `layout` file there comes from the layouts that the slots replaced

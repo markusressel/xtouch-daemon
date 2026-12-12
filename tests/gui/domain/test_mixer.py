@@ -13,7 +13,7 @@ from xtouch_daemon.gui.domain.mixer import (
     volume_text,
 )
 from xtouch_daemon.gui.domain.mixer_holds import Held
-from xtouch_daemon.live.messages import ChannelView, SlotsState, SlotView, Snapshot
+from xtouch_daemon.live.messages import ChannelView, KnownDevice, SlotsState, SlotView, Snapshot
 
 PHONES = "alsa_output.pci.analog-stereo"
 BUDS = "bluez_output.buds"
@@ -187,6 +187,41 @@ def test_with_channels_their_rows_stand_under_them_and_the_rest_under_other():
         2,
         "",
     )
+
+
+def test_a_channel_with_choices_has_a_row_per_choice_the_active_one_with_its_output():
+    main = replace(
+        DAEMON.channels[0],
+        choices=("Phones", "Speaker", "Liberty", "Buds"),
+        available=("Phones", "Speaker", "Buds"),
+        name="Main",
+        label="Phones",
+        choice_devices=(PHONES, "", "", BUDS),
+        choice_patterns=(PHONES, "alsa_output.pci.iec958-stereo", "Liberty*", "bluez_output.*"),
+    )
+    # the daemon remembers the digital output of the card, with the volume it had when the card left its profile
+    digital = KnownDevice("alsa_output.pci.iec958-stereo", "Digital", "output", "card", "iec958", 1.0, 35, False)
+    daemon = replace(DAEMON, channels=(main, *DAEMON.channels[1:]), known=(digital,))
+
+    shown = strips(daemon)
+
+    assert list(shown)[1:6] == ["c:main", f"o:{PHONES}", "x:main:Speaker", "x:main:Liberty", "x:main:Buds"]
+    assert (shown["c:main"]["title"], shown["c:main"]["subtitle"]) == ("Main", "Phones")
+    assert (shown[f"o:{PHONES}"]["title"], shown[f"o:{PHONES}"]["subtitle"]) == ("Phones", "Active · Phones")
+    # the others: what a click does, or why it can't
+    reasons = [
+        (shown[key]["subtitle"], shown[key]["canChoose"]) for key in ("x:main:Speaker", "x:main:Liberty", "x:main:Buds")
+    ]
+    assert reasons == [
+        ("Digital · switches the card's profile", True),
+        ("not connected", False),
+        ("Buds · click to switch to it", True),
+    ]
+    saved = [shown[key]["savedVolume"] for key in ("x:main:Speaker", "x:main:Liberty", "x:main:Buds")]
+    assert saved == [35, -1, 40]  # what the daemon remembers, nothing, the volume Buds have now
+    assert (shown["x:main:Buds"]["choiceOf"], shown["x:main:Buds"]["tree"]) == ("c:main", "last")
+    # Buds is a choice of Main: not under Other outputs
+    assert shown["h:outputs"]["count"] == 0
 
 
 def test_a_row_names_its_channel_with_its_rows_and_where_it_plays():

@@ -279,7 +279,7 @@ class Mixer(QObject):
         """The time left of a held row (`a:<app>`): its share, milliseconds and badge (`mixer_holds.hold_timer`)."""
         held = next((h for h in self._holds.held if f"a:{h.app}" == key), None)
         if held is None:
-            return {"share": 0.0, "ms": 0.0, "text": ""}
+            return {"share": 0.0, "ms": 0.0, "text": "", "tip": ""}
         return hold_timer(held, self.deps.clock())
 
     @pyqtSlot(str, float)

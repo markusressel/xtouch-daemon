@@ -153,19 +153,26 @@ class StreamHolds:
 
 
 def hide_text(seconds: float) -> str:
-    """The time left of a held row: `hides in 8 s` under a minute, else `hides in 4:12`."""
+    """The time left of a held row: `8 s` under a minute, else `4:12`."""
     left = max(0, math.ceil(seconds))
     if left < 60:
-        return f"hides in {left} s"
-    return f"hides in {left // 60}:{left % 60:02d}"
+        return f"{left} s"
+    return f"{left // 60}:{left % 60:02d}"
 
 
 def hold_timer(held: Held, now: float) -> dict[str, float | str]:
     """
     What the row of a held application shows of its time: the share left (`share`, 1 when it started), the milliseconds
-    left (`ms`, over which its bar drains), and the badge (`text`), e.g. `Paused · hides in 4:12`.
+    left (`ms`, over which its badge drains), the badge (`text`, e.g. `Paused · 4:12`) and its tooltip (`tip`).
     """
     span = held.until - held.since
     left = max(0.0, held.until - now)
     share = min(1.0, left / span) if span > 0 else 0.0
-    return {"share": share, "ms": left * 1000, "text": f"{'Paused' if held.paused else 'Ended'} · {hide_text(left)}"}
+    reason = "Paused" if held.paused else "Ended"
+    why = "Its media player is paused" if held.paused else "Its sound ended"
+    return {
+        "share": share,
+        "ms": left * 1000,
+        "text": f"{reason} · {hide_text(left)}",
+        "tip": f"{why}: the row hides in {hide_text(left)}. A volume or Mute set here goes to its next sound.",
+    }

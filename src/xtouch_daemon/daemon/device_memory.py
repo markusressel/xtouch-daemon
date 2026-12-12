@@ -1,8 +1,10 @@
 """
 The devices the daemon saw, kept in its state directory (`devices.json`), so the GUI can suggest a device for a
 configuration while it is not there: Bluetooth headphones that are off, a USB headset that is unplugged, the digital
-output while its card is in the analog profile. A device not seen for FORGET_AFTER is forgotten. Errors are logged,
-never raised: the daemon runs on without them.
+output while its card is in the analog profile. With each device its volume and Mute: the ones it had when it went
+(the mixer shows them on a choice that isn't there), kept while it stays only every TOUCH_INTERVAL, not at every
+change of the volume. A device not seen for FORGET_AFTER is forgotten. Errors are logged, never raised: the daemon
+runs on without them.
 """
 
 import json
@@ -35,6 +37,8 @@ class DeviceMemory:
         self.path = path
         self._wall_clock = wall_clock
         self.devices: dict[tuple[str, str], KnownDevice] = {}
+        self._there: dict[tuple[str, str], tuple[int, bool]] = {}
+        """The devices there at the last state, with their volume and Mute then: kept when they go."""
         if path is not None:
             self.devices = {(device.direction, device.name): device for device in _read(path)}
         self._expire(wall_clock())
@@ -54,6 +58,7 @@ class DeviceMemory:
             return False
         now = self._wall_clock()
         changed = False
+        there: dict[tuple[str, str], tuple[int, bool]] = {}
         for device in (*state.outputs, *state.inputs):
             card = state.card(device.card)
             seen = KnownDevice(
@@ -63,13 +68,27 @@ class DeviceMemory:
                 device.card,
                 card.profile if card is not None else None,
                 now,
+                device.volume,
+                device.muted,
             )
             key = (seen.direction, seen.name)
+            there[key] = (device.volume, device.muted)
             before = self.devices.get(key)
-            if before is not None and replace(before, seen=now) == seen and now - before.seen < TOUCH_INTERVAL:
+            # a new volume alone waits for the time to be kept, or for the device to go
+            if (
+                before is not None
+                and replace(before, seen=now, volume=seen.volume, muted=seen.muted) == seen
+                and now - before.seen < TOUCH_INTERVAL
+            ):
                 continue
             self.devices[key] = seen
             changed = True
+        for key, (volume, muted) in self._there.items():
+            device = self.devices.get(key)
+            if key not in there and device is not None and (device.volume, device.muted) != (volume, muted):
+                self.devices[key] = replace(device, volume=volume, muted=muted)
+                changed = True
+        self._there = there
         changed = self._expire(now) or changed
         if changed:
             self._write()
@@ -113,6 +132,9 @@ def _read(path: Path) -> list[KnownDevice]:
                 None if entry["card"] is None else str(entry["card"]),
                 None if entry["profile"] is None else str(entry["profile"]),
                 float(entry["seen"]),
+                # a file from before the volumes has none
+                None if entry.get("volume") is None else int(entry["volume"]),
+                None if entry.get("muted") is None else bool(entry["muted"]),
             )
             for entry in data
         ]

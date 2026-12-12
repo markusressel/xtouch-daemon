@@ -45,9 +45,9 @@ folded.
 ### An application that stops
 
 When an application stops playing, its row stays a while, so it doesn't jump out of the list. A browser, for example,
-ends the sound of a paused video a few seconds after the pause. The row of such an application is dim. Under its
-name it says why it stays and how long, e.g. "Paused · hides in 4:12", and a thin bar in its color along its bottom
-edge shrinks until the row goes:
+ends the sound of a paused video a few seconds after the pause. The row of such an application is dim. A badge
+beside its name says why it stays and how long, e.g. "Paused · 4:12", and its fill in the color of the row shrinks
+until the row goes:
 
 - While the application has a paused media player (the pause of a video or a song), its row stays 5 minutes.
 - Then, or right away when it just stopped, it stays 10 seconds more.
@@ -109,8 +109,15 @@ While the daemon runs, the mixer shows more:
   the control surface tell what the strips show; the tags find their rows in the mixer.
 - **The section Channels**: a row per channel of your configuration, with the volume of the channel. Under each channel
   stand the rows it controls, indented, with a thin line from the channel: first the applications that play, then
-  those that record, then its output or input. A recording stands under the channel of the same application's
-  playback, e.g. Discord's microphone under your channel `voip`. A row stands under one channel only.
+  those that record, then its output or input. A channel with choices, e.g. `main_output` with Phones, Speaker and
+  Buds, has a row per choice under it, in the order of its choices. The choice it controls now ("Active") is a full
+  row with the volume bar and meter of its output. Each other choice is a low row with its label, what a click on it
+  does, and the volume its output had last, dim: "switches the card's profile" for Speaker while the sound card is in
+  the profile of Phones, "click to switch to it" for Buds that are connected. A click switches the channel to it, as
+  Select does on the control surface. Buds that aren't connected say "not connected", and a click does nothing. A
+  recording stands under the
+  channel of the same application's playback, e.g. Discord's microphone under your channel `voip`. A row stands under
+  one channel only.
 - **Other playback, Other recording, Other outputs, Other inputs**: the rows that no channel controls, with a grey
   bar. They show at a glance which applications and sound devices no strip of the control surface handles yet.
 - **The chevron** of a channel folds the rows under it, or shows them again. The mixer remembers it per channel.

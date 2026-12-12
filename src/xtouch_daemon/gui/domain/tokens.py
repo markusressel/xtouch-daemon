@@ -186,8 +186,6 @@ class Size:
     """How far a row under a channel stands in from the channel's row."""
     MIXER_TREE_LINE = 1
     """The lines from a channel down to the rows under it."""
-    MIXER_COUNTDOWN = 2
-    """The bar of a held row along its bottom edge: it drains until the row goes."""
     MIXER_LED_COMPACT = 2
     MIXER_LED_GAP_COMPACT = 1
     """The same in a compact row."""
