@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The desktop entry of the GUI says "Hardware configuration" and leaves the word mixer out, in the settings of the
+  menu: a search for "mixer" in an app launcher finds only the mixer.
+
 ## [0.8.0] - 2026-12-12
 
 ### Added
