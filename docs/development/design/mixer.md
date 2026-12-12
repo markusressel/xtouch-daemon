@@ -43,6 +43,11 @@ Decisions taken while building it:
 - **Strips are rows**, one under the other: a PC scrolls up and down with the wheel. The parts have fixed widths, so
   the faders line up; the buttons at the right wrap into a second row. The wheel scrolls; Shift and the wheel (or a
   wheel turned sideways) step a fader.
+- **A column that reads well**: in a wide window the rows, their headings, the control surface and the bar keep
+  `mixerContentMaximum` in the middle, and a fader stops at `mixerFaderMaximum`, so the parts of a row stay close.
+  The fader and its meter sit in a dark bay, as in the panel of the device; a channel without a volume shows why in
+  the bay. The buttons tell their kind by the tint of their LED (Mute red, Select green, a choice orange with a
+  chevron), as the rubber of the device does.
 - **The meter is the device's**: the 8 LEDs of `looks.METER_TONES` (4 green, 3 orange, the red clip LED), lit by
   `looks.meter_leds` from the levels 0..14 of `audio.meter`, as the device lights them.
 - **The zoom is the GUI's** (`settings.load_zoom`, one value in `xtouch-daemon-gui.conf`): a new zoom closes the window

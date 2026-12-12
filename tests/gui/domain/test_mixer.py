@@ -148,7 +148,7 @@ def test_hidden_sections_are_left_out_and_the_toolbar_says_what_it_would_show():
 
     assert not any(key.startswith(("s:", "c:", "h:playback")) for key in shown)
     items = {item["value"]: item for item in section_items(AUDIO, None, frozenset({Section.PLAYBACK}))}
-    assert (items["playback"]["checked"], items["playback"]["text"]) == (False, "Playback 2")
+    assert (items["playback"]["checked"], items["playback"]["count"]) == (False, 2)
     assert items["playback"]["tip"].startswith("Show")
     assert items["channels"]["visible"] is False
 

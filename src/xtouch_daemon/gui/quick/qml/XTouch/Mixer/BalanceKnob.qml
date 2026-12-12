@@ -30,17 +30,17 @@ Item {
             readonly property real angle: (-135 + 270 * index / (knob.leds - 1)) * Math.PI / 180
             readonly property bool lit: knob.enabled
                 && (index === knob.middle || (index >= Math.min(knob.at, knob.middle) && index <= Math.max(knob.at, knob.middle)))
-            width: Theme.space.xs
-            height: Theme.space.xs
+            width: Theme.size.mixerRingLed
+            height: Theme.size.mixerRingLed
             radius: width / 2
             x: knob.width / 2 + Math.sin(angle) * (knob.width / 2 - width) - width / 2
             y: knob.height / 2 - Math.cos(angle) * (knob.height / 2 - height) - height / 2
-            color: lit ? Theme.hardware.ring : Qt.tint(Theme.hardware.led_off, Theme.tint(Theme.hardware.ring, Theme.wash.rest))
+            color: lit ? Theme.hardware.ring : Qt.tint(Theme.hardware.led_off, Theme.tint(Theme.hardware.ring, Theme.wash.hover))
         }
     }
     Rectangle {
         anchors.centerIn: parent
-        width: knob.width - 4 * Theme.space.s
+        width: knob.width - 2 * Theme.size.mixerRingLed - 2 * Theme.space.s
         height: width
         radius: width / 2
         border.width: 1

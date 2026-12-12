@@ -60,24 +60,6 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
-        Flickable {
-            objectName: "surface_bar"
-            visible: window.mixer.daemonRuns && !window.mixer.compact
-            Layout.fillWidth: true
-            Layout.topMargin: Theme.space.s
-            implicitHeight: surface.implicitHeight
-            contentWidth: surface.implicitWidth + 2 * Theme.space.s
-            boundsBehavior: Flickable.StopAtBounds
-            clip: true
-            SurfaceBar {
-                id: surface
-                x: Theme.space.s
-                mixer: window.mixer
-                onHovered: key => bank.highlightedKey = key
-                onPicked: key => bank.show(key)
-            }
-        }
-
         StripBank {
             id: bank
             mixer: window.mixer
@@ -85,7 +67,6 @@ ApplicationWindow {
             dragLayer: window.contentItem
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: Theme.space.s
         }
     }
 }

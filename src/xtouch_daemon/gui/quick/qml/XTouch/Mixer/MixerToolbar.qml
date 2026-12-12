@@ -11,13 +11,14 @@ Rectangle {
     id: toolbar
     required property QtObject mixer
     color: Theme.colors.chrome
-    implicitHeight: row.implicitHeight + 2 * Theme.space.xs
+    implicitHeight: row.implicitHeight + 2 * Theme.space.s
 
     RowLayout {
         id: row
-        anchors.fill: parent
-        anchors.leftMargin: Theme.space.s
-        anchors.rightMargin: Theme.space.s
+        // over the column of the strips, so the bar lines up with them in a wide window
+        width: Math.min(toolbar.width - 2 * Theme.space.l, Theme.size.mixerContentMaximum)
+        x: (toolbar.width - width) / 2
+        anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.space.xs
 
         Repeater {
@@ -28,7 +29,7 @@ Rectangle {
                 visible: modelData.visible
                 checkable: true
                 checked: modelData.checked
-                text: toolbar.mixer.compact ? modelData.short : modelData.text
+                text: modelData.text
                 ToolTip.visible: hovered
                 ToolTip.text: modelData.tip
                 ToolTip.delay: Theme.tipDelay

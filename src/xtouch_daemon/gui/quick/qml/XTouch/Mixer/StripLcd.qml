@@ -43,7 +43,7 @@ Item {
             anchors.margins: Theme.space.xxs
             radius: Theme.radius.small - 1
             // dimmed, the backlight shines through the dark panel a little
-            color: lcd.dark ? Theme.lcd.off : lcd.lit ? lcd.backlight : Qt.tint(Theme.lcd.off, Theme.tint(lcd.backlight, Theme.wash.press))
+            color: lcd.dark ? Theme.lcd.off : lcd.lit ? lcd.backlight : Qt.tint(Theme.lcd.off, Theme.tint(lcd.backlight, Theme.wash.outline))
             Behavior on color { ColorFade {} }
             clip: true
 
@@ -60,7 +60,7 @@ Item {
                         width: parent.width
                         text: modelData
                         font: lcd.font
-                        wrapMode: lcd.oneLine ? Text.NoWrap : Text.Wrap
+                        wrapMode: lcd.oneLine || lcd.lower !== "" ? Text.NoWrap : Text.Wrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
                         horizontalAlignment: lcd.leftAligned ? Text.AlignLeft : Text.AlignHCenter

@@ -5,6 +5,7 @@ SurfaceBar 1.0 SurfaceBar.qml
 StripBank 1.0 StripBank.qml
 MixerStrip 1.0 MixerStrip.qml
 SectionDivider 1.0 SectionDivider.qml
+SectionHeading 1.0 SectionHeading.qml
 StripLcd 1.0 StripLcd.qml
 StripKey 1.0 StripKey.qml
 StripFader 1.0 StripFader.qml

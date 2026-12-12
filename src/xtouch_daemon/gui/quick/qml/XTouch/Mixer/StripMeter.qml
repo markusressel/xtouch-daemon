@@ -9,21 +9,29 @@ Item {
     id: meter
     property int level: 0
     property var tones: []
-    readonly property real pitch: (width + Theme.size.mixerLedGap) / Math.max(1, tones.length)
+    readonly property real pitch: (width - 2 * Theme.space.xxs + Theme.size.mixerLedGap) / Math.max(1, tones.length)
 
-    implicitHeight: Theme.size.mixerLedHeight
+    implicitHeight: Theme.size.mixerLedHeight + 2 * Theme.space.xxs
 
+    // the dark window the LEDs shine through, as on the device
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.radius.small
+        color: Theme.hardware.lcd_bezel
+    }
     Repeater {
         model: meter.tones
         Rectangle {
             required property int index
             required property string modelData
             readonly property color hue: Theme.hardware["meter_" + modelData]
-            x: index * meter.pitch
+            x: Theme.space.xxs + index * meter.pitch
+            y: Theme.space.xxs
             width: meter.pitch - Theme.size.mixerLedGap
-            height: meter.height
+            height: Theme.size.mixerLedHeight
             radius: 1
-            color: meter.level > index ? hue : Qt.tint(Theme.hardware.led_off, Theme.tint(hue, Theme.wash.rest))
+            // dark, an LED keeps a trace of its color; lit, it shines
+            color: meter.level > index ? hue : Qt.tint(Theme.hardware.slot, Theme.tint(hue, Theme.wash.hover))
         }
     }
 }

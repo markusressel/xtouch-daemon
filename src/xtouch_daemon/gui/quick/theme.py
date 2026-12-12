@@ -146,9 +146,10 @@ class Theme(QObject):
         `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
         `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth`, `appIcon`, and those of the mixer:
         `mixerWindowWidth`, `mixerWindowHeight`, `mixerCompactWidth`, `mixerCompactHeight`, `mixerLcdWidth`,
-        `mixerLcdCompactWidth`, `mixerLcdHeight`, `mixerLcdCompact`, `mixerSectionHeight`, `mixerKnob`,
+        `mixerLcdCompactWidth`, `mixerLcdHeight`, `mixerLcdCompact`, `mixerSectionHeight`, `mixerKnob`, `mixerRingLed`,
         `mixerKeyHeight`, `mixerKeyWidth`, `mixerKeysWidth`, `mixerCapWidth`, `mixerCapHeight`, `mixerSlotWidth`,
-        `mixerLedHeight`, `mixerLedGap`, `mixerFaderMinimum`, `mixerVolumeWidth`, `mixerTileWidth`.
+        `mixerLedHeight`, `mixerLedGap`, `mixerFaderMinimum`, `mixerFaderMaximum`, `mixerContentMaximum`,
+        `mixerVolumeWidth`, `mixerTileWidth`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -194,6 +195,7 @@ class Theme(QObject):
             "mixerLcdCompact": Size.MIXER_LCD_COMPACT,
             "mixerSectionHeight": Size.MIXER_SECTION_HEIGHT,
             "mixerKnob": Size.MIXER_KNOB,
+            "mixerRingLed": Size.MIXER_RING_LED,
             "mixerKeyHeight": Size.MIXER_KEY_HEIGHT,
             "mixerKeyWidth": Size.MIXER_KEY_WIDTH,
             "mixerKeysWidth": Size.MIXER_KEYS_WIDTH,
@@ -203,6 +205,8 @@ class Theme(QObject):
             "mixerLedHeight": Size.MIXER_LED_HEIGHT,
             "mixerLedGap": Size.MIXER_LED_GAP,
             "mixerFaderMinimum": Size.MIXER_FADER_MINIMUM,
+            "mixerFaderMaximum": Size.MIXER_FADER_MAXIMUM,
+            "mixerContentMaximum": Size.MIXER_CONTENT_MAXIMUM,
             "mixerVolumeWidth": Size.MIXER_VOLUME_WIDTH,
             "mixerTileWidth": Size.MIXER_TILE_WIDTH,
         }

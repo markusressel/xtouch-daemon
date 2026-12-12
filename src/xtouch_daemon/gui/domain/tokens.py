@@ -141,38 +141,42 @@ class Size:
     MIXER_COMPACT_WIDTH = 620
     MIXER_COMPACT_HEIGHT = 520
     """The size of the compact mixer the first time: a corner of a laptop's screen."""
-    MIXER_LCD_WIDTH = 260
+    MIXER_LCD_WIDTH = 240
     MIXER_LCD_COMPACT_WIDTH = 150
     """The LCD at the left of a strip of the mixer (a row), and of a compact one: room for the whole name."""
-    MIXER_LCD_HEIGHT = 46
-    MIXER_LCD_COMPACT = 30
-    MIXER_SECTION_HEIGHT = 34
+    MIXER_LCD_HEIGHT = 52
+    MIXER_LCD_COMPACT = 32
+    MIXER_SECTION_HEIGHT = 48
     """The heading of a section of strips."""
-    MIXER_KNOB = 44
-    """The encoder of a strip with its ring of LEDs: the balance."""
-    MIXER_KEY_HEIGHT = 26
-    MIXER_KEY_WIDTH = 72
+    MIXER_KNOB = 48
+    MIXER_RING_LED = 6
+    """The encoder of a strip with its ring of LEDs (the balance), and an LED of the ring."""
+    MIXER_KEY_HEIGHT = 30
+    MIXER_KEY_WIDTH = 84
     """A button of a strip: Mute, a choice, DEFAULT; a choice with a longer name is wider."""
-    MIXER_KEYS_WIDTH = 330
+    MIXER_KEYS_WIDTH = 356
     """The buttons at the right of a strip: they wrap into a second row where they need more."""
-    MIXER_CAP_WIDTH = 16
-    MIXER_CAP_HEIGHT = 30
+    MIXER_CAP_WIDTH = 18
+    MIXER_CAP_HEIGHT = 32
     """The cap of a fader, lying: narrow along the slot, wide across it."""
     MIXER_SLOT_WIDTH = 6
     """The slot a fader runs in."""
-    MIXER_LED_HEIGHT = 7
-    MIXER_LED_GAP = 3
+    MIXER_LED_HEIGHT = 8
+    MIXER_LED_GAP = 4
     """An LED of the meter along a fader, and the gap between two."""
     MIXER_FADER_MINIMUM = 160
-    """The shortest a fader gets in a narrow window."""
-    MIXER_VOLUME_WIDTH = 66
+    MIXER_FADER_MAXIMUM = 560
+    """The shortest a fader gets in a narrow window, and the longest in a wide one."""
+    MIXER_CONTENT_MAXIMUM = 1360
+    """The widest the strips get: a wide window keeps them in the middle, the parts of a strip close together."""
+    MIXER_VOLUME_WIDTH = 64
     """The volume beside a fader: room for `150 %`."""
-    MIXER_TILE_WIDTH = 92
+    MIXER_TILE_WIDTH = 104
     """A strip of the control surface in the bar over the mixer."""
-    MIXER_LCD_FONT = 15
-    MIXER_LCD_FONT_COMPACT = 13
+    MIXER_LCD_FONT = 16
+    MIXER_LCD_FONT_COMPACT = 14
     """The pixel size of the characters of an LCD of the mixer."""
-    MIXER_PRINT_FONT = 11
+    MIXER_PRINT_FONT = 12
     """The pixel size of what is printed on a strip of the mixer: its buttons, the scale of its fader."""
 
 

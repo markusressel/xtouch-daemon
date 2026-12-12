@@ -468,7 +468,7 @@ def mixer_strips(
 
 
 def section_items(audio: AudioState, daemon: DaemonView | None, hidden: frozenset[Section]) -> list[dict[str, Any]]:
-    """The switches of the sections in the toolbar: `value`, `text` and `short` with the count, `checked`, `tip`."""
+    """The switches of the sections in the toolbar: `value`, `text`, `count` (in the tip), `checked`, `tip`."""
     counts = {
         Section.CHANNELS: len([c for c in daemon.channels if _mixes(c, daemon)]) if daemon is not None else 0,
         Section.PLAYBACK: len(_playing(audio)),
@@ -479,11 +479,12 @@ def section_items(audio: AudioState, daemon: DaemonView | None, hidden: frozense
     return [
         {
             "value": section.value,
-            "text": f"{SECTION_TITLES[section]} {counts[section]}",
-            "short": f"{SECTION_TITLES[section][0]} {counts[section]}",
+            "text": SECTION_TITLES[section],
+            "count": counts[section],
             "checked": section not in hidden,
             "visible": section != Section.CHANNELS or daemon is not None,
-            "tip": f"{'Hide' if section not in hidden else 'Show'} {_lower_first(SECTION_TIPS[section])}",
+            "tip": f"{'Hide' if section not in hidden else 'Show'} {_lower_first(SECTION_TIPS[section])}"
+            f" ({counts[section]})",
         }
         for section in Section
     ]

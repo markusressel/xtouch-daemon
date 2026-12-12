@@ -35,7 +35,7 @@ Item {
         color: "transparent"
         border.width: Theme.space.xxs
         border.color: strip.dropping ? Theme.colors.accent
-            : Theme.tint(strip.stripLight, strip.highlighted ? 1 : strip.row.strip > 0 ? Theme.wash.outline : 0)
+            : Theme.tint(strip.stripLight, strip.highlighted ? 1 : strip.row.strip > 0 ? Theme.wash.hover : 0)
         Behavior on border.color { ColorFade {} }
     }
 
@@ -107,53 +107,73 @@ Item {
             onCentered: strip.mixer.setBalance(strip.key, 0)
         }
 
-        // the fader with the meter along it, the loud end at the right
-        ColumnLayout {
-            visible: strip.row.hasVolume
+        // the bay of the fader, as the panel of the device around it: the fader with the meter along it, loud at the
+        // right; for a channel the mixer can't set, why
+        Rectangle {
+            id: bay
             Layout.fillWidth: true
             Layout.minimumWidth: Theme.size.mixerFaderMinimum
+            Layout.maximumWidth: Theme.size.mixerFaderMaximum
             Layout.alignment: Qt.AlignVCenter
-            spacing: Theme.space.xxs
+            implicitHeight: faderColumn.implicitHeight + 2 * Theme.space.xs
+            radius: Theme.radius.medium
+            color: Theme.hardware.panel_bottom
+            border.width: 1
+            border.color: Theme.hardware.strip_edge
 
-            StripFader {
-                id: fader
-                objectName: "fader"
-                volume: strip.row.volume
-                maxVolume: strip.mixer.maxVolume
-                muted: strip.row.muted
-                tip: strip.mixer.volumeText(fader.shown) + "\nShift and the wheel: steps · double-click: 100 % · middle button: Mute"
-                Layout.fillWidth: true
-                onMoved: percent => strip.mixer.setVolume(strip.key, percent)
-                onStepped: steps => strip.mixer.stepVolume(strip.key, steps)
-                onUnity: strip.mixer.setVolume(strip.key, 100)
-                onMuteToggled: strip.mixer.toggleMute(strip.key)
+            ColumnLayout {
+                id: faderColumn
+                visible: strip.row.hasVolume
+                anchors.fill: parent
+                anchors.leftMargin: Theme.space.s
+                anchors.rightMargin: Theme.space.s
+                anchors.topMargin: Theme.space.xs
+                anchors.bottomMargin: Theme.space.xs
+                spacing: Theme.space.xs
+
+                StripFader {
+                    id: fader
+                    objectName: "fader"
+                    volume: strip.row.volume
+                    maxVolume: strip.mixer.maxVolume
+                    muted: strip.row.muted
+                    tip: strip.mixer.volumeText(fader.shown) + "\nShift and the wheel: steps · double-click: 100 % · middle button: Mute"
+                    Layout.fillWidth: true
+                    onMoved: percent => strip.mixer.setVolume(strip.key, percent)
+                    onStepped: steps => strip.mixer.stepVolume(strip.key, steps)
+                    onUnity: strip.mixer.setVolume(strip.key, 100)
+                    onMuteToggled: strip.mixer.toggleMute(strip.key)
+                }
+                StripMeter {
+                    objectName: "meter"
+                    visible: strip.mixer.meters
+                    level: strip.level
+                    tones: strip.mixer.meterTones
+                    // as long as the way of the cap: the clip LED ends where 150 % is
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.size.mixerCapWidth / 2 - Theme.space.xxs
+                    Layout.rightMargin: Theme.size.mixerCapWidth / 2 - Theme.space.xxs
+                }
             }
-            StripMeter {
-                objectName: "meter"
-                visible: strip.mixer.meters
-                level: strip.level
-                tones: strip.mixer.meterTones
-                // as long as the way of the cap: the clip LED ends where 150 % is
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.size.mixerCapWidth / 2
-                Layout.rightMargin: Theme.size.mixerCapWidth / 2
+            Label {
+                objectName: "note"
+                visible: !strip.row.hasVolume
+                anchors.fill: parent
+                anchors.leftMargin: Theme.space.m
+                anchors.rightMargin: Theme.space.m
+                verticalAlignment: Text.AlignVCenter
+                text: strip.row.note
+                color: Theme.hardware.print_dim
+                elide: Text.ElideRight
             }
         }
-        // a channel the mixer can't set: why, where the fader would be
-        Label {
-            objectName: "note"
-            visible: !strip.row.hasVolume
-            Layout.fillWidth: true
-            Layout.minimumWidth: Theme.size.mixerFaderMinimum
-            text: strip.row.note
-            color: Theme.hardware.print_dim
-            elide: Text.ElideRight
-        }
 
+        // compact, the tooltip of the fader tells the volume
         Text {
             objectName: "volume"
+            visible: !strip.compact
             Layout.preferredWidth: Theme.size.mixerVolumeWidth
-            horizontalAlignment: Text.AlignRight
+            horizontalAlignment: Text.AlignLeft
             text: strip.row.hasVolume ? Math.round(fader.shown) + " %" : ""
             font: strip.mixer.lcdFont
             color: strip.row.muted ? Theme.hardware.print_dim : Theme.hardware.print
@@ -177,9 +197,9 @@ Item {
             id: keys
             // the widest a button gets: the name of an output may be long
             readonly property real widest: strip.compact ? Theme.size.mixerKeysWidth / 2 : Theme.size.mixerKeysWidth
-            // narrower where the window is: the buttons wrap
+            // a Flow has no width of its own: the buttons wrap within this one
             Layout.preferredWidth: widest
-            Layout.minimumWidth: Theme.size.mixerKeyWidth
+            Layout.minimumWidth: widest
             Layout.alignment: Qt.AlignVCenter
             spacing: Theme.space.xs
 
@@ -212,6 +232,7 @@ Item {
             StripKey {
                 id: profileKey
                 objectName: "loudness_profile"
+                menu: true
                 visible: strip.row.hasLoudness && !strip.compact
                 width: Theme.size.mixerKeyWidth
                 text: strip.row.loudnessProfile.toUpperCase()
@@ -232,6 +253,7 @@ Item {
             StripKey {
                 id: targetKey
                 objectName: "target"
+                menu: true
                 visible: !strip.compact && strip.row.targetText !== ""
                 width: Math.min(keys.widest, Math.max(2 * Theme.size.mixerKeyWidth, implicitWidth))
                 text: strip.row.targetText
@@ -263,6 +285,7 @@ Item {
             StripKey {
                 id: portKey
                 objectName: "port"
+                menu: true
                 visible: !strip.compact && strip.row.ports.length > 0
                 width: Theme.size.mixerKeyWidth
                 text: "PORT"
@@ -282,6 +305,7 @@ Item {
             StripKey {
                 id: cardKey
                 objectName: "profile"
+                menu: true
                 visible: !strip.compact && strip.row.profiles.length > 0
                 width: Theme.size.mixerKeyWidth
                 text: "CARD"

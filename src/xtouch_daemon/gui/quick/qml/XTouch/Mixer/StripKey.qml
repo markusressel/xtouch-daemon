@@ -1,5 +1,5 @@
 // A button of a strip, as on the device: gray rubber with a hint of its LED color (`led`), lit in that color while
-// `lit`. `text` is printed on it, `tip` says what it does.
+// `lit`. `text` is printed on it, `tip` says what it does. A button that opens a choice (`menu`) has a chevron.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Templates as T
@@ -12,9 +12,12 @@ T.AbstractButton {
     property bool lit: false
     property string tip: ""
     property font face
+    property bool menu: false
 
     implicitHeight: Theme.size.mixerKeyHeight
-    implicitWidth: label.implicitWidth + 2 * Theme.space.s
+    implicitWidth: label.implicitWidth + 2 * Theme.space.m + (menu ? Theme.space.m : 0)
+    leftPadding: Theme.space.s
+    rightPadding: menu ? Theme.space.l + Theme.space.xs : Theme.space.s
     hoverEnabled: true
     focusPolicy: Qt.NoFocus
     opacity: enabled ? 1 : Theme.disabledOpacity
@@ -34,7 +37,8 @@ T.AbstractButton {
         Rectangle {
             anchors.fill: parent
             radius: Theme.radius.small
-            color: key.lit ? key.led : Qt.tint(Theme.hardware.key, Theme.tint(key.led, Theme.wash.rest))
+            // unlit, the color of its LED shows enough to tell Mute from Select from a choice
+            color: key.lit ? key.led : Qt.tint(Theme.hardware.key, Theme.tint(key.led, Theme.wash.hover))
             border.width: 1
             border.color: Theme.hardware.strip_edge
             Behavior on color { ColorFade {} }
@@ -46,6 +50,16 @@ T.AbstractButton {
                 Behavior on color { ColorFade {} }
             }
         }
+    }
+    // the chevron of a button that opens a choice
+    Text {
+        visible: key.menu
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.space.s
+        anchors.verticalCenter: parent.verticalCenter
+        text: "▾"
+        font: key.face
+        color: label.color
     }
     contentItem: Text {
         id: label

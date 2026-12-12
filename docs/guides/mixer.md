@@ -27,7 +27,7 @@ The mixer needs no running daemon and no control surface: on a laptop it is a mi
 ## The strips
 
 Each strip is a row, and the rows stand one under the other in sections; the wheel scrolls them. Each section starts
-with its name:
+with its name and the number of its strips:
 
 - **Channels**: the channels of your configuration (what the strips of the control surface control), only while the
   daemon runs (see [Channels from the daemon](#channels-from-the-daemon)).
@@ -36,7 +36,7 @@ with its name:
 - **Outputs**: your headphones, speakers and other outputs.
 - **Inputs**: your microphones and other inputs.
 
-The buttons in the bar at the top show or hide each section, with the number of its strips. The mixer remembers them.
+The buttons in the bar at the top show or hide each section. The mixer remembers them.
 
 A strip has, from the left:
 
@@ -104,9 +104,9 @@ Buttons at the right of the bar change the view; the mixer remembers them:
   it doesn't keep Bluetooth headphones awake, and it doesn't light the microphone indicator of the desktop.
 - **The zoom** (Ctrl++, Ctrl+−, Ctrl+0 for 100 %): the size of everything in the window. It is the zoom of the GUI too:
   a new zoom starts the window again, and the GUI takes it when it starts next.
-- **Compact** (Ctrl+M): low strips with one line of the LCD, the choices of channels, the fader, the meter and MUTE,
-  without the encoder and without the buttons for outputs, DEFAULT, PORT and CARD. The compact window keeps its own
-  size, so it stays small while the full window stays big.
+- **Compact** (Ctrl+M): low strips with one line of the LCD, the fader with its meter, MUTE and the choices of channels,
+  without the encoder, the volume in percent (the tooltip of the fader says it) and the buttons for outputs, DEFAULT,
+  PORT and CARD. The compact window keeps its own size, so it stays small while the full window stays big.
 - **On top** (Ctrl+T): the window stays over the other windows, e.g. small in a corner of a laptop's screen.
 
 ![The compact mixer](../images/xtouch-mixer-compact.png)
