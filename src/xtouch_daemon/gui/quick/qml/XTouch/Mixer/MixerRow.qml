@@ -230,7 +230,7 @@ Item {
                     objectName: "slider"
                     anchors.fill: parent
                     // where it ends: 150 %, 100 % without volumes above it, or the channel's own end
-                    scale: line.mixer.scaleFor(line.row.maxVolume)
+                    scale: line.mixer.scaleFor(line.row.minVolume, line.row.maxVolume, line.row.scaleEnd)
                     enabled: line.row.hasVolume
                     value: line.row.volume
                     hue: line.hue

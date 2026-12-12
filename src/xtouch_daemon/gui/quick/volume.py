@@ -37,6 +37,16 @@ class BarScale(QObject):
         return self._range.maximum
 
     @pyqtProperty(int, constant=True)
+    def shownMinimum(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Where the whole bar starts: the range's `minimum`, or lower in a group of bars."""
+        return self._range.shown[0]
+
+    @pyqtProperty(int, constant=True)
+    def shownMaximum(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Where the whole bar ends: the range's `maximum`, or higher in a group of bars."""
+        return self._range.shown[1]
+
+    @pyqtProperty(int, constant=True)
     def unity(self) -> int:  # pyright: ignore[reportRedeclaration]
         """The notch; the fill starts at it, or at the start of the bar where that is lower."""
         return self._range.unity
@@ -68,9 +78,15 @@ class BarScale(QObject):
         return self._text(value)
 
 
-def volume_scale(parent: QObject | None = None, maximum: int = MAX_VOLUME) -> BarScale:
-    """A volume: 0 to `maximum` %, the notch at 100 %; End goes to 100 %, not to the loudest."""
-    return BarScale(volume.Range(0, maximum, 100), volume_text, 0, 100, parent)
+def volume_scale(
+    parent: QObject | None = None, maximum: int = MAX_VOLUME, minimum: int = 0, end: int | None = None
+) -> BarScale:
+    """
+    A volume: `minimum` to `maximum` %, the notch at 100 %, the bar shown from 0 to `end` (a group's end, by default
+    `maximum`). Home goes to `minimum`, End to 100 % (not to the loudest), within the range.
+    """
+    range = volume.Range(minimum, maximum, 100, 0, end)
+    return BarScale(range, volume_text, minimum, min(100, maximum), parent)
 
 
 def balance_scale(parent: QObject | None = None) -> BarScale:

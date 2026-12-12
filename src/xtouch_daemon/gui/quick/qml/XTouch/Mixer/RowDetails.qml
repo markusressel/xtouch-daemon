@@ -22,8 +22,6 @@ GridLayout {
     columnSpacing: Theme.space.m
     // each line as tall as a control, so lines of text and lines with a control keep the same rhythm
     rowSpacing: 0
-    // the room under the last line
-    height: implicitHeight + Theme.space.m
 
     component Name: Label {
         color: Theme.colors.text_muted
@@ -98,7 +96,7 @@ GridLayout {
                 VolumeBar {
                     id: channelBar
                     objectName: "channel_" + index
-                    scale: details.mixer.scaleFor(details.row.maxVolume)
+                    scale: details.mixer.scaleFor(details.row.minVolume, details.row.maxVolume, details.row.scaleEnd)
                     value: modelData.volume
                     hue: details.hue
                     muted: details.row.muted
@@ -170,5 +168,11 @@ GridLayout {
         Layout.fillWidth: true
         Layout.maximumWidth: Theme.size.mixerDetailsField
         onActivated: index => details.mixer.pickIndex(details.key, "profile", index)
+    }
+
+    // the room under the last line: a line of its own, as a layout spreads a height of its own over all its lines
+    Item {
+        Layout.columnSpan: 2
+        Layout.preferredHeight: Theme.space.m
     }
 }

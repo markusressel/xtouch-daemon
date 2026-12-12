@@ -221,6 +221,7 @@ def demo_daemon() -> Any:
             volume=72,
             muted=False,
             devices=("alsa_input.usb-RODE_NT-USB-00.analog-stereo",),
+            max_volume=100,  # its fader ends at 100 %: its bar takes no more than that, its input's goes on
         ),
         # the brightness of a screen, with programs of your own: no sound
         ChannelView(

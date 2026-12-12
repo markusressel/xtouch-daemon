@@ -259,6 +259,8 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "level": -1.0,
         "buttons": [],
         "maxVolume": 0,
+        "minVolume": 0,
+        "scaleEnd": 0,
         "hasChannels": False,
         "channels": [],
         "channelBars": [],
@@ -629,6 +631,7 @@ def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) 
         loudnessProfiles=list(LOUDNESS_PROFILES) if channel.loudness is not None else [],
         # where the fader of its strip ends, whatever the switch for volumes above 100 % says
         maxVolume=channel.max_volume,
+        minVolume=channel.min_volume,
         tip=f"{channel.id}: {', '.join(names)}" if names else f"{channel.id}: nothing right now",
         **_shown_on(daemon, channel.id),
     )
@@ -884,8 +887,27 @@ def mixer_strips(
             header.update(title=title, empty="" if strips else empty, tip=OTHER_TIPS.get(section, header["tip"]))
         rows.append((f"h:{section.value}", header))
         if not folded_section:
-            rows.extend((key, _finish(strip, key in expanded, above)) for key, strip in strips)
+            rows.extend(scale_groups([(key, _finish(strip, key in expanded, above)) for key, strip in strips]))
     return _linked(rows)
+
+
+def scale_groups(rows: list[tuple[str, dict[str, Any]]]) -> list[tuple[str, dict[str, Any]]]:
+    """
+    Where the bars of a group end (`scaleEnd`): at the highest `maxVolume` in it, so 100 % stands at the same place
+    in each bar of the group and each bar takes only its own range. A group is a channel with the rows under it, or
+    the rows of a section that no channel holds. One loud end (a choice up to 200 %) narrows only its own group. A
+    custom channel's bar is a share of its value, no volume: a group of its own.
+    """
+    groups: list[list[tuple[str, dict[str, Any]]]] = []
+    for key, row in rows:
+        if not groups or key.startswith("c:"):
+            groups.append([])
+        groups[-1].append((key, row))
+    out: list[tuple[str, dict[str, Any]]] = []
+    for group in groups:
+        end = max(row["maxVolume"] for _, row in group)
+        out += [(key, {**row, "scaleEnd": row["maxVolume"] if row["custom"] else end}) for key, row in group]
+    return out
 
 
 def _arrived(daemon: DaemonView, audio: AudioState) -> DaemonView:

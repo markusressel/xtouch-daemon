@@ -66,10 +66,13 @@ A row has, from the left:
   channels](../configuration/channels/applications.md)), the bar of Firefox is blue. A dim bar and name mean that no
   sound flows: the application paused, or the output sleeps.
 - **The name**, and under it what plays ("Daft Punk – Veridis Quo"), or "Default" and the port of an output.
-- **The volume bar**, filled in a softer shade of the color of the row up to the volume, with small ticks every 25 %, the one at 100 %
-  taller. Above 100 % PipeWire
-  amplifies the sound, up to 150 %; the settings can end the bars at 100 % (see [The view](#the-view)). How to change
-  the volume is below.
+- **The volume bar**, filled in a softer shade of the color of the row up to the volume, with small ticks every 25 %
+  and a line across it at 100 %. Above 100 % PipeWire amplifies the sound, up to 150 %, and the fill is brighter
+  there; the settings can end the bars at 100 % (see [The view](#the-view)). The bars of a channel and the rows under
+  it share one scale, as do the rows of a section such as Other outputs: the scale goes as far as the bar that goes
+  furthest, so the line at 100 % stands at the same place in all of them. A bar that ends earlier, e.g. a channel
+  whose fader ends at 100 % (its `max_volume`), goes on as a thin line it doesn't take. How to change the volume is
+  below.
 - **The meter**: the 8 [LEDs](../configuration/strip/leds.md) of a strip of the control surface, stacked from the
   bottom: 4 green, 3 orange, and the red clip LED on top. It shows the level of what you hear from the row, after its
   volume and Mute. The level isn't the volume: a loud song lights orange LEDs even at a volume of 50 %, and the red LED lights only when

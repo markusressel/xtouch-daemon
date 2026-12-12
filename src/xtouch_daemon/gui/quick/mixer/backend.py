@@ -160,7 +160,7 @@ class Mixer(QObject):
         self._above = self.settings.above_unity
         self._unlocked = self.settings.unlocked
         """The applications and devices whose channels are unlocked (see `mixer_strips`)."""
-        self._scales: dict[int, BarScale] = {}
+        self._scales: dict[tuple[int, int, int], BarScale] = {}
         self._zoom = load_zoom()
         self.rezoom: float | None = None
         """The zoom the next window gets, None while the window closes for good."""
@@ -267,12 +267,16 @@ class Mixer(QObject):
     def aboveUnityHelp(self) -> str:  # pyright: ignore[reportRedeclaration]
         return ABOVE_UNITY_HELP
 
-    @pyqtSlot(int, result=QObject)  # pyright: ignore[reportArgumentType]
-    def scaleFor(self, maximum: int) -> BarScale:
-        """The scale of a volume bar that ends at `maximum` % (a row's `maxVolume`)."""
-        scale = self._scales.get(maximum)
+    @pyqtSlot(int, int, int, result=QObject)  # pyright: ignore[reportArgumentType]
+    def scaleFor(self, minimum: int, maximum: int, end: int) -> BarScale:
+        """
+        The scale of a volume bar that takes `minimum` to `maximum` % (a row's `minVolume` and `maxVolume`) and shows
+        0 to `end` % (its group's `scaleEnd`), so 100 % stands at the same place in the group.
+        """
+        key = (minimum, maximum, end)
+        scale = self._scales.get(key)
         if scale is None:
-            scale = self._scales[maximum] = volume_scale(self, maximum)
+            scale = self._scales[key] = volume_scale(self, maximum, minimum, end)
             QQmlEngine.setObjectOwnership(scale, QQmlEngine.ObjectOwnership.CppOwnership)
         return scale
 

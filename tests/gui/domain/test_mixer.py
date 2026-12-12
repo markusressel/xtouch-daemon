@@ -421,15 +421,20 @@ def test_with_pins_known_a_stream_follows_the_default_or_shows_its_pin():
 def test_a_bar_ends_at_150_or_100_percent_stretched_by_a_louder_volume_and_a_channel_at_its_own_end():
     assert [volume_maximum(v, 100) for v in (40, 100, 101, 130, 160)] == [100, 100, 125, 150, 175]
     loud = replace(AUDIO, streams=(replace(AUDIO.streams[1], volume=120),))
-    daemon = DaemonView(
-        channels=(ChannelView("music", kind="apps", volume=90, streams=(8,), max_volume=130),), acts=True, mixes=True
-    )
+    music = ChannelView("music", kind="apps", volume=90, streams=(8,), max_volume=130, min_volume=20)
+    daemon = DaemonView(channels=(music,), acts=True, mixes=True)
 
     on, off = dict(mixer_strips(loud, daemon)), dict(mixer_strips(loud, daemon, above=False))
 
     assert (on["s:8"]["maxVolume"], off["s:8"]["maxVolume"]) == (150, 125)
     assert (on[f"o:{PHONES}"]["maxVolume"], off[f"o:{PHONES}"]["maxVolume"]) == (150, 100)
     assert on["c:music"]["maxVolume"] == off["c:music"]["maxVolume"] == 130
+    assert on["c:music"]["minVolume"] == 20
+    # the bars of a group end together, at its furthest end, so their 100 % lines up: the channel with its rows
+    assert (on["c:music"]["scaleEnd"], on["s:8"]["scaleEnd"]) == (150, 150)
+    assert (off["c:music"]["scaleEnd"], off["s:8"]["scaleEnd"]) == (130, 130)
+    # and the rows no channel holds, by section
+    assert (on[f"o:{PHONES}"]["scaleEnd"], off[f"o:{PHONES}"]["scaleEnd"]) == (150, 100)
 
 
 def test_unlocked_a_row_has_a_bar_per_channel_and_one_channel_moves_alone():

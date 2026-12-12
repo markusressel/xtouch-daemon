@@ -121,7 +121,7 @@ class Theme(QObject):
         """
         The alpha of a hue over a surface, for the fill of a pill, a chip or a tone box: `rest`, `hover` and `press`
         (for one that can be clicked), and `outline` for its edge: `Theme.tint(hue, Theme.wash.rest)`; `fill`,
-        `fillMuted` and `fillInactive` for the fill of a volume bar over its track.
+        `fillMuted`, `fillInactive` and `fillAbove` (above 100 %) for the fill of a volume bar over its track.
         """
         return {
             "rest": Wash.REST,
@@ -131,6 +131,7 @@ class Theme(QObject):
             "fill": Wash.FILL,
             "fillMuted": Wash.FILL_MUTED,
             "fillInactive": Wash.FILL_INACTIVE,
+            "fillAbove": Wash.FILL_ABOVE,
         }
 
     # -- sizes ----------------------------------------------------------------------------------------------------
@@ -176,7 +177,7 @@ class Theme(QObject):
         `mixerNameNarrow`, `mixerRouteWidth`, `mixerRouteNarrow`, `mixerPercentWidth`, `mixerDetailsLabel`,
         `mixerDetailsField`, `mixerLedWidth`, `mixerLedHeight`, `mixerLedGap`, `mixerLedCompact`, `mixerLedGapCompact`,
         `mixerIndent`, `mixerTreeLine`, `mixerTagWidth`, `mixerTagHeight`; and of the volume bar:
-        `volumeHeight`, `volumeTrack`,
+        `volumeHeight`, `volumeTrack`, `volumeTrackOutside`, `volumeUnity`,
         `volumeCapWidth`, `volumeCapHeight`, `volumeCapHover`, `volumeNotch`, `volumeTick`, `volumeTickWidth`.
         """
         return {
@@ -241,6 +242,8 @@ class Theme(QObject):
             "paleEdge": Size.PALE_EDGE,
             "volumeHeight": Size.VOLUME_HEIGHT,
             "volumeTrack": Size.VOLUME_TRACK,
+            "volumeTrackOutside": Size.VOLUME_TRACK_OUTSIDE,
+            "volumeUnity": Size.VOLUME_UNITY,
             "volumeCapWidth": Size.VOLUME_CAP_WIDTH,
             "volumeCapHeight": Size.VOLUME_CAP_HEIGHT,
             "volumeCapHover": Size.VOLUME_CAP_HOVER,

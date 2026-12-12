@@ -61,7 +61,12 @@ Decisions taken while building it:
   balance, port, card profile, even loudness. Under `mixerNarrow` (640 px) a row takes two lines and the dropdown goes
   into the details; the content keeps `mixerContentMaximum` in the middle of a wide window.
 - **Our own volume bar** (`VolumeBar`), not Qt's slider: a slim track filled in the color of the row, a slim cap (a
-  fader cap from the side), small ticks every 25 % with a taller notch at 100 % (`Range.ticks`). A drag moves relative
+  fader cap from the side), small ticks every 25 % and a line across the track at 100 % (`Size.VOLUME_UNITY`), the
+  fill above 100 % brighter (`Wash.FILL_ABOVE`). The bars of a group share one scale (`scale_groups`: a channel with
+  its rows, else a section), from 0 to the furthest `maxVolume` in it (`Range.start`/`end`, `shown`), so 100 % lines
+  up; a bar takes only its own `minVolume`..`maxVolume` and is thin beyond (`Size.VOLUME_TRACK_OUTSIDE`). Not one
+  scale for the window: one choice up to 200 % would halve every bar. A bar keeps its scale during a drag and glides
+  to a new one after (`Theme.resize`). A drag moves relative
   to where it started, so a click doesn't jump (an accidental click doesn't blast the sound); near 100 % it snaps (2 %),
   Shift is five times finer without the snap. The wheel over the bar steps 5 % (Shift 1 %), as in GNOME's mixers;
   elsewhere it scrolls. Keys: arrows, Page Up/Down, Home 0 %, End 100 % (not 150 %). A change from outside follows in
