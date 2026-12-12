@@ -15,6 +15,7 @@ from prometheus_client.metrics_core import Metric
 from prometheus_client.registry import Collector
 
 from xtouch_daemon.config.metrics import MetricsConfig
+from xtouch_daemon.system.tasks import spawn
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -62,7 +63,7 @@ class MetricsServer:
         self._section = section
         self._stop()
         if section.enabled:
-            self._task = asyncio.create_task(self._serve(section), name="metrics")
+            self._task = spawn(self._serve(section), "metrics")
 
     async def close(self) -> None:
         task = self._stop()

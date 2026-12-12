@@ -13,11 +13,12 @@ strips set, so it is not undone when the person comes back.
 """
 
 import abc
-import asyncio
 import logging
 from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+
+from xtouch_daemon.system.tasks import Tasks, contained
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -100,7 +101,7 @@ class VoipProvider(abc.ABC):
         self._listeners: list[Listener] = []
         self._kept: dict[str, _Kept] = {}
         """What the strips set, by the name of the participant in lower case (`str.casefold()`)."""
-        self._restoring: set[asyncio.Task[None]] = set()
+        self._restoring = Tasks()
         self.leveling: Mapping[str, float] | None = None
         """The controls of the leveler of each participant (`set_leveling()`); None without leveling."""
 
@@ -120,7 +121,8 @@ class VoipProvider(abc.ABC):
         self.participants = participants
         self.connected = connected
         for listener in list(self._listeners):
-            listener()
+            with contained("following the voice chat"):
+                listener()
         for participant in participants:
             previous = before.get(participant.id)
             if previous is None:
@@ -145,9 +147,7 @@ class VoipProvider(abc.ABC):
             kept.muted = participant.muted
 
     def _in_background(self, command: Coroutine[None, None, None]) -> None:
-        task = asyncio.get_running_loop().create_task(command)
-        self._restoring.add(task)
-        task.add_done_callback(self._restoring.discard)
+        self._restoring.spawn(command, f"voice chat {self.name}: restoring")
 
     def _keep(self, participant_id: str) -> _Kept | None:
         participant = self.participant(participant_id)

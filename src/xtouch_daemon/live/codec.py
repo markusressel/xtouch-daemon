@@ -15,6 +15,7 @@ from xtouch_daemon.live.messages import (
     EndLog,
     EndPreview,
     EndTest,
+    FailingPart,
     ForgetDevice,
     Glide,
     HoldReason,
@@ -138,6 +139,7 @@ def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | 
         # an older daemon tells none: the mixer hides the filter chains
         data.get("hide_streams", "filters"),
         bool(data.get("last_good", False)),
+        tuple(FailingPart(**part) for part in data.get("failing", ())),
     )
 
 

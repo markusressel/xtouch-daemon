@@ -26,6 +26,9 @@ counter starts at 0 when the daemon starts.
 | `xtouch_last_good_running` | gauge | | 1 while the daemon runs the [last good configuration](../configuration/index.md#a-file-with-errors-at-the-start), because the file had errors when it started. |
 | `xtouch_event_loop_lag_seconds` | gauge | | Seconds the last tick of the daemon's event loop came late. The loop ticks every second; a lag above 0.5 s means something blocked it, and the log says so. |
 | `xtouch_event_loop_lag_max_seconds` | gauge | | The longest lag of the event loop since the daemon started, in seconds. |
+| `xtouch_component_restarts_total` | counter | `component` | How often a part of the daemon failed and started again, e.g. `meters`, `sound server`. |
+| `xtouch_component_running` | gauge | `component` | 1 while a part of the daemon runs, 0 while it waits to start again after a failure. |
+| `xtouch_task_failures_total` | counter | `kind` | Exceptions the daemon caught and logged: `task` (work in the background), `boundary` (a part that another one called), `loop` (what reached the event loop). |
 
 ## Slots, states and modes
 

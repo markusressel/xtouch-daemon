@@ -13,7 +13,6 @@ for as long as the configuration:
 The entities of the channels and of `[controls]` are those of their controllers (see `daemon.binder`).
 """
 
-import asyncio
 import json
 import logging
 from collections.abc import Callable, Coroutine
@@ -31,6 +30,7 @@ from xtouch_daemon.mqtt import MqttBridge
 from xtouch_daemon.slots.inputs import App, Device, Person
 from xtouch_daemon.slots.resolver import SLOTS, Result, Shown
 from xtouch_daemon.slots.states import Override
+from xtouch_daemon.system.tasks import Tasks
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -108,7 +108,7 @@ class SlotEntities:
             bridge.watch(switch, lambda entity, name=name: self._input_changed(name, entity))
         self._published: dict[MQTTEntity, Published] = {}
         self._since: dict[tuple[str, float], str] = {}
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks = Tasks()
 
     def _label(self, channel: str) -> str:
         strip = self.setup.channels.get(channel)
@@ -216,13 +216,10 @@ class SlotEntities:
         self._run(send(), entity.unique_id)
 
     def _run(self, coroutine: Coroutine[Any, Any, None], name: str) -> None:
-        task = asyncio.create_task(coroutine, name=f"mqtt {name}")
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self._tasks.spawn(coroutine, f"mqtt {name}")
 
     def close(self) -> None:
         self.bridge.unwatch(self.mode)
         for entity in (*self.overrides.values(), *self.inputs.values()):
             self.bridge.unwatch(entity)
-        for task in self._tasks:
-            task.cancel()
+        self._tasks.cancel()

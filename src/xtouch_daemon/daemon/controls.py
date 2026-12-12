@@ -8,7 +8,6 @@ rest. Their entities in Home Assistant and their watches are there for as long a
 slots show.
 """
 
-import asyncio
 import logging
 from collections.abc import Callable, Mapping
 
@@ -52,6 +51,7 @@ from xtouch_daemon.strips.value import (
 )
 from xtouch_daemon.system.commands import Commands, SimulatedCommands
 from xtouch_daemon.system.launch import LaunchButton, Launcher
+from xtouch_daemon.system.tasks import Tasks
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -212,7 +212,7 @@ class SlotClaim:
         """The last color the watch (or the entity) of `color` named: a line that is no color keeps it."""
         if (color := self.lines.get("color")) is not None and (name := color_of_line(color.line or "")) is not None:
             self._color = name
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks = Tasks()
 
     @property
     def command_fader(self) -> BoundValue | None:
@@ -495,9 +495,7 @@ class SlotClaim:
     def _event(self, event_type: str) -> None:
         if self.entities is None or self.entities.events is None or not self.entities.bridge.ready:
             return
-        task = asyncio.create_task(self.entities.events.trigger(event_type), name=f"{self.what}: {event_type}")
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self._tasks.spawn(self.entities.events.trigger(event_type), f"{self.what}: {event_type}")
 
     def close(self) -> None:
         """Lets go of what it follows and ends its programs: once, by its `Controls`."""
@@ -513,8 +511,7 @@ class SlotClaim:
             value.close()
         for line in self.lines.values():
             line.close()
-        for task in self._tasks:
-            task.cancel()
+        self._tasks.cancel()
 
 
 class Controls:

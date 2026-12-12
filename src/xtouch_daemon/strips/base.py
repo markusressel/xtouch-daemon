@@ -37,6 +37,7 @@ from xtouch_daemon.strips.presses import Presses
 from xtouch_daemon.strips.value import led_of_line, level_of_line, run_program, value_text
 from xtouch_daemon.system.commands import Commands
 from xtouch_daemon.system.launch import LaunchButton, Launcher
+from xtouch_daemon.system.tasks import Tasks
 from xtouch_daemon.voip.provider import VoipProvider
 
 if TYPE_CHECKING:
@@ -148,7 +149,7 @@ class StripController:
         self.look = look
         self.taken: frozenset[Claimable] = frozenset()
         """The controls of its strip the controls of the slot claim (`[controls]`): their events go there."""
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks = Tasks()
 
     def set_look(self, look: Look) -> None:
         """Another look (the strip it is on now has other options); shows at the next `update()`."""
@@ -241,11 +242,13 @@ class StripController:
 
     def close(self) -> None:
         """The strip is taken over by another configuration: stops what is still running."""
-        for task in self._tasks:
-            task.cancel()
+        self._tasks.cancel()
 
     def run_command(self, command: Awaitable[None], what: str) -> None:
-        """Runs a command to the sound server in the background; one that fails is logged."""
+        """
+        Runs a command to the sound server in the background: one that fails is logged as a warning, any other
+        exception as an error with its traceback (see `system.tasks`).
+        """
 
         async def run() -> None:
             try:
@@ -253,9 +256,7 @@ class StripController:
             except AudioCommandError as e:
                 _LOGGER.warning(f"{self.identity.name}: {what}: {e}")
 
-        task = asyncio.create_task(run(), name=f"{self.identity.name}: {what}")
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self._tasks.spawn(run(), f"{self.identity.name}: {what}")
 
 
 UNITY = 100
@@ -944,9 +945,7 @@ class VolumeStrip(StripController):
         # right away, the sound server confirms it a moment later
         self.strip.set_text(1, f"{self._wanted}%")
         if self._setter is None or self._setter.done():
-            self._setter = asyncio.create_task(self._apply_wanted(), name=f"{self.identity.name}: volume")
-            self._tasks.add(self._setter)
-            self._setter.add_done_callback(self._tasks.discard)
+            self._setter = self._tasks.spawn(self._apply_wanted(), f"{self.identity.name}: volume")
 
     async def _apply_wanted(self) -> None:
         while self._wanted is not None:

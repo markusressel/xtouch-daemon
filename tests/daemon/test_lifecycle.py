@@ -308,21 +308,6 @@ async def test_the_streams_hidden_change_with_a_reload_and_the_mixer_is_told(
     await settle()
 
 
-async def test_a_part_that_ends_ends_the_daemon_with_its_error(
-    config_path: Path, surface: RecordingSurface, notifications: Notifications
-) -> None:
-    class BrokenBackend(FakeBackend):
-        async def run(self, on_state: object) -> None:
-            raise RuntimeError("broken")
-
-    daemon = make(config_path, surface, BrokenBackend())
-
-    with pytest.raises(RuntimeError, match="broken"):
-        await daemon.run()
-
-    assert notifications[-1] == ("STOPPING=1",)
-
-
 async def test_events_of_the_surface_go_to_the_current_mixer(
     config_path: Path, surface: RecordingSurface, backend: FakeBackend, notifications: Notifications
 ) -> None:

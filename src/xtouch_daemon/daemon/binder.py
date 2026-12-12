@@ -38,6 +38,7 @@ from xtouch_daemon.strips.value import LIT, WatchedLine
 from xtouch_daemon.system.commands import Commands
 from xtouch_daemon.system.launch import Launcher
 from xtouch_daemon.system.processes import running_processes
+from xtouch_daemon.system.tasks import contained
 from xtouch_daemon.voip.provider import VoipProvider
 
 PROCESS_INTERVAL = 2.0
@@ -397,8 +398,11 @@ class SlotMixer:
 
     def refresh(self) -> None:
         for controller in self.all_controllers:
-            controller.update(self.state)
-        self.controls.show()
+            # a strip's bug must not keep the others, nor the sound server, from going on
+            with contained(f"{controller.identity.name}: update"):
+                controller.update(self.state)
+        with contained("the controls of the slots: show"):
+            self.controls.show()
         self.desk.watch(self.state)
 
     @property

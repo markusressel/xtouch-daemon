@@ -62,7 +62,11 @@ def in_real_time(node: pytest.Item) -> bool:
 
 
 async def capture_nothing(
-    target: CaptureTarget, feed: Callable[[float], None], playing: Callable[[], bool], command: str
+    target: CaptureTarget,
+    feed: Callable[[float], None],
+    playing: Callable[[], bool],
+    command: str,
+    application: str = "",
 ) -> None:
     await asyncio.Event().wait()
 

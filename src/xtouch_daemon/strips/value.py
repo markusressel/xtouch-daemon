@@ -18,6 +18,7 @@ from xtouch_daemon.config.values import ColorName
 from xtouch_daemon.hardware.protocol import Led, RingMode
 from xtouch_daemon.strips.knobs import ring_position
 from xtouch_daemon.system.commands import CommandError, Commands
+from xtouch_daemon.system.tasks import contained
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -90,7 +91,8 @@ async def watch_lines(commands: Commands, argv: Sequence[str], what: str, on_lin
     while True:
         try:
             async for line in commands.lines(argv):
-                on_line(line)
+                with contained(f"{what}: a line of the watch"):
+                    on_line(line)
             _LOGGER.warning(f"{what}: {argv[0]} (watch) ended, again in {WATCH_RESTART:g} s")
         except CommandError as e:
             _LOGGER.warning(f"{what}: watch: {e}, again in {WATCH_RESTART:g} s")

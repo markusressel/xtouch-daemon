@@ -39,7 +39,7 @@ import contextlib
 import json
 import logging
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Coroutine, Iterable, Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -48,6 +48,7 @@ from xtouch_daemon.audio.loudness import plugin_installed
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Boost, Direction, device_matches
 from xtouch_daemon.config.boost import BoostConfig
 from xtouch_daemon.system.commands import end
+from xtouch_daemon.system.tasks import Tasks, spawn
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -296,7 +297,7 @@ class Boosts:
         """The boosts something is done to now: settling, or their end."""
         self._held: set[Key] = set()
         """The devices that were set back to 100 % once (logged once)."""
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks = Tasks()
         self._warned = False
         self._lost = False
 
@@ -320,7 +321,7 @@ class Boosts:
             self._wanted[key] = wanted
             if key not in self._running:
                 _LOGGER.info(f"boost of {key[1]}: {decibels_text(wanted.decibels)}")
-                self._running[key] = asyncio.create_task(self._run(key), name=f"boost of {key[1]}")
+                self._running[key] = spawn(self._run(key), f"boost of {key[1]}")
             elif before is not None and before.decibels != wanted.decibels:
                 _LOGGER.info(f"boost of {key[1]}: {decibels_text(wanted.decibels)}")
                 # for its next start, e.g. after PipeWire restarted
@@ -398,12 +399,10 @@ class Boosts:
     async def close(self) -> None:
         """Ends every boost, each after its streams went back to the device."""
         await asyncio.gather(*(self._end(key) for key in list(self._running)), return_exceptions=True)
-        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await self._tasks.wait_closed()
 
-    def _start(self, coroutine: object, name: str) -> None:
-        task = asyncio.create_task(coroutine, name=name)  # type: ignore[arg-type]
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+    def _start(self, coroutine: Coroutine[Any, Any, None], name: str) -> None:
+        self._tasks.spawn(coroutine, name)
 
     def _path(self, key: Key) -> Path:
         return self.directory / f"{node_name(key[1])}.conf"

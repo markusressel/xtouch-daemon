@@ -51,6 +51,7 @@ The packages of `src/xtouch_daemon/`, from the device up. Tests mirror them: `te
 | `homeassistant/` | The API of Home Assistant: `client` (`HomeAssistant`, one WebSocket connection for the daemon: it follows all entities and calls services; `fetch_entities()` once), `states` (`EntityState`), `parts` (what a part shows of an entity), `domains` (the value and service of each domain). `strips/entity.py` makes lines and values of them, next to the programs of `strips/value.py`. |
 | `mqtt.py` | `MqttBridge`: announces the entities (haad-mqtt-autodiscovery), restores the retained states, passes commands on, publishes availability. |
 | `simulator/` | The virtual device: `device` (`SimulatedDevice`, without IO) and `server` (on a Unix socket). See [Design: a simulated device](../design/device-simulator.md). |
+| `system/tasks.py` | The tasks of the daemon and their failures: `spawn()` and `Tasks` (background work that ends; an exception is logged and counted), `Supervisor.supervise()` (a component that runs as long as the daemon, started again with a backoff), `guarded()` and `contained()` (a boundary where a producer calls consumers). See [Lifecycle](#lifecycle). |
 | `system/` | `processes` (from `/proc`), `launch` ([Design: launching applications](../design/launch.md)), `instance` (the runtime file and sockets of the running daemon), `systemd` (notify, journal levels, the unit, the user service). |
 | `live/` | The live view: `messages`, `codec` (lines of JSON), `server` (`LiveServer`), `device_test` (`xtouch-daemon test` through a running daemon), `log` (the records the GUI shows). See [Live view](live-view.md). |
 | `voip/` | `VoipProvider`: the people of a voice chat, with `DemoProvider` and `BridgeProvider` (plugins of voice chat clients on a Unix socket, one per client). `voip/mumble.py` and `integrations/mumble/` build and install the Mumble plugin (C), `voip/teamspeak.py` and `integrations/teamspeak/` the TeamSpeak plugin (C). See [Design: the voice chat](../design/voice-chat.md). |
@@ -84,8 +85,22 @@ every 100 ms), buttons publish events, which are not retained.
   while systemd set `WATCHDOG_USEC` for this process, and measures the lag of the loop (logged from 0.5 s, in the
   metrics). It says only that the loop runs: a part that is gone (the sound server, the broker) never stops it.
   `run` enables `faulthandler`, so the watchdog's `SIGABRT` leaves the stacks in the journal.
+- **Failures:** every long-lived part runs under the `Supervisor` of `system/tasks.py`: the surface, the sound server,
+  the meters, MQTT, the slots loop, the mixer, the voice chat, the file watch, the twins' watch, the media players, the
+  heartbeat and the live view. A part that raises starts again after 1 s, then 2, 4, ... up to 60 s; after 30 s of
+  running the next failure starts at 1 s again. Only the surface and the slots loop (`ESSENTIAL`: 5 failures within
+  60 s) end the daemon (`ComponentFailed`, exit code 1), because their state in memory may be broken; systemd starts
+  it again. Every other part backs off and leaves the rest running. Where a producer calls consumers, a boundary
+  (`guarded()`, `contained()`) logs a consumer's exception and goes on: the sound server's snapshot to `_on_state()`,
+  each controller's `update()` in `SlotMixer.refresh()`, the meters, the device's events, the listeners of the voice
+  chat, Home Assistant and MQTT, the lines of a `watch`, the requests of the live view and the X11 callbacks. Tasks
+  that end (commands, publishes, filter processes, meter captures) go through `spawn()` or a `Tasks` scope, never a
+  bare `create_task()`: their exceptions are logged, not lost. The same failure is logged with its traceback once,
+  then only counted. The parts that back off or failed are in the status line, `Snapshot.failing` and the metrics
+  (`xtouch_component_restarts_total`, `xtouch_component_running`, `xtouch_task_failures_total`).
 - **Reload (SIGHUP, or a change of the file):** the file is read again. One with errors is logged and the current
-  configuration stays. `_watch_file()` polls the file's mtime and size (`FILE_CHECK`, 1 s) and reloads once a new
+  configuration stays, and so does one whose parts fail to build (a bug, e.g. in a strip): `_use()` runs the
+  configuration before again, and the file watch goes on, since `reload()` never raises. `_watch_file()` polls the file's mtime and size (`FILE_CHECK`, 1 s) and reloads once a new
   stamp was seen twice; a stamp that a reload took already (e.g. the GUI's, which reloads after saving) and a file
   that is gone are no change.
   Otherwise a new `SlotMixer` takes over the same surface and backend; the `SlotEngine` carries its states, picks and
@@ -101,7 +116,7 @@ every 100 ms), buttons publish events, which are not retained.
   before later ones); entities without one get their defaults. A reload removes the entities of removed channels from
   Home Assistant (a preview doesn't). A changed `[mqtt]` needs a restart.
 - **Status:** `systemctl --user status xtouch-daemon` shows whether the device, the sound server and the broker are
-  connected.
+  connected, and the parts that failed (e.g. "meters backing off (3 restarts)").
 
 ## Decisions
 

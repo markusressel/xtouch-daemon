@@ -15,6 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from xtouch_daemon.config.bindings import EasyEffectsBinding
+from xtouch_daemon.system.tasks import spawn
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,7 +84,7 @@ class EasyEffects:
         self._asked.set()
         if self._task is None or self._task.done():
             with contextlib.suppress(RuntimeError):  # without a running loop (a test of a model) nothing is asked
-                self._task = asyncio.get_running_loop().create_task(self._ask_all(), name="easyeffects")
+                self._task = spawn(self._ask_all(), "easyeffects")
 
     def unwatch(self, binding: EasyEffectsBinding, listener: Callable[[], None]) -> None:
         question = question_of(binding)
