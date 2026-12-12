@@ -20,6 +20,8 @@ Item {
     property bool muted: false
     // not in use (nothing plays, a choice not chosen): the fill nearly the track's grey, it still works
     property bool inactive: false
+    // the outline of a fill too pale for the surface (`Theme.lcdEdge`); transparent: none
+    property color edge: "transparent"
     readonly property bool dragging: mouse.dragging
     readonly property bool hovered: mouse.containsMouse
     signal moved(int percent)
@@ -72,6 +74,8 @@ Item {
         // disabled, the track alone
         visible: bar.enabled
         color: Theme.tint(bar.hue, bar.muted ? Theme.wash.fillMuted : bar.inactive ? Theme.wash.fillInactive : Theme.wash.fill)
+        border.width: bar.edge.a > 0 ? Theme.size.paleEdge : 0
+        border.color: bar.edge
         Behavior on color { ColorFade {} }
     }
     // the ticks under the track, the notch taller

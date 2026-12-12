@@ -190,6 +190,8 @@ class Size:
     """How far a row under a channel stands in from the channel's row."""
     MIXER_TREE_LINE = 1
     """The lines from a channel down to the rows under it."""
+    PALE_EDGE = 1
+    """The outline of a color bar or fill too pale for the surface (`pale_edge`)."""
     MIXER_LED_COMPACT = 2
     MIXER_LED_GAP_COMPACT = 1
     """The same in a compact row."""
@@ -290,6 +292,11 @@ class ThemeColors:
     state: str
     channel: str
     slot: str
+    pale_edge: str
+    """
+    The outline of a color too pale on `surface` (contrast below PALE_CONTRAST, e.g. a white LCD on the light theme),
+    so its bar shows; transparent where none needs one.
+    """
     presence: str
     """
     The colors of the things the configuration is made of (see `Entity`), everywhere in the window: in the help, as
@@ -330,6 +337,7 @@ THEMES = {
         state="#d48fe7",
         channel="#56b6c2",
         slot="#d19a66",
+        pale_edge="#00000000",
         presence="#b5c25a",
     ),
     # GitHub light. text_muted 5.7 (surface) / 6.1 (white); control_border 3.2 / 3.5; on_accent 5.2 on accent, 5.9
@@ -362,9 +370,27 @@ THEMES = {
         state="#8250df",
         channel="#0f7b84",
         slot="#bc4c00",
+        pale_edge="#8c959f",
         presence="#5c6f00",
     ),
 }
+
+PALE_CONTRAST = 1.5
+"""Below this contrast on the surface a color of an LCD gets an outline (`pale_edge`): white and yellow on light."""
+
+
+def luminance(color: str) -> float:
+    """The relative luminance of a color `#rrggbb` (WCAG 2.2)."""
+    channels = [int(color.lstrip("#")[-6:][at : at + 2], 16) / 255 for at in (0, 2, 4)]
+    red, green, blue = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(first: str, second: str) -> float:
+    """The contrast ratio of two colors, 1 to 21 (WCAG 2.2)."""
+    lighter, darker = sorted((luminance(first), luminance(second)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
 
 TINT_ALPHA = 30
 """How strongly a color tints a background (pills, chips, the problems button), of 255."""

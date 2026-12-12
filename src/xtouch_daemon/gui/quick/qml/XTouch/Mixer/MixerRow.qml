@@ -28,6 +28,8 @@ Item {
     // the color of the channel that takes it; grey for a row no channel holds (in the tree), the accent without one
     readonly property color hue: row.color === "" ? Theme.colors.text_muted
         : Theme.lcd[row.color] !== undefined && row.color !== "off" ? Theme.lcd[row.color] : Theme.colors.accent
+    // the outline of a color too pale for the surface (white on the light theme), transparent for none
+    readonly property color edge: Theme.lcdEdge[row.color] !== undefined && row.color !== "off" ? Theme.lcdEdge[row.color] : "transparent"
     // in use, ready but not in use, or out of reach (`row.look`): the name, the color bar and the fill say it
     readonly property string look: row.look
     // the mouse on the color bar or the tag: the rows that belong with this one stay, the others dim
@@ -102,6 +104,8 @@ Item {
                 Layout.preferredHeight: line.twoLines ? Theme.size.mixerRowTwoLines - 2 * Theme.space.s : Theme.size.mixerAccentHeight
                 radius: width / 2
                 color: line.hue
+                border.width: line.edge.a > 0 ? Theme.size.paleEdge : 0
+                border.color: line.edge
                 opacity: line.look === "active" ? 1 : line.look === "inactive" ? Theme.disabledOpacity : Theme.faintOpacity
                 Behavior on color { ColorFade {} }
                 Behavior on opacity { NumberFade {} }
@@ -231,6 +235,7 @@ Item {
                     hue: line.hue
                     muted: line.row.muted
                     inactive: line.look !== "active"
+                    edge: line.edge
                     onMoved: percent => line.mixer.setVolume(line.key, percent)
                 }
                 // a channel of an older daemon has no volume here: why, over the bar

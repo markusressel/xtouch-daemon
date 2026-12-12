@@ -18,6 +18,7 @@ from xtouch_daemon.gui.domain.tokens import (
     FOCUS_WIDTH,
     HARDWARE,
     LCD_COLORS,
+    PALE_CONTRAST,
     THEMES,
     DotSize,
     IconSize,
@@ -31,6 +32,7 @@ from xtouch_daemon.gui.domain.tokens import (
     Tip,
     TypeScale,
     Wash,
+    contrast,
 )
 from xtouch_daemon.gui.quick.forms import help as help_markup
 
@@ -93,6 +95,18 @@ class Theme(QObject):
     def lcd(self) -> dict[str, QColor]:  # pyright: ignore[reportRedeclaration]
         """The backlights of the LCDs, by their names in the file."""
         return {name: QColor(value) for name, value in LCD_COLORS.items()}
+
+    @pyqtProperty("QVariantMap", notify=modeChanged)
+    def lcdEdge(self) -> dict[str, QColor]:  # pyright: ignore[reportRedeclaration]
+        """
+        The outline of each backlight as a color bar or fill: `pale_edge` for one too pale on the surface of the theme
+        (white and yellow on light), transparent for the others.
+        """
+        colors = THEMES[self._mode]
+        return {
+            name: QColor(colors.pale_edge if contrast(value, colors.surface) < PALE_CONTRAST else "#00000000")
+            for name, value in LCD_COLORS.items()
+        }
 
     @pyqtProperty("QVariantMap", constant=True)
     def layer(self) -> dict[str, float]:  # pyright: ignore[reportRedeclaration]
@@ -224,6 +238,7 @@ class Theme(QObject):
             "mixerLedGapCompact": Size.MIXER_LED_GAP_COMPACT,
             "mixerIndent": Size.MIXER_INDENT,
             "mixerTreeLine": Size.MIXER_TREE_LINE,
+            "paleEdge": Size.PALE_EDGE,
             "volumeHeight": Size.VOLUME_HEIGHT,
             "volumeTrack": Size.VOLUME_TRACK,
             "volumeCapWidth": Size.VOLUME_CAP_WIDTH,

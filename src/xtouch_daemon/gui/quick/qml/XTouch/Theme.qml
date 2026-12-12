@@ -11,6 +11,7 @@ QtObject {
     readonly property var colors: backend.colors
     readonly property var hardware: backend.hardware
     readonly property var lcd: backend.lcd
+    readonly property var lcdEdge: backend.lcdEdge
     readonly property var layer: backend.layer
     readonly property var wash: backend.wash
     readonly property var space: backend.space
