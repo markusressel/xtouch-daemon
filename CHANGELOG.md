@@ -25,6 +25,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A switch of a channel with choices (Select, `channel ... choose`, Home Assistant) keeps the new choice until the
+  sound server reports its output as the default, for at most 3 seconds. Before, the strip went back to the old
+  choice for a moment, and its fader and volume jumped there and back.
+
 - Loudness filter: Mute of an `apps` strip with `loudness` also shows when you mute all its applications elsewhere
   (e.g. in a mixer): the LED lights, and Mute on the control surface unmutes them again. Before, only a mute of the
   filter showed.
