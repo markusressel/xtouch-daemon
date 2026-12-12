@@ -82,6 +82,15 @@ def test_the_virtual_device_is_offered_while_the_daemon_waits_for_it(
         (DAEMON, snapshot(), True, False, "Unsaved changes", Tone.NEUTRAL),
         (DAEMON, snapshot(config=fingerprint(OTHER)), False, True, "Applying…", Tone.NEUTRAL),
         (DAEMON, snapshot(config=fingerprint(OTHER)), False, False, "Not on the device yet", Tone.WARN),
+        # the file had errors at the start
+        (
+            DAEMON,
+            dataclasses.replace(snapshot(config=fingerprint(OTHER)), last_good=True),
+            False,
+            False,
+            "Runs the last good version",
+            Tone.WARN,
+        ),
     ],
 )
 def test_whether_the_device_runs_the_saved_file(

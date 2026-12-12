@@ -31,12 +31,14 @@ from xtouch_daemon.audio.meter import PW_RECORD
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.audio_strips import AppsStripConfig
 from xtouch_daemon.config.base import ConfigError
-from xtouch_daemon.config.files import default_config_path, load_config, parse_config
+from xtouch_daemon.config.files import default_config_path, parse_config, read_config
 from xtouch_daemon.config.model import Config
 from xtouch_daemon.daemon.actions import channel_views
 from xtouch_daemon.daemon.binder import SlotMixer
 from xtouch_daemon.daemon.device_memory import DEVICES_FILE_NAME, DeviceMemory
+from xtouch_daemon.daemon.heartbeat import Heartbeat
 from xtouch_daemon.daemon.homeassistant import SlotEntities
+from xtouch_daemon.daemon.last_good import LAST_GOOD_FILE_NAME, keep
 from xtouch_daemon.daemon.metrics import readings
 from xtouch_daemon.daemon.rig import Rig
 from xtouch_daemon.daemon.slots import PROCESS_INTERVAL, focused_apps
@@ -193,6 +195,7 @@ class Daemon(Rig):
         hass: HomeAssistant | None = None,
         easyeffects: EasyEffects | None = None,
         loudness: LoudnessFilters | None = None,
+        last_good: str | None = None,
     ):
         """
         `bridge` is by default the one of the [mqtt] section, if there is one. `capture_command` is what the meters
@@ -206,6 +209,8 @@ class Daemon(Rig):
         to Home Assistant for the parts bound to its entities (it connects while the configuration has some, with
         `[homeassistant]`); the twins read it too. `easyeffects` is the connection to EasyEffects for the buttons and
         LEDs of `{ easyeffects = ... }`, `loudness` runs the loudness filters of the channels with `loudness`.
+        `last_good`: the errors of the file when `config` is the last good configuration instead (see
+        `daemon.last_good`).
         """
         self.players = players
         self.config = config
@@ -230,9 +235,17 @@ class Daemon(Rig):
         """The virtual twins (see `daemon.twin`), by the client of the live view that asked for them."""
         self._closing: set[asyncio.Task[None]] = set()
         """The twins that ended and are stopping (see `_close_twin()`): the shutdown waits for them."""
+        self.last_good = last_good
+        """
+        The errors of the file while the daemon runs the last good configuration instead (a start with a file that has
+        errors), None while it runs the file. The next file that loads ends it.
+        """
+        self._last_good_file = state_dir / LAST_GOOD_FILE_NAME if state_dir is not None else None
         self._file_stamp = self._stamp()
-        self.file_taken = self._file_text()
+        self.file_taken = None if last_good is not None else self._file_text()
         """The `text_hash()` of the text of the file `file_config` comes from; None for none (e.g. no file)."""
+        self.heartbeat = Heartbeat(systemd.watchdog_seconds())
+        """Tells systemd that the event loop runs, and measures its lag (see `daemon.heartbeat`)."""
         self.code: str | None = None
         """The code the daemon runs (see `system.code`), once known: it is read in a thread as the daemon starts."""
         self.device_plugged = False
@@ -351,9 +364,8 @@ class Daemon(Rig):
         systemd.reloading()
         # also for a file with errors: the watch of a preview loads a changed file once
         self._file_stamp = self._stamp()
-        text = self._file_text()
         try:
-            config = load_config(self.config_path)
+            config, text = read_config(self.config_path)
         except ConfigError as e:
             _LOGGER.error(f"Keeping the current configuration: {e}")
             self._back_to_file("the configuration file has errors, the device runs the one before")
@@ -370,7 +382,12 @@ class Daemon(Rig):
             port = device_port(config.device.name, config.device.virtual)
             self._device_switch = asyncio.create_task(self.surface.use(port), name="device switch")
         self.file_config = config
-        self.file_taken = text
+        self.file_taken = text_hash(text) if text is not None else None
+        if self.last_good is not None:
+            _LOGGER.info("The configuration file loads again: it replaces the last good configuration")
+            self.last_good = None
+        if self._last_good_file is not None and text is not None:
+            keep(self._last_good_file, self.config_path, text)
         self._end_preview("the configuration file was loaded")
         self._use(config)
         _LOGGER.info("Configuration loaded again")
@@ -911,6 +928,7 @@ class Daemon(Rig):
         self._in_background(self.follow(), "slots")
         self._in_background(self._watch_twins(), "virtual twins")
         self._in_background(self._watch_file(), "configuration file")
+        self._in_background(self.heartbeat.run(), "heartbeat")
         self._in_background(self._watch_device_plugged(), "the device while virtual")
         if self.live is not None:
             # not one of the parts: the daemon works without it. It stops last, after the shutdown sequence, which the
@@ -1076,6 +1094,7 @@ class Daemon(Rig):
             broken_touch=tuple(sorted(index + 1 for index in self.surface.broken_touch)),
             channels=channel_views(self.mixer.channels, self.mixer.kinds),
             hide_streams=self.config.behavior.hide_streams,
+            last_good=self.last_good is not None,
         )
 
     def _status(self) -> str:
@@ -1089,7 +1108,8 @@ class Daemon(Rig):
             mqtt += ", Home Assistant connected" if self.hass.connected else ", waiting for Home Assistant"
         preview = ", previewing unsaved changes of the GUI" if self.previewing else ""
         test = ", testing the device" if self.testing else ""
-        return f"STATUS={surface}, {sound}{mqtt}{preview}{test}"
+        last_good = ", the file has errors: running the last good configuration" if self.last_good is not None else ""
+        return f"STATUS={surface}, {sound}{mqtt}{preview}{test}{last_good}"
 
 
 def _refused(request: DaemonRequest) -> Reply | None:

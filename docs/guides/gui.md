@@ -586,6 +586,7 @@ Next to Save and apply, a pill says what the control surface runs. A click tells
 | On the device · simulated | The control surface shows the what-if of Simulate. |
 | Paused: problems | The configuration has problems and is not sent. |
 | Not running, Not on the device yet | What is wrong. For "Not on the device yet" the daemon did not take the file; its log says why (View → [Log](#log)). |
+| Runs the last good version | The file had errors when the daemon started, so the control surface runs the last version that loaded (see [A file with errors at the start](../configuration/index.md#a-file-with-errors-at-the-start)). Fix the errors and save. |
 
 ### Preview
 

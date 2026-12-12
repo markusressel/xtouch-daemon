@@ -113,6 +113,21 @@ so. A changed `[device] name` or `virtual` needs no restart: the daemon connects
 The GUI applies a file when you save it: it reloads the running daemon, or offers a restart when one is needed, and
 tells you whether the daemon took the file.
 
+### A file with errors at the start
+
+Each time the daemon loads your file, it keeps a copy of it: `~/.local/state/xtouch-daemon/last-good.toml`, readable
+by you alone. When the daemon starts and your file has errors, it runs this copy instead. Your control surface keeps
+working, e.g. after a typo, or after an update that no longer takes an option of your file. The daemon tells you so:
+
+- The log lists the errors of the file and says that the daemon runs the last good configuration.
+- `systemctl --user status xtouch-daemon` ends its status line with "the file has errors: running the last good
+  configuration".
+- The pill of the [GUI](../guides/gui.md#what-the-x-touch-runs) says "Runs the last good version".
+
+Fix the errors and save the file: the daemon takes it as usual, and the copy follows. Without a copy (the first start,
+or a copy that has errors too), the daemon ends with the errors, as `check-config` shows them. systemd starts it
+again, after a longer wait each time, up to a minute, until the file loads.
+
 ## Complete example
 
 The `device` values are the names of one computer: replace them with the ones `xtouch-daemon list-devices` prints.

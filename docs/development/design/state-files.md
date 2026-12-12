@@ -10,9 +10,10 @@ default `~/.local/state/xtouch-daemon/` (`system/instance.py` `state_dir()`).
 | `slots.json` | `daemon/slot_files.py` | The overrides of states and the mode picked by hand. |
 | `people.json` | `daemon/slot_files.py` | The order of the people. |
 | `devices.json` | `daemon/device_memory.py` | The sound devices the daemon saw, for the GUI's suggestions, with the volume and Mute each had when it went (for the mixer). A device not seen for 90 days is forgotten. |
+| `last-good.toml` | `daemon/last_good.py` | The text of the last configuration file that loaded, after a line with the path of that file. A start with a file that has errors runs it (see [Configuration](../../configuration/index.md#a-file-with-errors-at-the-start)). Mode 600: it may hold secrets. Rewritten only when the text changed. |
 | `loudness.json` | `audio/loudness.py` | The even loudness switched with the buttons (on or off, the profile) by channel, with the configuration it was switched from: a change of the configuration wins. |
 
-Together they are about 2 KB. A `layout` file there comes from the layouts that the slots replaced
+Together they are about 2 KB, plus the size of the configuration file. A `layout` file there comes from the layouts that the slots replaced
 ([history](../history/layouts.md)); nothing reads it any more, and it can be deleted.
 
 ## How they are written

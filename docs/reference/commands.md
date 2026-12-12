@@ -52,6 +52,15 @@ The daemon notes its process and configuration file in `$XDG_RUNTIME_DIR/xtouch-
 serves what the control surface shows on `$XDG_RUNTIME_DIR/xtouch-daemon.sock` for the [GUI](../guides/gui.md). A second
 daemon prints the process of the first and exits.
 
+A file with errors ends the daemon with exit code 1, unless it has a copy of the last version of that file that
+loaded: then it runs that copy (see
+[A file with errors at the start](../configuration/index.md#a-file-with-errors-at-the-start)). The copy belongs to one
+file: a daemon with another `-c FILE` doesn't run it, but its own start replaces it.
+
+The daemon logs a warning when its event loop was blocked for 0.5 s or more. Under systemd's watchdog it tells systemd
+`WATCHDOG=1` every second (see [`install-service`](#install-service)); in a terminal it doesn't. A crash in native code
+or a `SIGABRT` prints the stacks of all threads to stderr.
+
 Signals:
 
 | Signal | Effect |
@@ -435,8 +444,17 @@ xtouch-daemon install-service [--now] [--remove-override]
 ```
 
 Writes the systemd user unit `~/.config/systemd/user/xtouch-daemon.service` for the installed `xtouch-daemon` and
-reloads systemd. `--now` also enables and starts it. The unit is `Type=notify`, reloads with `SIGHUP` and restarts
-on failure.
+reloads systemd. `--now` also enables and starts it. The unit:
+
+- is `Type=notify` and reloads with `SIGHUP`;
+- restarts the daemon on failure, after 2 s, and after a longer wait for each failure in a row, up to 60 s
+  (`RestartSteps=5`, `RestartMaxDelaySec=60`, from systemd 254 on; an older systemd ignores them with a warning);
+- watches the daemon: it tells systemd every second that its event loop runs. After 30 s without that (`WatchdogSec=30`)
+  systemd ends it with `SIGABRT` and starts it again. The stacks of the daemon's threads go to the log, so the log shows
+  where it hung;
+- gives the shutdown sequence 30 s (`TimeoutStopSec=30`), then ends the daemon with `SIGKILL`.
+
+A unit written by an older version lacks the watchdog and the longer waits: run `install-service` again.
 
 The [Arch Linux package](../getting-started/install.md#arch-linux) installs its unit as
 `/usr/lib/systemd/user/xtouch-daemon.service`. There `install-service` writes no file: it reloads systemd, and with

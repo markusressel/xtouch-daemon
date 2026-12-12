@@ -93,7 +93,8 @@ what it shows, and `xtouch-daemon why browser` where the channel `browser` is, s
 The inspector of the slot in the GUI shows the same.
 
 **A change does not show on the control surface.** If the file has errors, the daemon logs them and keeps the old configuration:
-run `xtouch-daemon check-config`. A changed `[mqtt]` section needs `systemctl --user restart xtouch-daemon`. The
+run `xtouch-daemon check-config`. A start with errors in the file runs the
+[last good configuration](../configuration/index.md#a-file-with-errors-at-the-start). A changed `[mqtt]` section needs `systemctl --user restart xtouch-daemon`. The
 [GUI](gui.md#save-and-apply) tells whether the control surface runs the saved file.
 
 <a id="no-display"></a>**A program works in a terminal, but not from the daemon.** For example, a `poll` with `xrandr`

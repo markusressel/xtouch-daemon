@@ -40,6 +40,15 @@ ExecStart={exec_start} run
 ExecReload=kill -HUP $MAINPID
 Restart=on-failure
 RestartSec=2
+# each restart in a row waits longer, up to a minute: a start that fails (e.g. a configuration with errors and no
+# last good one) doesn't loop every 2 s
+RestartSteps=5
+RestartMaxDelaySec=60
+# the daemon tells systemd every second that its event loop runs; after 30 s of silence systemd ends it with SIGABRT
+# (the stacks of its threads go to the log) and restarts it
+WatchdogSec=30
+# the shutdown sequence takes a few seconds; one that hangs ends with SIGKILL
+TimeoutStopSec=30
 # SIGTERM to the daemon alone: it moves the streams out of its loudness filters before it ends them (a filter that
 # goes away under a stream pauses a browser); what is left gets SIGKILL after it
 KillMode=mixed
@@ -65,6 +74,22 @@ def notify(*states: str) -> bool:
     except OSError:
         return False
     return True
+
+
+def watchdog_seconds() -> float | None:
+    """
+    Seconds within which systemd wants to hear `WATCHDOG=1` (`WatchdogSec=` of the unit), None when it watches
+    nothing: e.g. `run` in a terminal.
+    """
+    usec = os.environ.get("WATCHDOG_USEC")
+    pid = os.environ.get("WATCHDOG_PID")
+    if not usec or (pid and pid != str(os.getpid())):
+        return None
+    try:
+        seconds = int(usec) / 1_000_000
+    except ValueError:
+        return None
+    return seconds if seconds > 0 else None
 
 
 def reloading() -> bool:
