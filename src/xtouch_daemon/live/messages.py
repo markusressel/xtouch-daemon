@@ -21,7 +21,7 @@ VERSION = 2
 """Changes when a line means something else; a client ignores lines of another version."""
 
 
-FEATURES = ("preview", "mode", "override", "play", "situation", "on_device", "test", "log", "act", "mix")
+FEATURES = ("preview", "mode", "override", "play", "situation", "on_device", "test", "log", "act", "mix", "custom")
 """The requests this daemon takes. An older daemon tells none, so the GUI knows that it can't preview."""
 
 
@@ -299,6 +299,18 @@ class SlotsState:
 
 
 @dataclass(frozen=True)
+class ButtonView:
+    """A button of a custom channel that does something when pressed: what `Act` "press" can do to it."""
+
+    name: str
+    """The button: `select`, `rec`, `solo` or `mute`."""
+    tip: str
+    """What a press does, in a sentence, e.g. "Runs a program of your own."."""
+    led: str = "off"
+    """Its LED as the strip shows it: "off", "on" or "flash"."""
+
+
+@dataclass(frozen=True)
 class ChannelView:
     """A channel of the configuration, whether a strip shows it or not: what `Act` can do to it."""
 
@@ -339,6 +351,19 @@ class ChannelView:
     """The node name of the device of each of its `choices`, in their order; empty for one whose device isn't there."""
     choice_patterns: tuple[str, ...] = ()
     """The `device` of each of its `choices` in the configuration (a name, a description or a wildcard)."""
+    value: float | None = None
+    """
+    The value of the fader of a custom channel (else of its encoder), in its own units between `value_min` and
+    `value_max`; None while it is not known, or for a channel without one. `Act` "value" sets it.
+    """
+    value_min: float = 0.0
+    value_max: float = 1.0
+    value_text: str = ""
+    """The value as its `format` writes it, e.g. `72%`; empty while it is not known."""
+    level: float | None = None
+    """The level of the `meter` of a custom channel, 0..1; None without one, or while it is not known."""
+    buttons: tuple[ButtonView, ...] = ()
+    """The buttons of a custom channel that do something when pressed (`Act` "press"), in the order of the strip."""
 
 
 @dataclass(frozen=True)

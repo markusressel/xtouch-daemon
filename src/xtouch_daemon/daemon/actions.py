@@ -8,15 +8,17 @@ from collections.abc import Mapping
 from typing import Any, get_args
 
 from xtouch_daemon.config.loudness import Profile
-from xtouch_daemon.hardware.protocol import Color
-from xtouch_daemon.live.messages import Act, ChannelView, Reply
+from xtouch_daemon.hardware.protocol import Color, Led
+from xtouch_daemon.live.messages import Act, ButtonView, ChannelView, Reply
 from xtouch_daemon.strips.apps import AppStrip
 from xtouch_daemon.strips.base import StripController, VolumeStrip
+from xtouch_daemon.strips.custom import CustomStrip
+from xtouch_daemon.strips.describe import button_text
 from xtouch_daemon.strips.device import ChoiceStrip, DeviceStrip
 
 CHANNEL = "channel:"
 """The prefix of a target that is a channel: `channel:main_output`."""
-ACTIONS = ("choose", "volume", "mute", "loudness", "loudness_profile")
+ACTIONS = ("choose", "volume", "mute", "loudness", "loudness_profile", "value", "press")
 """The actions on a channel."""
 PROFILES: tuple[Profile, ...] = get_args(Profile)
 
@@ -42,6 +44,10 @@ def act(channels: Mapping[str, StripController], request: Act) -> Reply:
             if not isinstance(controller, AppStrip) or controller.filters is None:
                 return _no("unknown_action", f"{name} has no even loudness")
             return (_loudness if request.action == "loudness" else _profile)(name, controller, request.args)
+        case "value" | "press":
+            if not isinstance(controller, CustomStrip):
+                return _no("unknown_action", f"{name} is no custom channel")
+            return (_value if request.action == "value" else _press)(name, controller, request.args)
         case _:
             return _no("unknown_action", f"There is no action {request.action} ({', '.join(ACTIONS)})")
 
@@ -113,6 +119,27 @@ def _mute(name: str, strip: VolumeStrip, args: dict[str, Any]) -> Reply:
         return Reply("act", True, f"{name}: {said} already", data=data)
     strip.set_mute(wanted)
     return Reply("act", True, f"{name}: {said}", data=data)
+
+
+def _value(name: str, strip: CustomStrip, args: dict[str, Any]) -> Reply:
+    """`{"value": 0.7}` sets the value of a custom channel as its fader does, in its units, within its range."""
+    value = args.get("value")
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        return _no("bad_args", "Give a value (a number)")
+    bound = strip.set_value(float(value))
+    if bound is None:
+        return _no("idle", f"{name} has no value to set now")
+    return Reply("act", True, f"{name}: {bound.text()}", data={"channel": name, "value": bound.value})
+
+
+def _press(name: str, strip: CustomStrip, args: dict[str, Any]) -> Reply:
+    """`{"button": "mute"}` does what a press of the button of the strip does."""
+    button = args.get("button")
+    if not isinstance(button, str):
+        return _no("bad_args", "Give a button (select, rec, solo or mute)")
+    if not strip.press(button):
+        return _no("unknown_action", f"A press of {button} does nothing on {name}")
+    return Reply("act", True, f"{name}: {button}", data={"channel": name, "button": button})
 
 
 def _loudness(name: str, strip: AppStrip, args: dict[str, Any]) -> Reply:
@@ -210,6 +237,7 @@ def _view(name: str, controller: StripController, kind: str) -> ChannelView:
         streams = tuple(sorted(controller.streams))
         if (filters := controller.filters) is not None and controller.loudness is not None:
             loudness, profile = filters.is_on(controller.loudness), filters.profile(controller.loudness)
+    custom = _custom(controller) if isinstance(controller, CustomStrip) else {}
     return ChannelView(
         name,
         choices,
@@ -228,7 +256,26 @@ def _view(name: str, controller: StripController, kind: str) -> ChannelView:
         controller.identity.name,
         choice_devices,
         choice_patterns,
+        **custom,
     )
+
+
+def _custom(strip: CustomStrip) -> dict[str, Any]:
+    """What a custom channel tells: its value, the level of its meter, and the buttons whose press does something."""
+    bound = strip.value()
+    return {
+        "value": bound.value if bound is not None else None,
+        "value_min": bound.low if bound is not None else 0.0,
+        "value_max": bound.high if bound is not None else 1.0,
+        "value_text": bound.text() if bound is not None else "",
+        "level": strip.level(),
+        "buttons": tuple(
+            ButtonView(name, button_text(setup) or "", _LEDS[led]) for name, (setup, led) in strip.pressable().items()
+        ),
+    }
+
+
+_LEDS = {Led.OFF: "off", Led.ON: "on", Led.FLASH: "flash"}
 
 
 def _color_name(color: Color) -> str:

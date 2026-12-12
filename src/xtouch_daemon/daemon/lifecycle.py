@@ -322,6 +322,7 @@ class Daemon(Rig):
             processes=self._scan_processes,
             commands=self.commands,
             on_presence=self.wake_slots,
+            on_change=self._changed,
         )
 
     def _configure_surface(self, config: Config) -> None:

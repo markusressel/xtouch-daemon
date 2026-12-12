@@ -2,20 +2,24 @@
 Actions of other programs on the channels (`live.Act`): the reply, and that they run the code of the button.
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 from tests.support.audio import FakeBackend, output, stream
 from tests.support.hardware import RecordingSurface
-from tests.support.strips import ID
+from tests.support.strips import ID, build
 from tests.support.tasks import settle
+from tests.support.watches import ProgramCommands
 from xtouch_daemon.audio.loudness import LoudnessFilters
 from xtouch_daemon.audio.model import AudioState, Direction
 from xtouch_daemon.config.audio_strips import ChoiceConfig
+from xtouch_daemon.config.strips import CustomStripConfig
 from xtouch_daemon.daemon.actions import act, channel_views
 from xtouch_daemon.hardware.protocol import fader_value
-from xtouch_daemon.live.messages import Act, ChannelView, Reply
+from xtouch_daemon.live.messages import Act, ButtonView, ChannelView, Reply
 from xtouch_daemon.strips.apps import AppGroupStrip
-from xtouch_daemon.strips.base import Look, StripEnv
+from xtouch_daemon.strips.base import Look, StripController, StripEnv
+from xtouch_daemon.strips.custom import CustomStrip
 from xtouch_daemon.strips.device import ChoiceStrip
 
 CHOICES = (
@@ -83,7 +87,7 @@ async def test_choose_switches_as_select_does_and_says_why_not(
     unknown = act(channels, Act("channel:main_output", "media", {}))
     assert (unknown.code, unknown.message) == (
         "unknown_action",
-        "There is no action media (choose, volume, mute, loudness, loudness_profile)",
+        "There is no action media (choose, volume, mute, loudness, loudness_profile, value, press)",
     )
 
 
@@ -172,3 +176,43 @@ async def test_loudness_and_its_profile_go_as_the_buttons_do(
     assert do("loudness", toggle=True).code == "unknown_action"
     assert channel_views(channels, {})[0].loudness is None
     strip.close()
+
+
+async def test_a_custom_channel_sets_its_value_and_presses_its_buttons_as_its_strip_does(
+    surface: RecordingSurface, env: StripEnv
+) -> None:
+    commands = ProgramCommands()
+    setup = CustomStripConfig.model_validate(
+        {
+            "type": "custom",
+            "fader": {"set": "brightness {value}", "min": 0.3, "max": 1.0, "format": "{value:.0%}"},
+            "meter": {"watch": "level --watch", "min": 0, "max": 1},
+            "mute": {"press": {"run": "blackout"}, "led": {"watch": "black --watch"}},
+        }
+    )
+    strip = build(setup, surface.strips[0], replace(env, commands=commands))
+    assert isinstance(strip, CustomStrip)
+    channels: dict[str, StripController] = {"screen": strip}
+
+    def do(action: str, **args: object) -> Reply:
+        return act(channels, Act("channel:screen", action, args))
+
+    commands.print_to("level --watch", "0.25")
+    commands.print_to("black --watch", "on")
+    assert do("value", value=0.8).data == {"channel": "screen", "value": 0.8}
+    await settle()
+    assert commands.runs[-1] == ["brightness", "0.8"]
+    # its fader follows, as for a turn of the encoder
+    assert surface.strips[0].fader == fader_value((0.8 - 0.3) / 0.7)
+    assert do("value", value=5).data == {"channel": "screen", "value": 1.0}
+    view = channel_views(channels, {"screen": "custom"})[0]
+    assert (view.value, view.value_min, view.value_max, view.value_text, view.level) == (1.0, 0.3, 1.0, "100%", 0.25)
+    assert view.buttons == (ButtonView("mute", "Runs a program of your own.", "on"),)
+    assert do("press", button="mute").ok
+    await settle()
+    assert commands.runs[-1] == ["blackout"]
+    assert do("press", button="solo").code == "unknown_action"
+    assert do("value", value="bright").code == "bad_args"
+    assert do("volume", volume=40).code == "unknown_action"
+    strip.close()
+    await commands.wait_closed()

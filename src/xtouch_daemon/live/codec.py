@@ -10,6 +10,7 @@ from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.messages import (
     VERSION,
     Act,
+    ButtonView,
     ChannelView,
     EndLog,
     EndPreview,
@@ -158,6 +159,13 @@ def _channel(value: dict[str, Any]) -> ChannelView:
         value.get("name", ""),
         tuple(value.get("choice_devices", ())),
         tuple(value.get("choice_patterns", ())),
+        # a daemon before custom channels in the mixer tells none of these
+        value.get("value"),
+        float(value.get("value_min", 0.0)),
+        float(value.get("value_max", 1.0)),
+        value.get("value_text", ""),
+        value.get("level"),
+        tuple(ButtonView(**button) for button in value.get("buttons", ())),
     )
 
 

@@ -28,6 +28,8 @@ from xtouch_daemon.live.codec import (
 )
 from xtouch_daemon.live.messages import (
     FEATURES,
+    ButtonView,
+    ChannelView,
     EndPreview,
     EndTest,
     HoldReason,
@@ -226,6 +228,18 @@ def test_a_snapshot_goes_through_a_line(surface: RecordingSurface):
     assert decode(encode(sounding).replace(b',"sounding":["out","game"]', b"")) == dataclasses.replace(
         sounding, sounding=()
     )
+    # a custom channel with its value, meter and buttons; a client before them reads the rest
+    screen = ChannelView(
+        "screen",
+        kind="custom",
+        value=0.7,
+        value_min=0.3,
+        value_text="70%",
+        level=0.7,
+        buttons=(ButtonView("mute", "x"),),
+    )
+    with_custom = Snapshot("abc", True, False, None, snapshot.strips, channels=(screen,))
+    assert decode(encode(with_custom)) == with_custom
     with pytest.raises(ValueError, match="Expecting value"):
         decode(b"garbage")
 

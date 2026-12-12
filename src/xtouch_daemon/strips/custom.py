@@ -308,6 +308,8 @@ class CustomStrip(StripController):
         """Called when the values are others: the strip switched to another target (`ValueSource`)."""
         self.on_presence: Callable[[], None] = lambda: None
         """Called when `presence` changed."""
+        self.on_change: Callable[[], None] = lambda: None
+        """Called when a value or a watch changed (the live view tells them)."""
         self._shared: dict[tuple[object, ...], BoundValue | Line] = {}
         targets: tuple[Target | None, ...] = config.targets or (None,)
         self.targets = [
@@ -413,6 +415,7 @@ class CustomStrip(StripController):
             self._presence = presence
             self.on_presence()
         self.show()
+        self.on_change()
 
     def _remember_colors(self) -> None:
         for programs in self.targets:
@@ -582,6 +585,11 @@ class CustomStrip(StripController):
 
     def held_meter(self, point: MeterPoint) -> Lit | None:
         """The level `meter` is bound to, over the LEDs of the meter; nothing while it is not known."""
+        level = self.level()
+        return Lit(round(level * METER_MAX)) if level is not None else None
+
+    def level(self) -> float | None:
+        """The level `meter` is bound to, 0..1; None while it is not known, or without a meter."""
         meter = self.config.meter
         level: float | None = None
         if self.absent:
@@ -596,7 +604,7 @@ class CustomStrip(StripController):
                 level = max(0.0, min(100.0, float(state))) / 100 if state is not None else None
             except ValueError:
                 level = None
-        return Lit(round(level * METER_MAX)) if level is not None else None
+        return level
 
     def notify(self, text: str) -> None:
         """Shows `text` on the second line for NOTICE_TIME."""
@@ -701,6 +709,44 @@ class CustomStrip(StripController):
 
     def cancel_press(self, button: Button) -> None:
         self._presses.cancel(button)
+
+    # -- other programs (`live.Act`) ----------------------------------------------------------------------------
+
+    def value(self) -> BoundValue | None:
+        """What `set_value` sets: the value of the fader, else of the encoder; None without one or while absent."""
+        return None if self.absent else self.current.run_value()
+
+    def set_value(self, value: float) -> BoundValue | None:
+        """Sets the value as the fader does (clamped to its range; the fader follows); None without one."""
+        bound = self.value()
+        if bound is None:
+            return None
+        bound.set(value)
+        self._set_by_hand(bound)
+        self.show()
+        return bound
+
+    def pressable(self) -> dict[str, tuple[ButtonSetup, Led]]:
+        """The buttons whose press does something, by name, with their LED; none while absent."""
+        if self.absent:
+            return {}
+        return {
+            name: (setup, self._led(button, setup))
+            for button, name in BUTTONS.items()
+            if (setup := self.config.button(name)).press != "off"
+        }
+
+    def press(self, name: str) -> bool:
+        """Does what a press of the button does (not a hold), at once; False for a button whose press does nothing."""
+        button = next((each for each, named in BUTTONS.items() if named == name), None)
+        if button is None or name not in self.pressable():
+            return False
+        action = self.config.button(BUTTONS[button]).press
+        self.act(button, action, True)
+        if action == "homeassistant":
+            # its event has a press and a release
+            self.act(button, action, False)
+        return True
 
     def act(self, button: Button, action: Action, down: bool) -> None:
         """Does an action of a button: once (`down`), or for `homeassistant` the press and the release."""
