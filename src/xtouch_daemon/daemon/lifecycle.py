@@ -271,7 +271,9 @@ class Daemon(Rig):
         self.supervisor = Supervisor(self._health_changed)
         """The components that run as long as the daemon, started again when they fail (see `system.tasks`)."""
         self._tasks = Tasks()
-        """What the daemon does in the background and that ends (the availability on MQTT, twins that stop)."""
+        """What the daemon does in the background and that ends (e.g. the availability on MQTT)."""
+        self._closing = Tasks()
+        """The twins that ended and are stopping (see `_close_twin()`): the shutdown waits for them, uncancelled."""
         self.heartbeat = Heartbeat(systemd.watchdog_seconds())
         """Tells systemd that the event loop runs, and measures its lag (see `daemon.heartbeat`)."""
         self.code: str | None = None
@@ -388,10 +390,14 @@ class Daemon(Rig):
         Loads the configuration again. A configuration with errors is reported and the current one kept. A preview
         ends: the file runs again (the one before, if the file can't be used).
         """
-        taken = False
+        taken: bool | None = None
         # never raises: neither SIGHUP's callback nor the watch of the file may end on a bug in it
         with contained("loading the configuration again"):
             taken = self._reload()
+        if taken is None:
+            # after RELOADING=1: `systemctl reload` waits for it
+            systemd.notify("READY=1", "STATUS=Loading the configuration failed, see the log")
+            taken = False
         self.reloads[taken] += 1
         return taken
 
@@ -412,14 +418,18 @@ class Daemon(Rig):
             self._back_to_file("the [mqtt] section of the file changed, the device runs the file before")
             systemd.notify("READY=1", "STATUS=The [mqtt] section changed, restart the daemon")
             return False
-        self._end_preview("the configuration file was loaded")
+        previewer = self._previewer
+        # the real situation before the configuration runs; the previewer is told below how it went
+        self._end_preview("the configuration file changed", tell=False)
         if not self._use(config):
             if self.config is not self.file_config:
                 # it went back to the preview's
                 self._use(self.file_config)
             _LOGGER.error("Keeping the current configuration: the new one could not be used")
+            self._tell_ended(previewer, "the configuration file changed but could not be used, the file before runs")
             systemd.notify("READY=1", "STATUS=The configuration could not be used, see the log")
             return False
+        self._tell_ended(previewer, "the configuration file was loaded")
         before = self.file_config.device
         if (config.device.name, config.device.virtual) != (before.name, before.virtual):
             # another device: the strips show the same on it once it is connected
@@ -442,13 +452,19 @@ class Daemon(Rig):
         same broker too; and its connection to Home Assistant. False if that failed (a bug, e.g. in building a strip
         for a valid configuration): the failure is logged, and the configuration that ran before runs again.
         """
-        before = self.config
+        before, voip = self.config, self.voip
         try:
             self._apply(config)
         except Exception as e:
             report("running the configuration", e, BOUNDARY)
             if before is not config:
                 with contained("running the configuration before again"):
+                    if self.voip is not voip:
+                        # the provider that ran, with its plugins and people (its run was cancelled)
+                        self.voip = voip
+                        self._start_voip()
+                    # what failed may have set it or not: the rest is compared with what ran
+                    self.config = before
                     self._apply(before)
             return False
         return True
@@ -740,7 +756,7 @@ class Daemon(Rig):
         session = self._twins.pop(client, None)
         if session is None:
             return
-        self._tasks.spawn(self._close_twin(session), "virtual twin closing")
+        self._closing.spawn(self._close_twin(session), "virtual twin closing")
         if not self._stopping:
             self._connect_hass()
         if why is not None and self.live is not None:
@@ -825,6 +841,11 @@ class Daemon(Rig):
         _LOGGER.info(f"The preview ended, {reason}")
         self._changed()
         return True
+
+    def _tell_ended(self, previewer: object | None, reason: str) -> None:
+        """Tells the client whose preview ended why, if there was one."""
+        if previewer is not None and self.live is not None:
+            self.live.tell(previewer, Reply("ended", True, reason))
 
     def _back_to_file(self, reason: str, tell: bool = True) -> None:
         """Ends the preview, if one runs, and runs the configuration of the file again."""
@@ -1078,6 +1099,8 @@ class Daemon(Rig):
             await asyncio.gather(self._watchdog, return_exceptions=True)
         self._tasks.cancel()
         await self._tasks.wait_closed()
+        # their meters' processes end on their own: a cancel would leave them unwaited
+        await self._closing.wait_closed()
         await self.desk.wait_closed()
         await self.commands.wait_closed()
 

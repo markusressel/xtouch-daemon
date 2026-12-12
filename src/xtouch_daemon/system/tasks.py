@@ -15,8 +15,9 @@ never take the parts down that have nothing to do with it (a meter's bug must no
 - `guarded()` and `contained()`: a boundary where a producer calls its consumers (the sound server tells the strips
   what changed). A consumer's exception is logged and counted; the producer goes on, and so do the other consumers.
 
-The same failure is logged with its traceback once (see `report()`), then only counted: a bug on every snapshot of
-the sound server would fill the journal over weeks.
+A task or boundary logs the same failure with its traceback once (see `report()`), then only counts it: a bug on
+every snapshot of the sound server would fill the journal over weeks. A supervised component logs a line at each
+failure (at most one a minute, by its backoff), with the traceback at the first of a streak.
 """
 
 import asyncio
@@ -81,7 +82,13 @@ def spawn[T](coroutine: Coroutine[Any, Any, T], name: str) -> asyncio.Task[T]:
     Runs `coroutine` in a task named `name`, kept until it ended; an exception (not a cancellation) is logged and
     counted. For a task that its owner keeps in a field, or that nobody needs to wait for.
     """
-    task = asyncio.get_running_loop().create_task(coroutine, name=name)
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        # never awaited otherwise, and Python would warn about it
+        coroutine.close()
+        raise
+    task = loop.create_task(coroutine, name=name)
     _running.add(task)
     task.add_done_callback(_running.discard)
     task.add_done_callback(_done)

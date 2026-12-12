@@ -109,6 +109,7 @@ class SlotMixer:
         `on_change` is called when a value or a watch of a custom channel changed, also of one on no strip (the live
         view tells them).
         """
+        self._closed = False
         self.setup = config.slots
         self.config = config
         self.engine = engine
@@ -464,6 +465,10 @@ class SlotMixer:
                     controller.carry(old)
 
     def close(self) -> None:
+        """Stops its controllers; once (a reload that failed half way closes it again when it goes back)."""
+        if self._closed:
+            return
+        self._closed = True
         self.controls.close()
         for line in self.state_commands.values():
             line.close()

@@ -95,8 +95,9 @@ every 100 ms), buttons publish events, which are not retained.
   each controller's `update()` in `SlotMixer.refresh()`, the meters, the device's events, the listeners of the voice
   chat, Home Assistant and MQTT, the lines of a `watch`, the requests of the live view and the X11 callbacks. Tasks
   that end (commands, publishes, filter processes, meter captures) go through `spawn()` or a `Tasks` scope, never a
-  bare `create_task()`: their exceptions are logged, not lost. The same failure is logged with its traceback once,
-  then only counted. The parts that back off or failed are in the status line, `Snapshot.failing` and the metrics
+  bare `create_task()`: their exceptions are logged, not lost. A task or
+  boundary logs the same failure with its traceback once, then only counts it; a supervised part logs a line at each
+  failure, with the traceback at the first one in a row. The parts that back off or failed are in the status line, `Snapshot.failing` and the metrics
   (`xtouch_component_restarts_total`, `xtouch_component_running`, `xtouch_task_failures_total`).
 - **Reload (SIGHUP, or a change of the file):** the file is read again. One with errors is logged and the current
   configuration stays, and so does one whose parts fail to build (a bug, e.g. in a strip): `_use()` runs the
