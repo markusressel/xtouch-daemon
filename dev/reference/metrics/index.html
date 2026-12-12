@@ -3334,6 +3334,24 @@ counter starts at 0 when the daemon starts.</p>
 <td></td>
 <td>The longest lag of the event loop since the daemon started, in seconds.</td>
 </tr>
+<tr>
+<td><code>xtouch_component_restarts_total</code></td>
+<td>counter</td>
+<td><code>component</code></td>
+<td>How often a part of the daemon failed and started again, e.g. <code>meters</code>, <code>sound server</code>.</td>
+</tr>
+<tr>
+<td><code>xtouch_component_running</code></td>
+<td>gauge</td>
+<td><code>component</code></td>
+<td>1 while a part of the daemon runs, 0 while it waits to start again after a failure.</td>
+</tr>
+<tr>
+<td><code>xtouch_task_failures_total</code></td>
+<td>counter</td>
+<td><code>kind</code></td>
+<td>Exceptions the daemon caught and logged: <code>task</code> (work in the background), <code>boundary</code> (a part that another one called), <code>loop</code> (what reached the event loop).</td>
+</tr>
 </tbody>
 </table>
 <h2 id="slots-states-and-modes">Slots, states and modes<a class="headerlink" href="#slots-states-and-modes" title="Permanent link">&para;</a></h2>

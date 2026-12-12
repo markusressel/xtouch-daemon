@@ -3669,6 +3669,12 @@ file: a daemon with another <code>-c FILE</code> doesn't run it, but its own sta
 <p>The daemon logs a warning when its event loop was blocked for 0.5 s or more. Under systemd's watchdog it tells systemd
 <code>WATCHDOG=1</code> every second (see <a href="#install-service"><code>install-service</code></a>); in a terminal it doesn't. A crash in native code
 or a <code>SIGABRT</code> prints the stacks of all threads to stderr.</p>
+<p>A part of the daemon that fails (a bug, or a library that raises) is logged with its traceback and starts again after
+1 s, then after 2, 4, ... up to 60 s; once it ran for 30 s, the next failure waits 1 s again. Meanwhile the status line
+names it, e.g. <code>meters backing off (3 restarts)</code>, and the other parts go on: a failing meter doesn't stop the faders.
+Only the connection to the control surface and the loop of the slots end the daemon, after 5 failures within 60 s,
+with exit code 1; under systemd the unit starts it again. A bug in one strip is logged, and the other strips go on. A
+reload whose configuration can't be run keeps the configuration before, like a file with errors.</p>
 <p>Signals:</p>
 <table>
 <thead>
