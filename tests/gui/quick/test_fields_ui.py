@@ -235,6 +235,12 @@ def test_a_program_of_a_button_shows_its_kind_and_its_command_line_below(ui: Ui)
     hosted.click("suggestion_launch:")
     hosted.settle()
     assert document.get(("channel", "screen", "mute", "press")) == {"launch": ["blackout", "toggle", "-d", "{target}"]}
+    # its label: a name of your own, typed
+    hosted.focus("button_mute_label_text")
+    hosted.type("Black")
+    hosted.key(Qt.Key.Key_Return)
+    hosted.settle()
+    assert document.get(("channel", "screen", "mute", "label")) == "Black"
 
 
 def test_the_watch_or_the_poll_of_a_binding_is_one_field_and_every_is_for_a_poll(ui: Ui):

@@ -23,7 +23,7 @@ from xtouch_daemon.gui.domain.schema import Kind, Option
 from xtouch_daemon.gui.quick.forms.entity_table import sets_value
 from xtouch_daemon.gui.quick.forms.model import spec_of, table_columns, table_model
 
-PART_TITLES = {"press": "Press", "hold": "Hold", "led": "LED"}
+PART_TITLES = {"press": "Press", "hold": "Hold", "led": "LED", "label": "Label"}
 """The names of the parts of a button, for people."""
 PROGRAM_MEANINGS = {
     "launch": "Starts the program.",
@@ -187,6 +187,9 @@ class ButtonLogic:
         return {name: dict(part) for name, part in parts.items() if isinstance(part, Mapping)}  # pyright: ignore[reportUnknownArgumentType]
 
     def placeholder(self, column: Option) -> str:
+        if column.kind == Kind.TEXT:
+            # the label: a name of your own, typed
+            return "none: the name printed on the button"
         if self.inherited is not None:
             return self.inherited(column.name)
         default = getattr(self.defaults(), column.name)
@@ -197,7 +200,7 @@ class ButtonLogic:
         return {
             column.name
             for column in self.columns
-            if column.kind not in (Kind.ACTION, Kind.BINDING)
+            if column.kind not in (Kind.ACTION, Kind.BINDING, Kind.TEXT)
             and texts.get(column.name, "").strip()
             and texts[column.name].strip() not in [text for text, _ in self.items(column)]
         }
@@ -209,7 +212,8 @@ class ButtonLogic:
         lines: list[str] = []
         for column in self.columns:
             text = texts.get(column.name, "").strip()
-            if not text and (column.name in unknown or self.inherited is not None):
+            if column.kind == Kind.TEXT or (not text and (column.name in unknown or self.inherited is not None)):
+                # the label names it: nothing to explain
                 continue
             shown = text or describe_action(getattr(defaults, column.name))
             program = program_table(shown)
@@ -238,7 +242,7 @@ class ButtonLogic:
                     "name": column.name,
                     "title": PART_TITLES.get(column.name, column.title),
                     "tip": column.help,
-                    "editable": column.kind in (Kind.ACTION, Kind.BINDING),
+                    "editable": column.kind in (Kind.ACTION, Kind.BINDING, Kind.TEXT),
                     "placeholder": self.placeholder(column),
                     # a program among them (`run:`) names its kind: picked, it keeps the command line
                     "items": [

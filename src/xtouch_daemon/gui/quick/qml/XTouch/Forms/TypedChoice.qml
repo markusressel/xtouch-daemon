@@ -30,7 +30,8 @@ Item {
         id: edit
         objectName: field.objectName !== "" ? field.objectName + "_text" : ""
         anchors.fill: parent
-        rightPadding: chevron.width + Theme.space.s
+        // without items (a label of your own) a plain text field: no chevron, no list
+        rightPadding: chevron.visible ? chevron.width + Theme.space.s : leftPadding
         readOnly: !field.typed
         placeholderText: field.placeholder
         problem: field.problem
@@ -38,7 +39,8 @@ Item {
         ToolTip.text: field.toolTip
         // typing narrows nothing: the list shows all
         refreshesWhileTyping: false
-        opensWithDown: true
+        opensWithDown: field.items.length > 0
+        suggesting: field.items.length > 0
         provider: text => field.tools.choiceLines(field.items, Theme.mode)
         onTextEdited: if (!field.commitOnFinish) field.edited(text)
         onEditingFinished: if (field.commitOnFinish) field.edited(text)
@@ -51,6 +53,7 @@ Item {
             id: chevron
             anchors { right: parent.right; rightMargin: Theme.space.s; verticalCenter: parent.verticalCenter }
             name: "chevron-down"
+            visible: field.items.length > 0
             color: Theme.colors.text_muted
             rotation: edit.suggestionList.opened ? 180 : 0
             Behavior on rotation { ResizeAnimation {} }

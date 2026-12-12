@@ -165,8 +165,13 @@ def _channel(value: dict[str, Any]) -> ChannelView:
         float(value.get("value_max", 1.0)),
         value.get("value_text", ""),
         value.get("level"),
-        tuple(ButtonView(**button) for button in value.get("buttons", ())),
+        tuple(_button(button) for button in value.get("buttons", ())),
     )
+
+
+def _button(value: dict[str, Any]) -> ButtonView:
+    # by name: what a newer daemon adds is left out
+    return ButtonView(value["name"], value.get("tip", ""), value.get("led", "off"), value.get("label", ""))
 
 
 def _strips(values: list[dict[str, Any]]) -> tuple[StripState, ...]:

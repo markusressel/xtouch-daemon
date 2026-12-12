@@ -205,7 +205,7 @@ def test_a_custom_channel_sets_its_value_and_presses_its_buttons_through_the_dae
         value_max=1.0,
         value_text="79%",
         level=0.5,
-        buttons=(ButtonView("mute", "Runs a program of your own.", "on"),),
+        buttons=(ButtonView("mute", "Runs a program of your own.", "on", "Black"),),
     )
     live_daemon.send(Snapshot("x", True, True, None, (), features=("act", "mix", "custom"), channels=(screen,)))
 
@@ -216,6 +216,7 @@ def test_a_custom_channel_sets_its_value_and_presses_its_buttons_through_the_dae
     assert mixer.levels["c:screen"] > 0
     mixer.setVolume("c:screen", 50)
     ui.wait_until(lambda: Act("channel:screen", "value", {"value": 0.65}) in live_daemon.requests)
+    assert inside(row, "press_mute").property("text") == "Black"
     ui.click(inside(row, "press_mute"))
     ui.wait_until(lambda: Act("channel:screen", "press", {"button": "mute"}) in live_daemon.requests)
 

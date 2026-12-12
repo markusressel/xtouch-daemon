@@ -5,6 +5,7 @@ doesn't pause the media of browsers) stay as they are for a press. See docs/deve
 """
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any, get_args
 
 from xtouch_daemon.config.loudness import Profile
@@ -270,7 +271,9 @@ def _custom(strip: CustomStrip) -> dict[str, Any]:
         "value_text": bound.text() if bound is not None else "",
         "level": strip.level(),
         "buttons": tuple(
-            ButtonView(name, button_text(setup) or "", _LEDS[led]) for name, (setup, led) in strip.pressable().items()
+            # the tip says what it does; its name is apart
+            ButtonView(name, button_text(replace(setup, label=None)) or "", _LEDS[led], setup.label or "")
+            for name, (setup, led) in strip.pressable().items()
         ),
     }
 

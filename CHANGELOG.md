@@ -53,6 +53,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   microphone nothing records is not in use. A custom channel has its own volume bar for its value (written in its
   `format`), the level of its `meter`, and its buttons that have a `press`, all through the daemon: the live view
   tells their `value`, `level` and `buttons`, and `Act` takes `value` and `press` (feature `custom`).
+  On the light theme, a color bar and a volume fill too pale for the window (a white or yellow channel) have a thin
+  grey outline.
+- A button takes a `label`, the name of what it does, e.g. `mute = { press = { run = "..." }, label = "Black" }`.
+  The mixer shows it on the button of a custom channel, the tooltip of the button on the virtual device starts with it,
+  and the editor has a field for it. The live view tells it with each button of a custom channel.
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
   Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.
 

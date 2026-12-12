@@ -505,7 +505,8 @@ def _custom_strip(channel: ChannelView, daemon: DaemonView) -> dict[str, Any]:
     buttons = [
         {
             "name": button.name,
-            "text": BUTTON_NAMES.get(button.name, button.name),
+            # its name in the configuration, else the one printed on the button
+            "text": button.label or BUTTON_NAMES.get(button.name, button.name),
             "tip": f"{BUTTON_NAMES.get(button.name, button.name)}: {button.tip}" if button.tip else "",
             "on": button.led != "off",
         }

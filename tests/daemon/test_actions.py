@@ -187,7 +187,7 @@ async def test_a_custom_channel_sets_its_value_and_presses_its_buttons_as_its_st
             "type": "custom",
             "fader": {"set": "brightness {value}", "min": 0.3, "max": 1.0, "format": "{value:.0%}"},
             "meter": {"watch": "level --watch", "min": 0, "max": 1},
-            "mute": {"press": {"run": "blackout"}, "led": {"watch": "black --watch"}},
+            "mute": {"press": {"run": "blackout"}, "led": {"watch": "black --watch"}, "label": "Black"},
         }
     )
     strip = build(setup, surface.strips[0], replace(env, commands=commands))
@@ -207,7 +207,9 @@ async def test_a_custom_channel_sets_its_value_and_presses_its_buttons_as_its_st
     assert do("value", value=5).data == {"channel": "screen", "value": 1.0}
     view = channel_views(channels, {"screen": "custom"})[0]
     assert (view.value, view.value_min, view.value_max, view.value_text, view.level) == (1.0, 0.3, 1.0, "100%", 0.25)
-    assert view.buttons == (ButtonView("mute", "Runs a program of your own.", "on"),)
+    assert view.buttons == (ButtonView("mute", "Runs a program of your own.", "on", "Black"),)
+    # the virtual device names it too
+    assert strip.describe()["mute"] == "Black: Runs a program of your own."
     assert do("press", button="mute").ok
     await settle()
     assert commands.runs[-1] == ["blackout"]

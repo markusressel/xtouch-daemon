@@ -308,6 +308,8 @@ class ButtonView:
     """What a press does, in a sentence, e.g. "Runs a program of your own."."""
     led: str = "off"
     """Its LED as the strip shows it: "off", "on" or "flash"."""
+    label: str = ""
+    """The name of what it does (`label` of the button in the configuration); empty for none."""
 
 
 @dataclass(frozen=True)

@@ -236,7 +236,7 @@ def test_a_snapshot_goes_through_a_line(surface: RecordingSurface):
         value_min=0.3,
         value_text="70%",
         level=0.7,
-        buttons=(ButtonView("mute", "x"),),
+        buttons=(ButtonView("mute", "x", label="Black"),),
     )
     with_custom = Snapshot("abc", True, False, None, snapshot.strips, channels=(screen,))
     assert decode(encode(with_custom)) == with_custom

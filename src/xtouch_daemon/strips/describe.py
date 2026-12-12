@@ -63,7 +63,10 @@ def button_text(setup: ButtonSetup) -> str | None:
     if press is None and hold is None:
         return None
     if hold is None:
-        return sentence(press or "")
-    if press is None:
-        return f"Hold: {hold}."
-    return f"Press: {press}. Hold: {hold}."
+        text = sentence(press or "")
+    elif press is None:
+        text = f"Hold: {hold}."
+    else:
+        text = f"Press: {press}. Hold: {hold}."
+    # its name in the configuration first, e.g. "Black: Runs a program of your own."
+    return f"{setup.label}: {text}" if setup.label else text
