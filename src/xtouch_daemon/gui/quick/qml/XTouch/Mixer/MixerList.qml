@@ -93,7 +93,7 @@ ListView {
             id: loader
             x: bank.columnX
             width: bank.column
-            sourceComponent: holder.row.header ? divider : strip
+            sourceComponent: holder.row?.header ? divider : strip  // row is undefined while the row goes
         }
 
         Component {
