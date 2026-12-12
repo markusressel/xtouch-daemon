@@ -26,7 +26,7 @@ graph LR
 | `gui/quick/mixer/audio.py` | `MixerAudio`: its own `PulseBackend` in a thread with an asyncio loop; the writes through `Coalescer`, the meters through `LevelBank`. |
 | `gui/quick/mixer/link.py` | `DaemonLink`: the `LiveView` of the daemon (retried every 3 s), its snapshot as a `DaemonView`, `Act` requests and their refusals. |
 | `gui/quick/mixer/settings.py` | What it remembers (`xtouch-mixer.conf`): folded sections, compact, on top, meters, the size of each layout. |
-| `gui/domain/mixer.py` | Pure: `mixer_strips(audio, daemon, collapsed, expanded, held)` joins the sound server with the daemon (a stream's channel by `ChannelView.streams`, an output's by `devices`, the strip of the control surface by the slots), the heading of each section (its count, and the summary of a folded one), `card_rows`, `decibel_text` and `volume_text` (percent and dB of the cubic volume); `_finish` adds what a row shows that follows from the rest (the dropdown, the tips, `expanded`). |
+| `gui/domain/mixer.py` | Pure: `mixer_strips(audio, daemon, collapsed, expanded, held, folded, homes)` joins the sound server with the daemon (a stream's channel by `ChannelView.streams`, an output's by `devices`, the strip of the control surface by the slots), the heading of each section (its count, and the summary of a folded one), `card_rows`, `decibel_text` and `volume_text` (percent and dB of the cubic volume); `_finish` adds what a row shows that follows from the rest (the dropdown, the tips, `expanded`). |
 | `gui/domain/mixer_writes.py` | `Change` → `write_of()` (the sound server) or `act_of()` (a channel: `choose`, `volume`, `mute`, `loudness`, `loudness_profile`); `Coalescer`. |
 | `gui/domain/mixer_holds.py` | `StreamHolds`: the applications whose streams went that keep their row (`Lingering` and `app_matches` of `slots/inputs.py`), what was set on them meanwhile (`Apply`), `hold_timer` (the share and badge of a held row). |
 | `gui/domain/mixer_levels.py` | `level_targets()` per strip (post-fader: a stream's own node, an output's monitor scaled by its gain), `LevelBank` (a `Meter` of `audio/meter.py` per strip in view, falling one LED per reading). |
@@ -72,6 +72,22 @@ Decisions taken while building it:
   `Theme.wash.fillMuted` (30 %), a disabled one grey; the color bar at the left keeps the full hue and the cap is bright.
   Of four variants (toned down, translucent with a bright top edge, LED segments, a gradient to the cap) the plain
   toned-down fill stayed: on a 4 px track it is the only one that stays sharp at every zoom.
+- **The tree, while the daemon has channels** (after five mockups: a tree, lanes of a graph, dots, chips, and focus
+  on hover; the user picked the tree with the focus): `mixer_strips` puts the rows a channel holds under it (`tree`:
+  `parent`, `child`, `last`), playback, recording, output, input in that order, and the rest into "Other ..."
+  sections with a grey bar (the accent looked like the blue of a channel). The daemon tells a channel's playback
+  streams (`ChannelView.streams`) and devices (`devices`), not its recordings: a recording goes with the playback of
+  its application. A device of two channels stands under the first only (`DaemonView.device_channel`). A held
+  application stays under the channel it had (`stream_homes`). Without channels the sections stand flat, not as
+  "Other ..." everywhere. A channel folds its rows (its chevron, remembered per channel id).
+- **Rows move, they don't jump**: `KeyedListModel.show` moves a row that changes its place (`beginMoveRows`, the
+  fewest: those out of the longest run in order), so when Main switches its output the output glides to its new
+  place (the `move` transition of the list).
+- **Focus on hover**: each row names the rows related to it (`links`, pure: its channel with the channel's rows, the
+  output it plays to and the streams that play to it). After the mouse rests `Theme.focusDelay` (150 ms) on a row, the
+  rows not related to it fade to `Theme.focusDim` (38 %) and the related ones are tinted in their color; it ends the
+  same delay after the mouse leaves, so crossing the rows doesn't flicker. No dimming while a name or a volume is
+  dragged, nor for a row without relations.
 - **Applications that went stay a while**, as the daemon holds them (`StreamHolds` reuses `Lingering` and
   `app_matches` of `slots/inputs.py`, and the MPRIS players of `audio/media.py`): a browser ends the stream of a
   paused video a few seconds after the pause. The mixer has its own times, not the daemon's configuration:
@@ -95,6 +111,11 @@ Decisions taken while building it:
   tooltip of why, and refuses `volume`, `mute` and `loudness` before sending them.
 - **A warning of QML only logs** in the real window (`load_mixer_window(strict=False)`), and fails the tests: a
   desktop's key bound twice once kept the window from starting.
+
+Later: a row of "Other playback" dropped onto a channel adds the application to that channel. That edits the
+configuration: the application's name goes into the channel's `match` (the editor already saves the file the way it
+keeps comments), and the daemon reloads its configuration by itself, so the stream moves under the channel. The drop
+would need a confirmation of what changes in the file.
 
 Not built yet: the 300 ms delay for short streams, the default output through a choice (`output:<node>` targets), pins
 to a slot, known devices that are off, a "Default" entry in the outputs of a stream, volumes per channel (unlocked).

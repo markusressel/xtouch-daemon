@@ -49,7 +49,8 @@ AbstractButton {
 
         Icon {
             objectName: "chevron"
-            visible: heading.foldable
+            // its room stays in an empty section: the titles line up
+            opacity: heading.foldable ? 1 : 0
             name: "chevron-down"
             color: Theme.colors.text_muted
             rotation: heading.collapsed ? -90 : 0

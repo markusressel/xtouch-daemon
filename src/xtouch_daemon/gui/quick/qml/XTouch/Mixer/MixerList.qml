@@ -18,6 +18,43 @@ ListView {
     readonly property real columnX: (width - column) / 2
 
 
+    // the row the mouse rests on, after `Theme.focusDelay`: the rows not related to it dim (`MixerRow.relation`)
+    property string focusKey: ""
+    property var focusLinks: []
+    // the row under the mouse now, and the drags under way (no row dims while one runs)
+    property string hoverKey: ""
+    property var hoverLinks: []
+    property int drags: 0
+    function hover(key, links, on) {
+        if (on && links.length > 0) {
+            hoverKey = key
+            hoverLinks = links
+        } else if (on || hoverKey === key) {
+            hoverKey = ""
+            hoverLinks = []
+        } else {
+            return
+        }
+        rest.restart()
+    }
+    function setBusy(on) {
+        drags = Math.max(0, drags + (on ? 1 : -1))
+        if (drags > 0) {
+            focusKey = ""
+            focusLinks = []
+        } else {
+            rest.restart()
+        }
+    }
+    Timer {
+        id: rest
+        interval: Theme.focusDelay
+        onTriggered: {
+            bank.focusLinks = bank.drags > 0 ? [] : bank.hoverLinks
+            bank.focusKey = bank.drags > 0 ? "" : bank.hoverKey
+        }
+    }
+
     objectName: "bank"
     spacing: 0
     bottomMargin: Theme.space.l
@@ -30,6 +67,8 @@ ListView {
     add: FadeInTransition {}
     remove: FadeOutTransition {}
     displaced: SlideTransition { axes: "y" }
+    // a row that moves to another channel glides there
+    move: SlideTransition { axes: "y" }
 
     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
@@ -69,6 +108,7 @@ ListView {
                 compact: bank.compact
                 narrow: bank.narrow
                 dragLayer: bank.dragLayer
+                host: bank
             }
         }
     }

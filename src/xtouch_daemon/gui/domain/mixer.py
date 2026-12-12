@@ -62,6 +62,27 @@ EMPTY = {
     Section.INPUTS: "No input",
 }
 """What a section says while it has no strips."""
+OTHER_TITLES = {
+    Section.PLAYBACK: "Other playback",
+    Section.RECORDING: "Other recording",
+    Section.OUTPUTS: "Other outputs",
+    Section.INPUTS: "Other inputs",
+}
+"""The sections of the rows no channel holds, while the channels hold the others (the tree)."""
+OTHER_TIPS = {
+    Section.PLAYBACK: "The applications that play and that no channel controls: no strip handles them yet",
+    Section.RECORDING: "The applications that record and that no channel controls",
+    Section.OUTPUTS: "The outputs no channel controls",
+    Section.INPUTS: "The inputs no channel controls",
+}
+OTHER_EMPTY = {
+    Section.PLAYBACK: "Nothing else plays",
+    Section.RECORDING: "Nothing else records",
+    Section.OUTPUTS: "No other output",
+    Section.INPUTS: "No other input",
+}
+KINDS = {"s": "Playback", "a": "Playback", "r": "Recording", "o": "Output", "i": "Input"}
+"""What a row under a channel is, by the start of its key, in the order they stand under it."""
 OLD_DAEMON_NOTE = "Restart the daemon to set the volume here"
 """What a channel of an older daemon says instead of its fader: the daemon tells no volume."""
 IDLE_NOTE = "Idle: nothing to control right now"
@@ -201,6 +222,11 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "holdUntil": 0.0,
         "collapsed": False,
         "summary": "",
+        "route": "",
+        "links": [],
+        "tree": "",
+        "children": 0,
+        "folded": False,
     }
     strip.update(values)
     return strip
@@ -277,6 +303,7 @@ def _stream_strip(audio: AudioState, stream: Stream, daemon: DaemonView | None) 
         targetText=target_text,
         targetTip=tip,
         drag="" if filtered else "stream",
+        route=f"o:{stream.sink}" if stream.sink and not filtered else "",
         tip=f"{stream.app}: {stream.media}" if stream.media else stream.app,
         **_taken_by(channel),
         **_shown_on(daemon, *([channel.id] if channel else []), f"app:{stream.app}"),
@@ -289,6 +316,17 @@ def _recording_strip(audio: AudioState, index: int, daemon: DaemonView | None) -
     inputs = [(device.name, device.description) for device in audio.inputs]
     targets, target = _choices(inputs, None if monitor else capture.device)
     of = audio.device(Direction.OUTPUT, capture.device) if monitor and capture.device else None
+    # the daemon tells only the playback streams of a channel: a recording goes with the playback of its application
+    # (the voice chat that plays and records)
+    channel = next(
+        (
+            each
+            for stream in audio.streams
+            if stream.app == capture.app and daemon is not None
+            if (each := daemon.stream_channel(stream.index)) is not None
+        ),
+        None,
+    )
     if of is not None:
         target_text = f"What {of.description} plays"
     else:
@@ -307,7 +345,9 @@ def _recording_strip(audio: AudioState, index: int, daemon: DaemonView | None) -
         targetText=target_text,
         targetTip="The input it records: pick another one, or drag the strip onto an input",
         drag="recording",
+        route=f"i:{capture.device}" if capture.device and not monitor else "",
         tip=f"{capture.app}: {capture.media}" if capture.media else capture.app,
+        **_taken_by(channel),
         **_shown_on(daemon, f"app:{capture.app}"),
     )
 
@@ -475,9 +515,14 @@ def _summary(section: Section, strips: list[tuple[str, dict[str, Any]]], audio: 
     return ", ".join(dict.fromkeys(strip["title"] for _, strip in strips))
 
 
-def _held_strip(audio: AudioState, held: Held, daemon: DaemonView | None) -> dict[str, Any]:
-    """An application whose stream went: its last stream, dim, why it stays, until when; its volume still works."""
+def _held_strip(audio: AudioState, held: Held, daemon: DaemonView | None, home: str | None) -> dict[str, Any]:
+    """
+    An application whose stream went: its last stream, dim, why it stays, until when; its volume still works. It stays
+    with the channel that had it (`home`): the daemon no longer tells that channel its stream.
+    """
     strip = _stream_strip(audio, held.stream, daemon)
+    channel = daemon.channel(home) if daemon is not None and home else None
+    strip.update(_taken_by(channel))
     reason = "Paused" if held.paused else "Ended"
     strip.update(
         icon="pause-circle-outline" if held.paused else "stop-circle-outline",
@@ -486,6 +531,7 @@ def _held_strip(audio: AudioState, held: Held, daemon: DaemonView | None) -> dic
         targets=[],
         targetText="",
         drag="",
+        route="",
         held=True,
         holdSince=held.since,
         holdUntil=held.until,
@@ -534,40 +580,136 @@ def _finish(strip: dict[str, Any], expanded: bool) -> dict[str, Any]:
     }
 
 
+def stream_homes(audio: AudioState, daemon: DaemonView | None, before: Mapping[str, str]) -> dict[str, str]:
+    """
+    The channel of each application, by its name: the channel of its streams now, else the one it had before. A held
+    application (its stream went) stays under that channel.
+    """
+    homes = dict(before)
+    if daemon is not None:
+        for stream in audio.streams:
+            channel = daemon.stream_channel(stream.index)
+            if channel is not None:
+                homes[stream.app] = channel.id
+    return homes
+
+
 def mixer_strips(
     audio: AudioState,
     daemon: DaemonView | None,
     collapsed: frozenset[Section] = frozenset(),
     expanded: frozenset[str] = frozenset(),
     held: tuple[Held, ...] = (),
+    folded: frozenset[str] = frozenset(),
+    homes: Mapping[str, str] | None = None,
 ) -> list[tuple[str, dict[str, Any]]]:
     """
-    The strips of the sections, in order, each with a stable key: `c:` a channel, `s:` a stream, `a:` an application
-    the mixer holds after its stream went (`held`), `r:` a recording, `o:`/`i:` an output or input. A section starts
-    with a header (`h:<section>`); an empty one says so (`empty`), a folded one (`collapsed`) has no strips under it,
-    and says what it has in one line (`summary`). The strips of `expanded` show their details.
+    The strips, in order, each with a stable key: `c:` a channel, `s:` a stream, `a:` an application the mixer holds
+    after its stream went (`held`), `r:` a recording, `o:`/`i:` an output or input. A section starts with a header
+    (`h:<section>`); an empty one says so (`empty`), a folded one (`collapsed`) has no strips under it, and says what it
+    has in one line (`summary`). The strips of `expanded` show their details.
+
+    While the daemon has channels, they are a tree: under each channel the rows it holds (`tree`: `child`, the last one
+    `last`; a channel with rows under it `parent`), playback first, then recording, its output and input; a channel of
+    `folded` hides them. The rows no channel holds go into the sections "Other ...", with a grey bar. Without channels,
+    the sections stand flat. Each row names the rows related to it (`links`): its channel and the rows of that channel,
+    the output a stream plays to, the streams that play to an output (the same for recordings and inputs).
     """
-    sections: list[tuple[Section, list[tuple[str, dict[str, Any]]]]] = []
-    if daemon is not None:
-        channels = [channel for channel in daemon.channels if _mixes(channel, daemon)]
-        sections.append((Section.CHANNELS, [(f"c:{c.id}", _channel_strip(audio, c, daemon)) for c in channels]))
-    sections += [
+    homes = homes or {}
+    channels = [channel for channel in daemon.channels if _mixes(channel, daemon)] if daemon is not None else []
+    kinds: list[tuple[Section, list[tuple[str, dict[str, Any]]]]] = [
         (
             Section.PLAYBACK,
             [(f"s:{s.index}", _stream_strip(audio, s, daemon)) for s in _playing(audio)]
-            + [(f"a:{h.app}", _held_strip(audio, h, daemon)) for h in held],
+            + [(f"a:{h.app}", _held_strip(audio, h, daemon, homes.get(h.app))) for h in held],
         ),
         (Section.RECORDING, [(f"r:{c.index}", _recording_strip(audio, c.index, daemon)) for c in audio.captures]),
         (Section.OUTPUTS, [(f"o:{d.name}", _device_strip(audio, d, daemon)) for d in audio.outputs]),
         (Section.INPUTS, [(f"i:{d.name}", _device_strip(audio, d, daemon)) for d in audio.inputs]),
     ]
     rows: list[tuple[str, dict[str, Any]]] = []
-    for section, strips in sections:
-        folded = section in collapsed
-        rows.append((f"h:{section.value}", _header(section, len(strips), folded, _summary(section, strips, audio))))
-        if not folded:
+    if daemon is not None and channels:
+        sections = _tree(audio, daemon, channels, kinds, folded)
+    else:
+        sections = [(section, strips, SECTION_TITLES[section], EMPTY[section]) for section, strips in kinds]
+        if daemon is not None:
+            sections.insert(0, (Section.CHANNELS, [], SECTION_TITLES[Section.CHANNELS], EMPTY[Section.CHANNELS]))
+    for section, strips, title, empty in sections:
+        folded_section = section in collapsed
+        # the channels count themselves, not the rows under them
+        counted = [(key, strip) for key, strip in strips if section != Section.CHANNELS or key.startswith("c:")]
+        header = _header(section, len(counted), folded_section, _summary(section, counted, audio))
+        if title != SECTION_TITLES[section]:
+            header.update(title=title, empty="" if strips else empty, tip=OTHER_TIPS.get(section, header["tip"]))
+        rows.append((f"h:{section.value}", header))
+        if not folded_section:
             rows.extend((key, _finish(strip, key in expanded)) for key, strip in strips)
-    return rows
+    return _linked(rows)
+
+
+def _tree(
+    audio: AudioState,
+    daemon: DaemonView,
+    channels: list[ChannelView],
+    kinds: list[tuple[Section, list[tuple[str, dict[str, Any]]]]],
+    folded: frozenset[str],
+) -> list[tuple[Section, list[tuple[str, dict[str, Any]]], str, str]]:
+    """The section Channels with the rows of each channel under it, and the sections of the rest ("Other ...")."""
+    ids = {channel.id for channel in channels}
+    under: dict[str, list[tuple[str, dict[str, Any]]]] = {channel.id: [] for channel in channels}
+    others: list[tuple[Section, list[tuple[str, dict[str, Any]]], str, str]] = []
+    for section, strips in kinds:
+        rest = []
+        for key, strip in strips:
+            if strip["channel"] in ids:
+                under[strip["channel"]].append((key, strip))
+            else:
+                # no channel holds it: grey, not a color of a channel
+                rest.append((key, {**strip, "color": ""}))
+        others.append((section, rest, OTHER_TITLES[section], OTHER_EMPTY[section]))
+    tree: list[tuple[str, dict[str, Any]]] = []
+    for channel in channels:
+        children = under[channel.id]
+        shut = channel.id in folded
+        strip = _channel_strip(audio, channel, daemon)
+        strip.update(tree="parent" if children and not shut else "", children=len(children), folded=shut)
+        tree.append((f"c:{channel.id}", strip))
+        if shut:
+            continue
+        for place, (key, child) in enumerate(children):
+            kind = KINDS[key[0]]
+            tree.append(
+                (
+                    key,
+                    {
+                        **child,
+                        "tree": "last" if place == len(children) - 1 else "child",
+                        "subtitle": f"{kind} · {child['subtitle']}" if child["subtitle"] else kind,
+                    },
+                )
+            )
+    return [(Section.CHANNELS, tree, SECTION_TITLES[Section.CHANNELS], EMPTY[Section.CHANNELS]), *others]
+
+
+def _linked(rows: list[tuple[str, dict[str, Any]]]) -> list[tuple[str, dict[str, Any]]]:
+    """The rows, each with the keys of the rows related to it (`links`, see `mixer_strips`)."""
+    groups: dict[str, list[str]] = {}
+    users: dict[str, list[str]] = {}
+    for key, row in rows:
+        if row["header"]:
+            continue
+        if row["channel"]:
+            groups.setdefault(row["channel"], []).append(key)
+        if row["route"]:
+            users.setdefault(row["route"], []).append(key)
+    linked = []
+    for key, row in rows:
+        if row["header"]:
+            linked.append((key, row))
+            continue
+        related = [*groups.get(row["channel"], []), *([row["route"]] if row["route"] else []), *users.get(key, [])]
+        linked.append((key, {**row, "links": [each for each in dict.fromkeys(related) if each != key]}))
+    return linked
 
 
 def card_rows(audio: AudioState) -> list[tuple[str, dict[str, Any]]]:

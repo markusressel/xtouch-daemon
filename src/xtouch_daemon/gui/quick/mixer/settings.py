@@ -33,6 +33,16 @@ class MixerSettings:
         self._settings.setValue("collapsed", ",".join(sorted(section.value for section in sections)))
 
     @property
+    def folded(self) -> frozenset[str]:
+        """The channels whose rows are folded under them (their ids)."""
+        value = self._settings.value("folded", "")
+        return frozenset(name for name in str(value).split(",") if name) if value else frozenset()
+
+    @folded.setter
+    def folded(self, ids: frozenset[str]) -> None:
+        self._settings.setValue("folded", ",".join(sorted(ids)))
+
+    @property
     def compact(self) -> bool:
         return self._flag("compact", False)
 

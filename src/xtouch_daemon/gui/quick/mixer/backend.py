@@ -26,6 +26,7 @@ from xtouch_daemon.gui.domain.mixer import (
     card_rows,
     decibel_text,
     mixer_strips,
+    stream_homes,
     volume_text,
 )
 from xtouch_daemon.gui.domain.mixer_holds import StreamHolds, hold_timer
@@ -87,6 +88,9 @@ class Mixer(QObject):
         self.audio: AudioState = DISCONNECTED
         self.daemon: DaemonView | None = None
         self._collapsed = self.settings.collapsed
+        self._folded = self.settings.folded
+        self._homes: dict[str, str] = {}
+        """The channel of each application seen with one: a held application stays under it."""
         self._holds = StreamHolds()
         self._paused: frozenset[str] = frozenset()
         """The names of the paused media players and their processes: they keep their applications held longer."""
@@ -230,6 +234,13 @@ class Mixer(QObject):
         section = Section(name)
         self._collapsed = self._collapsed ^ {section}
         self.settings.collapsed = self._collapsed
+        self._show()
+
+    @pyqtSlot(str)
+    def toggleChannel(self, id: str) -> None:
+        """Folds the rows under a channel, or shows them again; the mixer remembers it."""
+        self._folded = self._folded ^ {id}
+        self.settings.folded = self._folded
         self._show()
 
     @pyqtSlot(bool)
@@ -440,7 +451,11 @@ class Mixer(QObject):
     def _show(self) -> None:
         keys = set(self._strips.keys())
         self._expanded = frozenset(key for key in self._expanded if key in keys or not keys)
-        self._strips.show(mixer_strips(self.audio, self.daemon, self._collapsed, self._expanded, self._holds.held))
+        self._homes = stream_homes(self.audio, self.daemon, self._homes)
+        strips = mixer_strips(
+            self.audio, self.daemon, self._collapsed, self._expanded, self._holds.held, self._folded, self._homes
+        )
+        self._strips.show(strips)
         self._cards.show(card_rows(self.audio))
         self._map_levels()
         self.stripsChanged.emit()

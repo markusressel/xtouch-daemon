@@ -19,31 +19,72 @@ Item {
     property bool compact: false
     // where a dragged name is drawn, over every row
     property Item dragLayer: null
+    // the list: it hears where the mouse rests, and says which row the others relate to (`focusKey`, `focusLinks`)
+    property Item host: null
 
     readonly property int level: mixer.levels[key] !== undefined ? mixer.levels[key] : 0
     readonly property bool wide: width >= Theme.size.mixerWide
     readonly property bool twoLines: narrow && !compact
-    // the color of the channel that takes it; the accent without one
-    readonly property color hue: Theme.lcd[row.color] !== undefined && row.color !== "off" ? Theme.lcd[row.color] : Theme.colors.accent
+    // the color of the channel that takes it; grey for a row no channel holds (in the tree), the accent without one
+    readonly property color hue: row.color === "" ? Theme.colors.text_muted
+        : Theme.lcd[row.color] !== undefined && row.color !== "off" ? Theme.lcd[row.color] : Theme.colors.accent
+    // under a channel (the tree): it stands in, with a line from the channel
+    readonly property bool child: row.tree === "child" || row.tree === "last"
+    readonly property real indent: child ? Theme.size.mixerIndent : 0
+    // the mouse rests on another row: this one is related to it (tinted) or not (dim)
+    readonly property string relation: host === null || host.focusKey === "" || host.focusKey === key ? ""
+        : host.focusLinks.indexOf(key) >= 0 ? "related" : "dim"
+    // a drag of the name or of the volume: no row dims meanwhile
+    readonly property bool busy: drag.active || volumeBar.dragging
+    onBusyChanged: if (host) host.setBusy(busy)
+    Component.onDestruction: if (host) { host.hover(key, [], false); if (busy) host.setBusy(false) }
 
     objectName: "strip_" + key
     implicitHeight: main.height + details.height
+    opacity: relation === "dim" ? Theme.focusDim : 1
+    Behavior on opacity { NumberFade {} }
 
     // the mouse on it, or a stream dragged onto it
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius.medium
         color: dropArea.containsDrag ? Theme.colors.accent_tint
-            : hover.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
+            : hover.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover)
+            : line.relation === "related" ? Theme.tint(line.hue, Theme.wash.rest) : "transparent"
         Behavior on color { ColorFade {} }
     }
     Rectangle {
         anchors.bottom: parent.bottom
-        width: parent.width
+        x: line.indent
+        width: parent.width - line.indent
         height: 1
         color: Theme.colors.border
     }
-    HoverHandler { id: hover }
+    HoverHandler {
+        id: hover
+        onHoveredChanged: if (line.host) line.host.hover(line.key, line.row.links, hovered)
+    }
+
+    // the tree: a line from the bar of a channel down along the rows under it, with an elbow to each of them
+    readonly property real stem: Theme.space.s + Theme.size.mixerAccentWidth / 2
+    readonly property color treeColor: Theme.tint(Theme.colors.text_muted, Theme.wash.outline)
+    Rectangle {
+        objectName: "tree"
+        visible: line.row.tree !== ""
+        x: line.stem - width / 2
+        y: line.row.tree === "parent" ? accent.y + accent.height + grid.anchors.topMargin : 0
+        width: Theme.size.mixerTreeLine
+        height: line.row.tree === "last" ? main.height / 2 - y : line.height - y
+        color: line.treeColor
+    }
+    Rectangle {
+        visible: line.child
+        x: line.stem
+        y: main.height / 2 - height / 2
+        width: line.indent - Theme.space.xs
+        height: Theme.size.mixerTreeLine
+        color: line.treeColor
+    }
 
     // a held row (its stream went): a bar in its color along the bottom edge that drains until the row goes. It
     // animates over the time left (real time, not a `Theme` duration) and starts anew when the time does.
@@ -93,7 +134,7 @@ Item {
         GridLayout {
             id: grid
             anchors.fill: parent
-            anchors.leftMargin: Theme.space.s
+            anchors.leftMargin: Theme.space.s + line.indent
             anchors.rightMargin: Theme.space.xs
             anchors.topMargin: line.twoLines ? Theme.space.xs : 0
             anchors.bottomMargin: line.twoLines ? Theme.space.xs : 0
@@ -101,6 +142,7 @@ Item {
             columnSpacing: Theme.space.s
 
             Rectangle {
+                id: accent
                 objectName: "accent"
                 Layout.row: 0
                 Layout.column: 0
@@ -113,11 +155,38 @@ Item {
                 Behavior on color { ColorFade {} }
                 Behavior on opacity { NumberFade {} }
             }
-            Icon {
+            // a channel with rows under it folds them with its chevron, else the icon of the row
+            AbstractButton {
+                id: fold
+                objectName: "fold"
+                readonly property bool folds: line.row.children > 0
                 Layout.row: 0
                 Layout.column: 1
-                name: line.row.icon
-                color: Theme.colors.text_muted
+                enabled: folds
+                focusPolicy: folds ? Qt.TabFocus : Qt.NoFocus
+                padding: 0
+                implicitWidth: glyph.width
+                implicitHeight: glyph.height
+                Accessible.name: line.row.folded ? "Show the rows of " + line.row.title : "Fold the rows of " + line.row.title
+                Keys.onReturnPressed: clicked()
+                Keys.onEnterPressed: clicked()
+                contentItem: Icon {
+                    id: glyph
+                    name: fold.folds ? "chevron-down" : line.row.icon
+                    rotation: fold.folds && line.row.folded ? -90 : 0
+                    color: fold.hovered ? Theme.colors.text : Theme.colors.text_muted
+                    Behavior on rotation { ResizeAnimation {} }
+                }
+                background: Rectangle {
+                    radius: Theme.radius.small
+                    color: "transparent"
+                    border.width: fold.visualFocus ? Theme.focusWidth : 0
+                    border.color: Theme.colors.focus
+                }
+                ToolTip.visible: hovered && folds
+                ToolTip.text: (line.row.folded ? "Show the " : "Fold the ") + line.row.children + " rows under " + line.row.title
+                ToolTip.delay: Theme.tipDelay
+                onClicked: line.mixer.toggleChannel(line.row.channel)
             }
             // the name: a click opens the details, a drag moves a stream onto an output
             ColumnLayout {
@@ -126,7 +195,8 @@ Item {
                 Layout.column: 2
                 Layout.columnSpan: line.twoLines ? 4 : 1
                 Layout.fillWidth: line.twoLines
-                Layout.preferredWidth: line.twoLines ? -1 : line.wide ? Theme.size.mixerNameWidth : Theme.size.mixerNameNarrow
+                // under a channel it gives up its indent: the volume bars line up
+                Layout.preferredWidth: line.twoLines ? -1 : (line.wide ? Theme.size.mixerNameWidth : Theme.size.mixerNameNarrow) - line.indent
                 spacing: 0
                 Label {
                     objectName: "title"

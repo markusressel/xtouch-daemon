@@ -182,6 +182,27 @@ def test_a_choice_of_a_channel_goes_to_the_daemon(make_mixer: MakeMixer, live_da
     ui.wait_until(lambda: Act("channel:main", "choose", {"choice": "Buds"}) in live_daemon.requests)
 
 
+def test_with_channels_their_streams_stand_under_them_fold_and_the_mouse_dims_the_rest(
+    make_mixer: MakeMixer, live_daemon: FakeLiveDaemon
+):
+    ui = make_mixer(FakeSoundServer(), live_daemon.path)
+    ui.wait_until(lambda: bool(live_daemon.clients))
+    browser = ChannelView("browser", kind="apps", label="Browser", color="blue", volume=72, streams=(1,))
+    live_daemon.send(Snapshot("x", True, True, None, (), features=("act", "mix"), channels=(browser,)))
+
+    channel = ui.item("strip_c:browser")
+    stream = ui.item("strip_s:1")
+    assert ui.value(stream, "row")["tree"] == "last"
+    # the mouse rests on the channel: the output dims, its stream doesn't
+    MOUSE.mouseMove(ui.window, ui.center(channel))
+    ui.wait_until(lambda: ui.item("strip_o:speaker").opacity() < 1)
+    assert stream.opacity() == 1
+
+    ui.click(inside(channel, "fold"))
+    ui.wait_until(lambda: ui.grab() is not None and ui.find("strip_s:1") is None)
+    assert "browser" in Mixer(MixerDeps(None, Path("/nonexistent"))).settings.folded
+
+
 def test_the_editor_opens_from_the_mixer(make_mixer: MakeMixer):
     started: list[list[str]] = []
     ui = make_mixer(FakeSoundServer(), spawn=started.append)

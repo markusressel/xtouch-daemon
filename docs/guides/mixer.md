@@ -30,7 +30,8 @@ The rows stand one under the other in sections; the wheel scrolls them. Each sec
 of its rows:
 
 - **Channels**: the channels of your configuration (what the strips of the control surface control), only while the
-  daemon runs (see [Channels from the daemon](#channels-from-the-daemon)).
+  daemon runs. The rows a channel controls stand under it, and the other sections become "Other playback", "Other
+  recording" and so on (see [Channels from the daemon](#channels-from-the-daemon)).
 - **Playback**: the applications that play sound. A notification sound doesn't get a row: it is gone in a moment.
 - **Recording**: the applications that record, e.g. a voice chat that hears your microphone.
 - **Outputs**: your headphones, speakers and other outputs.
@@ -56,8 +57,9 @@ time again.
 
 A row has, from the left:
 
-- **A colored bar**: its color says the section: cyan for an application that plays, magenta for one that records, blue
-  for an output, red for an input. While the daemon runs, a row that one of your channels controls has the color of that
+- **A colored bar**: without the daemon, its color says the section: cyan for an application that plays, magenta for
+  one that records, blue for an output, red for an input. While the daemon runs, a row that one of your channels
+  controls has the color of that
   channel instead: if your configuration has a blue channel `browser` for Firefox (see [Application
   channels](../configuration/channels/applications.md)), the bar of Firefox is blue. A dim bar and name mean that no
   sound flows: the application paused, or the output sleeps.
@@ -105,7 +107,15 @@ While the daemon runs, the mixer shows more:
 
 - **The tag** of each row that a strip of the control surface shows: its number, in the color of its LCD. The LCDs of
   the control surface tell what the strips show; the tags find their rows in the mixer.
-- **The section Channels**: a row per channel of your configuration, with the volume of the channel. A channel with
+- **The section Channels**: a row per channel of your configuration, with the volume of the channel. Under each channel
+  stand the rows it controls, indented, with a thin line from the channel: first the applications that play, then
+  those that record, then its output or input. A recording stands under the channel of the same application's
+  playback, e.g. Discord's microphone under your channel `voip`. A row stands under one channel only.
+- **Other playback, Other recording, Other outputs, Other inputs**: the rows that no channel controls, with a grey
+  bar. They show at a glance which applications and sound devices no strip of the control surface handles yet.
+- **The chevron** of a channel folds the rows under it, or shows them again. The mixer remembers it per channel.
+- **Rows that move**: when a channel switches to another output (`main_output` from Phones to Buds), the output
+  glides from under the channel to Other outputs, and Buds glides under the channel. A channel with
   choices, e.g. `main_output` with Phones, Speaker and Buds, has them in its dropdown. Pick one to switch to it, as
   Select does on the control surface. The strip of the control surface shows the new label at once. If the new choice
   needs another profile of the sound card (e.g. analog instead of digital), the daemon switches it, and your browser
@@ -122,6 +132,17 @@ follows them, as it follows pavucontrol.
 While even loudness is on for a channel, its applications play through a filter of the daemon, which evens out their
 loudness. The rows of these applications say "Even loudness" instead of an output, and they can't be moved until you
 turn even loudness off on that channel.
+
+## Related rows
+
+Rest the mouse on a row, and the rows related to it stay bright while the others dim:
+
+- On a channel: the rows under it.
+- On an application: its channel with the channel's other rows, and the output it plays to (the input it records).
+- On an output or input: its channel, and the applications that play to it or record it.
+
+The rows dim only after the mouse rests on a row for a moment, so a mouse that crosses the list doesn't make them
+flicker. Nothing dims while you drag a volume or a name.
 
 ## The view
 

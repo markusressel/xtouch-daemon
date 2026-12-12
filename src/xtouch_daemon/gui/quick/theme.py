@@ -13,6 +13,7 @@ from PyQt6.QtGui import QColor, QFont, QFontInfo, QGuiApplication
 from xtouch_daemon.gui.domain.tokens import (
     CONTROL_HEIGHT,
     DISABLED_OPACITY,
+    FOCUS_DIM,
     FOCUS_WIDTH,
     HARDWARE,
     LCD_COLORS,
@@ -157,7 +158,8 @@ class Theme(QObject):
         `mixerRowTwoLines`, `mixerSectionHeight`, `mixerAccentWidth`, `mixerAccentHeight`, `mixerNameWidth`,
         `mixerNameNarrow`, `mixerRouteWidth`, `mixerRouteNarrow`, `mixerPercentWidth`, `mixerDetailsLabel`,
         `mixerDetailsField`, `mixerLedWidth`, `mixerLedHeight`, `mixerLedGap`, `mixerLedCompact`, `mixerLedGapCompact`,
-        `mixerCountdown`, `mixerTagWidth`, `mixerTagHeight`; and of the volume bar: `volumeHeight`, `volumeTrack`,
+        `mixerIndent`, `mixerTreeLine`, `mixerCountdown`, `mixerTagWidth`, `mixerTagHeight`; and of the volume bar:
+        `volumeHeight`, `volumeTrack`,
         `volumeCapWidth`, `volumeCapHeight`, `volumeCapHover`, `volumeNotch`, `volumeTick`, `volumeTickWidth`.
         """
         return {
@@ -216,6 +218,8 @@ class Theme(QObject):
             "mixerLedGap": Size.MIXER_LED_GAP,
             "mixerLedCompact": Size.MIXER_LED_COMPACT,
             "mixerLedGapCompact": Size.MIXER_LED_GAP_COMPACT,
+            "mixerIndent": Size.MIXER_INDENT,
+            "mixerTreeLine": Size.MIXER_TREE_LINE,
             "mixerCountdown": Size.MIXER_COUNTDOWN,
             "volumeHeight": Size.VOLUME_HEIGHT,
             "volumeTrack": Size.VOLUME_TRACK,
@@ -243,6 +247,16 @@ class Theme(QObject):
     def disabledOpacity(self) -> float:  # pyright: ignore[reportRedeclaration]
         """The opacity of a control that is switched off."""
         return DISABLED_OPACITY
+
+    @pyqtProperty(float, constant=True)
+    def focusDim(self) -> float:  # pyright: ignore[reportRedeclaration]
+        """The opacity of the rows of the mixer not related to the row under the mouse."""
+        return FOCUS_DIM
+
+    @pyqtProperty(int, constant=True)
+    def focusDelay(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Ms the mouse rests on a row before the others dim, and after it leaves before they light up again."""
+        return Motion.FOCUS_DELAY
 
     @pyqtProperty(int, constant=True)
     def controlHeight(self) -> int:  # pyright: ignore[reportRedeclaration]

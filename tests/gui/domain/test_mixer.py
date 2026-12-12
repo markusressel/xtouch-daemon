@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import Any
 
 from tests.support.gui import strip_state
@@ -11,6 +12,7 @@ from xtouch_daemon.gui.domain.mixer import (
     mixer_strips,
     volume_text,
 )
+from xtouch_daemon.gui.domain.mixer_holds import Held
 from xtouch_daemon.live.messages import ChannelView, SlotsState, SlotView, Snapshot
 
 PHONES = "alsa_output.pci.analog-stereo"
@@ -109,7 +111,7 @@ def test_an_output_offers_the_ports_that_may_be_plugged_in_and_takes_drops_of_st
 def test_the_daemon_adds_its_channels_their_colors_and_the_strips_that_show_them():
     shown = strips(DAEMON)
 
-    assert list(shown)[:3] == ["h:channels", "c:main", "c:browser"]  # Home Assistant's channel has no volume
+    assert [key for key in shown if key.startswith("c:")] == ["c:main", "c:browser"]  # Home Assistant's has no volume
     main = shown["c:main"]
     assert [(c["value"], c["checked"], c["enabled"]) for c in main["choices"]] == [
         ("Phones", True, True),
@@ -147,8 +149,58 @@ def test_an_older_daemon_shows_its_channels_as_the_control_surface_does_without_
     assert (shown["c:browser"]["title"], shown["c:browser"]["strip"]) == ("Browser", 2)
 
 
+def test_with_channels_their_rows_stand_under_them_and_the_rest_under_other():
+    audio = replace(AUDIO, captures=(Capture(3, "Firefox", "firefox", "mic", Direction.INPUT, False, media="Call"),))
+    held = Held("Brave", Stream(5, "Brave", "brave", 60, False, False), True, 0.0, 300.0)
+
+    shown = dict(mixer_strips(audio, DAEMON, held=(held,), homes={"Brave": "browser"}))
+
+    assert list(shown) == [
+        "h:channels",
+        "c:main",
+        f"o:{PHONES}",
+        "c:browser",
+        "s:7",
+        "a:Brave",  # held: it stays with the channel that had it
+        "r:3",  # recordings go with the playback of their application, after it
+        "h:playback",
+        "s:8",
+        "h:recording",
+        "h:outputs",
+        f"o:{BUDS}",
+        "h:inputs",
+    ]
+    assert [shown[key]["tree"] for key in ("c:browser", "s:7", "a:Brave", "r:3")] == [
+        "parent",
+        "child",
+        "child",
+        "last",
+    ]
+    assert (shown["r:3"]["subtitle"], shown["r:3"]["color"]) == ("Recording · Call", "blue")
+    assert (shown["h:playback"]["title"], shown["h:recording"]["empty"]) == ("Other playback", "Nothing else records")
+    assert shown["s:8"]["color"] == ""  # no channel holds it: grey
+
+    folded = dict(mixer_strips(audio, DAEMON, folded=frozenset({"browser"})))
+    assert "s:7" not in folded
+    assert (folded["c:browser"]["folded"], folded["c:browser"]["children"], folded["c:browser"]["tree"]) == (
+        True,
+        2,
+        "",
+    )
+
+
+def test_a_row_names_its_channel_with_its_rows_and_where_it_plays():
+    shown = strips(DAEMON)
+
+    assert shown["c:main"]["links"] == [f"o:{PHONES}"]
+    assert shown[f"o:{PHONES}"]["links"] == ["c:main"]
+    assert shown["s:7"]["links"] == ["c:browser"]  # in a loudness filter: the daemon routes it
+    assert shown["s:8"]["links"] == [f"o:{BUDS}"]
+    assert shown[f"o:{BUDS}"]["links"] == ["s:8"]
+
+
 def test_a_folded_section_keeps_its_heading_with_its_count_and_a_summary():
-    shown = strips(DAEMON, frozenset({Section.PLAYBACK, Section.OUTPUTS}))
+    shown = strips(None, frozenset({Section.PLAYBACK, Section.OUTPUTS}))
 
     assert not any(key.startswith(("s:", "o:")) for key in shown)
     playback, outputs = shown["h:playback"], shown["h:outputs"]

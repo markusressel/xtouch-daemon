@@ -67,6 +67,10 @@ class Motion:
     FOLLOW = 70
     """A value that follows live state, e.g. a volume while a fader of the control surface moves, in ms: shorter than
     the 100 ms between two updates at 10 Hz, so it arrives before the next one and never lags behind."""
+    FOCUS_DELAY = 150
+    """How long the mouse rests on a row of the mixer before the rows not related to it dim, and before they light up
+    again after it leaves, in ms: a mouse that crosses the rows doesn't make them flicker. Not motion: it stays with
+    the motion off."""
     PULSE = 1400
     """One wave of a placeholder while it waits (a row brightens and dims, the next a little later), in ms: what
     moves says that something is coming."""
@@ -85,6 +89,8 @@ FOCUS_WIDTH = 2
 
 DISABLED_OPACITY = 0.6
 """The opacity of a control that is switched off."""
+FOCUS_DIM = 0.38
+"""The opacity of the rows of the mixer not related to the row under the mouse."""
 
 
 class Size:
@@ -176,6 +182,10 @@ class Size:
     MIXER_LED_HEIGHT = 3
     MIXER_LED_GAP = 2
     """An LED of the meter of a row (its 8 LEDs stacked from the bottom), and the gap between two."""
+    MIXER_INDENT = 28
+    """How far a row under a channel stands in from the channel's row."""
+    MIXER_TREE_LINE = 1
+    """The lines from a channel down to the rows under it."""
     MIXER_COUNTDOWN = 2
     """The bar of a held row along its bottom edge: it drains until the row goes."""
     MIXER_LED_COMPACT = 2
