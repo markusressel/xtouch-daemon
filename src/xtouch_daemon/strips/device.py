@@ -1,5 +1,6 @@
 """A strip for an output or an input device, or for the default one."""
 
+import asyncio
 import logging
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
@@ -20,6 +21,9 @@ if TYPE_CHECKING:
     from xtouch_daemon.strips.homeassistant import HomeAssistantControls
 
 _LOGGER = logging.getLogger(__name__)
+
+SWITCH_TIMEOUT = 3.0
+"""Seconds a switch waits for the sound server to report the new default output, before the strip follows it again."""
 
 
 @dataclass(frozen=True)
@@ -746,9 +750,13 @@ class ChoiceStrip(DeviceStrip):
         except AudioCommandError:
             self._failed(choosing)
             raise
+        # the sound server reports it with a later state, and the states before still have the old default: the
+        # choice stays until `_follow_switch` sees the device as the default, or the time is up
+        await asyncio.sleep(SWITCH_TIMEOUT)
         if self._choosing is choosing:
-            # the sound server reports it with the next state; until then the choice shown stays
+            _LOGGER.warning(f"{self.identity.name}: {device} did not become the default in {SWITCH_TIMEOUT:g} s")
             self._choosing = None
+            self.update(self._state)
 
     def _failed(self, choosing: _Choosing) -> None:
         """Back to what the sound server says, unless another press came in the meantime."""

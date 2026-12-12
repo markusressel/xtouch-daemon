@@ -33,9 +33,11 @@ Errors: fewer than 2 choices; `choices` with `device` or `profiles`; `profile` w
   (the label shows at once, the device is awaited, and a failed switch goes back), then makes the device the default.
   A press while a switch is pending goes on from its target, so fast presses step through the choices. A choice shown
   but not the default is made the default first, like Select on a `device` channel.
-- A finished default switch ends the pending switch when the command returns, not only when the state shows the new
-  default: a default that the sound server never reports (another program changes it right back) must not pin the
-  strip.
+- A default switch ends when the state shows the device as the default, not when the command returns: the states
+  in between still have the old default, and following them made the choice (fader, LCD, volume) bounce back and forth.
+  A default that the sound server never reports (another program changes it right back) must not pin the strip: after
+  `SWITCH_TIMEOUT` (3 s) the switch ends with a warning, and the strip follows the real default again. A default
+  changed elsewhere during the switch wins once the switch ends.
 - **The Select LED** is on while the active choice's device is the default. Rec keeps its indicator.
 - **Label, volume range, fader, Mute, encoder**: of the active choice, else of the channel, else of `[behavior]`.
 - **Nothing available**: like a device channel whose device is missing, absent.

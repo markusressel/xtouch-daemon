@@ -17,7 +17,7 @@ from xtouch_daemon.config.audio_strips import ChoiceConfig
 from xtouch_daemon.config.buttons import ButtonSetup
 from xtouch_daemon.hardware.protocol import Button, Color, Led
 from xtouch_daemon.strips.base import Look, StripEnv
-from xtouch_daemon.strips.device import ChoiceStrip
+from xtouch_daemon.strips.device import SWITCH_TIMEOUT, ChoiceStrip
 
 CARD = "alsa_card.pci-0000_11_00.4"
 
@@ -392,3 +392,51 @@ async def test_a_pattern_is_a_choice_per_device_that_no_other_choice_names(
     await settle()
     # it connected too
     assert backend.calls[-1] == ("set_default", Direction.OUTPUT, "bluez_output.EE_FF.1")
+
+
+async def test_a_switch_keeps_its_choice_until_the_sound_server_reports_the_new_default(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env)
+    s = surface.strips[0]
+    strip.update(sound(SPEAKER_PROFILE, default=BUDS))
+    assert s.text[0] == "Buds"
+
+    # Select goes to the Phones: the profile first
+    strip.make_default()
+    await settle()
+    assert backend.calls == [("set_card_profile", CARD, PHONES_PROFILE.name)]
+    strip.update(sound(PHONES_PROFILE, default=BUDS))
+    await settle()
+    assert backend.calls[-1] == ("set_default", Direction.OUTPUT, PHONES)
+    # the default was set, the sound server still reports the old one
+    for _ in range(3):
+        strip.update(sound(PHONES_PROFILE, default=BUDS))
+        assert strip.choice == 0
+        assert strip.choosing
+        assert s.text[0] == "Phones"
+        await asyncio.sleep(0.05)
+    strip.update(sound(PHONES_PROFILE, default=PHONES))
+    assert strip.choice == 0
+    assert not strip.choosing
+    assert strip.chosen(0)
+
+
+async def test_a_switch_that_the_sound_server_never_reports_gives_up_after_the_timeout(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend, caplog: pytest.LogCaptureFixture
+) -> None:
+    strip = make_choices(surface, env)
+    strip.update(sound(PHONES_PROFILE, default=BUDS))
+    strip.choose(0)
+    await settle()
+    assert backend.calls[-1] == ("set_default", Direction.OUTPUT, PHONES)
+
+    await asyncio.sleep(SWITCH_TIMEOUT - 0.1)
+    strip.update(sound(PHONES_PROFILE, default=BUDS))
+    assert strip.choice == 0
+    assert strip.choosing
+    await asyncio.sleep(0.2)
+    # the strip follows the real default again
+    assert not strip.choosing
+    assert strip.choice == 2
+    assert "did not become the default" in caplog.text
