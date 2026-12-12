@@ -75,6 +75,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The AUR package `xtouch-daemon-bin` names `pipewire-audio` as an optional dependency: it has `pw-record`, which the
+  LED meters and the meters of the mixer need.
 - GUI: a row of a list that came back and moved at once (e.g. an output whose card switched profile while its
   channel switched) stayed faded out, an empty gap: a row that moves now always ends whole.
 - A switch of a channel with choices (Select, `channel ... choose`, Home Assistant) keeps the new choice until the

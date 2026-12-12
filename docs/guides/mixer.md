@@ -22,8 +22,8 @@ installed together with the [GUI](gui.md) (the editor of your configuration, a w
 The GUI opens the mixer with *View > Mixer*, and the mixer opens the GUI with the gear at the bottom right.
 
 The mixer needs no running daemon and no control surface: on a laptop it is a mixer of its own. It needs PipeWire with
-`pipewire-pulse`, `pw-record` for its meters, and `pw-metadata` for the entry "Default" of the dropdowns (all three come
-with PipeWire). The command `xtouch-daemon mixer` starts the same window.
+`pipewire-pulse`, `pw-record` for its meters, and `pw-metadata` for the entry "Default" of the dropdowns. All three
+come with PipeWire; on Arch Linux, `pw-record` is in the package `pipewire-audio`. The command `xtouch-daemon mixer` starts the same window.
 
 ## The rows
 
