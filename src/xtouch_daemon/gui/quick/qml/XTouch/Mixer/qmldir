@@ -1,7 +1,6 @@
 module XTouch.Mixer
 MixerWindow 1.0 MixerWindow.qml
 MixerToolbar 1.0 MixerToolbar.qml
-SurfaceBar 1.0 SurfaceBar.qml
 MixerList 1.0 MixerList.qml
 MixerRow 1.0 MixerRow.qml
 RowDetails 1.0 RowDetails.qml
@@ -11,5 +10,4 @@ StripTag 1.0 StripTag.qml
 SectionDivider 1.0 SectionDivider.qml
 SectionHeading 1.0 SectionHeading.qml
 SectionsPopover 1.0 SectionsPopover.qml
-StripLcd 1.0 StripLcd.qml
 CardsPopover 1.0 CardsPopover.qml

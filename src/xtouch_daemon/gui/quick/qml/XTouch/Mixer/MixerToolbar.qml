@@ -91,7 +91,7 @@ Rectangle {
             iconName: "view-agenda-outline"
             checkable: true
             checked: toolbar.mixer.compact
-            tip: toolbar.mixer.compact ? "Full rows (Ctrl+M)" : "Compact: low rows on one line, without the control surface (Ctrl+M)"
+            tip: toolbar.mixer.compact ? "Full rows (Ctrl+M)" : "Compact: low rows on one line (Ctrl+M)"
             onClicked: toolbar.mixer.setCompact(!toolbar.mixer.compact)
         }
         IconButton {

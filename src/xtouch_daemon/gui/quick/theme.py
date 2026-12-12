@@ -145,11 +145,12 @@ class Theme(QObject):
         `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`, `windowWidth`,
         `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
         `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth`, `appIcon`, and those of the mixer:
-        `mixerWindowWidth`, `mixerWindowHeight`, `mixerCompactWidth`, `mixerCompactHeight`, `mixerContentMaximum`,
-        `mixerNarrow`, `mixerWide`, `mixerRowHeight`, `mixerRowCompact`, `mixerRowTwoLines`, `mixerSectionHeight`,
-        `mixerAccentWidth`, `mixerAccentHeight`, `mixerNameWidth`, `mixerNameNarrow`, `mixerRouteWidth`,
-        `mixerRouteNarrow`, `mixerPercentWidth`, `mixerDetailsLabel`, `mixerDetailsField`, `mixerLedHeight`,
-        `mixerLedGap`, `mixerTagWidth`, `mixerTagHeight`, `mixerTileWidth`, `mixerTileLcd`.
+        `mixerCompactWidth`, `mixerContentMaximum`, `mixerNarrow`, `mixerWide`, `mixerRowHeight`, `mixerRowCompact`,
+        `mixerRowTwoLines`, `mixerSectionHeight`, `mixerAccentWidth`, `mixerAccentHeight`, `mixerNameWidth`,
+        `mixerNameNarrow`, `mixerRouteWidth`, `mixerRouteNarrow`, `mixerPercentWidth`, `mixerDetailsLabel`,
+        `mixerDetailsField`, `mixerLedWidth`, `mixerLedHeight`, `mixerLedGap`, `mixerLedCompact`, `mixerLedGapCompact`,
+        `mixerTagWidth`, `mixerTagHeight`; and of the volume bar: `volumeHeight`, `volumeTrack`, `volumeCapWidth`,
+        `volumeCapHeight`, `volumeCapHover`, `volumeNotch`, `volumeTick`, `volumeTickWidth`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -213,10 +214,10 @@ class Theme(QObject):
             "volumeCapHeight": Size.VOLUME_CAP_HEIGHT,
             "volumeCapHover": Size.VOLUME_CAP_HOVER,
             "volumeNotch": Size.VOLUME_NOTCH,
+            "volumeTick": Size.VOLUME_TICK,
+            "volumeTickWidth": Size.VOLUME_TICK_WIDTH,
             "mixerTagWidth": Size.MIXER_TAG_WIDTH,
             "mixerTagHeight": Size.MIXER_TAG_HEIGHT,
-            "mixerTileWidth": Size.MIXER_TILE_WIDTH,
-            "mixerTileLcd": Size.MIXER_TILE_LCD,
         }
 
     @pyqtProperty("QVariantMap", constant=True)

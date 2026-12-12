@@ -16,6 +16,7 @@ from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtWidgets import QApplication
 
+from xtouch_daemon.gui.domain.mixer_levels import APPLICATION
 from xtouch_daemon.gui.quick.app import SCALE_FACTOR, QmlError, cache_qml_in_memory, name_application, scale_for
 from xtouch_daemon.gui.quick.engine import make_engine
 from xtouch_daemon.gui.quick.mixer.backend import Mixer, MixerDeps
@@ -25,7 +26,7 @@ log = logging.getLogger(__name__)
 
 MIXER_ICON = Path(__file__).parent.parent / "images" / "mixer.svg"
 """The icon of the mixer: three strips with their meters lit, a sibling of the project's icon."""
-CLIENT_NAME = "xtouch-mixer"
+CLIENT_NAME = APPLICATION
 """The name the mixer has on the sound server."""
 
 

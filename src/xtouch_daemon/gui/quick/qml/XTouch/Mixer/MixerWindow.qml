@@ -1,6 +1,6 @@
-// The window of the mixer (`xtouch-mixer`): the toolbar on top, the control surface as it shows now (while the daemon
-// runs), and the strips as rows. The backend (`mixer`) says what they show and does what they change. Compact, the
-// rows are low, without their second lines, and the window small; on top, it stays over the other windows. Its zoom is the GUI's.
+// The window of the mixer (`xtouch-mixer`): the toolbar on top, and the strips as rows. The backend (`mixer`) says
+// what they show and does what they change. Compact, the rows are low, without their second lines, and the window
+// small; on top, it stays over the other windows. Its zoom is the GUI's.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts

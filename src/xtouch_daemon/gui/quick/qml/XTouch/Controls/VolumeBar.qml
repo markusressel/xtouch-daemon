@@ -1,11 +1,13 @@
 // A volume (or a balance): a slim track filled in `hue` from the notch (or its start) to the value, a slim cap at its
-// end (a fader cap seen from the side) and a notch (100 % of a volume, the middle of a balance). The mouse grabs it anywhere on its height (`volumeHeight`, taller than the track); a drag moves the
-// value by how far the mouse moves, so a click alone changes nothing; Shift makes a drag finer and skips the snap to
-// the notch. A double-click goes back to the notch. The wheel steps while the mouse is on it, Shift in fine steps; with the
-// focus, the arrow keys step, Page Up and Page Down step further, Home and End go to the scale's `home` and `end`. A tooltip
-// shows the value as the scale writes it (a volume in percent and decibels) while the mouse is on it or drags it. Disabled, it shows the volume
-// without the cap and takes no input (a tooltip of why is the user's). `scale` (`gui/quick/volume.py`)
-// decides the numbers; `moved(percent)` says a volume the user chose. A change from outside glides; a drag doesn't.
+// end (a fader cap seen from the side), and small ticks under the track every quarter of 100 %, the one of the notch
+// taller (100 % of a volume, the middle of a balance). The mouse grabs it anywhere on its height (`volumeHeight`,
+// taller than the track). A drag moves the value by how far the mouse moves, so a click alone changes nothing; Shift
+// makes a drag finer and skips the snap to the notch. A double-click goes back to the notch. The wheel steps while the
+// mouse is on it, Shift in fine steps. With the focus, the arrow keys step, Page Up and Page Down step further, Home
+// and End go to the scale's `home` and `end`. A tooltip shows the value as the scale writes it (a volume in percent
+// and decibels) while the mouse is on it or drags it. Disabled, it shows the value without the cap and takes no input
+// (a tooltip of why is the user's). `scale` (`gui/quick/volume.py`) decides the numbers; `moved(percent)` says a value
+// the user chose. A change from outside glides; a drag doesn't.
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -63,14 +65,19 @@ Item {
             : bar.muted ? Theme.tint(bar.hue, Theme.wash.outline) : bar.hue
         Behavior on color { ColorFade {} }
     }
-    Rectangle {
-        objectName: "notch"
-        x: bar.at(bar.scale.unity) - width / 2
-        y: track.y + track.height + Theme.space.xxs
-        width: Theme.space.xxs
-        height: Theme.size.volumeNotch
-        radius: width / 2
-        color: Theme.colors.text_muted
+    // the ticks under the track, the notch taller
+    Repeater {
+        model: bar.scale.ticks
+        Rectangle {
+            required property int modelData
+            readonly property bool notch: modelData === bar.scale.unity
+            objectName: notch ? "notch" : "tick"
+            x: bar.at(modelData) - width / 2
+            y: track.y + track.height + Theme.space.xxs
+            width: Theme.size.volumeTickWidth
+            height: notch ? Theme.size.volumeNotch : Theme.size.volumeTick
+            color: notch ? Theme.colors.text_muted : Theme.tint(Theme.colors.text_muted, Theme.wash.outline)
+        }
     }
     Rectangle {
         id: cap

@@ -1,7 +1,7 @@
 """
 Screenshots of the mixer (`xtouch-mixer`) with demo data, rendered offscreen: the full window with the daemon's
-channels and the control surface, the window without a daemon, and the compact window. Nothing of the machine is used:
-no daemon, sound server or settings of the user.
+channels (and the details of an output open), the window without a daemon, and the compact window. Nothing of the
+machine is used: no daemon, sound server or settings of the user.
 
     uv run --extra gui python scripts/screenshot_mixer.py [OUT_DIR]   (default: docs/images)
 """

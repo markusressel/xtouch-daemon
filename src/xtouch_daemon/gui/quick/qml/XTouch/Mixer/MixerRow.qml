@@ -1,5 +1,5 @@
 // A row of the mixer: the color of the channel that takes it (the LCD of its strip, as a bar), its icon, name and
-// subtitle, its volume bar with the meter of the device beside it (8 LEDs stacked), the volume in percent, Mute,
+// subtitle, its volume bar with the meter of the device beside it (8 LEDs stacked), the volume in percent and dB, Mute,
 // Default, the dropdown of where it plays to (or the choices of a channel), the tag of the strip of the control surface
 // that shows it, and a button that opens its details. In a narrow window the volume takes a second line and the
 // dropdown goes into the details; a compact narrow row stays one line without the percent. The row (`row`) is complete; the backend (`mixer`) does the changes. A stream or recording is
@@ -17,8 +17,6 @@ Item {
     required property QtObject mixer
     property bool narrow: false
     property bool compact: false
-    // the strip of the control surface under the mouse shows this one
-    property bool highlighted: false
     // where a dragged name is drawn, over every row
     property Item dragLayer: null
 
@@ -31,12 +29,11 @@ Item {
     objectName: "strip_" + key
     implicitHeight: main.height + details.height
 
-    // the mouse on it, the strip of the control surface that shows it, or a stream dragged onto it
+    // the mouse on it, or a stream dragged onto it
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius.medium
         color: dropArea.containsDrag ? Theme.colors.accent_tint
-            : line.highlighted ? Theme.tint(Theme.colors.text, Theme.layer.press)
             : hover.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
         Behavior on color { ColorFade {} }
     }
@@ -160,15 +157,28 @@ Item {
                 level: line.level
                 tones: line.mixer.meterTones
             }
-            Label {
-                objectName: "volume"
+            // the volume in percent, and in decibels under it (in a compact row only in the tooltip of the bar)
+            Column {
                 visible: !(line.compact && line.narrow)
                 Layout.row: line.twoLines ? 1 : 0
                 Layout.column: 5
                 Layout.preferredWidth: Theme.size.mixerPercentWidth
-                horizontalAlignment: Text.AlignRight
-                text: line.row.hasVolume ? Math.round(volumeBar.shown) + " %" : ""
-                color: line.row.muted ? Theme.colors.text_muted : Theme.colors.text
+                Label {
+                    objectName: "volume"
+                    width: parent.width
+                    horizontalAlignment: Text.AlignRight
+                    text: line.row.hasVolume ? Math.round(volumeBar.shown) + " %" : ""
+                    color: line.row.muted ? Theme.colors.text_muted : Theme.colors.text
+                }
+                Label {
+                    objectName: "volume_db"
+                    visible: !line.compact && line.row.hasVolume
+                    width: parent.width
+                    horizontalAlignment: Text.AlignRight
+                    text: line.mixer.decibelText(Math.round(volumeBar.shown))
+                    font.pointSize: Theme.fontSize.caption
+                    color: Theme.colors.text_muted
+                }
             }
             IconButton {
                 objectName: "mute"

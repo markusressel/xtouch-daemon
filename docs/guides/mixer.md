@@ -9,7 +9,7 @@ The daemon is the program in the background that drives the control surface. Its
 e.g. your browsers or your headphones. While the daemon runs, the mixer also shows these channels and which strip of the
 control surface shows what.
 
-![The mixer with the daemon running: the control surface on top, the channels, the applications, the recording and the outputs below](../images/xtouch-mixer.png)
+![The mixer with the daemon running: the channels, the applications, the recording and the outputs, with the details of the headphones open](../images/xtouch-mixer.png)
 
 ## Start it
 
@@ -47,13 +47,14 @@ A row has, from the left:
   channels](../configuration/channels/applications.md)), the bar of Firefox is blue. A dim bar and name mean that no
   sound flows: the application paused, or the output sleeps.
 - **The name**, and under it what plays ("Daft Punk – Veridis Quo"), or "Default" and the port of an output.
-- **The volume bar**, filled in the color of the row up to the volume, with a mark at 100 %. Above 100 % PipeWire
+- **The volume bar**, filled in the color of the row up to the volume, with small ticks every 25 %, the one at 100 %
+  taller. Above 100 % PipeWire
   amplifies the sound, up to 150 %. How to change it is below.
 - **The meter**: the 8 [LEDs](../configuration/strip/leds.md) of a strip of the control surface, stacked from the
   bottom: 4 green, 3 orange, and the red clip LED on top. It shows the level of what you hear from the row, after its
   volume and Mute. The level isn't the volume: a loud song lights orange LEDs at 50 %, and the red LED lights only when
   the sound clips. The loudest LED stays lit for a second.
-- **The volume** in percent.
+- **The volume** in percent, and under it in decibels (dB): 0.0 dB at 100 %, −∞ dB at 0 %.
 - **Mute**: the speaker (or microphone) turns red while muted.
 - **Default**, on an output or input: the check turns green while new sound goes there; click it to make it the default.
 - **The dropdown** of an application: the output it plays to. Pick another one to move it there. A recording has the
@@ -61,8 +62,8 @@ A row has, from the left:
 - **The tag**: the number of the strip of the control surface that shows the same thing at the moment, in the color of
   its LCD, while the daemon runs.
 - **The arrow** at the end opens the details of the row (a click on the name does too): the volume in decibels, the
-  balance between left and right (a bar like the volume, with its mark in the middle), the port (headphones or line out)
-  and the profile of the sound card (analog, digital, a Bluetooth codec).
+  balance between left and right (a bar like the volume, with its tallest tick in the middle), the port (headphones or
+  line out) and the profile of the sound card (analog, digital, a Bluetooth codec).
 
 To change a volume with the mouse:
 
@@ -87,9 +88,8 @@ in the profile they are in now.
 
 While the daemon runs, the mixer shows more:
 
-- **The control surface** over the rows: the LCD of each of its 8 strips as it shows at the moment, with its meter. Move
-  the mouse over one, and the row of the same thing lights up; click it to scroll that row into view. The arrow beside
-  its heading folds it away; in a narrow window it starts folded.
+- **The tag** of each row that a strip of the control surface shows: its number, in the color of its LCD. The LCDs of
+  the control surface tell what the strips show; the tags find their rows in the mixer.
 - **The section Channels**: a row per channel of your configuration, with the volume of the channel. A channel with
   choices, e.g. `main_output` with Phones, Speaker and Buds, has them in its dropdown. Pick one to switch to it, as
   Select does on the control surface. The strip of the control surface shows the new label at once. If the new choice
@@ -117,8 +117,8 @@ Buttons at the right of the bar change the view; the mixer remembers them:
   it doesn't keep Bluetooth headphones awake, and it doesn't light the microphone indicator of the desktop.
 - **The zoom** (Ctrl++, Ctrl+−, Ctrl+0 for 100 %): the size of everything in the window. It is the zoom of the GUI too:
   a new zoom starts the window again, and the GUI takes it when it starts next.
-- **Compact** (Ctrl+M): low rows on one line, without the second line of the names and without the control surface; in a
-  narrow window also without the volume in percent (the tooltip of the bar says it). The compact window keeps its own
+- **Compact** (Ctrl+M): low rows on one line, without the second line of the names and without the decibels (the tooltip
+  of the bar says them); in a narrow window also without the volume in percent. The compact window keeps its own
   size, so it stays small in a corner while the full window stays big.
 - **On top** (Ctrl+T): the window stays over the other windows, e.g. small in a corner of a laptop's screen.
 

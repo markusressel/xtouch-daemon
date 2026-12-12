@@ -1,9 +1,8 @@
 """
 The mixer window's backend (`mixer` in `MixerWindow.qml`): the strips of the sound server and of the daemon's channels
-(`strips`, from `gui.domain.mixer`), the sound cards, the strips of the control surface as they show now (`surface`),
-the levels of the meters, and what a click, a drag or a turn of the wheel changes. Plain changes go to the sound server
-through the mixer's own connection (`MixerAudio`); a change of a channel goes to the daemon (`DaemonLink`), as a button
-of its strip, so the strip, its LCD and Home Assistant follow.
+(`strips`, from `gui.domain.mixer`), the sound cards, the levels of the meters, and what a click, a drag or a turn of
+the wheel changes. Plain changes go to the sound server through the mixer's own connection (`MixerAudio`); a change of
+a channel goes to the daemon (`DaemonLink`), as a button of its strip, so the strip, its LCD and Home Assistant follow.
 """
 
 import sys
@@ -13,7 +12,6 @@ from pathlib import Path
 from typing import Any
 
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
-from PyQt6.QtGui import QFont, QFontDatabase
 
 from xtouch_daemon.audio.meter import Capturer
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
@@ -23,9 +21,9 @@ from xtouch_daemon.gui.domain.mixer import (
     DaemonView,
     Section,
     card_rows,
+    decibel_text,
     mixer_strips,
     section_items,
-    surface_strips,
     volume_text,
 )
 from xtouch_daemon.gui.domain.mixer_levels import level_targets
@@ -70,7 +68,6 @@ class Mixer(QObject):
 
     stripsChanged = pyqtSignal(arguments=[])
     statusChanged = pyqtSignal(arguments=[])
-    surfaceChanged = pyqtSignal(arguments=[])
     levelsChanged = pyqtSignal(arguments=[])
     viewChanged = pyqtSignal(arguments=[])
     restart = pyqtSignal(arguments=[])
@@ -100,7 +97,6 @@ class Mixer(QObject):
         self._in_view: set[str] = set()
         self._strips = KeyedListModel(self)
         self._cards = KeyedListModel(self)
-        self._surface = KeyedListModel(self)
         self._daemon_key: object = None
         """What of the daemon's view the strips show: a change of a meter on the control surface changes none."""
         self._status_timer = QTimer(self)
@@ -150,18 +146,6 @@ class Mixer(QObject):
     def sections(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
         return section_items(self.audio, self.daemon, self._hidden)
 
-    @pyqtProperty(QObject, constant=True)
-    def surface(self) -> QObject:  # pyright: ignore[reportRedeclaration]
-        """
-        The strips of the control surface as they show now (`n:<number>`, see `surface_strips`), none without a
-        daemon: changed in place, so a tile under the mouse keeps its hover while its meter moves.
-        """
-        return self._surface
-
-    @pyqtProperty(bool, notify=surfaceChanged)
-    def daemonRuns(self) -> bool:  # pyright: ignore[reportRedeclaration]
-        return self.daemon is not None
-
     @pyqtProperty("QVariantMap", notify=levelsChanged)
     def levels(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
         """The LEDs lit of the meter of each strip, as the device lights them (`looks.meter_leds`); 0: not metered."""
@@ -205,14 +189,6 @@ class Mixer(QObject):
         """The zoom of the window, shared with the GUI, e.g. `125 %`."""
         return zoom_text(self._zoom)
 
-    @pyqtProperty(QFont, constant=True)
-    def lcdFont(self) -> QFont:  # pyright: ignore[reportRedeclaration]
-        """The characters of the LCD of a tile of the control surface: a fixed font, as the device's."""
-        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
-        font.setPixelSize(Size.MIXER_LCD_FONT)
-        font.setWeight(QFont.Weight.DemiBold)
-        return font
-
     @pyqtSlot(bool, result="QVariantList")
     def windowSize(self, compact: bool) -> list[int]:
         """The size the window takes in a layout: the one it had last, else the first one of the layout."""
@@ -226,6 +202,10 @@ class Mixer(QObject):
     @pyqtSlot(float, result=str)  # pyright: ignore[reportArgumentType]
     def volumeText(self, percent: float) -> str:
         return volume_text(percent)
+
+    @pyqtSlot(float, result=str)  # pyright: ignore[reportArgumentType]
+    def decibelText(self, percent: float) -> str:
+        return decibel_text(percent)
 
     @pyqtSlot(bool, int, int)
     def keepSize(self, compact: bool, width: int, height: int) -> None:
@@ -336,12 +316,6 @@ class Mixer(QObject):
             self._in_view.discard(key)
         self._watch_soon()
 
-    @pyqtSlot(str, result=int)  # pyright: ignore[reportArgumentType]
-    def stripIndex(self, key: str) -> int:
-        """Where the strip of `key` is in `strips`, -1 for nowhere."""
-        keys = self._strips.keys()
-        return keys.index(key) if key in keys else -1
-
     @pyqtSlot(int)
     def zoomBy(self, steps: int) -> None:
         """A zoom level up or down (0: back to 100 %): the window starts again in it, as the GUI does."""
@@ -381,11 +355,6 @@ class Mixer(QObject):
         if key != self._daemon_key:
             self._daemon_key = key
             self._show()
-        self._show_surface()
-
-    def _show_surface(self) -> None:
-        self._surface.show([(f"n:{tile['number']}", tile) for tile in surface_strips(self.daemon, self.audio)])
-        self.surfaceChanged.emit()
 
     def _failed(self, message: str) -> None:
         self._set_status(message)
@@ -418,8 +387,6 @@ class Mixer(QObject):
         self._cards.show(card_rows(self.audio))
         self._map_levels()
         self.stripsChanged.emit()
-        if self.daemon is not None:
-            self._show_surface()
         self._watch_soon()
 
     def _watch_soon(self) -> None:

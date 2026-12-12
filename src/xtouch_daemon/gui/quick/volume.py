@@ -41,6 +41,11 @@ class BarScale(QObject):
         """The notch; the fill starts at it, or at the start of the bar where that is lower."""
         return self._range.unity
 
+    @pyqtProperty("QVariantList", constant=True)
+    def ticks(self) -> list[int]:  # pyright: ignore[reportRedeclaration]
+        """The values of the ticks under the bar; the one of `unity` is taller."""
+        return self._range.ticks()
+
     @pyqtProperty(int, constant=True)
     def home(self) -> int:  # pyright: ignore[reportRedeclaration]
         return self._home

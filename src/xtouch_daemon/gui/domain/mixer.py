@@ -21,7 +21,6 @@ from typing import Any
 
 from xtouch_daemon.audio.loudness import sink_name
 from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Stream
-from xtouch_daemon.gui.domain.looks import meter_leds
 from xtouch_daemon.live.messages import ChannelView, Snapshot, StripState
 
 MAX_VOLUME = 150
@@ -421,14 +420,20 @@ def _playing(audio: AudioState) -> list[Stream]:
     return [stream for stream in audio.streams if not stream.event]
 
 
-def volume_text(percent: float) -> str:
+def decibel_text(percent: float) -> str:
     """
-    A volume as the mixer writes it: percent, and the decibels of the sound server's cubic volume (60 dB per decade),
-    e.g. `65 % · -11.2 dB`; `0 % · -inf dB` at 0.
+    The decibels of a volume: of the sound server's cubic volume, 60 dB per decade, e.g. `−11.2 dB` at 65 %, `+10.6 dB`
+    at 150 %, `0.0 dB` at 100 %, `−∞ dB` at 0 (with the minus sign, not a hyphen).
     """
     if percent <= 0:
-        return "0 % · -∞ dB"
-    return f"{round(percent)} % · {60 * math.log10(percent / 100):+.1f} dB".replace("+0.0", "0.0")
+        return "−∞ dB"
+    text = f"{60 * math.log10(percent / 100):+.1f}".replace("-", "−")
+    return ("0.0" if text in ("+0.0", "−0.0") else text) + " dB"
+
+
+def volume_text(percent: float) -> str:
+    """A volume as the mixer writes it: percent, and its decibels (`decibel_text`), e.g. `65 % · −11.2 dB`."""
+    return f"{max(0, round(percent))} % · {decibel_text(percent)}"
 
 
 def _mixes(channel: ChannelView, daemon: DaemonView) -> bool:
@@ -564,43 +569,3 @@ def card_rows(audio: AudioState) -> list[tuple[str, dict[str, Any]]]:
             )
         )
     return rows
-
-
-def surface_strips(daemon: DaemonView | None, audio: AudioState) -> list[dict[str, Any]]:
-    """
-    The strips of the control surface as they show now, for the bar over the mixer, each with the key of the mixer's
-    strip of what it shows ("" for none); none without a daemon.
-    """
-    if daemon is None:
-        return []
-    keys: dict[int, str] = {}
-    for name, number in daemon.shown.items():
-        key = _key_of(name, daemon, audio)
-        if key:
-            keys.setdefault(number, key)
-    return [
-        {
-            "number": number,
-            "color": strip.color,
-            "top": strip.text[0],
-            "bottom": strip.text[1],
-            "meter": meter_leds(strip.meter),
-            "muted": strip.leds.get("mute", "off") != "off",
-            "key": keys.get(number, ""),
-        }
-        for number, strip in enumerate(daemon.strips, start=1)
-    ]
-
-
-def _key_of(name: str, daemon: DaemonView, audio: AudioState) -> str:
-    """The key of the mixer's strip of what a slot shows: a channel, an application (its first stream), a device."""
-    kind, _, rest = name.partition(":")
-    if kind == "app":
-        stream = next((s for s in _playing(audio) if s.app == rest), None)
-        return f"s:{stream.index}" if stream is not None else ""
-    if kind == "device":
-        if audio.device(Direction.OUTPUT, rest) is not None:
-            return f"o:{rest}"
-        return f"i:{rest}" if audio.device(Direction.INPUT, rest) is not None else ""
-    channel = daemon.channel(name)
-    return f"c:{name}" if channel is not None and _mixes(channel, daemon) else ""

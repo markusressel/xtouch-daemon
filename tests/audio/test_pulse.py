@@ -132,9 +132,12 @@ class FakePulse:
             source_output(22, PA_INVALID_INDEX, {}, name="per stream"),
             # the monitor of an output that is gone
             source_output(23, 6, {"application.name": "recorder"}),
-            # level meters (pavucontrol's, the daemon's own) don't count
+            # level meters (pavucontrol's, the daemon's and the mixer's own) don't count
             source_output(24, 4, {"media.name": "Peak detect", "stream.monitor": "true"}),
             source_output(25, 4, {"application.name": "xtouch-daemon", "node.passive": "true"}),
+            source_output(
+                26, 4, {"application.name": "xtouch-mixer", "media.name": "X-Touch meter", "node.passive": "true"}
+            ),
         ]
         self.events: asyncio.Queue[object] = asyncio.Queue()
         self.calls: list[tuple[str, Any, Any]] = []

@@ -22,6 +22,10 @@ FALL = 1
 """LEDs a meter falls per reading while nothing louder comes: from full to dark in about 0.7 s, as the device."""
 
 
+APPLICATION = "xtouch-mixer"
+"""The mixer's name for the sound server: its connection and its meter captures, apart from the daemon's."""
+
+
 def level_targets(key: str, audio: AudioState, daemon: DaemonView | None) -> frozenset[CaptureTarget]:
     """What the strip of `key` meters; none for a strip without a meter (a header)."""
     kind, _, id = key.partition(":")
@@ -109,6 +113,7 @@ class LevelBank:
                     gain=lambda target: gain(target, self._audio),
                     point="post_fader",
                     capturer=self._capturer,
+                    application=APPLICATION,
                 )
                 self._meters[key] = meter
             wanted = frozenset(wanted)

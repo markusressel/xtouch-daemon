@@ -49,3 +49,8 @@ def test_a_balance_snaps_to_the_middle_and_says_its_side():
     assert BALANCE.dragged(-30, 31, 200) == 0
     assert BALANCE.stepped(-3, 1, 5) == 0
     assert [balance_text(v) for v in (0, -20, 35)] == ["Centered", "20 % left", "35 % right"]
+
+
+def test_the_ticks_are_every_quarter_of_100_percent_from_the_notch():
+    assert VOLUME.ticks() == [0, 25, 50, 75, 100, 125, 150]
+    assert BALANCE.ticks() == [-100, -75, -50, -25, 0, 25, 50, 75, 100]

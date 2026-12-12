@@ -20,6 +20,8 @@ PAGE_STEP = 10
 """A step of Page Up or Page Down, in percent."""
 FINE_DRAG = 0.2
 """How much a drag with Shift moves, of a plain drag."""
+TICK = 25
+"""The distance of the ticks under a volume bar, in percent: a quarter of 100 %."""
 DETENT = 2
 """How close to the notch a drag snaps to it, in percent."""
 
@@ -47,6 +49,12 @@ class Range:
         if not fine and abs(value - self.unity) <= DETENT:
             return self.unity
         return round(value)
+
+    def ticks(self, step: int = TICK) -> list[int]:
+        """The ticks under the bar: every `step` from `unity` both ways, within the range (0 to 150 by 25)."""
+        below = range(self.unity - step, self.minimum - 1, -step)
+        above = range(self.unity, self.maximum + 1, step)
+        return sorted([*below, *above])
 
     def stepped(self, value: float, steps: int, step: int) -> int:
         """

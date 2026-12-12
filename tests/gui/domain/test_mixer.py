@@ -7,9 +7,9 @@ from xtouch_daemon.gui.domain.mixer import (
     Section,
     card_rows,
     daemon_view,
+    decibel_text,
     mixer_strips,
     section_items,
-    surface_strips,
     volume_text,
 )
 from xtouch_daemon.live.messages import ChannelView, SlotsState, SlotView, Snapshot
@@ -179,15 +179,17 @@ def test_the_view_of_the_daemon_comes_from_its_snapshot():
 
     assert view is not None
     assert (view.shown, view.acts) == ({"main": 2, "app:Spotify": 3}, True)
-    tiles = [(tile["number"], tile["key"]) for tile in surface_strips(view, AUDIO)]
-    assert tiles == [(1, ""), (2, "c:main"), (3, "s:8")]
+    # the rows that a strip shows have its number and the color of its LCD
+    shown = dict(mixer_strips(AUDIO, view))
+    assert (shown["c:main"]["strip"], shown["c:main"]["stripColor"], shown["s:8"]["strip"]) == (2, "red", 3)
     assert daemon_view(None) is None
 
 
 def test_a_volume_reads_in_percent_and_decibels():
     assert volume_text(100) == "100 % · 0.0 dB"
-    assert volume_text(50) == "50 % · -18.1 dB"
-    assert volume_text(0) == "0 % · -∞ dB"
+    assert volume_text(50) == "50 % · −18.1 dB"
+    assert volume_text(0) == "0 % · −∞ dB"
+    assert [decibel_text(v) for v in (150, 99.99, 0)] == ["+10.6 dB", "0.0 dB", "−∞ dB"]
 
 
 def test_the_dropdown_of_a_row_is_where_it_plays_to_or_the_choice_of_its_channel():
@@ -222,11 +224,3 @@ def test_a_recording_records_an_input_or_what_an_output_plays():
     assert [profile["text"] for profile in shown["i:mic"]["profiles"]] == ["Duplex", "HDMI (unavailable)"]
     ((key, card),) = card_rows(audio)
     assert (key, card["profile"]) == ("k:onboard", 0)
-
-
-def test_a_slot_of_an_output_on_the_control_surface_finds_its_row():
-    view = DaemonView(
-        channels=(), shown={f"device:{PHONES}": 1, "device:gone": 2}, strips=(strip_state(), strip_state())
-    )
-
-    assert [tile["key"] for tile in surface_strips(view, AUDIO)] == [f"o:{PHONES}", ""]

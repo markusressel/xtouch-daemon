@@ -14,6 +14,7 @@ from xtouch_daemon.audio.meter import (
     CaptureTarget,
     Meter,
     capture,
+    capture_command,
     level_of,
     scale_of,
 )
@@ -185,3 +186,14 @@ async def test_watches_its_targets_and_captures_again_after_a_capture_ended(
     assert meter.targets == frozenset()
     await meter.wait_closed()
     assert child_processes() == set()
+
+
+def test_a_capture_is_passive_and_says_whose_it_is():
+    daemon = " ".join(capture_command(CaptureTarget("speaker", monitor=True), stdbuf=None))
+    mixer = " ".join(capture_command(CaptureTarget("mic", monitor=False), stdbuf=None, application="xtouch-mixer"))
+
+    assert 'application.name = "xtouch-daemon"' in daemon
+    assert "node.passive = true" in daemon
+    assert "stream.capture.sink = true" in daemon
+    assert 'application.name = "xtouch-mixer"' in mixer
+    assert "stream.capture.sink" not in mixer

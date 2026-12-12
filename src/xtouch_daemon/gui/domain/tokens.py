@@ -152,7 +152,7 @@ class Size:
     """From this width the name and the dropdown of a row are wider."""
     MIXER_ROW_HEIGHT = 48
     MIXER_ROW_COMPACT = 34
-    MIXER_ROW_TWO_LINES = 68
+    MIXER_ROW_TWO_LINES = 76
     """A row of the mixer: one line, compact (without the subtitle), and two lines in a narrow window."""
     MIXER_SECTION_HEIGHT = 40
     """The heading of a section, with the room above it."""
@@ -164,8 +164,8 @@ class Size:
     MIXER_ROUTE_WIDTH = 220
     MIXER_ROUTE_NARROW = 160
     """The name of a row and the dropdown of where it plays to, in a wide window and in a narrower one."""
-    MIXER_PERCENT_WIDTH = 48
-    """The volume beside a slider: room for `150 %`."""
+    MIXER_PERCENT_WIDTH = 64
+    """The volume beside the meter of a row: room for `150 %` and, under it, `+10.6 dB`."""
     MIXER_DETAILS_LABEL = 120
     MIXER_DETAILS_FIELD = 320
     """The labels of the details of a row, and the widest a dropdown or slider of them gets."""
@@ -185,15 +185,13 @@ class Size:
     VOLUME_CAP_HOVER = 20
     """The cap of a volume bar (a fader cap seen from the side), and its height while the mouse is on the bar."""
     VOLUME_NOTCH = 5
-    """The mark of 100 % under the track of a volume bar."""
+    VOLUME_TICK = 3
+    VOLUME_TICK_WIDTH = 1
+    """The ticks under the track of a volume bar: the one of the notch (100 %, or the middle of a balance), the others,
+    and their width."""
     MIXER_TAG_WIDTH = 22
     MIXER_TAG_HEIGHT = 18
     """The tag with the number of the strip of the control surface that shows a row."""
-    MIXER_TILE_WIDTH = 76
-    MIXER_TILE_LCD = 30
-    """A strip of the control surface in the section over the rows, and its LCD."""
-    MIXER_LCD_FONT = 11
-    """The pixel size of the characters of an LCD of a tile."""
 
 
 class IconSize:

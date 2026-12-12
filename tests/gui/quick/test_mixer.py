@@ -159,7 +159,8 @@ def test_a_stream_shows_as_a_row_its_mute_and_volume_bar_reach_the_sound_server(
     ui.wait_until(lambda: volumes(sound)[-1] == 100)
 
     ui.click(inside(row, "details"))
-    assert ui.text("decibels") == "72 % · -8.6 dB"
+    assert ui.text("decibels") == "72 % · −8.6 dB"
+    assert inside(row, "volume_db").property("text") == "−8.6 dB"
 
 
 def test_a_choice_of_a_channel_goes_to_the_daemon(make_mixer: MakeMixer, live_daemon: FakeLiveDaemon):
@@ -240,7 +241,6 @@ def test_a_strip_in_view_is_metered_while_the_daemon_tells_its_state_again_and_a
     mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
     strip = ui.item("strip_s:1")
     live_daemon.send(Snapshot("x", True, True, None, (strip_state(),), features=("act",)))
-    tile = ui.item("tile_1")
 
     for meter in range(1, 30):
         live_daemon.send(Snapshot("x", True, True, None, (strip_state(meter=meter % 8),), features=("act",)))
@@ -250,8 +250,8 @@ def test_a_strip_in_view_is_metered_while_the_daemon_tells_its_state_again_and_a
     assert mixer.levels.get("s:1", 0) > 0
 
     assert "1" in captured
-    # the strip and the tile of the control surface stay the same items while their meters move: the mouse stays
-    assert (strip, tile) == (ui.item("strip_s:1"), ui.item("tile_1"))
+    # the row stays the same item while the meters move: the mouse on it stays
+    assert strip == ui.item("strip_s:1")
 
 
 def test_a_change_of_a_channel_that_the_daemon_cant_take_says_why(qtbot: QtBot, tmp_path: Path):
