@@ -1376,6 +1376,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#streams-that-are-not-applications" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Streams that are not applications
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3239,6 +3250,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#streams-that-are-not-applications" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Streams that are not applications
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3368,7 +3390,8 @@
 <ul>
 <li><code>[device]</code> is about the control surface itself.</li>
 <li><code>[faders]</code> sets how fast the motors move the faders.</li>
-<li><code>[behavior]</code> sets the volume scale of the faders, the steps of the encoders and the meters of all strips.</li>
+<li><code>[behavior]</code> sets the volume scale of the faders, the steps of the encoders and the meters of all strips, and which
+  streams count as applications.</li>
 <li><code>[aliases]</code> sets the names that application strips show.</li>
 <li><code>[metrics]</code> serves numbers about the daemon to Prometheus, e.g. for a dashboard in Grafana.</li>
 </ul>
@@ -3637,6 +3660,11 @@ sequence <code>show</code> moves the faders at its own pace (<code>startup_show_
 <td>The window you switch to brings its application onto a strip, if it plays but waits in its pool without one. See <a href="#the-window-in-focus">below</a>.</td>
 </tr>
 <tr>
+<td><code>hide_streams</code></td>
+<td><code>"filters"</code></td>
+<td>The streams that don't count as applications, so no strip and no row of the mixer shows them: <code>"filters"</code> leaves out the output of filter chains, <code>"virtual"</code> also that of loopbacks and other virtual devices, <code>"none"</code> leaves out nothing. See <a href="#streams-that-are-not-applications">below</a>.</td>
+</tr>
+<tr>
 <td><code>meter_point</code></td>
 <td><code>"pre_fader"</code></td>
 <td>Where the meters take the level: <code>"pre_fader"</code> before the volume of each strip, so the meter shows what the application plays, even when you turned it down (but not to 0); a muted application or input goes dark, see <a href="../channels/#meters">Meters</a>. <code>"post_fader"</code> after them, so the meter shows what you hear. A channel, or the entry of one slot in <code>[slots]</code>, may have its own, see <a href="../channels/#meters">Meters</a>.</td>
@@ -3675,14 +3703,34 @@ bottom to that mark the fader goes linearly from 0 to 100 %, from the mark to th
 <li>With <code>max_volume = 100</code>, 100 % is at the top and <code>unity_at</code> is ignored.</li>
 </ul>
 <p>Examples and a table are at <a href="../channels/#100-at-the-0-db-mark">100 % at the 0 dB mark</a>.</p>
+<h3 id="streams-that-are-not-applications">Streams that are not applications<a class="headerlink" href="#streams-that-are-not-applications" title="Permanent link">&para;</a></h3>
+<p>A filter chain of PipeWire, e.g. an equalizer or a boost for your speakers, is two halves: an output that you pick
+(say <code>speaker_boost</code>), and a stream that plays what comes out of the filter to your real speakers. That stream has
+no application behind it, and its volume must stay at 100 %. With <code>hide_streams = "filters"</code>, the daemon doesn't
+count it as an application: no pool such as <code>apps</code> or <code>auto</code> hands it out, no <code>apps</code> channel is <code>present</code> because of
+it, and the mixer shows no row for it. The output <code>speaker_boost</code> stays an output, so a choice can still name it in
+<code>device</code>.</p>
+<ul>
+<li><code>"filters"</code>: leaves out the streams of filter chains (<code>libpipewire-module-filter-chain</code>).</li>
+<li><code>"virtual"</code>: also leaves out the streams of other virtual devices: loopbacks (also your own <code>pw-loopback</code>), echo
+  cancellation, combined outputs.</li>
+<li><code>"none"</code>: every stream is an application.</li>
+</ul>
+<p>It works for recording too: the half of a filter chain that records your microphone doesn't count for
+<code>recording</code> in a state. The streams of the daemon's own <a href="../channels/applications/#even-loudness">even loudness</a> are
+never applications, whatever the setting. The daemon and the mixer apply a change when the daemon loads the file
+again.</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[behavior]</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">hide_streams</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"virtual"</span><span class="w">   </span><span class="c1"># also no strip for a loopback</span>
+</span></code></pre></div>
 <h2 id="aliases"><code>[aliases]</code><a class="headerlink" href="#aliases" title="Permanent link">&para;</a></h2>
 <p>The name that a strip shows for an application, in place of the name the sound server reports. It applies to strips
 that take their application from the pools <code>apps</code> and <code>auto</code>, and to pools of your own with <code>kind = "apps"</code>
 (<a href="../channels/applications/#apps-and-auto">Applications</a>). An <code>apps</code> channel shows its <code>label</code> instead. An alias has
 at most 7 ASCII characters, to fit the LCD; <code>check-config</code> reports a longer one.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[aliases]</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[aliases]</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
 </span></code></pre></div>
 <p>The key is the application name the sound server reports, with the same upper and lower case. <code>xtouch-daemon list-apps</code>
 and the GUI's suggestions show it.</p>
@@ -3690,10 +3738,10 @@ and the GUI's suggestions show it.</p>
 <p>The daemon can serve its metrics to <a href="https://prometheus.io/">Prometheus</a>, a program that collects numbers over time:
 whether the control surface is connected, which channel each slot shows, which states are on, how often you press each
 button. Grafana can then draw them on a dashboard.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[metrics]</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">listen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="w">   </span><span class="c1"># Prometheus runs on another machine</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9798</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[metrics]</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">listen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="w">   </span><span class="c1"># Prometheus runs on another machine</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9798</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -3726,10 +3774,10 @@ of the applications that play and of your states. A reload takes every option: t
 metrics without a restart. If the port is taken, the log says so and the daemon runs on without metrics.</p>
 <p>Prometheus reads the metrics with a job like this one in its <code>prometheus.yml</code> (<code>desktop</code> is the name of the computer
 that runs the daemon):</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">scrape_configs</span><span class="p">:</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xtouch-daemon</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"desktop:9798"</span><span class="p p-Indicator">]</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">scrape_configs</span><span class="p">:</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xtouch-daemon</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"desktop:9798"</span><span class="p p-Indicator">]</span>
 </span></code></pre></div>
 <p><a href="../../reference/metrics/">Metrics</a> lists every metric and its labels.</p>
 <p>Next: <a href="../../reference/commands/">Commands</a>, <a href="../../guides/troubleshooting/">Troubleshooting</a>.</p>
