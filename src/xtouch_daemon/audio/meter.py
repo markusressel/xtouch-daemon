@@ -27,6 +27,7 @@ from dataclasses import dataclass
 
 from xtouch_daemon.config.values import MeterPoint
 from xtouch_daemon.hardware.protocol import METER_MAX, METER_SIGNAL_MAX
+from xtouch_daemon.system.tasks import restarting, spawn
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -354,7 +355,9 @@ class Meter:
             self._ending.add(task)
             task.add_done_callback(self._ending.discard)
         for target in wanted - self._captures.keys():
-            self._captures[target] = asyncio.create_task(self._keep_capturing(target), name=f"meter {target.node}")
+            name = f"meter {target.node}"
+            # a capture that fails starts again, with a backoff (see `system.tasks`)
+            self._captures[target] = spawn(restarting(name, lambda target=target: self._keep_capturing(target)), name)
 
     async def record(
         self,

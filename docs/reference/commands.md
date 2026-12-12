@@ -61,6 +61,13 @@ The daemon logs a warning when its event loop was blocked for 0.5 s or more. Und
 `WATCHDOG=1` every second (see [`install-service`](#install-service)); in a terminal it doesn't. A crash in native code
 or a `SIGABRT` prints the stacks of all threads to stderr.
 
+A part of the daemon that fails (a bug, or a library that raises) is logged with its traceback and starts again after
+1 s, then after 2, 4, ... up to 60 s; once it ran for 30 s, the next failure waits 1 s again. Meanwhile the status line
+names it, e.g. `meters backing off (3 restarts)`, and the other parts go on: a failing meter doesn't stop the faders.
+Only the connection to the control surface and the loop of the slots end the daemon, after 5 failures within 60 s,
+with exit code 1; under systemd the unit starts it again. A bug in one strip is logged, and the other strips go on. A
+reload whose configuration can't be run keeps the configuration before, like a file with errors.
+
 Signals:
 
 | Signal | Effect |

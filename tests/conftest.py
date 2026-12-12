@@ -26,6 +26,7 @@ from xtouch_daemon.hardware import surface as surface_module
 from xtouch_daemon.strips.base import StripEnv
 from xtouch_daemon.system import launch as launch_module
 from xtouch_daemon.system import processes, systemd
+from xtouch_daemon.system import tasks as tasks_module
 
 # windows of the GUI tests are never shown on the display of the machine
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -62,9 +63,19 @@ def in_real_time(node: pytest.Item) -> bool:
 
 
 async def capture_nothing(
-    target: CaptureTarget, feed: Callable[[float], None], playing: Callable[[], bool], command: str
+    target: CaptureTarget,
+    feed: Callable[[float], None],
+    playing: Callable[[], bool],
+    command: str,
+    application: str = "",
 ) -> None:
     await asyncio.Event().wait()
+
+
+@pytest.fixture(autouse=True)
+def failures_logged_anew() -> None:
+    """Each test sees the first failure of its own logged (`system.tasks` logs the same failure once per process)."""
+    tasks_module._reported.clear()  # pyright: ignore[reportPrivateUsage]
 
 
 @pytest.fixture(autouse=True)

@@ -26,6 +26,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `install-service` sets `WatchdogSec=30`, so a hung daemon is restarted, with the stacks of its threads in the log.
   A blocked event loop (0.5 s or more) is logged, and its lag is in the metrics (`xtouch_event_loop_lag_seconds`,
   `xtouch_event_loop_lag_max_seconds`).
+- A part of the daemon that fails starts again by itself, after 1 s, then up to 60 s between tries, instead of
+  ending the daemon or stopping silently (e.g. the slots, which froze the control surface in its last layout). A
+  bug in one strip is logged and the others go on. Only the connection to the control surface and the slots end the
+  daemon, after 5 failures within a minute, so systemd starts it again. The status line and the metrics
+  (`xtouch_component_restarts_total`, `xtouch_component_running`, `xtouch_task_failures_total`) show the parts that
+  failed. A reload whose configuration fails to run keeps the one before, and the file watch goes on.
 
 ### Changed
 

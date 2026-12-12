@@ -19,6 +19,7 @@ from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
 from xtouch_daemon.hardware.strip import CLAIMABLE_BUTTONS, Claimable, Maskable, from_device
 from xtouch_daemon.hardware.surface import Surface
+from xtouch_daemon.system.tasks import contained
 
 type Control = Button | None
 """A control of a strip that is pressed and let go: a button, or the encoder (None)."""
@@ -292,7 +293,8 @@ class Desk:
     async def run(self) -> None:
         while True:
             await asyncio.sleep(METER_INTERVAL)
-            self.show_meters()
+            with contained("showing the meters"):
+                self.show_meters()
 
     def close(self) -> None:
         """Stops the captures; `wait_closed()` waits until their processes ended."""

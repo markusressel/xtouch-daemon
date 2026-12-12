@@ -18,6 +18,7 @@ from xtouch_daemon.hardware.strip import FADER_REST, FADER_TICK, Strip
 from xtouch_daemon.hardware.touch_watch import TouchWatch
 from xtouch_daemon.hardware.transport import AlsaPort, Port, SocketPort, Transport
 from xtouch_daemon.simulator.device import SimulatedDevice
+from xtouch_daemon.system.tasks import contained, spawn
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -332,7 +333,7 @@ class Surface:
             return
         self._gliding.add(strip)
         if self._glider is None or self._glider.done():
-            self._glider = asyncio.create_task(self._glide(), name="fader motors")
+            self._glider = spawn(self._glide(), "fader motors")
 
     async def _glide(self) -> None:
         loop = asyncio.get_running_loop()
@@ -503,7 +504,7 @@ class Surface:
             for strip in self.strips:
                 strip.shown = False
             self.send_colors()
-            self._revealer = asyncio.create_task(self._reveal(), name="startup sequence")
+            self._revealer = spawn(self._reveal(), "startup sequence")
             self._shown = True
         self.on_connection(True)
         self.on_change()
@@ -676,10 +677,8 @@ class Surface:
                 strip.follow(value)
             case protocol.FaderMoved(value=value):
                 strip.moved_by_hand(value)
-        try:
+        with contained(f"handling {event}"):
             self.on_event(event)
-        except Exception:
-            _LOGGER.exception(f"Handling {event} failed")
         if isinstance(event, protocol.FaderTouched) and not event.touched and not played:
             strip.touch(False)
         self.on_change()

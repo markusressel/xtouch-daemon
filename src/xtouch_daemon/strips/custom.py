@@ -72,6 +72,7 @@ from xtouch_daemon.strips.value import (
     value_text,
 )
 from xtouch_daemon.system.commands import CommandError, Commands
+from xtouch_daemon.system.tasks import Tasks
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -184,7 +185,7 @@ class HomeAssistantParts:
 
     def __init__(self, strip: Strip, env: StripEnv, bridge: MqttBridge, identity: Identity, config: CustomStripConfig):
         self.bridge = bridge
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks = Tasks()
         entities = StripEntities(bridge, identity)
         namespace, device, title, strip_id = entities.namespace, entities.device, entities.title, identity.id
         self.fader = FaderLink(strip, entities.number("fader")) if config.fader == HOME_ASSISTANT else None
@@ -269,9 +270,7 @@ class HomeAssistantParts:
     def event(self, event_type: str) -> None:
         """An event of a part, while Home Assistant is there."""
         if self.events is not None and self.bridge.ready:
-            task = asyncio.create_task(self.events.trigger(event_type), name=f"{self.events.entity_id}: {event_type}")
-            self._tasks.add(task)
-            task.add_done_callback(self._tasks.discard)
+            self._tasks.spawn(self.events.trigger(event_type), f"{self.events.entity_id}: {event_type}")
 
     def close(self) -> None:
         for link in (self.fader, self.encoder):
@@ -279,8 +278,7 @@ class HomeAssistantParts:
                 link.close()
         for value in self.values.values():
             value.cancel()
-        for task in self._tasks:
-            task.cancel()
+        self._tasks.cancel()
         for entity in self.entities:
             self.bridge.unwatch(entity)
 

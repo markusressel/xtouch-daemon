@@ -39,6 +39,7 @@ from xtouch_daemon.hardware.strip import Strip
 from xtouch_daemon.mqtt import MqttBridge
 from xtouch_daemon.strips.base import OFFLINE_TEXT, Identity, Look, StripController, StripEnv
 from xtouch_daemon.strips.value import BoundValue
+from xtouch_daemon.system.tasks import spawn
 
 FADER_PUBLISH_INTERVAL = 0.1
 """How often a fader moved by hand publishes its value: Home Assistant and its automations don't need every step."""
@@ -95,7 +96,7 @@ class LatestValue:
     def set(self, value: float) -> None:
         self.wanted = value
         if self._task is None or self._task.done():
-            self._task = asyncio.create_task(self._publish(), name=f"publish {self.entity.entity_id}")
+            self._task = spawn(self._publish(), f"publish {self.entity.entity_id}")
 
     async def _publish(self) -> None:
         while self.wanted is not None:

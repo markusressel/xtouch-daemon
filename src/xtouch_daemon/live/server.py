@@ -34,6 +34,7 @@ from xtouch_daemon.live.messages import (
     WatchLog,
 )
 from xtouch_daemon.live.messages import steady as steady_strips
+from xtouch_daemon.system.tasks import contained
 from xtouch_daemon.voip.provider import VoipProvider
 
 _LOGGER = logging.getLogger(__name__)
@@ -283,7 +284,9 @@ class LiveServer:
                 elif self._on_request is None:
                     reply = refused
                 else:
-                    reply = self._on_request(client, request)
+                    reply = Reply("error", False, "The daemon failed on the request, see its log")
+                    with contained(f"the request {type(request).__name__} of the live view"):
+                        reply = self._on_request(client, request)
         if reply is not None:
             self._send(client, encode_reply(reply))
 

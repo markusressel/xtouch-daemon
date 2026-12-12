@@ -22,14 +22,15 @@ import json
 import logging
 import math
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Coroutine, Mapping
 from pathlib import Path
-from typing import NamedTuple, get_args
+from typing import Any, NamedTuple, get_args
 
 from xtouch_daemon.audio.backend import AudioBackend, AudioCommandError
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.config.loudness import LoudnessConfig, LoudnessProfileConfig, Profile
 from xtouch_daemon.system.commands import end
+from xtouch_daemon.system.tasks import Tasks, spawn
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -267,7 +268,7 @@ class LoudnessFilters:
         """The settings of the profiles (`[loudness]`)."""
         self._applied: dict[str, dict[str, float]] = {}
         """The controls each running filter got last."""
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks = Tasks()
         self._warned = False
         self._processes: dict[str, asyncio.subprocess.Process] = {}
         """The `pipewire` of each filter that runs now."""
@@ -302,9 +303,7 @@ class LoudnessFilters:
                 self._configured[channel], self._configured_on[channel] = wanted.profile, wanted.on
                 self._enabled[channel] = use.on if use is not None else wanted.on
                 self._profiles[channel] = use.profile if use is not None else wanted.profile
-                self._running[channel] = asyncio.create_task(
-                    self._run(channel, wanted.description), name=f"loudness filter of {channel}"
-                )
+                self._running[channel] = spawn(self._run(channel, wanted.description), f"loudness filter of {channel}")
                 continue
             changed_on = self._configured_on.get(channel) != wanted.on
             changed_profile = self._configured.get(channel) != wanted.profile
@@ -402,12 +401,10 @@ class LoudnessFilters:
     async def close(self) -> None:
         """Ends every filter, each after its streams went back to the output it played to."""
         await asyncio.gather(*(self._end(channel) for channel in list(self._running)), return_exceptions=True)
-        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await self._tasks.wait_closed()
 
-    def _start(self, coroutine: object, name: str) -> None:
-        task = asyncio.create_task(coroutine, name=name)  # type: ignore[arg-type]
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+    def _start(self, coroutine: Coroutine[Any, Any, None], name: str) -> None:
+        self._tasks.spawn(coroutine, name)
 
     async def _run(self, channel: str, description: str) -> None:
         path = self.directory / f"loudness-{channel}.conf"

@@ -16,10 +16,10 @@ import logging
 import signal
 import threading
 import time
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, assert_never
+from typing import assert_never
 
 from haad_mqtt_autodiscovery.entity import MQTTEntity
 
@@ -58,6 +58,7 @@ from xtouch_daemon.live.messages import (
     DaemonRequest,
     EndPreview,
     EndTest,
+    FailingPart,
     ForgetDevice,
     HomeAssistantState,
     KeepPreview,
@@ -90,6 +91,17 @@ from xtouch_daemon.system.commands import Commands, SimulatedCommands
 from xtouch_daemon.system.easyeffects import EasyEffects
 from xtouch_daemon.system.focus import FocusWatch
 from xtouch_daemon.system.processes import names_of, running_processes
+from xtouch_daemon.system.tasks import (
+    BOUNDARY,
+    Fatal,
+    Supervisor,
+    Tasks,
+    contained,
+    guarded,
+    loop_exception_handler,
+    report,
+    spawn,
+)
 from xtouch_daemon.system.windows import VisibleWindows
 from xtouch_daemon.voip import VoipProvider, build_provider
 
@@ -105,6 +117,17 @@ TEST_TIMEOUT = 10.0
 """How long the test of the device runs without a request of its client (`live.KeepTest`)."""
 DEVICE_CHECK = 2.0
 """How often the daemon looks for the device of `[device] name` while it drives the virtual one (`device_plugged`)."""
+ESSENTIAL = Fatal(failures=5, within=60.0)
+"""
+The components without which the daemon is pointless (the surface, the slots loop) end it after so many failures:
+their state in memory may be broken, and systemd starts the daemon again (see `system.tasks`).
+"""
+SURFACE = "surface"
+"""The component of the connection to the device (see `system.tasks`)."""
+LIVE_VIEW = "live view"
+"""The component of the live view: it stops last, after the shutdown sequence, which the GUI shows too."""
+STOP_TIMEOUT = 5.0
+"""Seconds the components of the daemon may take to end once they were cancelled at its stop."""
 FILE_CHECK = 1.0
 """
 How often the daemon looks at the configuration file (its time and size). A change is loaded once the file looked the
@@ -236,8 +259,6 @@ class Daemon(Rig):
         """The strips answering their controls, after the sweep."""
         self._twins: dict[object, TwinSession] = {}
         """The virtual twins (see `daemon.twin`), by the client of the live view that asked for them."""
-        self._closing: set[asyncio.Task[None]] = set()
-        """The twins that ended and are stopping (see `_close_twin()`): the shutdown waits for them."""
         self.last_good = last_good
         """
         The errors of the file while the daemon runs the last good configuration instead (a start with a file that has
@@ -247,6 +268,12 @@ class Daemon(Rig):
         self._file_stamp = self._stamp()
         self.file_taken = None if last_good is not None else self._file_text()
         """The `text_hash()` of the text of the file `file_config` comes from; None for none (e.g. no file)."""
+        self.supervisor = Supervisor(self._health_changed)
+        """The components that run as long as the daemon, started again when they fail (see `system.tasks`)."""
+        self._tasks = Tasks()
+        """What the daemon does in the background and that ends (e.g. the availability on MQTT)."""
+        self._closing = Tasks()
+        """The twins that ended and are stopping (see `_close_twin()`): the shutdown waits for them, uncancelled."""
         self.heartbeat = Heartbeat(systemd.watchdog_seconds())
         """Tells systemd that the event loop runs, and measures its lag (see `daemon.heartbeat`)."""
         self.code: str | None = None
@@ -255,7 +282,7 @@ class Daemon(Rig):
         """Whether the device of `[device] name` is plugged in while the daemon drives the virtual one."""
         self.bridge = bridge or (MqttBridge(config.mqtt) if config.mqtt is not None else None)
         if self.bridge is not None:
-            self.bridge.on_connection = self._on_mqtt_connection
+            self.bridge.on_connection = guarded(self._on_mqtt_connection, "following the MQTT connection")
             self.bridge.on_change = self._changed
         self._voip_socket = voip_socket or instance.voip_socket_file()
         self._voip_task: asyncio.Task[None] | None = None
@@ -268,7 +295,7 @@ class Daemon(Rig):
         """The states, the mode, the channels and the slots in Home Assistant (with slots and [mqtt])."""
         self.hass = hass if hass is not None else HomeAssistant()
         """The connection to the API of Home Assistant, shared by the strips, the controls and the twins."""
-        self.hass.on_change = self._hass_changed
+        self.hass.on_change = guarded(self._hass_changed, "following Home Assistant")
         self._hass_connected = False
         """Whether the status line said Home Assistant was connected."""
         self.easyeffects = easyeffects if easyeffects is not None else EasyEffects()
@@ -309,13 +336,11 @@ class Daemon(Rig):
         """The reloads of the file, by whether the daemon took it, for the metrics."""
         self.metrics = MetricsServer(lambda: readings(self))
         """Serves the metrics while `[metrics]` is on."""
-        self._background: set[asyncio.Task[None]] = set()
         self._stop = asyncio.Event()
         self._stopping = False
         """Whether the daemon stops: the live view still shows the shutdown sequence, but takes no more requests."""
-        self._live_task: asyncio.Task[None] | None = None
         self._mixer_task: asyncio.Task[None] | None = None
-        self.surface.on_connection = self._on_connection
+        self.surface.on_connection = guarded(self._on_connection, "following the device")
         self.surface.on_change = self._changed
         self.live = (
             LiveServer(live_socket, self.snapshot, self.on_request, self.on_client_closed, self.devices_seen.known, log)
@@ -365,7 +390,14 @@ class Daemon(Rig):
         Loads the configuration again. A configuration with errors is reported and the current one kept. A preview
         ends: the file runs again (the one before, if the file can't be used).
         """
-        taken = self._reload()
+        taken: bool | None = None
+        # never raises: neither SIGHUP's callback nor the watch of the file may end on a bug in it
+        with contained("loading the configuration again"):
+            taken = self._reload()
+        if taken is None:
+            # after RELOADING=1: `systemctl reload` waits for it
+            systemd.notify("READY=1", "STATUS=Loading the configuration failed, see the log")
+            taken = False
         self.reloads[taken] += 1
         return taken
 
@@ -386,10 +418,23 @@ class Daemon(Rig):
             self._back_to_file("the [mqtt] section of the file changed, the device runs the file before")
             systemd.notify("READY=1", "STATUS=The [mqtt] section changed, restart the daemon")
             return False
-        if (config.device.name, config.device.virtual) != (self.config.device.name, self.config.device.virtual):
+        previewer = self._previewer
+        # the real situation before the configuration runs; the previewer is told below how it went
+        self._end_preview("the configuration file changed", tell=False)
+        if not self._use(config):
+            if self.config is not self.file_config:
+                # it went back to the preview's
+                self._use(self.file_config)
+            _LOGGER.error("Keeping the current configuration: the new one could not be used")
+            self._tell_ended(previewer, "the configuration file changed but could not be used, the file before runs")
+            systemd.notify("READY=1", "STATUS=The configuration could not be used, see the log")
+            return False
+        self._tell_ended(previewer, "the configuration file was loaded")
+        before = self.file_config.device
+        if (config.device.name, config.device.virtual) != (before.name, before.virtual):
             # another device: the strips show the same on it once it is connected
             port = device_port(config.device.name, config.device.virtual)
-            self._device_switch = asyncio.create_task(self.surface.use(port), name="device switch")
+            self._device_switch = spawn(self.surface.use(port), "device switch")
         self.file_config = config
         self.file_taken = text_hash(text) if text is not None else None
         if self.last_good is not None:
@@ -397,17 +442,34 @@ class Daemon(Rig):
             self.last_good = None
         if self._last_good_file is not None and text is not None:
             keep(self._last_good_file, self.config_path, text)
-        self._end_preview("the configuration file was loaded")
-        self._use(config)
         _LOGGER.info("Configuration loaded again")
         systemd.notify("READY=1", self._status())
         return True
 
-    def _use(self, config: Config) -> None:
+    def _use(self, config: Config) -> bool:
         """
         Runs `config` (the file's, or a preview while one runs): its VoIP provider, then like `reconfigure()`, on the
-        same broker too; and its connection to Home Assistant.
+        same broker too; and its connection to Home Assistant. False if that failed (a bug, e.g. in building a strip
+        for a valid configuration): the failure is logged, and the configuration that ran before runs again.
         """
+        before, voip = self.config, self.voip
+        try:
+            self._apply(config)
+        except Exception as e:
+            report("running the configuration", e, BOUNDARY)
+            if before is not config:
+                with contained("running the configuration before again"):
+                    if self.voip is not voip:
+                        # the provider that ran, with its plugins and people (its run was cancelled)
+                        self.voip = voip
+                        self._start_voip()
+                    # what failed may have set it or not: the rest is compared with what ran
+                    self.config = before
+                    self._apply(before)
+            return False
+        return True
+
+    def _apply(self, config: Config) -> None:
         # the provider stays for a change of the leveling: its plugins stay connected
         if _voip_source(config) != _voip_source(self.config):
             self._replace_voip(config)
@@ -477,7 +539,7 @@ class Daemon(Rig):
 
     def _start_voip(self) -> None:
         if self._mixer_task is not None:
-            self._voip_task = asyncio.create_task(self.voip.run(), name=f"voip {self.voip.name}")
+            self._voip_task = self.supervisor.supervise("voice chat", self.voip.run)
 
     def _file_text(self) -> str | None:
         """The `text_hash()` of the configuration file now; None without one."""
@@ -616,7 +678,7 @@ class Daemon(Rig):
         self._preview_seen = asyncio.get_running_loop().time()
         if previous is None:
             _LOGGER.info("Previewing a configuration of the GUI, the file stays as it is")
-            self._watchdog = asyncio.create_task(self._watch_preview(), name="preview watch")
+            self._watchdog = spawn(self._watch_preview(), "preview watch")
         changed = fingerprint(config) != fingerprint(self.config)
         simulated = situation != self.slots.situation
         if simulated:
@@ -624,7 +686,9 @@ class Daemon(Rig):
             self.slots.simulate(situation)
         if previous is None or changed:
             _LOGGER.debug("Running the previewed configuration")
-            self._use(config)
+            if not self._use(config):
+                self._back_to_file("the previewed configuration could not be used")
+                return Reply("preview", False, "The daemon could not run this configuration, see its log.")
         elif simulated and self.mixer.state.connected:
             self.step()
         if previous is None:
@@ -692,9 +756,7 @@ class Daemon(Rig):
         session = self._twins.pop(client, None)
         if session is None:
             return
-        closing = asyncio.create_task(self._close_twin(session), name="virtual twin closing")
-        self._closing.add(closing)
-        closing.add_done_callback(self._closing.discard)
+        self._closing.spawn(self._close_twin(session), "virtual twin closing")
         if not self._stopping:
             self._connect_hass()
         if why is not None and self.live is not None:
@@ -780,6 +842,11 @@ class Daemon(Rig):
         self._changed()
         return True
 
+    def _tell_ended(self, previewer: object | None, reason: str) -> None:
+        """Tells the client whose preview ended why, if there was one."""
+        if previewer is not None and self.live is not None:
+            self.live.tell(previewer, Reply("ended", True, reason))
+
     def _back_to_file(self, reason: str, tell: bool = True) -> None:
         """Ends the preview, if one runs, and runs the configuration of the file again."""
         if self._end_preview(reason, tell):
@@ -824,7 +891,7 @@ class Daemon(Rig):
         self._back_to_file("the device is tested now")
         strips = self.surface.lend()
         self.surface.on_event = self._test_event
-        self._test = asyncio.create_task(self._run_test(strips), name="test of the device")
+        self._test = spawn(self._run_test(strips), "test of the device")
         _LOGGER.info("Testing the device: the slots go on, but don't show on it until the test ends")
         systemd.notify(self._status())
         return Reply("test", True)
@@ -928,41 +995,48 @@ class Daemon(Rig):
             loop.call_soon_threadsafe(learned)
 
     async def run(self) -> None:
+        """
+        Runs until stopped. Raises ComponentFailed when the surface or the slots failed too often (see ESSENTIAL):
+        systemd starts the daemon again. Any other component that fails starts again by itself.
+        """
         loop = asyncio.get_running_loop()
         handlers = {signal.SIGTERM: self.stop, signal.SIGINT: self.stop, signal.SIGHUP: self.reload}
         for signum, handler in handlers.items():
             loop.add_signal_handler(signum, handler)
-        surface = asyncio.create_task(self.surface.run(), name="surface")
-        parts = [
-            asyncio.create_task(self.backend.run(self._on_state), name="sound server"),
-            asyncio.create_task(self.desk.run(), name="meters"),
+        exception_handler = loop.get_exception_handler()
+        loop.set_exception_handler(loop_exception_handler)
+        supervise = self.supervisor.supervise
+        essential = [
+            supervise(SURFACE, self.surface.run, fatal=ESSENTIAL),
+            supervise("slots", self.follow, fatal=ESSENTIAL),
         ]
+        on_state = guarded(self._on_state, "following the sound server")
+        supervise("sound server", lambda: self.backend.run(on_state))
+        supervise("meters", self.desk.run)
         if self.bridge is not None:
-            parts.append(asyncio.create_task(self.bridge.run(), name="mqtt"))
+            supervise("mqtt", self.bridge.run)
         self._want_loudness()
         self._start_mixer()
         self._connect_hass()
         self._start_voip()
         self.metrics.configure(self.config.metrics)
-        self._in_background(self.follow(), "slots")
-        self._in_background(self._watch_twins(), "virtual twins")
-        self._in_background(self._watch_file(), "configuration file")
-        self._in_background(self.heartbeat.run(), "heartbeat")
-        self._in_background(self._watch_device_plugged(), "the device while virtual")
+        supervise("virtual twins", self._watch_twins)
+        supervise("configuration file", self._watch_file)
+        supervise("heartbeat", self.heartbeat.run)
+        supervise("the device while virtual", self._watch_device_plugged)
         if self.live is not None:
-            # not one of the parts: the daemon works without it. It stops last, after the shutdown sequence, which the
-            # GUI shows too
-            self._live_task = asyncio.create_task(self.live.run(), name="live view")
+            # the daemon works without it. It stops last, after the shutdown sequence, which the GUI shows too
+            supervise(LIVE_VIEW, self.live.run)
         if self.players is not None:
             # a player paused, stopped or closed: the slots look again (see `Observer`)
             self.players.on_change = self.wake_slots
-            self._in_background(self.players.run(), "media players")
+            supervise("media players", self.players.run)
         # about 6 ms in a git checkout, in a thread to start without waiting for it
         threading.Thread(target=self._learn_code, args=(loop,), name="code", daemon=True).start()
-        focus = FocusWatch(self._on_focus)
+        focus = FocusWatch(guarded(self._on_focus, "following the window in focus"))
         if focus.start():
             _LOGGER.info("Following the window in focus (X11)")
-        windows = VisibleWindows(self._on_windows)
+        windows = VisibleWindows(guarded(self._on_windows, "following the visible windows"))
         windows.start()
         systemd.notify("READY=1", self._status())
         channels = len(self.config.slots.channels)
@@ -971,10 +1045,10 @@ class Daemon(Rig):
         )
         stopped = asyncio.create_task(self._stop.wait())
         try:
-            done, _ = await asyncio.wait([stopped, surface, *parts], return_when=asyncio.FIRST_COMPLETED)
+            done, _ = await asyncio.wait([stopped, *essential], return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 if task is not stopped:
-                    # a part of the daemon ended, which they never do on their own
+                    # an essential component failed too often (ComponentFailed): systemd starts the daemon again
                     task.result()
         finally:
             systemd.notify("STOPPING=1")
@@ -986,15 +1060,16 @@ class Daemon(Rig):
             for signum in handlers:
                 loop.add_signal_handler(signum, self._stopping_already)
             try:
-                await self._shutdown(surface, parts)
+                await self._shutdown()
             finally:
                 for signum in handlers:
                     loop.remove_signal_handler(signum)
+                loop.set_exception_handler(exception_handler)
 
     def _stopping_already(self) -> None:
         _LOGGER.info("Stopping already, the faders are on their way down")
 
-    async def _shutdown(self, surface: asyncio.Task[None], parts: list[asyncio.Task[None]]) -> None:
+    async def _shutdown(self) -> None:
         """
         Leaves the surface dark: first everything stops that could show something on it (the sound server, Home
         Assistant, the mixer, the device's own events), then the shutdown sequence puts the strips away, and only then
@@ -1017,14 +1092,15 @@ class Daemon(Rig):
         await self.loudness.close()
         # after the loudness filters: their streams went to the boosts
         await self.boosts.close()
-        assert self._mixer_task is not None, "run() starts the mixer"
-        others = [*parts, self._mixer_task, *self._background, *([self._voip_task] if self._voip_task else [])]
+        last = (SURFACE, LIVE_VIEW)
+        await self.supervisor.stop([name for name in self.supervisor.names() if name not in last], STOP_TIMEOUT)
         if self._watchdog is not None:
-            others.append(self._watchdog)
-        for task in others:
-            task.cancel()
-        await asyncio.gather(*others, return_exceptions=True)
-        await asyncio.gather(*self._closing, return_exceptions=True)
+            self._watchdog.cancel()
+            await asyncio.gather(self._watchdog, return_exceptions=True)
+        self._tasks.cancel()
+        await self._tasks.wait_closed()
+        # their meters' processes end on their own: a cancel would leave them unwaited
+        await self._closing.wait_closed()
         await self.desk.wait_closed()
         await self.commands.wait_closed()
 
@@ -1032,22 +1108,20 @@ class Daemon(Rig):
             await asyncio.wait_for(self.surface.put_away(), SHUTDOWN_TIMEOUT)
 
         # its end sends what is still queued and closes the device
-        surface.cancel()
-        await asyncio.gather(surface, return_exceptions=True)
-        if self._live_task is not None:
-            self._live_task.cancel()
-            await asyncio.gather(self._live_task, return_exceptions=True)
+        await self.supervisor.stop([SURFACE], STOP_TIMEOUT)
+        await self.supervisor.stop([LIVE_VIEW], STOP_TIMEOUT)
         await self.metrics.close()
 
     def _start_mixer(self) -> None:
-        if self._mixer_task is not None:
-            self._mixer_task.cancel()
-        self._mixer_task = asyncio.create_task(self.mixer.run(), name="mixer")
+        # it replaces the mixer before
+        self._mixer_task = self.supervisor.supervise("mixer", self.mixer.run)
 
     def _on_state(self, state: AudioState) -> None:
-        self.loudness.update(state)
-        self._want_boosts(state)
-        self.boosts.update(state)
+        with contained("the loudness filters following the sound server"):
+            self.loudness.update(state)
+        with contained("the boosts following the sound server"):
+            self._want_boosts(state)
+            self.boosts.update(state)
         was_connected = self.mixer.state.connected
         self.on_state(state)
         self._reality_changed()
@@ -1063,7 +1137,7 @@ class Daemon(Rig):
         systemd.notify(self._status())
         if self.bridge is not None:
             # Home Assistant greys out the entities of a device that is not there
-            self._in_background(self.bridge.set_available(connected), "mqtt availability")
+            self._tasks.spawn(self.bridge.set_available(connected), "mqtt availability")
 
     def _on_mqtt_connection(self, connected: bool) -> None:
         self.mixer.refresh()
@@ -1083,10 +1157,10 @@ class Daemon(Rig):
         if self.live is not None:
             self.live.changed()
 
-    def _in_background(self, coroutine: Coroutine[Any, Any, None], name: str) -> None:
-        task = asyncio.create_task(coroutine, name=name)
-        self._background.add(task)
-        task.add_done_callback(self._background.discard)
+    def _health_changed(self) -> None:
+        """A component failed, or runs again: the status line and the snapshot tell it."""
+        systemd.notify(self._status())
+        self._changed()
 
     def snapshot(self) -> Snapshot:
         """What the daemon and the device do right now, for the live view of the GUI."""
@@ -1118,6 +1192,10 @@ class Daemon(Rig):
             channels=channel_views(self.mixer.channels, self.mixer.kinds, self.boosts.decibels),
             hide_streams=self.config.behavior.hide_streams,
             last_good=self.last_good is not None,
+            failing=tuple(
+                FailingPart(health.name, health.state.value, health.restarts, health.error)
+                for health in self.supervisor.unhealthy()
+            ),
         )
 
     def _status(self) -> str:
@@ -1131,8 +1209,13 @@ class Daemon(Rig):
             mqtt += ", Home Assistant connected" if self.hass.connected else ", waiting for Home Assistant"
         preview = ", previewing unsaved changes of the GUI" if self.previewing else ""
         test = ", testing the device" if self.testing else ""
+        # e.g. ", meters backing off (3 restarts)"
+        failing = "".join(
+            f", {health.name} {health.state} ({health.restarts} restart{'s' if health.restarts != 1 else ''})"
+            for health in self.supervisor.unhealthy()
+        )
         last_good = ", the file has errors: running the last good configuration" if self.last_good is not None else ""
-        return f"STATUS={surface}, {sound}{mqtt}{preview}{test}{last_good}"
+        return f"STATUS={surface}, {sound}{mqtt}{preview}{test}{last_good}{failing}"
 
 
 def _refused(request: DaemonRequest) -> Reply | None:

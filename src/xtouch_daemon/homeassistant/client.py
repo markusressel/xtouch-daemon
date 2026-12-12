@@ -26,6 +26,7 @@ from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidURI
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.sections import HomeAssistantConfig
 from xtouch_daemon.homeassistant.states import EntityState, apply_event, from_state
+from xtouch_daemon.system.tasks import contained, spawn
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -237,7 +238,7 @@ class HomeAssistant:
         self._stop()
         if config is not None:
             self._hopeless = None
-            self._task = asyncio.create_task(self._run(config), name="homeassistant")
+            self._task = spawn(self._run(config), "homeassistant")
         self.on_change()
 
     def _keeps(self, config: HomeAssistantConfig) -> bool:
@@ -375,7 +376,8 @@ class HomeAssistant:
     def _notify(self, entity_ids: set[str]) -> None:
         for entity_id in entity_ids:
             for listener in list(self._listeners.get(entity_id, ())):
-                listener()
+                with contained(f"following {entity_id}"):
+                    listener()
 
     # -- the entities ---------------------------------------------------------------------------------------------
 

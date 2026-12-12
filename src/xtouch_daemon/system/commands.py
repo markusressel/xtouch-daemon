@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator, Coroutine, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from xtouch_daemon.homeassistant.client import HomeAssistantError
+from xtouch_daemon.system.tasks import Tasks
 
 if TYPE_CHECKING:
     from xtouch_daemon.audio.loudness import LoudnessFilters
@@ -36,7 +37,7 @@ class Commands:
     """Whether nothing is set for real (Simulate): values start in the middle, so the preview is not dark."""
 
     def __init__(self, hass: HomeAssistant | None = None, easyeffects: EasyEffects | None = None) -> None:
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks = Tasks()
         self.hass = hass
         """The connection to Home Assistant, for the parts bound to its entities; None without one."""
         self.easyeffects = easyeffects
@@ -51,13 +52,10 @@ class Commands:
 
     def start(self, coroutine: Coroutine[Any, Any, None], name: str) -> asyncio.Task[None]:
         """A task that runs programs; it is waited for by `wait_closed()`."""
-        task = asyncio.create_task(coroutine, name=name)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-        return task
+        return self._tasks.spawn(coroutine, name)
 
     async def wait_closed(self) -> None:
-        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await self._tasks.wait_closed()
 
     async def run(self, argv: Sequence[str]) -> None:
         """Runs a program to its end; CommandError if it can't start, fails, or takes longer than RUN_TIMEOUT."""

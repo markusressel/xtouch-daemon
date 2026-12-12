@@ -459,7 +459,7 @@ async def test_a_fader_of_the_controls_with_a_value_of_its_own(surface: Recordin
     # the watch ends with the configuration
     rig.mixer.close()
     await commands.wait_closed()
-    assert commands._tasks == set()  # pyright: ignore[reportPrivateUsage]
+    assert len(commands._tasks) == 0  # pyright: ignore[reportPrivateUsage]
 
 
 class AskedSimulation(SimulatedCommands):
@@ -650,7 +650,7 @@ async def test_a_slot_shows_what_its_controls_watch_while_their_when_holds(surfa
     assert [commands.watching(p) for p in ("cpu --watch", "colors", "clock", "lamp")] == [1, 1, 1, 1]
     rig.mixer.close()
     await commands.wait_closed()
-    assert commands._tasks == set()  # pyright: ignore[reportPrivateUsage]
+    assert len(commands._tasks) == 0  # pyright: ignore[reportPrivateUsage]
 
 
 async def test_a_led_claim_leaves_the_press_to_what_the_slot_shows(surface: RecordingSurface) -> None:

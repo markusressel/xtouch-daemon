@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.hardware.protocol import RING_MAX, RingMode
+from xtouch_daemon.system.tasks import spawn
 
 if TYPE_CHECKING:
     from xtouch_daemon.audio.media import MediaPlayers, Player
@@ -289,7 +290,7 @@ class MediaKnob(Knob):
 
     def ring(self) -> tuple[int, RingMode]:
         if self._poller is None and self.apps.env.players is not None:
-            self._poller = asyncio.create_task(self._poll(), name=f"{self.apps.identity.name}: track")
+            self._poller = spawn(self._poll(), f"{self.apps.identity.name}: track")
         if self.progress is None or self.status == "Stopped" or not self._lit:
             return 0, RingMode.DOT
         return ring_position(self.progress), RingMode.WRAP

@@ -21,6 +21,7 @@ from haad_mqtt_autodiscovery.entity import MQTTEntity
 
 from xtouch_daemon import __version__
 from xtouch_daemon.config.sections import MqttConfig
+from xtouch_daemon.system.tasks import contained
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -193,13 +194,22 @@ class MqttBridge:
     async def set_attributes(self, entity: MQTTEntity, attributes: str) -> None:
         if self._client is None:
             return
-        await self._client.publish(entity.json_attributes_topic, attributes, retain=True)
+        try:
+            await self._client.publish(entity.json_attributes_topic, attributes, retain=True)
+        except aiomqtt.MqttError as e:
+            # the connection is gone: run() notices and connects again
+            _LOGGER.debug(f"Can't publish the attributes of {entity.entity_id}: {e}")
 
     async def set_available(self, available: bool) -> None:
         """Whether the entities can be used (the device is connected); Home Assistant greys them out otherwise."""
         self._available = available
-        if self._client is not None:
+        if self._client is None:
+            return
+        try:
             await self._client.publish(self.availability_topic, ONLINE if available else OFFLINE, retain=True)
+        except aiomqtt.MqttError as e:
+            # the connection is gone: the next one publishes it (see `_follow()`)
+            _LOGGER.debug(f"Can't publish the availability: {e}")
 
     # -- the connection -------------------------------------------------------------------------------------------
 
@@ -337,4 +347,5 @@ class MqttBridge:
         for entity, _ in self._entities.values():
             watcher = self._watchers.get(entity.unique_id)
             if watcher is not None:
-                watcher(entity)
+                with contained(f"following {entity.entity_id}"):
+                    watcher(entity)

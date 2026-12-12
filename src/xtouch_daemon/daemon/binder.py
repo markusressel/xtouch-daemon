@@ -38,6 +38,7 @@ from xtouch_daemon.strips.value import LIT, WatchedLine
 from xtouch_daemon.system.commands import Commands
 from xtouch_daemon.system.launch import Launcher
 from xtouch_daemon.system.processes import running_processes
+from xtouch_daemon.system.tasks import contained
 from xtouch_daemon.voip.provider import VoipProvider
 
 PROCESS_INTERVAL = 2.0
@@ -108,6 +109,7 @@ class SlotMixer:
         `on_change` is called when a value or a watch of a custom channel changed, also of one on no strip (the live
         view tells them).
         """
+        self._closed = False
         self.setup = config.slots
         self.config = config
         self.engine = engine
@@ -397,8 +399,11 @@ class SlotMixer:
 
     def refresh(self) -> None:
         for controller in self.all_controllers:
-            controller.update(self.state)
-        self.controls.show()
+            # a strip's bug must not keep the others, nor the sound server, from going on
+            with contained(f"{controller.identity.name}: update"):
+                controller.update(self.state)
+        with contained("the controls of the slots: show"):
+            self.controls.show()
         self.desk.watch(self.state)
 
     @property
@@ -460,6 +465,10 @@ class SlotMixer:
                     controller.carry(old)
 
     def close(self) -> None:
+        """Stops its controllers; once (a reload that failed half way closes it again when it goes back)."""
+        if self._closed:
+            return
+        self._closed = True
         self.controls.close()
         for line in self.state_commands.values():
             line.close()

@@ -132,6 +132,20 @@ def moving(state: StripState, now: float) -> bool:
 
 
 @dataclass(frozen=True)
+class FailingPart:
+    """A part of the daemon that failed (see `system.tasks`): it starts again after a delay, or it gave up."""
+
+    name: str
+    """E.g. "meters", "sound server"."""
+    state: str
+    """"backing off" (it starts again soon) or "failed" (the daemon ends)."""
+    restarts: int
+    """How often it started again since the daemon started."""
+    error: str | None
+    """Its last failure, e.g. "KeyError: 'x'"."""
+
+
+@dataclass(frozen=True)
 class MqttState:
     """The connection to the MQTT broker of Home Assistant."""
 
@@ -453,6 +467,8 @@ class Snapshot:
     Whether the daemon runs the last configuration that loaded, because the file had errors when it started (see
     `daemon.last_good`).
     """
+    failing: tuple[FailingPart, ...] = ()
+    """The parts of the daemon that failed and don't run right now; empty while all run, or from an older daemon."""
 
 
 @dataclass(frozen=True)

@@ -316,9 +316,7 @@ class AppStrip(VolumeStrip):
             if self.state is not None:
                 self.update(self.state)
 
-        task = asyncio.create_task(again(), name=f"{self.identity.name}: loudness filter for {stream.app} again")
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self._tasks.spawn(again(), f"{self.identity.name}: loudness filter for {stream.app} again")
 
     @property
     def title(self) -> str:

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from prometheus_client.metrics_core import CounterMetricFamily, GaugeMetricFamily, InfoMetricFamily, Metric
 
 from xtouch_daemon import __version__
+from xtouch_daemon.system import tasks
 
 if TYPE_CHECKING:
     from xtouch_daemon.daemon.lifecycle import Daemon
@@ -76,6 +77,24 @@ def readings(daemon: Daemon) -> Iterator[Metric]:
     yield _gauge("event_loop_lag_seconds", "Seconds the last tick of the event loop came late.", daemon.heartbeat.lag)
     yield _gauge(
         "event_loop_lag_max_seconds", "The longest lag of the event loop since the start.", daemon.heartbeat.longest
+    )
+    yield _counters(
+        "component_restarts",
+        "How often a part of the daemon failed and started again, by part.",
+        ["component"],
+        {(name,): count for name, count in daemon.supervisor.all_restarts().items()},
+    )
+    yield _gauges(
+        "component_running",
+        "1 while a part of the daemon runs, 0 while it waits to start again after a failure, by part.",
+        ["component"],
+        {(health.name,): health.state is tasks.Health.RUNNING for health in daemon.supervisor.health()},
+    )
+    yield _counters(
+        "task_failures",
+        "Exceptions the daemon caught and logged, by where: a task, a boundary between parts, the event loop.",
+        ["kind"],
+        {(kind,): tasks.failures[kind] for kind in (tasks.TASK, tasks.BOUNDARY, tasks.LOOP)},
     )
     yield _counters(
         "reloads",
