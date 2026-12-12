@@ -232,15 +232,16 @@ class PinningBackend(PulseBackend):
     def _tell(self) -> None:
         self._on_state(with_pins(self._state, self.pins.pinned))
 
-    async def move_stream(self, index: int, sink: str) -> None:
+    async def move_stream(self, index: int, sink: str, *, raw: bool = False) -> None:
         stream = self._state.stream(index)
-        if not await self._pin(stream.node if stream is not None else None, Direction.OUTPUT, sink):
-            await super().move_stream(index, sink)
+        # a pin names the node of the output, which is the sink of its boost (see `audio.boost`)
+        if raw or not await self._pin(stream.node if stream is not None else None, Direction.OUTPUT, sink):
+            await super().move_stream(index, sink, raw=raw)
 
-    async def move_capture(self, index: int, source: str) -> None:
+    async def move_capture(self, index: int, source: str, *, raw: bool = False) -> None:
         capture = next((each for each in self._state.captures if each.index == index), None)
-        if not await self._pin(capture.node if capture is not None else None, Direction.INPUT, source):
-            await super().move_capture(index, source)
+        if raw or not await self._pin(capture.node if capture is not None else None, Direction.INPUT, source):
+            await super().move_capture(index, source, raw=raw)
 
     async def _pin(self, subject: int | None, direction: Direction, name: str) -> bool:
         """Pins `subject` to the device `name`; False when it can't (no pins, ids unknown): then a move does it."""

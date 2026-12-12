@@ -77,17 +77,72 @@ class Device:
     """The PipeWire `object.serial` of its node: what a stream pinned to it names (`audio.pins`)."""
     node: int | None = None
     """The PipeWire id of its node (`object.id`)."""
+    boost: float | None = None
+    """
+    Decibels its boost adds (`audio.boost`), None without one: those it started with (a change of `[boost]` while
+    it runs applies at once, but its sink keeps telling those). The volume, Mute, balance, channels, `serial` and
+    `node` are then those of the sink or source of the boost, which the applications play to or record from.
+    """
+    boost_node: str | None = None
+    """
+    The node name of the sink (of an output) or source (of an input) of its boost: what applications play to or record
+    from, and what its meter captures. None without a boost.
+    """
 
     @property
     def gain(self) -> float:
         """What the device multiplies the amplitude of its audio with: its volume and Mute (see `gain_of()`)."""
         return gain_of(self.volume, self.fraction, self.muted)
 
+    @property
+    def endpoint(self) -> str:
+        """The node name applications play to or record from: the sink or source of its boost, else its own."""
+        return self.boost_node or self.name
+
     def matches(self, name: str) -> bool:
-        """By node name or description; `*` and `?` are wildcards (e.g. `bluez_output.*`, every Bluetooth output)."""
-        if "*" in name or "?" in name:
-            return fnmatch.fnmatchcase(self.name, name) or fnmatch.fnmatchcase(self.description, name)
-        return name in (self.name, self.description)
+        """
+        By node name or description; `*` and `?` are wildcards (e.g. `bluez_output.*`, every Bluetooth output). The
+        node name of the sink or source of its boost names it too.
+        """
+        return device_matches(self.name, self.description, name) or (
+            self.boost_node is not None and name == self.boost_node
+        )
+
+
+def device_matches(node_name: str, description: str, name: str) -> bool:
+    """Whether `name` names a device of the node name and description (see `Device.matches`)."""
+    if "*" in name or "?" in name:
+        return fnmatch.fnmatchcase(node_name, name) or fnmatch.fnmatchcase(description, name)
+    return name in (node_name, description)
+
+
+@dataclass(frozen=True)
+class Boost:
+    """
+    A boost of an output or an input (`audio.boost`) as the sound server has it, with what the boosted device hides:
+    its own volume and Mute, and the streams that play to it (or recordings that record it) past the boost.
+    """
+
+    direction: Direction
+    device: str
+    """The node name of the output or input."""
+    node: str
+    """The node name of the sink (of an output) or source (of an input) of the boost."""
+    volume: int
+    """The volume of the device itself, in percent: held at 100."""
+    muted: bool
+    """Whether the device itself is muted: held unmuted."""
+    default: bool
+    """Whether the device itself is the default (not the sink or source of its boost)."""
+    streams: tuple[int, ...] = ()
+    """
+    The streams of applications that play to the output itself (the recordings of the input itself), past the boost.
+    """
+    boosted: tuple[int, ...] = ()
+    """
+    The streams that play to the sink of the boost (of applications and of loudness filters), or the recordings of
+    its source.
+    """
 
 
 @dataclass(frozen=True)
@@ -245,6 +300,13 @@ class AudioState:
     The output streams of the loudness filters of channels (`audio.loudness`). Their sinks are not among `outputs`:
     neither is a sound device of yours.
     """
+
+    boosts: tuple[Boost, ...] = ()
+    """The boosts of the outputs and inputs that are there (`audio.boost`)."""
+
+    def boost_of(self, direction: Direction, device: str) -> Boost | None:
+        """The boost of a device (by node name), None without one or while the device is not there."""
+        return next((boost for boost in self.boosts if boost.direction == direction and boost.device == device), None)
 
     def filter_of(self, channel: str) -> Stream | None:
         """The output stream of the loudness filter of the channel, None while it is not there."""

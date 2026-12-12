@@ -62,6 +62,14 @@ def close_mixer_window(engine: QQmlApplicationEngine, mixer: Mixer) -> None:
         sip.delete(mixer)
 
 
+def config_path() -> Path:
+    """The configuration file of the daemon that runs, else the default one: where the boosts go."""
+    from xtouch_daemon.config.files import default_config_path
+
+    running = instance.running()
+    return running.config if running is not None else default_config_path()
+
+
 def run_mixer() -> int:
     """Shows the mixer until its window is closed; a new zoom starts the next window at once."""
     from xtouch_daemon.audio.media import MprisPlayers
@@ -84,7 +92,12 @@ def run_mixer() -> int:
         qapp.setDesktopFileName(CLIENT_NAME)
         qapp.setWindowIcon(QIcon(str(MIXER_ICON)))
         mixer = Mixer(
-            MixerDeps(lambda: PinningBackend(client_name=CLIENT_NAME), instance.socket_file(), players=MprisPlayers)
+            MixerDeps(
+                lambda: PinningBackend(client_name=CLIENT_NAME),
+                instance.socket_file(),
+                players=MprisPlayers,
+                config_path=config_path,
+            )
         )
         signals.watch_windows(qapp, lambda: False)
         engine = make_engine()

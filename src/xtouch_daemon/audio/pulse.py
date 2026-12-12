@@ -7,6 +7,7 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -15,11 +16,14 @@ import pulsectl_asyncio
 from pulsectl import _pulsectl
 
 from xtouch_daemon.audio.backend import AudioCommandError
+from xtouch_daemon.audio.boost import DECIBELS as BOOST_DECIBELS
+from xtouch_daemon.audio.boost import PROPERTY as BOOST_PROPERTY
 from xtouch_daemon.audio.loudness import PROPERTY as LOUDNESS_PROPERTY
 from xtouch_daemon.audio.model import (
     DISCONNECTED,
     AudioFormat,
     AudioState,
+    Boost,
     Capture,
     Card,
     Device,
@@ -247,6 +251,90 @@ def _is_filter(info: Any) -> bool:
     return bool(getattr(info, "proplist", {}).get(LOUDNESS_PROPERTY))
 
 
+def _boost_of(info: Any) -> str | None:
+    """The device whose boost a node belongs to (see `audio.boost`), None for others."""
+    return getattr(info, "proplist", {}).get(BOOST_PROPERTY) or None
+
+
+def _stays(info: Any) -> bool:
+    """
+    Whether a stream stays where it plays in a profile switch: the stream of a boost, or another one that must never
+    play elsewhere (`node.dont-fallback`), e.g. of a filter in front of the output. Moved, it would play to the next
+    output, past its filter.
+    """
+    properties = getattr(info, "proplist", {})
+    return bool(properties.get(BOOST_PROPERTY)) or properties.get("node.dont-fallback") == "true"
+
+
+def _decibels(info: Any) -> float | None:
+    try:
+        return float(getattr(info, "proplist", {}).get(BOOST_DECIBELS, ""))
+    except ValueError:
+        return None
+
+
+def _boosted(device: Device, node: Any, cards: dict[int, str]) -> Device:
+    """
+    A device as its boost shows it: the volume, Mute, balance and node of the boost's sink or source (what
+    applications play to or record from), the rest its own (its format is what goes out or comes in).
+    """
+    boost = _device(node, device.direction, cards)
+    return replace(
+        device,
+        volume=boost.volume,
+        muted=boost.muted,
+        running=device.running or boost.running,
+        balance=boost.balance,
+        fraction=boost.fraction,
+        channels=boost.channels,
+        positions=boost.positions,
+        serial=boost.serial,
+        node=boost.node,
+        boost=_decibels(node),
+        boost_node=node.name,
+    )
+
+
+def _boosts(direction: Direction, nodes: list[Any], streams: list[Any], default: str | None) -> tuple[Boost, ...]:
+    """
+    The boosts of the devices of a direction that are there: `nodes` the sinks or sources, `streams` what plays to
+    them or records them (their `sink` or `source` is the index of the node).
+    """
+    by_name = {node.name: node for node in nodes}
+
+    def at(stream: Any) -> int | None:
+        return getattr(stream, "sink" if direction == Direction.OUTPUT else "source", None)
+
+    result: list[Boost] = []
+    for node in nodes:
+        device = _boost_of(node)
+        raw = by_name.get(device) if device is not None else None
+        if device is None or raw is None:
+            continue
+        result.append(
+            Boost(
+                direction=direction,
+                device=device,
+                node=node.name,
+                volume=_percent(raw.volume),
+                muted=bool(raw.mute),
+                default=default == device,
+                # the halves of virtual devices (filters, loopbacks) play where they were put; passive ones (meters)
+                # stay with their device
+                streams=tuple(
+                    each.index
+                    for each in streams
+                    if at(each) == raw.index
+                    and not _boost_of(each)
+                    and not each.proplist.get("node.link-group")
+                    and not _is_passive(each)
+                ),
+                boosted=tuple(each.index for each in streams if at(each) == node.index),
+            )
+        )
+    return tuple(result)
+
+
 FILTER_CHAIN_GROUP = "filter-chain-"
 """The start of the `node.link-group` of the nodes of a filter chain (`libpipewire-module-filter-chain`)."""
 
@@ -298,6 +386,11 @@ def _capture(info: Any, targets: dict[int, tuple[str, Direction]]) -> Capture:
     )
 
 
+def _named(nodes: list[Any], name: str | None) -> Any:
+    """The sink or source of the name, None for none."""
+    return next((node for node in nodes if node.name == name), None) if name is not None else None
+
+
 def _is_monitor(source: Any) -> bool:
     return getattr(source, "monitor_of_sink", PA_INVALID_INDEX) not in (PA_INVALID_INDEX, None)
 
@@ -338,6 +431,11 @@ class PulseBackend:
         self._hide_streams: HideStreams = hide_streams
         """The streams that are no applications (`behavior.hide_streams`)."""
         self._wake: Callable[[], None] | None = None
+        self._boosts: dict[tuple[Direction, str], str] = {}
+        """
+        The sink or source of the boost of each boosted device, from the last snapshot: the commands for the device go
+        to it (see `audio.boost`).
+        """
         """Takes a new snapshot, while connected; from any thread."""
         self._pulse: Any = None
         self._switching = asyncio.Lock()
@@ -391,7 +489,7 @@ class PulseBackend:
         listener = asyncio.create_task(listen())
         self._wake = wake
         try:
-            on_state(await self.snapshot(pulse, self._hide_streams))
+            on_state(await self._snapshot(pulse))
             while True:
                 await changed.wait()
                 if listener.done():
@@ -399,12 +497,25 @@ class PulseBackend:
                     raise pulsectl.PulseDisconnected("the event subscription ended")
                 await asyncio.sleep(SETTLE_DELAY)
                 changed.clear()
-                on_state(await self.snapshot(pulse, self._hide_streams))
+                on_state(await self._snapshot(pulse))
         finally:
             self._wake = None
             listener.cancel()
             with contextlib.suppress(asyncio.CancelledError, *PULSE_ERRORS):
                 await listener
+
+    async def _snapshot(self, pulse: Any) -> AudioState:
+        state = await self.snapshot(pulse, self._hide_streams)
+        self._boosts = {
+            (device.direction, device.name): device.boost_node
+            for device in (*state.outputs, *state.inputs)
+            if device.boost_node is not None
+        }
+        return state
+
+    def _target(self, direction: Direction, name: str, raw: bool = False) -> str:
+        """The node a command for a device goes to: the sink or source of its boost, unless `raw`."""
+        return name if raw else self._boosts.get((direction, name), name)
 
     @staticmethod
     async def snapshot(pulse: Any, hide_streams: HideStreams = "filters") -> AudioState:
@@ -419,40 +530,63 @@ class PulseBackend:
         source_outputs = await pulse.source_output_list()
         cards = await pulse.card_list()
         card_names = {card.index: card.name for card in cards}
-        sink_names = {sink.index: sink.name for sink in sinks}
+        # the sink or source of a boost is the device it boosts (the newest, should an old one still run)
+        boost_sinks = {device: sink for sink in sinks if (device := _boost_of(sink)) is not None}
+        boost_sources = {device: source for source in sources if (device := _boost_of(source)) is not None}
+        sink_names = {sink.index: _boost_of(sink) or sink.name for sink in sinks}
         # what a capture records: an input, or the monitor of an output
         targets = {
             source.index: (sink_names[source.monitor_of_sink], Direction.OUTPUT)
             if _is_monitor(source)
-            else (source.name, Direction.INPUT)
+            else (_boost_of(source) or source.name, Direction.INPUT)
             for source in sources
             if not _is_monitor(source) or source.monitor_of_sink in sink_names
         }
         streams = tuple(
             _stream(sink_input, sink_names)
             for sink_input in sink_inputs
-            # the loudness filters are filter chains too: they stay apart, as `filters`
-            if _is_filter(sink_input) or not _is_hidden(sink_input, hide_streams)
+            # the loudness filters are filter chains too: they stay apart, as `filters`; the stream of a boost is no
+            # application, whatever `hide_streams` says
+            if not _boost_of(sink_input) and (_is_filter(sink_input) or not _is_hidden(sink_input, hide_streams))
         )
+        outputs = [
+            _device(sink, Direction.OUTPUT, card_names)
+            for sink in sinks
+            # the sinks of the loudness filters and of the boosts are no outputs of yours
+            if not _is_filter(sink) and not _boost_of(sink) and sink.name != HOLD_SINK
+        ]
+        # the monitors of the outputs are sources too, they are not inputs
+        inputs = [
+            _device(source, Direction.INPUT, card_names)
+            for source in sources
+            if not _is_monitor(source) and not _boost_of(source)
+        ]
+        default_output = server.default_sink_name or None
+        default_input = server.default_source_name or None
         return AudioState(
-            # the sinks of the loudness filters are no outputs of yours
             outputs=tuple(
-                _device(sink, Direction.OUTPUT, card_names)
-                for sink in sinks
-                if not _is_filter(sink) and sink.name != HOLD_SINK
+                _boosted(device, boost_sinks[device.name], card_names) if device.name in boost_sinks else device
+                for device in outputs
             ),
-            # the monitors of the outputs are sources too, they are not inputs
-            inputs=tuple(_device(source, Direction.INPUT, card_names) for source in sources if not _is_monitor(source)),
+            inputs=tuple(
+                _boosted(device, boost_sources[device.name], card_names) if device.name in boost_sources else device
+                for device in inputs
+            ),
             streams=tuple(stream for stream in streams if stream.loudness is None),
             filters=tuple(stream for stream in streams if stream.loudness is not None),
             captures=tuple(
                 _capture(output, targets)
                 for output in source_outputs
-                if not _is_passive(output) and not _is_hidden(output, hide_streams)
+                # the recording of a boost is none, whatever `hide_streams` says
+                if not _is_passive(output) and not _boost_of(output) and not _is_hidden(output, hide_streams)
             ),
             cards=tuple(_card(card) for card in cards),
-            default_output=server.default_sink_name or None,
-            default_input=server.default_source_name or None,
+            default_output=_boost_of(_named(sinks, default_output)) or default_output,
+            default_input=_boost_of(_named(sources, default_input)) or default_input,
+            boosts=(
+                *_boosts(Direction.OUTPUT, sinks, sink_inputs, default_output),
+                *_boosts(Direction.INPUT, sources, source_outputs, default_input),
+            ),
         )
 
     # -- commands -------------------------------------------------------------------------------------------------
@@ -483,24 +617,24 @@ class PulseBackend:
         except PULSE_ERRORS as e:
             raise AudioCommandError(f"{what} failed: {e}") from e
 
-    async def set_device_volume(self, direction: Direction, name: str, percent: int) -> None:
-        info = await self._device_info(direction, name)
+    async def set_device_volume(self, direction: Direction, name: str, percent: int, *, raw: bool = False) -> None:
+        info = await self._device_info(direction, self._target(direction, name, raw))
         volume = Volume(scaled_volume(list(info.volume.values), percent))
         await self._call(f"setting the volume of {name}", self._connected().volume_set(info, volume))
 
-    async def set_device_mute(self, direction: Direction, name: str, muted: bool) -> None:
-        info = await self._device_info(direction, name)
+    async def set_device_mute(self, direction: Direction, name: str, muted: bool, *, raw: bool = False) -> None:
+        info = await self._device_info(direction, self._target(direction, name, raw))
         await self._call(f"muting {name}", self._connected().mute(info, muted))
 
     async def set_device_balance(self, direction: Direction, name: str, balance: float) -> None:
-        info = await self._device_info(direction, name)
+        info = await self._device_info(direction, self._target(direction, name))
         volume = Volume(balanced_volume(info, balance))
         await self._call(f"setting the balance of {name}", self._connected().volume_set(info, volume))
 
-    async def set_default(self, direction: Direction, name: str) -> None:
+    async def set_default(self, direction: Direction, name: str, *, raw: bool = False) -> None:
         # after a profile switch that runs: a default set during its hold pulls the streams off the hold sink
         async with self._switching:
-            info = await self._device_info(direction, name)
+            info = await self._device_info(direction, self._target(direction, name, raw))
             _LOGGER.debug(f"default: {name}")
             await self._call(f"making {name} the default", self._connected().default_set(info))
 
@@ -547,11 +681,17 @@ class PulseBackend:
         Loads the hold sink, makes it the default and moves the streams of the card's outputs to it, when the default
         output is one of the card: a browser pauses when the sink at the end of its streams goes away, e.g. the one
         the loudness filter it plays to plays to. Returns the module, None without a hold.
+
+        The sink of the boost of an output of the card counts as the card's (`audio.boost`). It doesn't go away (it
+        lingers), so nothing would pause, but its streams would stay on it, playing nowhere, and so would a default of
+        it: the hold carries them to the new output like those of the card's own outputs.
         """
         try:
             server = await pulse.server_info()
             sinks = await pulse.sink_list()
-            if not any(s.name == server.default_sink_name and s.card == card.index for s in sinks):
+            own = {s.name for s in sinks if s.card == card.index}
+            of_card = [s for s in sinks if s.name in own or _boost_of(s) in own]
+            if not any(s.name == server.default_sink_name for s in of_card):
                 return None
             module = await pulse.module_load(
                 "module-null-sink", f"sink_name={HOLD_SINK} sink_properties=device.description={HOLD_SINK}"
@@ -566,14 +706,17 @@ class PulseBackend:
             _LOGGER.warning(f"the hold sink can't be the default: {e}")
             await self._unload_hold(pulse, module)
             return None
-        await self._move_streams(pulse, {s.index for s in sinks if s.card == card.index}, hold)
+        await self._move_streams(pulse, {s.index for s in of_card}, hold)
         return module
 
     @staticmethod
     async def _move_streams(pulse: Any, sinks: set[int], target: Any) -> None:
-        """Moves the streams that play to one of `sinks` to `target`; a stream that can't move stays."""
+        """
+        Moves the streams that play to one of `sinks` to `target`; a stream that can't move stays, and so does one
+        that must stay (`_stays()`).
+        """
         try:
-            streams = [s for s in await pulse.sink_input_list() if s.sink in sinks]
+            streams = [s for s in await pulse.sink_input_list() if s.sink in sinks and not _stays(s)]
         except PULSE_ERRORS as e:
             _LOGGER.warning(f"no streams to move to {target.name}: {e}")
             return
@@ -587,17 +730,21 @@ class PulseBackend:
         """
         Makes a real output the default again, the new one of the card, else any, and moves the streams of the hold
         sink to it, before the hold sink goes. The sinks in `old` (of the profile before) don't count as new: right
-        after a switch the sound server may still list them.
+        after a switch the sound server may still list them. An output with a boost is the sink of its boost: the
+        output itself would bypass it, and the moves would pin the streams there.
         """
         loop = asyncio.get_running_loop()
         deadline = loop.time() + HOLD_TIMEOUT
         target = None
+        boosts: dict[str, Any] = {}
         while True:
             try:
-                sinks = [s for s in await pulse.sink_list() if s.name != HOLD_SINK and not _is_filter(s)]
+                every = await pulse.sink_list()
             except PULSE_ERRORS as e:
                 _LOGGER.warning(f"no sinks to leave the hold sink for: {e}")
                 return
+            boosts = {device: s for s in every if (device := _boost_of(s)) is not None}
+            sinks = [s for s in every if s.name != HOLD_SINK and not _is_filter(s) and not _boost_of(s)]
             target = next((s for s in sinks if s.card == card.index and s.index not in old), None)
             if target is not None or loop.time() >= deadline:
                 break
@@ -606,6 +753,7 @@ class PulseBackend:
         target = target or next((s for s in sinks if s.card == card.index), None) or (sinks[0] if sinks else None)
         if target is None:
             return
+        target = boosts.get(target.name, target)
         _LOGGER.debug(f"leaving the hold for {target.name}")
         try:
             await pulse.default_set(target)
@@ -634,10 +782,10 @@ class PulseBackend:
         info = await self._stream_info(index)
         await self._call(f"muting stream #{index}", self._connected().mute(info, muted))
 
-    async def move_stream(self, index: int, sink: str) -> None:
+    async def move_stream(self, index: int, sink: str, *, raw: bool = False) -> None:
         pulse = self._connected()
         try:
-            target = await pulse.get_sink_by_name(sink)
+            target = await pulse.get_sink_by_name(self._target(Direction.OUTPUT, sink, raw))
         except PULSE_ERRORS as e:
             raise AudioCommandError(f"no output {sink!r}: {e}") from e
         await self._call(f"moving stream #{index} to {sink}", pulse.sink_input_move(index, target.index))
@@ -664,10 +812,10 @@ class PulseBackend:
     async def set_capture_mute(self, index: int, muted: bool) -> None:
         await self._call(f"muting recording #{index}", self._connected().source_output_mute(index, muted))
 
-    async def move_capture(self, index: int, source: str) -> None:
+    async def move_capture(self, index: int, source: str, *, raw: bool = False) -> None:
         pulse = self._connected()
         try:
-            target = await pulse.get_source_by_name(source)
+            target = await pulse.get_source_by_name(self._target(Direction.INPUT, source, raw))
         except PULSE_ERRORS as e:
             raise AudioCommandError(f"no input {source!r}: {e}") from e
         await self._call(f"moving recording #{index} to {source}", pulse.source_output_move(index, target.index))
@@ -676,7 +824,7 @@ class PulseBackend:
 
     async def set_device_channels(self, direction: Direction, name: str, values: tuple[float, ...]) -> None:
         """The volume of each channel, 1.0 is 100 %, in the order of `Device.positions`."""
-        info = await self._device_info(direction, name)
+        info = await self._device_info(direction, self._target(direction, name))
         volume = Volume(_fit(list(info.volume.values), values))
         await self._call(f"setting the channels of {name}", self._connected().volume_set(info, volume))
 

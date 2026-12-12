@@ -13,6 +13,32 @@ goes to `AudioState.filters`; one that `behavior.hide_streams` names by its link
 (`set_hide_streams()`, on a reload) takes a new snapshot at once. The mixer has its own connection and doesn't read
 the file: it takes the setting from the daemon's `Snapshot.hide_streams`, `"filters"` without a daemon.
 
+## Boosts
+
+A boost (`[boost]`, `audio/boost.py`) is a `pipewire -c <file>` of its own per sound device, like the loudness
+filters: a filter chain of a `linear` gain per channel and the Compressor of LSP Plugins (mono or stereo, with the
+stereo one limiting on the louder channel) as a peak limiter at -1 dBFS. For an output it is a sink
+`xtouch_boost_<name>` and a stream to the output; for an input a passive stream from the input and a source
+`xtouch_boost_<name>`. Both nodes carry `xtouch.boost` (the node name of the device), the sink or source also
+`xtouch.boost.db`.
+
+- `PulseBackend.snapshot()` hides the boost's sink or source and shows the device by its own name with the volume,
+  Mute, balance, serial and node of the boost (`Device.boost`, `Device.boost_node`, `Device.endpoint`). Streams on the
+  boost report the device, the boost's own streams are never applications (whatever `hide_streams` says), and the
+  default is mapped. `AudioState.boosts` has what `Boosts` needs: the device's own volume, Mute and streams.
+- Volume, Mute, balance, channels, the default and moves go to the boost (`_target()`); ports go to the device itself.
+  `raw=True` skips the map: `Boosts` uses it to hold the device at 100 % and to hand back at the end.
+- The volume is cubic, so G dB is a factor 10^(G/60) on the volume (`volume_factor()`). At the start the boost takes
+  the device's volume divided by it, at the end the device takes the boost's volume times it.
+- The boost's stream lingers (`node.linger`, `node.dont-fallback`) while its device is gone, so it links again when
+  the card's profile comes back. During a switch of the profile (`_hold_default`), a boost sink of one of the card's
+  outputs counts as the card's: its streams go to the hold sink and back to the new output's boost. Streams with
+  `xtouch.boost` or `node.dont-fallback` stay where they are.
+- A new value for a running boost sets the gain with `pw-cli set-param <node> Props`, without a restart. The node keeps
+  the `xtouch.boost.db` it started with.
+- The mixer writes `[boost]` itself (`gui/domain/boost_file.py`, debounced by `gui/quick/mixer/boost.py`): the
+  daemon reloads the file and starts, stops or changes the boost.
+
 ## The meters
 
 - **Passive, native captures.** The meters use `pw-record` with `node.passive = true`: a capture never wakes a

@@ -19,6 +19,7 @@ PAGES: dict[str, str] = {
     "faders": "configuration/behavior/#faders",
     "behavior": "configuration/behavior/#behavior",
     "aliases": "configuration/behavior/#aliases",
+    "boost": "configuration/behavior/#boost",
     "mqtt": "guides/home-assistant/#mqtt",
     "homeassistant": "guides/home-assistant/#homeassistant",
     "channels": "configuration/slots/#channels",

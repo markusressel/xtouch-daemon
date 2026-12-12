@@ -9,6 +9,7 @@ from typing import Any
 
 import click
 
+from xtouch_daemon.audio.boost import decibels_text
 from xtouch_daemon.audio.model import AudioState, Device, Direction
 from xtouch_daemon.audio.pulse import SoundServerError, read_state
 from xtouch_daemon.cli.options import CONFIG_OPTION, JSON_OPTION, echo_json, load_or_fail
@@ -71,7 +72,15 @@ def list_devices(as_snippet: bool, as_json: bool) -> None:
         click.echo(f"{title}:")
         for device in state.devices(direction):
             marker = "*" if state.is_default(device) else " "
-            flags = ", ".join(flag for flag, on in (("muted", device.muted), ("running", device.running)) if on)
+            flags = ", ".join(
+                flag
+                for flag, on in (
+                    ("muted", device.muted),
+                    ("running", device.running),
+                    (f"boost {decibels_text(device.boost or 0)}", device.boost is not None),
+                )
+                if on
+            )
             click.echo(f"  {marker} {device.name}")
             click.echo(f"      {device.description}, {device.volume}%{', ' + flags if flags else ''}")
     for card in state.cards:
@@ -93,6 +102,7 @@ def _device(state: AudioState, device: Device) -> dict[str, object]:
         "muted": device.muted,
         "running": device.running,
         "card": device.card,
+        "boost": device.boost,
     }
 
 

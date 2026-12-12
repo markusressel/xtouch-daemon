@@ -100,16 +100,16 @@ class TwinBackend:
             )
         )
 
-    async def set_device_volume(self, direction: Direction, name: str, percent: int) -> None:
+    async def set_device_volume(self, direction: Direction, name: str, percent: int, *, raw: bool = False) -> None:
         self._device(direction, name, volume=percent, fraction=None)
 
-    async def set_device_mute(self, direction: Direction, name: str, muted: bool) -> None:
+    async def set_device_mute(self, direction: Direction, name: str, muted: bool, *, raw: bool = False) -> None:
         self._device(direction, name, muted=muted)
 
     async def set_device_balance(self, direction: Direction, name: str, balance: float) -> None:
         self._device(direction, name, balance=balance)
 
-    async def set_default(self, direction: Direction, name: str) -> None:
+    async def set_default(self, direction: Direction, name: str, *, raw: bool = False) -> None:
         if direction == Direction.OUTPUT:
             self._set(dataclasses.replace(self.state, default_output=name))
         else:
@@ -128,8 +128,12 @@ class TwinBackend:
     async def set_stream_balance(self, index: int, balance: float) -> None:
         self._stream(index, balance=balance)
 
-    async def move_stream(self, index: int, sink: str) -> None:
+    async def move_stream(self, index: int, sink: str, *, raw: bool = False) -> None:
         # a twin has no loudness filters: nothing to move to
+        pass
+
+    async def move_capture(self, index: int, source: str, *, raw: bool = False) -> None:
+        # a twin has no boosts: nothing to move to
         pass
 
 

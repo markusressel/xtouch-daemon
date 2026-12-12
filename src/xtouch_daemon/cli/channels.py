@@ -10,6 +10,7 @@ from typing import Any, get_args
 
 import click
 
+from xtouch_daemon.audio.boost import decibels_text
 from xtouch_daemon.cli.modes import _connect, _live_lines
 from xtouch_daemon.cli.options import JSON_OPTION, echo_json
 from xtouch_daemon.config.loudness import Profile
@@ -180,6 +181,8 @@ def channel(ctx: click.Context, name: str | None, as_json: bool) -> None:
             click.echo(f"Volume: {_level(view)}")
         if view.loudness is not None:
             click.echo(f"Even loudness: {'on, ' + str(view.loudness_profile) if view.loudness else 'off'}")
+        if view.boost is not None:
+            click.echo(f"Boost: {decibels_text(view.boost)}")
         if not view.choices and view.volume is None and view.loudness is None:
             click.echo(f"{name} has no choices")
         for line in _choice_lines(view):

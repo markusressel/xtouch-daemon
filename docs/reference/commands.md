@@ -136,7 +136,7 @@ schema of the [voice chat bridge](voice-chat-bridge.md) instead, for plugins of 
 xtouch-daemon list-devices [--snippet]
 ```
 
-Lists the outputs and inputs with the node names to use as `device`, their descriptions, volumes and states; `*`
+Lists the outputs and inputs with the node names to use as `device`, their descriptions, volumes and states (`boost +10 dB` for one with a [boost](../configuration/behavior.md#boost)); `*`
 marks the defaults. Then it lists each sound card with its outputs, inputs and profiles, for `card` and `profile` of
 [`choices`](../configuration/channels/devices.md#choices) and for
 [`profiles`](../configuration/channels/devices.md#profiles); `*` marks the active ones. `--snippet` prints a
@@ -269,7 +269,7 @@ browser               40%        loudness music
 lamp
 ```
 
-With a channel it shows its volume, its even loudness and its `choices`: `*` marks the choice it shows, `-` one that
+With a channel it shows its volume, its even loudness, the [boost](../configuration/behavior.md#boost) of its output or input and its `choices`: `*` marks the choice it shows, `-` one that
 is not there (Bluetooth headphones that are off):
 
 ```
@@ -371,11 +371,11 @@ With `--json`, a command prints one JSON object instead of its text. The keys:
 | Command | Keys |
 |---|---|
 | `check-config` | `file` (`null` without a file), `valid`, `channels` (per channel its `type`, `description` and `targets`), `outcomes` (every combination, also without `--all`: its `label`, `mode`, the states `on`, the `flipped` channels and pools, and what the `slots` show), `notes`. A configuration with a mistake prints `valid: false` and the `error`, and exits with 1. |
-| `list-devices` | `outputs` and `inputs` (each with `name`, `description`, `default`, `volume`, `muted`, `running`, `card`), `cards` (`name`, `description`, the active `profile`, `profiles`). |
+| `list-devices` | `outputs` and `inputs` (each with `name`, `description`, `default`, `volume`, `muted`, `running`, `card`, and the `boost` in dB, `null` without one), `cards` (`name`, `description`, the active `profile`, `profiles`). |
 | `list-apps` | `apps`: per application its `app`, `alias`, `binary`, `presets`, `volume`, `muted`, `paused` and where it `goes_to`. |
 | `status` | `daemon_version`, the connections (`control_surface`, `virtual`, `sound_server`, `mqtt`, `homeassistant`, `voip`; `null` for one the daemon does not have), `showing` (`configuration`, `test`, `simulation` or `preview`), `mode`, `mode_by_hand`, `states_on` (each state with what turned it on), `waiting`, and `strips`: per strip its `slot` (`channel`, `pool`, `member`), `lcd`, `color`, `leds`, `fader` (0 to 1), `touched`, `meter`, `ring`, `ring_mode` and `controls`. |
 | `mode` | `mode`, `by_hand`, `modes`; after a pick only the `mode` picked. |
-| `channel` | `channels`: per channel its `id`, `choices`, those `available`, the `choice` it shows and whether a switch to it is on its way (`choosing`), its `kind` (the type in the configuration), `label`, `color`, `volume` and `muted` (`null` while idle), the node names of its output or input (`devices`), the indexes of its playback `streams`, its even loudness (`loudness` on or off and `loudness_profile`, `null` without), its `name` in the configuration (its `label`, else its id), the node name of the output or input of each choice (`choice_devices`, empty for a choice whose output or input isn't there), the `device` option of each choice in the configuration (`choice_patterns`), and of a custom channel its `value` (between `value_min` and `value_max`, `null` while not known), the value as its `format` writes it (`value_text`), the `level` of its meter (0 to 1, `null` without one) and the `buttons` whose press does something (`name`, `tip`, `led`); with a channel only that channel. After `choose`: the `channel` and the `choice`; after `volume` the `volume`, after `mute` `muted`, after `loudness` `loudness` and `profile`, after `loudness-profile` `profile`. |
+| `channel` | `channels`: per channel its `id`, `choices`, those `available`, the `choice` it shows and whether a switch to it is on its way (`choosing`), its `kind` (the type in the configuration), `label`, `color`, `volume` and `muted` (`null` while idle), the node names of its output or input (`devices`), the indexes of its playback `streams`, its even loudness (`loudness` on or off and `loudness_profile`, `null` without), the `boost` of its output or input in dB (`null` without), its `name` in the configuration (its `label`, else its id), the node name of the output or input of each choice (`choice_devices`, empty for a choice whose output or input isn't there), the `device` option of each choice in the configuration (`choice_patterns`), and of a custom channel its `value` (between `value_min` and `value_max`, `null` while not known), the value as its `format` writes it (`value_text`), the `level` of its meter (0 to 1, `null` without one) and the `buttons` whose press does something (`name`, `tip`, `led`); with a channel only that channel. After `choose`: the `channel` and the `choice`; after `volume` the `volume`, after `mute` `muted`, after `loudness` `loudness` and `profile`, after `loudness-profile` `profile`. |
 | `why` | For a slot: `slot`, `candidate`, `channel`, `pool`, `member` and the lines of `why`. For a channel: `channel`, `where` and `hold`. For a slot, `hold` (`subject`, `present`, `reasons`, `pending`) and `then` come with the rest. |
 | `simulate` | `slots` (per slot `slot`, `shows`, `channel`, `pool`, `member`, `why`) and `waiting`; with `--table` the `outcomes`; with `--replay` the `events`, the `summary` and the `flaps`. |
 

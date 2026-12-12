@@ -131,6 +131,8 @@ VOLUME_LIMIT = 200
 
 Volume = Annotated[int, Field(ge=0, le=VOLUME_LIMIT)]
 """A volume in percent."""
+Boost = Annotated[float, Field(ge=0, le=20)]
+"""Decibels a boost makes an output or input louder (`audio.boost`), 0 for none."""
 
 
 FaderNumber = Annotated[int, Field(ge=1, le=protocol.STRIPS)]

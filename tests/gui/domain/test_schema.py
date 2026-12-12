@@ -174,9 +174,9 @@ def test_required_options_have_no_default():
 
 def test_an_option_without_a_form_field_is_an_error():
     class Strip(BaseModel):
-        weights: dict[str, int] = {}
+        weights: complex = 0j
 
-    with pytest.raises(TypeError, match="no form field for options of type dict"):
+    with pytest.raises(TypeError, match="no form field for options of type"):
         option("weights", Strip.model_fields["weights"])
 
 

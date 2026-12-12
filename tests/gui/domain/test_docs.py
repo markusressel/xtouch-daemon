@@ -79,6 +79,7 @@ def test_every_page_and_strip_type_has_its_docs():
         "faders",
         "behavior",
         "aliases",
+        "boost",
         "mqtt",
         "homeassistant",
         "channels",

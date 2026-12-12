@@ -370,7 +370,7 @@ INLINE_SECTIONS = frozenset({"controls"})
 """Sections whose entries are inline tables when they are new (`2 = { select = "toggle:call" }`)."""
 
 
-SECTION_ORDER = ("device", "behavior", "aliases", "mqtt", "voip", "switching", "channel", "pool", "state")
+SECTION_ORDER = ("device", "behavior", "aliases", "boost", "mqtt", "voip", "switching", "channel", "pool", "state")
 """The sections of a file that is written anew, before `[slots]` and `[controls]`."""
 
 

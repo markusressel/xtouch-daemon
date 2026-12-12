@@ -1,12 +1,13 @@
 # General settings
 
-Five sections that you only need when the defaults do not fit:
+Six sections that you only need when the defaults do not fit:
 
 - `[device]` is about the control surface itself.
 - `[faders]` sets how fast the motors move the faders.
 - `[behavior]` sets the volume scale of the faders, the steps of the encoders and the meters of all strips, and which
   streams count as applications.
 - `[aliases]` sets the names that application strips show.
+- `[boost]` makes quiet outputs and inputs louder, e.g. speakers that are quieter than your headphones.
 - `[metrics]` serves numbers about the daemon to Prometheus, e.g. for a dashboard in Grafana.
 
 The [GUI](../guides/gui.md) has them on the page Settings.
@@ -234,6 +235,49 @@ at most 7 ASCII characters, to fit the LCD; `check-config` reports a longer one.
 
 The key is the application name the sound server reports, with the same upper and lower case. `xtouch-daemon list-apps`
 and the GUI's suggestions show it.
+
+## `[boost]`
+
+Some outputs are much quieter than others at the same volume: your speakers at 100 % may be as loud as your
+headphones at 40 %. A boost makes an output or an input louder by a number of decibels (dB), so 100 % is loud enough.
+A volume above 100 % (`max_volume`) makes it louder too, but loud parts then clip. A boost has a limiter that keeps
+the loud peaks below full scale, so they don't clip. The daemon runs the boost as a filter: a virtual sound device of
+its own in front of yours, with the same name.
+
+```toml
+[boost.outputs]
+"alsa_output.pci-0000_11_00.4.iec958-stereo" = 10   # the speakers: 10 dB louder
+"bluez_output.*" = 3                                 # all Bluetooth headphones: 3 dB louder
+
+[boost.inputs]
+"Blue Yeti" = 6                                      # a quiet microphone, by its description
+```
+
+`[boost.outputs]` has the outputs, `[boost.inputs]` the inputs. Each key names a sound device, each value is the
+boost in dB, from 0 to 20:
+
+- A key is the node name of the sound device (`alsa_output....` above) or its description (`Blue Yeti`), as
+  `xtouch-daemon list-devices` shows them. `*` stands for any text and `?` for one character, as in `device` of
+  [`output` and `input` channels](channels/devices.md).
+- If several keys match a sound device, the key with its exact node name wins. Without one, the first key in the
+  file wins, and the log has a warning.
+- 0 is no boost. It is useful under a wildcard: `"bluez_output.buds" = 0` leaves out the buds from
+  `"bluez_output.*" = 3` above.
+
+The sound device keeps its name, its strip and its row in the [mixer](../guides/mixer.md). Its fader and its volume
+bar work as before, on the boosted sound. The volume keys of your desktop work too: the virtual sound device of the
+boost becomes the default, so they set its volume. Other volume controls, e.g. pavucontrol, show both: the virtual
+sound device, and your sound device itself, which stays at 100 %. The daemon sets it back there when you change it. When a boost starts or ends, the daemon converts the volume, so the
+loudness doesn't jump. The mixer sets a boost too, in the details of a sound device.
+
+- A boost needs the package `lsp-plugins-lv2` (on Arch Linux; elsewhere the LV2 plugins of LSP), like
+  [even loudness](channels/applications.md#even-loudness). Without it, the log has a warning, and nothing gets louder.
+- It works for sound devices with one channel (mono) or two (stereo). A surround output gets no boost, and the log
+  has a warning.
+- A boost runs while the daemon runs. When the daemon stops, the sound device plays without it.
+
+The daemon applies a change when it loads the file again: a new boost starts, and a new value for a boost that runs
+applies without a gap in the sound.
 
 ## `[metrics]`
 

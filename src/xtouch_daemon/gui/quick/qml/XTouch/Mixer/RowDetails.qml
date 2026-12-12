@@ -1,6 +1,6 @@
 // The details of a row, under it when it is open: the volume in decibels, the format of its audio, where it plays to
-// (in a narrow window), its channels (locked: the balance; unlocked: a volume bar per channel), even loudness with its
-// profile, the port and the profile of the card. Each where the row has it.
+// (in a narrow window), its channels (locked: the balance; unlocked: a volume bar per channel), the boost of a device,
+// even loudness with its profile, the port and the profile of the card. Each where the row has it.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -124,6 +124,31 @@ GridLayout {
         Layout.fillWidth: true
         Layout.maximumWidth: Theme.size.mixerDetailsField
         onMoved: percent => details.mixer.setBalance(details.key, percent / 100)
+    }
+
+    Name { text: "Boost"; visible: details.row.hasBoost }
+    RowLayout {
+        visible: details.row.hasBoost
+        spacing: Theme.space.s
+        SpinBox {
+            objectName: "boost"
+            from: 0
+            to: 20
+            value: details.row.boost
+            ToolTip.visible: hovered
+            ToolTip.text: details.row.boostTip
+            ToolTip.delay: Theme.tipDelay
+            onValueModified: details.mixer.setBoost(details.key, value)
+        }
+        Label { text: "dB" }
+        Label {
+            objectName: "boost_note"
+            visible: details.row.boostNote !== ""
+            text: details.row.boostNote
+            color: Theme.colors.text_muted
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+        }
     }
 
     Name { text: "Even loudness"; visible: details.row.hasLoudness }

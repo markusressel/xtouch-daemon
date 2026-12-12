@@ -56,6 +56,7 @@ entities are."""
 SETTINGS_PAGES = (
     "behavior",
     "aliases",
+    "boost",
     "mqtt",
     "homeassistant",
     "switching",

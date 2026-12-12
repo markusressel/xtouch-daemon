@@ -643,5 +643,25 @@
       "src/xtouch_daemon/daemon/lifecycle.py",
       "src/xtouch_daemon/gui/quick/mixer/backend.py"
     ]
+  },
+  {
+    "id": "q37",
+    "topic": "configuration",
+    "question": "My speakers are much quieter than my headphones at the same volume, how do I even them out?",
+    "answer": "Give the speakers a boost: `[boost.outputs]` with the node name (or description, wildcards allowed) of the speakers as the key and the decibels as the value, e.g. `\"alsa_output.pci-0000_11_00.4.iec958-stereo\" = 10`, up to 20; 0 is none. A limiter keeps the peaks below full scale; it needs `lsp-plugins-lv2`. The speakers keep their name, strip and volume, and the volume is converted when the boost starts or ends. Or set it in the mixer: the details of the output have a Boost box that saves into `[boost]` of the daemon's file. `[boost.inputs]` does the same for a quiet microphone.",
+    "facts": [
+      "boost.outputs and boost.inputs map a node name, description or wildcard to decibels, 0 to 20, 0 is none",
+      "an exact node-name key wins over the others, else the first key in the file",
+      "a limiter (LSP Compressor) keeps peaks below full scale; needs lsp-plugins-lv2",
+      "the device keeps its name and volume; the daemon holds the device itself at 100 % and converts the volume",
+      "the mixer's details of an output or input have a Boost box that writes [boost] of the daemon's file, debounced",
+      "only mono and stereo devices; a new value of a running boost applies live"
+    ],
+    "code": [
+      "src/xtouch_daemon/config/boost.py",
+      "src/xtouch_daemon/audio/boost.py",
+      "src/xtouch_daemon/gui/domain/boost_file.py",
+      "src/xtouch_daemon/gui/quick/mixer/boost.py"
+    ]
   }
 ]

@@ -19,15 +19,20 @@ class AudioBackend(Protocol):
         """The streams that are no applications from now on (`behavior.hide_streams`); a new state follows."""
         ...
 
-    async def set_device_volume(self, direction: Direction, name: str, percent: int) -> None: ...
+    async def set_device_volume(self, direction: Direction, name: str, percent: int, *, raw: bool = False) -> None:
+        """
+        The volume of a device. A device with a boost (`audio.boost`) is the sink or source of its boost; `raw`: the
+        device itself, past its boost. The same for `raw` of the other commands.
+        """
+        ...
 
-    async def set_device_mute(self, direction: Direction, name: str, muted: bool) -> None: ...
+    async def set_device_mute(self, direction: Direction, name: str, muted: bool, *, raw: bool = False) -> None: ...
 
     async def set_device_balance(self, direction: Direction, name: str, balance: float) -> None:
         """-1 (only left) .. 0 (centered) .. 1 (only right), keeping the volume."""
         ...
 
-    async def set_default(self, direction: Direction, name: str) -> None:
+    async def set_default(self, direction: Direction, name: str, *, raw: bool = False) -> None:
         """Makes the device the default. The streams follow it."""
         ...
 
@@ -41,8 +46,12 @@ class AudioBackend(Protocol):
 
     async def set_stream_balance(self, index: int, balance: float) -> None: ...
 
-    async def move_stream(self, index: int, sink: str) -> None:
+    async def move_stream(self, index: int, sink: str, *, raw: bool = False) -> None:
         """Lets the stream play to the output `sink` (a node name)."""
+        ...
+
+    async def move_capture(self, index: int, source: str, *, raw: bool = False) -> None:
+        """Lets the recording record the input `source` (a node name)."""
         ...
 
 

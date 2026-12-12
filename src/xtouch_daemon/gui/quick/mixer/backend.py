@@ -18,7 +18,8 @@ from PyQt6.QtQml import QQmlEngine
 
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import Capturer
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Direction
+from xtouch_daemon.gui.domain import boost_file
 from xtouch_daemon.gui.domain.looks import METER_TONES, meter_leds
 from xtouch_daemon.gui.domain.mixer import (
     MAX_VOLUME,
@@ -37,6 +38,7 @@ from xtouch_daemon.gui.domain.mixer_writes import Change, Control, MixerBackend,
 from xtouch_daemon.gui.domain.tokens import Size
 from xtouch_daemon.gui.domain.volume import FINE_STEP, PAGE_STEP, STEP
 from xtouch_daemon.gui.quick.mixer.audio import LOST, MixerAudio
+from xtouch_daemon.gui.quick.mixer.boost import BoostWriter
 from xtouch_daemon.gui.quick.mixer.link import DaemonLink
 from xtouch_daemon.gui.quick.mixer.settings import MixerSettings
 from xtouch_daemon.gui.quick.models import KeyedListModel
@@ -124,6 +126,8 @@ class MixerDeps:
     """Makes the media players of the session (MPRIS, in the thread of the connection); None: none."""
     clock: Callable[[], float] = time.time
     """Unix time, for how long a held application stays (QML counts down with the same clock)."""
+    config_path: Callable[[], Path] | None = None
+    """The configuration file whose `[boost]` the details of devices show and change; None: no boost."""
 
 
 class Mixer(QObject):
@@ -204,13 +208,24 @@ class Mixer(QObject):
         self.link = DaemonLink(deps.live_socket, self)
         self.link.changed.connect(self._daemon_changed)
         self.link.failed.connect(self._failed)
+        self._boosts: dict[Direction, dict[str, float]] | None = None
+        """The tables of `[boost]` of the file (with the changes not written yet); None without a file to change."""
+        self._boost_config: str | None = None
+        """The configuration of the daemon the boosts were read with."""
+        self.boost_writer: BoostWriter | None = None
+        if deps.config_path is not None:
+            self.boost_writer = BoostWriter(deps.config_path, self)
+            self.boost_writer.failed.connect(self._failed)
 
     def start(self) -> None:
+        self._read_boosts()
         if self.connection is not None:
             self.connection.start()
         self.link.start()
 
     def stop(self) -> None:
+        if self.boost_writer is not None:
+            self.boost_writer.flush()
         self._watch_timer.stop()
         self._hold_timer.stop()
         self._show_timer.stop()
@@ -464,6 +479,24 @@ class Mixer(QObject):
         """A choice of a strip: `target`, `port`, `profile`, `choose` or `loudness_profile`."""
         self._change(Change(self._target(key), Control(control), value))
 
+    @pyqtSlot(str, int)
+    def setBoost(self, key: str, decibels: int) -> None:
+        """The boost of the output or input of the row, in `[boost]` of the file (see `gui.domain.boost_file`)."""
+        kind, _, name = key.partition(":")
+        if self.boost_writer is None or self._boosts is None or kind not in ("o", "i"):
+            return
+        direction = Direction.OUTPUT if kind == "o" else Direction.INPUT
+        device = self.audio.device(direction, name)
+        if device is None:
+            return
+        others = tuple((each.name, each.description) for each in self.audio.devices(direction) if each.name != name)
+        decibels = max(0, min(20, decibels))
+        self._boosts[direction] = boost_file.changed(
+            self._boosts.get(direction, {}), name, device.description, others, decibels
+        )
+        self.boost_writer.set(direction, name, device.description, others, decibels)
+        self._show_soon()
+
     @pyqtSlot(str)
     def toggleLoudness(self, key: str) -> None:
         row = self._row(key)
@@ -605,10 +638,20 @@ class Mixer(QObject):
         self.daemon = view
         if self.connection is not None:
             self.connection.hide_streams(view.hide_streams if view is not None else "filters")
+        config = view.config if view is not None else None
+        if config != self._boost_config:
+            # another file, or the same one changed: its boosts (the note under them follows the daemon too)
+            self._boost_config = config
+            self._read_boosts()
+            self._show_soon()
         key = _strips_key(view)
         if key != self._daemon_key:
             self._daemon_key = key
             self._show_soon()
+
+    def _read_boosts(self) -> None:
+        if self.deps.config_path is not None and (self.boost_writer is None or not self.boost_writer.waiting):
+            self._boosts = boost_file.read(self.deps.config_path())
 
     def _failed(self, message: str) -> None:
         self._set_status(message)
@@ -654,6 +697,7 @@ class Mixer(QObject):
             self._wanted,
             self._unlocked,
             self._above,
+            self._boosts,
         )
         self._strips.show(strips)
         self._carry(dict(strips))

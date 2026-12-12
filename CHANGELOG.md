@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   speaker boost) is no application any more: no strip through `apps` or `auto`, no row in the mixer, and its capture
   half doesn't count for `recording`. `"virtual"` also leaves out loopbacks, echo cancellation and other virtual
   devices, `"none"` shows every stream as before. The mixer follows the setting of the running daemon.
+- `[boost.outputs]` and `[boost.inputs]`: an output or input gets louder by up to 20 dB, with a limiter (the
+  Compressor of `lsp-plugins-lv2`) that keeps the peaks below full scale, e.g. speakers that are much quieter than
+  your headphones. The sound device keeps its name, strip and volume; the daemon converts the volume when a boost
+  starts or ends, and a new value applies without a gap. The details of an output or input in the mixer have a Boost
+  box that saves into the file. `list-devices` and `channel` show the boost.
 
 ### Changed
 

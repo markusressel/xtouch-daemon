@@ -7,7 +7,7 @@ import pulsectl
 import pytest
 
 from xtouch_daemon.audio import pulse as pulse_module
-from xtouch_daemon.audio.model import DISCONNECTED, AudioFormat, AudioState, Card, Direction, Profile
+from xtouch_daemon.audio.model import DISCONNECTED, AudioFormat, AudioState, Boost, Card, Direction, Profile
 from xtouch_daemon.audio.pulse import (
     PA_INVALID_INDEX,
     PulseBackend,
@@ -584,3 +584,138 @@ async def test_another_hide_streams_takes_a_new_snapshot_at_once():
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
+
+
+def boosted_pulse(direction: Direction) -> FakePulse:
+    """
+    The speaker (or the microphone) with its boost: its own node at 100 %, the boost's at 40 %, an application on the
+    boost, the boost's own stream on the device, and the boost the default.
+    """
+    pulse = FakePulse()
+    marks = {"xtouch.boost": "raw", "object.serial": "77", "object.id": "70"}
+    if direction == Direction.OUTPUT:
+        raw = sink(40, "raw", "Speaker", values=(1.0, 1.0), card=30)
+        node = sink(41, "xtouch_boost_raw", "Speaker", RUNNING, values=(0.4, 0.4))
+        node.proplist = {**marks, "xtouch.boost.db": "10.0"}
+        pulse.sinks = [*pulse.sinks, raw, node]
+        pulse.sink_inputs = [
+            sink_input(30, {"application.name": "Brave"}, sink=41),
+            sink_input(31, {"xtouch.boost": "raw", "node.link-group": "filter-chain-1-2"}, sink=40),
+        ]
+        pulse.server.default_sink_name = "xtouch_boost_raw"
+    else:
+        raw = source(40, "raw")
+        raw.volume = volume(1.0, 1.0)
+        node = source(41, "xtouch_boost_raw", state=RUNNING)
+        node.volume = volume(0.4, 0.4)
+        node.proplist = {**marks, "xtouch.boost.db": "10.0"}
+        pulse.sources = [*pulse.sources, raw, node]
+        pulse.source_outputs = [
+            source_output(30, 41, {"application.name": "Discord"}),
+            # the boost records the microphone: no application that records, whatever hide_streams says
+            source_output(31, 40, {"xtouch.boost": "raw"}),
+        ]
+        pulse.server.default_source_name = "xtouch_boost_raw"
+    return pulse
+
+
+@pytest.mark.parametrize("direction", [Direction.OUTPUT, Direction.INPUT])
+async def test_a_boosted_device_is_one_device_with_the_volume_of_its_boost(direction: Direction) -> None:
+    pulse = boosted_pulse(direction)
+
+    state = await PulseBackend.snapshot(pulse, "none")
+
+    device = state.device(direction, "raw")
+    assert device is not None
+    assert (device.volume, device.boost, device.boost_node, device.serial, device.node) == (
+        40,
+        10.0,
+        "xtouch_boost_raw",
+        77,
+        70,
+    )
+    assert device.running
+    assert "xtouch_boost_raw" not in [each.name for each in state.devices(direction)]
+    assert state.default_name(direction) == "raw"
+    if direction == Direction.OUTPUT:
+        assert [(s.index, s.sink) for s in state.streams] == [(30, "raw")]
+    else:
+        assert [(c.index, c.device) for c in state.captures] == [(30, "raw")]
+    assert state.boost_of(direction, "raw") == Boost(direction, "raw", "xtouch_boost_raw", 100, False, False, (), (30,))
+
+    # the card in another profile: neither the device nor its boost
+    if direction == Direction.OUTPUT:
+        pulse.sinks = [each for each in pulse.sinks if each.name != "raw"]
+    else:
+        pulse.sources = [each for each in pulse.sources if each.name != "raw"]
+    state = await PulseBackend.snapshot(pulse)
+    assert [each.name for each in state.devices(direction) if "raw" in each.name] == []
+    assert state.boosts == ()
+
+
+@pytest.mark.parametrize("direction", [Direction.OUTPUT, Direction.INPUT])
+async def test_the_commands_for_a_boosted_device_go_to_its_boost(direction: Direction) -> None:
+    fake = boosted_pulse(direction)
+    backend = PulseBackend(lambda name: fake)
+    task = asyncio.create_task(backend.run(lambda state: None))
+    await wait_for(lambda: backend._boosts != {})  # pyright: ignore[reportPrivateUsage]
+
+    await backend.set_device_mute(direction, "raw", True)
+    await backend.set_default(direction, "raw")
+    await backend.set_device_mute(direction, "raw", False, raw=True)
+    assert fake.calls[:3] == [
+        ("mute", "xtouch_boost_raw", True),
+        ("default", "xtouch_boost_raw", None),
+        ("mute", "raw", False),
+    ]
+    if direction == Direction.OUTPUT:
+        await backend.move_stream(10, "raw")
+        await backend.move_stream(10, "raw", raw=True)
+        # the ports are the card's
+        await backend.set_device_port(direction, "raw", "lineout")
+        assert fake.calls[3:] == [("move", 10, 41), ("move", 10, 40), ("port", "raw", "lineout")]
+    else:
+        await backend.move_capture(20, "raw")
+        assert fake.calls[3:] == [("capture move", 20, 41)]
+    task.cancel()
+
+
+async def test_a_profile_switch_to_a_boosted_output_ends_on_its_boost_and_back_on_the_other_output():
+    backend, fake, task = await connected_backend()
+    # the boost of the digital output waits, lingering, while the card is analog
+    boost = sink(41, "xtouch_boost_digital_out", "Speaker")
+    boost.proplist = {"xtouch.boost": "digital_out"}
+    fake.sinks.append(boost)
+    fake.replaces_sinks = True
+
+    await backend.set_card_profile("onboard", "digital")
+
+    # the default and the streams go to the boost, not past it to the output itself
+    assert fake.calls[-3:] == [("default", "xtouch_boost_digital_out", None), ("move", 11, 41), ("unload", 7, None)]
+
+    # and back: the boost counts as the card's, so its streams go to the new output instead of staying where nothing
+    # plays; the boost's own stream stays with its output
+    fake.calls.clear()
+    fake.replaces_sinks = False
+    fake.sink_inputs = [
+        sink_input(11, {"application.process.binary": "mpv"}, sink=41),
+        sink_input(12, {"xtouch.boost": "digital_out", "node.dont-fallback": "true"}, sink=50),
+    ]
+    switch = fake.card_profile_set
+
+    async def switched(card: Any, profile: str) -> None:
+        await switch(card, profile)
+        loop = asyncio.get_running_loop()
+        loop.call_later(0.2, lambda: setattr(fake, "sinks", [s for s in fake.sinks if s.name != "digital_out"]))
+        loop.call_later(0.5, lambda: fake.sinks.append(sink(51, "analog_out", card=30)))
+
+    fake.card_profile_set = switched  # type: ignore[method-assign]
+    await backend.set_card_profile("onboard", "analog")
+
+    assert [call for call in fake.calls if call[0] in ("move", "default")] == [
+        ("default", "xtouch_hold", None),
+        ("move", 11, 99),
+        ("default", "analog_out", None),
+        ("move", 11, 51),
+    ]
+    task.cancel()

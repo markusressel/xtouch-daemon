@@ -63,6 +63,13 @@
       "title": "Aliases",
       "type": "object"
     },
+    "boost": {
+      "$ref": "#/$defs/BoostConfig",
+      "default": {
+        "outputs": {},
+        "inputs": {}
+      }
+    },
     "mqtt": {
       "anyOf": [
         {
@@ -1296,6 +1303,36 @@
         }
       },
       "title": "BehaviorConfig",
+      "type": "object"
+    },
+    "BoostConfig": {
+      "additionalProperties": false,
+      "description": "Outputs and inputs that get louder, with a limiter that keeps the peaks below full scale.",
+      "properties": {
+        "outputs": {
+          "additionalProperties": {
+            "maximum": 20,
+            "minimum": 0,
+            "type": "number"
+          },
+          "default": {},
+          "description": "Decibels each output gets louder; a limiter keeps the peaks below full scale. The keys are node names or\ndescriptions, with `*` and `?` as wildcards. A node name wins over other keys, else the first key that matches; 0 is\nnone. E.g. 10 for quiet speakers.",
+          "title": "Outputs",
+          "type": "object"
+        },
+        "inputs": {
+          "additionalProperties": {
+            "maximum": 20,
+            "minimum": 0,
+            "type": "number"
+          },
+          "default": {},
+          "description": "Decibels each input gets louder; a limiter keeps the peaks below full scale. The keys are node names or\ndescriptions, with `*` and `?` as wildcards. A node name wins over other keys, else the first key that matches; 0 is\nnone. E.g. 10 for a quiet microphone.",
+          "title": "Inputs",
+          "type": "object"
+        }
+      },
+      "title": "BoostConfig",
       "type": "object"
     },
     "ButtonAction": {

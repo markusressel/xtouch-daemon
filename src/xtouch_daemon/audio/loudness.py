@@ -123,11 +123,14 @@ def sink_name(channel: str) -> str:
     return f"xtouch_loudness_{channel}"
 
 
-def plugin_installed(dirs: tuple[str, ...] | None = None) -> bool:
-    """Whether the Autogain of LSP Plugins is there: in `LV2_PATH`, else in the usual directories."""
+def plugin_installed(dirs: tuple[str, ...] | None = None, file: Path = PLUGIN_FILE) -> bool:
+    """
+    Whether a plugin of LSP Plugins is there (`file`, by default the Autogain): in `LV2_PATH`, else in the usual
+    directories.
+    """
     if dirs is None:
         dirs = tuple(os.environ["LV2_PATH"].split(":")) if os.environ.get("LV2_PATH") else LV2_DIRS
-    return any((Path(directory).expanduser() / PLUGIN_FILE).is_file() for directory in dirs if directory)
+    return any((Path(directory).expanduser() / file).is_file() for directory in dirs if directory)
 
 
 def filter_config(channel: str, description: str, enabled: bool, values: Mapping[str, float]) -> str:

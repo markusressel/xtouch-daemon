@@ -37,17 +37,17 @@ class FakeBackend:
         if name in self.failing:
             raise AudioCommandError(f"{name} failed")
 
-    async def set_device_volume(self, direction: Direction, name: str, percent: int) -> None:
-        await self._command("set_device_volume", direction, name, percent)
+    async def set_device_volume(self, direction: Direction, name: str, percent: int, *, raw: bool = False) -> None:
+        await self._command("set_device_volume", direction, name, percent, *(("raw",) if raw else ()))
 
-    async def set_device_mute(self, direction: Direction, name: str, muted: bool) -> None:
-        await self._command("set_device_mute", direction, name, muted)
+    async def set_device_mute(self, direction: Direction, name: str, muted: bool, *, raw: bool = False) -> None:
+        await self._command("set_device_mute", direction, name, muted, *(("raw",) if raw else ()))
 
     async def set_device_balance(self, direction: Direction, name: str, balance: float) -> None:
         await self._command("set_device_balance", direction, name, balance)
 
-    async def set_default(self, direction: Direction, name: str) -> None:
-        await self._command("set_default", direction, name)
+    async def set_default(self, direction: Direction, name: str, *, raw: bool = False) -> None:
+        await self._command("set_default", direction, name, *(("raw",) if raw else ()))
 
     async def set_stream_balance(self, index: int, balance: float) -> None:
         await self._command("set_stream_balance", index, balance)
@@ -61,8 +61,11 @@ class FakeBackend:
     async def set_stream_mute(self, index: int, muted: bool) -> None:
         await self._command("set_stream_mute", index, muted)
 
-    async def move_stream(self, index: int, sink: str) -> None:
-        await self._command("move_stream", index, sink)
+    async def move_stream(self, index: int, sink: str, *, raw: bool = False) -> None:
+        await self._command("move_stream", index, sink, *(("raw",) if raw else ()))
+
+    async def move_capture(self, index: int, source: str, *, raw: bool = False) -> None:
+        await self._command("move_capture", index, source, *(("raw",) if raw else ()))
 
 
 def output(
