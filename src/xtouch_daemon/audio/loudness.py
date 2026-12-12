@@ -452,8 +452,8 @@ class LoudnessFilters:
 
     async def _release(self, channel: str) -> bool:
         """
-        Moves the streams of the filter to the output it plays to, with its volume and Mute: nothing pauses. Whether
-        it moved any.
+        Moves the streams of the filter to the output it plays to, with its volume, and muted if it is: nothing
+        pauses. Whether it moved any.
         """
         state = self.state
         output = state.filter_of(channel)
@@ -464,8 +464,9 @@ class LoudnessFilters:
         for stream in [stream for stream in state.streams if stream.sink == sink]:
             try:
                 await self.backend.set_stream_volume(stream.index, output.volume)
-                if output.muted != stream.muted:
-                    await self.backend.set_stream_mute(stream.index, output.muted)
+                if output.muted and not stream.muted:
+                    # a Mute of the application itself stays
+                    await self.backend.set_stream_mute(stream.index, True)
                 await self.backend.move_stream(stream.index, output.sink)
                 moved = True
             except AudioCommandError as e:

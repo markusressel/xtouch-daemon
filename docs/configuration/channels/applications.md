@@ -143,7 +143,8 @@ A reload of the configuration sets the new values on the running filters, withou
 
 The applications of the channel play into the filter at 100 %. The fader sets the volume of what comes out of the
 filter, so it works as without `loudness`: down is quieter, also while only one video plays. Mute and the balance act
-there too. The meter shows the applications as they play, before the filter, with `meter_point = "pre_fader"`, and
+there too. The strip also counts as muted when you mute all its applications elsewhere, e.g. in a mixer, and Mute
+then unmutes them. An application you muted yourself stays muted when it moves into the filter. The meter shows the applications as they play, before the filter, with `meter_point = "pre_fader"`, and
 what comes out of the filter, after the fader, with `"post_fader"`.
 
 The action `loudness` switches the filter off and on while the daemon runs. `loudness = "on"` starts it on, `"off"`

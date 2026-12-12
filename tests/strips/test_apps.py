@@ -816,3 +816,101 @@ async def test_a_stream_the_loudness_filter_did_not_take_plays_at_the_strips_vol
     await settle()
     # again, by itself, without a new state
     assert backend.calls == [("move_stream", 1, sink), ("set_stream_volume", 1, 100)]
+
+
+async def test_through_the_loudness_filter_all_streams_muted_elsewhere_mute_the_strip_and_mute_unmutes_them(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    env.commands.loudness = Filters()  # type: ignore[assignment]
+    strip = group(surface, env)
+    strip.loudness = ID.id
+    sink = sink_name(ID.id)
+    output = replace(stream(50, "pipewire", "pipewire", volume=40), sink="speaker", loudness=ID.id)
+    strip.group_volume = 40
+
+    # one of two applications muted in a mixer: the strip is not muted
+    strip.update(
+        replace(
+            state(
+                replace(stream(1, volume=100, muted=True), sink=sink),
+                replace(stream(2, "Firefox", "firefox"), sink=sink),
+            ),
+            filters=(output,),
+        )
+    )
+    await settle()
+    assert surface.strips[0].leds[Button.MUTE] == Led.OFF
+
+    # both: it is, though the filter's output plays
+    both = replace(
+        state(
+            replace(stream(1, volume=100, muted=True), sink=sink),
+            replace(stream(2, "Firefox", "firefox", muted=True), sink=sink),
+        ),
+        filters=(output,),
+    )
+    strip.update(both)
+    backend.calls.clear()
+    assert surface.strips[0].leds[Button.MUTE] == Led.ON
+    # Mute unmutes what was muted: the streams and the filter, so the sound comes back
+    strip.on_button(Button.MUTE, True)
+    await settle()
+    assert sorted(backend.calls) == [
+        ("set_stream_mute", 1, False),
+        ("set_stream_mute", 2, False),
+        ("set_stream_mute", 50, False),
+    ]
+
+    # muted by the strip: only the filter's output, the streams keep what they had
+    backend.calls.clear()
+    strip.update(
+        replace(
+            state(replace(stream(1, volume=100), sink=sink), replace(stream(2, "Firefox", "firefox"), sink=sink)),
+            filters=(output,),
+        )
+    )
+    strip.on_button(Button.MUTE, True)
+    await settle()
+    assert backend.calls == [("set_stream_mute", 50, True)]
+
+
+async def test_a_stream_keeps_its_own_mute_when_it_moves_into_the_loudness_filter(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    env.commands.loudness = Filters()  # type: ignore[assignment]
+    strip = group(surface, env)
+    strip.loudness = ID.id
+    sink = sink_name(ID.id)
+    output = replace(stream(50, "pipewire", "pipewire", volume=40), sink="speaker", loudness=ID.id)
+    strip.group_volume = 40
+    strip.update(
+        replace(
+            state(
+                replace(stream(1, volume=100, muted=True), sink="speaker"),
+                replace(stream(2, "Firefox", "firefox"), sink="speaker"),
+            ),
+            filters=(output,),
+        )
+    )
+    await settle()
+    assert ("move_stream", 1, sink) in backend.calls
+    assert not [call for call in backend.calls if call[0] == "set_stream_mute"]
+
+
+async def test_a_stream_the_strip_muted_before_the_filter_started_plays_into_the_muted_filter_unmuted(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = group(surface, env)
+    # without the filter: Mute mutes the stream
+    strip.update(state(stream(1, volume=40)))
+    strip.update(state(stream(1, volume=40, muted=True)))
+    assert strip._muted
+    env.commands.loudness = Filters()  # type: ignore[assignment]
+    strip.loudness = ID.id
+    output = replace(stream(50, "pipewire", "pipewire", volume=100), sink="speaker", loudness=ID.id)
+    backend.calls.clear()
+    strip.update(replace(state(replace(stream(1, volume=40, muted=True), sink="speaker")), filters=(output,)))
+    await settle()
+    # the filter's output carries the Mute now, not the stream as well
+    assert ("set_stream_mute", 50, True) in backend.calls
+    assert ("set_stream_mute", 1, False) in backend.calls

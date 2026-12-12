@@ -69,6 +69,8 @@ class AppStrip(VolumeStrip):
         """Whether the strip is muted: all its streams were, the last time it had any (as `group_volume`)."""
         self._unmute_next = False
         """Unmuted while it had no stream: the next stream starts unmuted, though the sound server restores it muted."""
+        self._unmute_in: set[int] = set()
+        """The streams the strip muted before a new loudness filter took the Mute: unmuted when they move in."""
         self._starting: dict[int, tuple[int, int]] = {}
         """
         The new streams the strip set to its volume, while the sound server still reports the volume they started
@@ -261,6 +263,8 @@ class AppStrip(VolumeStrip):
             if self._muted and not output.muted:
                 muted = True
                 self.run_command(self.env.backend.set_stream_mute(output.index, True), "mute of the filter")
+                # the streams the strip itself muted: the filter is muted now, so they play into it unmuted
+                self._unmute_in = {index for index, stream in streams.items() if stream.muted}
         self._output = output
         self._moving &= {index for index, stream in streams.items() if stream.sink != sink}
         for index, stream in streams.items():
@@ -269,6 +273,8 @@ class AppStrip(VolumeStrip):
                 _LOGGER.info(f"{self.label}: {stream.app} plays through the loudness filter")
                 self.run_command(self._move_in(stream, sink), f"loudness filter for {stream.app}")
         self.streams = streams
+        # as without the filter: all streams muted (e.g. in a mixer) mute the strip too
+        muted = muted or (bool(streams) and all(stream.muted for stream in streams.values()))
         self.group_volume, self._muted = volume, muted
         level = Level(volume, muted, output.balance)
         if not streams:
@@ -277,8 +283,9 @@ class AppStrip(VolumeStrip):
 
     async def _move_in(self, stream: Stream, sink: str) -> None:
         """
-        A stream goes to the loudness filter at 100 %, unmuted: the strip sets the volume after the filter. It moves
-        first: at 100 % on the output, it would play louder for a moment.
+        A stream goes to the loudness filter at 100 %: the strip sets the volume after the filter. It moves first: at
+        100 % on the output, it would play louder for a moment. It keeps its Mute (the user may have muted this
+        application), unless the strip muted it before the filter took over: the filter's output is muted then.
         """
         backend = self.env.backend
         try:
@@ -288,8 +295,10 @@ class AppStrip(VolumeStrip):
             raise
         self._move_failures.pop(stream.index, None)
         await backend.set_stream_volume(stream.index, 100)
-        if stream.muted:
-            await backend.set_stream_mute(stream.index, False)
+        if stream.index in self._unmute_in:
+            self._unmute_in.discard(stream.index)
+            if stream.muted:
+                await backend.set_stream_mute(stream.index, False)
 
     async def _move_failed(self, stream: Stream) -> None:
         """
@@ -363,6 +372,11 @@ class AppStrip(VolumeStrip):
             # for the next stream (`holds_volume`)
             self._muted, self._unmute_next = muted, not muted
         await self._for_all(lambda index: self.env.backend.set_stream_mute(index, muted), "mute")
+        # through the filter, the strip is also muted when all its streams are (muted elsewhere): they come back too
+        if not muted and self._output is not None and self.streams and all(s.muted for s in self.streams.values()):
+            await asyncio.gather(
+                *(self.env.backend.set_stream_mute(index, False) for index in self.streams), return_exceptions=True
+            )
 
     async def apply_balance(self, balance: float) -> None:
         await self._for_all(lambda index: self.env.backend.set_stream_balance(index, balance), "balance")

@@ -44,6 +44,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Loudness filter: Mute of an `apps` strip with `loudness` also shows when you mute all its applications elsewhere
+  (e.g. in a mixer): the LED lights, and Mute on the control surface unmutes them again. Before, only a mute of the
+  filter showed.
+- Loudness filter: an application you muted keeps its Mute when it moves into the filter (a reconnect, switching
+  `loudness` on, a restart of the daemon) and when the filter ends. Before, the move unmuted it.
 - After a restart of WirePlumber or PipeWire, a browser could play beside its loudness filter, about 20 dB louder:
   the filter was not ready when the daemon moved the stream back into it, and the daemon didn't try again until the
   browser opened a new stream. It tries again every second now (up to 10 times), and meanwhile the stream plays at
