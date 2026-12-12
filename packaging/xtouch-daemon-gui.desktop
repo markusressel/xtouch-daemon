@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=X-Touch Extender
-GenericName=Mixer configuration
-Comment=Configure the Behringer X-Touch Extender mixer and its service
+GenericName=Hardware configuration
+Comment=Configure the Behringer X-Touch Extender control surface and its service
 Exec=xtouch-daemon-gui
 Icon=xtouch-daemon-gui
 Terminal=false
-Categories=AudioVideo;Audio;Mixer;Qt;
-Keywords=X-Touch;Behringer;Mackie;PipeWire;mixer;fader;
+Categories=Settings;HardwareSettings;Qt;
+Keywords=X-Touch;Behringer;Mackie;control surface;fader;slots;config;settings;
