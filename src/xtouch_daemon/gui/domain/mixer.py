@@ -722,6 +722,11 @@ def _tree(
         children = _children(audio, channel, under[channel.id], daemon, wanted)
         shut = channel.id in folded
         strip = _channel_strip(audio, channel, daemon)
+        if channel.kind != "custom":
+            # active while it is in use, not while it merely is there: something plays or records through it, or it
+            # is the default output
+            default = channel.kind == "output" and audio.default_output in channel.devices
+            strip["lit"] = strip["lit"] and (default or any(child["lit"] for _, child in children))
         strip.update(tree="parent" if children and not shut else "", children=len(children), folded=shut)
         tree.append((f"c:{channel.id}", strip))
         if not shut:
@@ -794,14 +799,15 @@ def _choice_strip(
     }
     if device is not None:
         key, row = device
-        state = "Active" if active else "Not active"
+        # the chosen output is the active one, sound or not; the chosen input only while something records it
+        lit = active and (channel.kind != "input" or row["lit"])
+        state = "Active" if lit else "Chosen" if active else "Not active"
         return {
             **row,
             **choose,
             "title": label,
             "subtitle": f"{state} · {row['title']}",
-            # the chosen output is the active one, sound or not
-            "lit": active,
+            "lit": lit,
             "device": key,
         }
     pattern = channel.choice_patterns[place] if place < len(channel.choice_patterns) else ""

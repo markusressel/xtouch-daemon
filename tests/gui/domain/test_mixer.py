@@ -273,6 +273,27 @@ def test_a_switch_of_a_channel_keeps_its_rows_in_place_through_every_step():
     assert all(each == ["x:main:Phones", "x:main:Speaker"] for each in keys)
 
 
+def test_a_channel_looks_active_while_it_is_in_use_not_while_it_is_there():
+    mic = Device("alsa_input.mic", "Mic", Direction.INPUT, 100, False, False)
+    channels = (
+        replace(DAEMON.channels[0], devices=(BUDS,)),  # nothing plays to Buds (Spotify is another channel's)
+        DAEMON.channels[1],
+        ChannelView("voip", kind="apps", label="VoIP", volume=80),  # nothing plays
+        ChannelView("mic", kind="input", label="Mic", volume=100, devices=(mic.name,)),
+    )
+    audio = replace(AUDIO, inputs=(mic,), default_input=mic.name)
+    daemon = replace(DAEMON, channels=channels)
+
+    def looks(audio: AudioState) -> list[str]:
+        shown = dict(mixer_strips(audio, daemon))
+        return [shown[f"c:{id}"]["look"] for id in ("main", "browser", "voip", "mic")]
+
+    # the default input that nothing records is inactive; Firefox plays through the browser channel
+    assert looks(audio) == ["inactive", "active", "inactive", "inactive"]
+    recording = replace(audio, inputs=(replace(mic, running=True),), default_output=BUDS)
+    assert looks(recording) == ["active", "active", "inactive", "active"]
+
+
 def test_a_row_names_its_channel_with_its_rows_and_where_it_plays():
     shown = strips(DAEMON)
 

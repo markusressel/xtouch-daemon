@@ -145,10 +145,14 @@ turn even loudness off on that channel.
 
 ## How rows look
 
-- **In use**: something plays, or the choice a channel controls now. Its name is bright and its volume bar is filled
-  in its color.
-- **Not in use**: nothing plays, or a choice that isn't active. Its name is grey and its volume bar nearly grey; it
-  works all the same.
+- **In use**: something plays or records, or the output a channel plays to now. Its name is bright and its volume
+  bar is filled in its color.
+- **Not in use**: nothing plays or records, or a choice that isn't active. Its name is grey and its volume bar nearly
+  grey; it works all the same.
+
+A channel is in use while one of the rows under it is: the `browser` channel while the browser plays, the `mic`
+channel while an application records your microphone. An output channel is also in use while it is the default
+output. A microphone that nothing records is not in use, even as the default input.
 - **Out of reach**: an output that isn't connected. Its name and color bar are faint, and its volume bar is off.
 
 A muted row has a red speaker, and a row that stays after its sound ended has a badge (see above).
