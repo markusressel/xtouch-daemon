@@ -1,5 +1,5 @@
 """
-What the mixer remembers between runs, in ~/.config/xtouch-daemon/xtouch-mixer.conf: the sections it hides, the
+What the mixer remembers between runs, in ~/.config/xtouch-daemon/xtouch-mixer.conf: the sections it folds, the
 compact strips, whether it stays on top of other windows, the meters, and the size of its window. The theme is the
 one of the GUI (`gui/quick/theme.py`), so both windows look alike.
 """
@@ -23,14 +23,14 @@ class MixerSettings:
         return value in (True, "true", "1", 1) if not isinstance(value, bool) else value
 
     @property
-    def hidden(self) -> frozenset[Section]:
-        value = self._settings.value("hidden", "")
+    def collapsed(self) -> frozenset[Section]:
+        value = self._settings.value("collapsed", "")
         names = str(value).split(",") if value else []
         return frozenset(Section(name) for name in names if name in Section._value2member_map_)
 
-    @hidden.setter
-    def hidden(self, sections: frozenset[Section]) -> None:
-        self._settings.setValue("hidden", ",".join(sorted(section.value for section in sections)))
+    @collapsed.setter
+    def collapsed(self, sections: frozenset[Section]) -> None:
+        self._settings.setValue("collapsed", ",".join(sorted(section.value for section in sections)))
 
     @property
     def compact(self) -> bool:

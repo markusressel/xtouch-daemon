@@ -21,15 +21,16 @@ graph LR
 |---|---|
 | `cli/mixer.py` | `xtouch-daemon mixer` and the console script `xtouch-mixer` (`pyproject.toml`); without the extra `gui` it says how to install it. |
 | `gui/quick/mixer/app.py` | `run_mixer()`: a `QApplication`, `make_engine()` (the theme and style of the GUI) and `XTouch.Mixer/MixerWindow.qml`. Nothing of the editor: no document, no forms, no pages. |
-| `gui/quick/mixer/backend.py` | `Mixer`, the root object of the QML: the rows (`KeyedListModel`, key per row), the cards, the sections, the levels, the open details, the scales of the volume bars, and the slots for every change. |
+| `gui/quick/mixer/backend.py` | `Mixer`, the root object of the QML: the rows (`KeyedListModel`, key per row), the cards, the folded sections, the held applications (`StreamHolds`, with a timer to its next deadline), the levels, the open details, the scales of the volume bars, and the slots for every change. |
 | `gui/quick/volume.py`, `gui/domain/volume.py` | `BarScale` for QML (`volume_scale()`, `balance_scale()`) over the pure `Range`: a drag relative to its start, the detent at the notch, steps to the next multiple, `balance_text`. |
 | `gui/quick/mixer/audio.py` | `MixerAudio`: its own `PulseBackend` in a thread with an asyncio loop; the writes through `Coalescer`, the meters through `LevelBank`. |
 | `gui/quick/mixer/link.py` | `DaemonLink`: the `LiveView` of the daemon (retried every 3 s), its snapshot as a `DaemonView`, `Act` requests and their refusals. |
-| `gui/quick/mixer/settings.py` | What it remembers (`xtouch-mixer.conf`): hidden sections, compact, on top, meters, the size of each layout. |
-| `gui/domain/mixer.py` | Pure: `mixer_strips(audio, daemon, hidden, expanded)` joins the sound server with the daemon (a stream's channel by `ChannelView.streams`, an output's by `devices`, the strip of the control surface by the slots), `section_items`, `card_rows`, `decibel_text` and `volume_text` (percent and dB of the cubic volume); `_finish` adds what a row shows that follows from the rest (the dropdown, the tips, `expanded`). |
+| `gui/quick/mixer/settings.py` | What it remembers (`xtouch-mixer.conf`): folded sections, compact, on top, meters, the size of each layout. |
+| `gui/domain/mixer.py` | Pure: `mixer_strips(audio, daemon, collapsed, expanded, held)` joins the sound server with the daemon (a stream's channel by `ChannelView.streams`, an output's by `devices`, the strip of the control surface by the slots), the heading of each section (its count, and the summary of a folded one), `card_rows`, `decibel_text` and `volume_text` (percent and dB of the cubic volume); `_finish` adds what a row shows that follows from the rest (the dropdown, the tips, `expanded`). |
 | `gui/domain/mixer_writes.py` | `Change` → `write_of()` (the sound server) or `act_of()` (a channel: `choose`, `volume`, `mute`, `loudness`, `loudness_profile`); `Coalescer`. |
+| `gui/domain/mixer_holds.py` | `StreamHolds`: the applications whose streams went that keep their row (`Lingering` and `app_matches` of `slots/inputs.py`), what was set on them meanwhile (`Apply`), `hold_timer` (the share and badge of a held row). |
 | `gui/domain/mixer_levels.py` | `level_targets()` per strip (post-fader: a stream's own node, an output's monitor scaled by its gain), `LevelBank` (a `Meter` of `audio/meter.py` per strip in view, falling one LED per reading). |
-| `qml/XTouch/Mixer/` | `MixerWindow`, `MixerToolbar` (the footer, with `SectionsPopover` in a narrow window), `MixerList` (a vertical `ListView`: it builds only the rows in view, which are the ones metered), `MixerRow` with `LevelMeter`, `RouteBox`, `StripTag` and `RowDetails`; `SectionDivider`, `SectionHeading`, `CardsPopover`. The volume bar is `XTouch.Controls/VolumeBar`. |
+| `qml/XTouch/Mixer/` | `MixerWindow`, `MixerToolbar` (the footer), `MixerList` (a vertical `ListView`: it builds only the rows in view, which are the ones metered), `MixerRow` with `LevelMeter`, `RouteBox`, `StripTag` and `RowDetails`; `SectionDivider` with `SectionHeading` (a button: it folds the section), `CardsPopover`. The volume bar is `XTouch.Controls/VolumeBar`. |
 | `daemon/actions.py` | The `Act` actions `volume`, `mute`, `loudness`, `loudness_profile`, and `ChannelView` with kind, label, color, volume, Mute, devices, streams and even loudness (see [Actions from outside](actions.md)). |
 
 Decisions taken while building it:
@@ -41,7 +42,9 @@ Decisions taken while building it:
   "xtouch-mixer"` (`mixer_levels.APPLICATION`), so pactl and pwvucontrol tell them from the daemon's; passive, they
   are no rows of the mixer, as the daemon's meters and pavucontrol's "Peak detect" aren't.
 - **The toolbar is a footer**: the rows come first, at the top. It is calm: the color of the window with a line over
-  it, check boxes for the sections, icon buttons for the view; its popovers open upwards.
+  it, the status and icon buttons for the view; its popovers open upwards. A section folds by a click on its heading
+  (a chevron, Space or Enter with the focus), not by check boxes in the footer: the heading stays with its count and a
+  line of what it holds (the names of its rows, or "Default: …" of outputs and inputs), so nothing vanishes unseen.
 - **No picture of the control surface**: its own LCDs show what its strips show; the tag of a row (the number of the
   strip, in the color of its LCD) is the link. A section of tiles over the rows took room and said it twice.
 - **The volume in percent and dB** beside the meter, the dB in caption size (`decibel_text`, 60 dB per decade, −∞ at
@@ -60,9 +63,24 @@ Decisions taken while building it:
   fader cap from the side), small ticks every 25 % with a taller notch at 100 % (`Range.ticks`). A drag moves relative
   to where it started, so a click doesn't jump (an accidental click doesn't blast the sound); near 100 % it snaps (2 %),
   Shift is five times finer without the snap. The wheel over the bar steps 5 % (Shift 1 %), as in GNOME's mixers;
-  elsewhere it scrolls. Keys: arrows, Page Up/Down, Home 0 %, End 100 % (not 150 %). A change from outside glides
-  (`Theme.fade`), a drag doesn't. The balance uses the same bar from -100 to 100 with its notch in the middle. The
+  elsewhere it scrolls. Keys: arrows, Page Up/Down, Home 0 %, End 100 % (not 150 %). A change from outside follows in
+  `Theme.follow` (`Motion.FOLLOW`, 70 ms, OutCubic): a fader of the control surface sends about 10 updates a second,
+  100 ms apart, so each glide ends before the next value comes and the bar never trails behind (`Theme.fade`, 150 ms,
+  did). A drag never animates, and the LEDs of the meter step without a fade. The balance uses the same bar from -100 to 100 with its notch in the middle. The
   numbers are pure functions (`gui/domain/volume.py`).
+- **A calm fill**: the fill is the hue of the row at `Theme.wash.fill` (65 %) over the grey track, a muted bar at
+  `Theme.wash.fillMuted` (30 %), a disabled one grey; the color bar at the left keeps the full hue and the cap is bright.
+  Of four variants (toned down, translucent with a bright top edge, LED segments, a gradient to the cap) the plain
+  toned-down fill stayed: on a 4 px track it is the only one that stays sharp at every zoom.
+- **Applications that went stay a while**, as the daemon holds them (`StreamHolds` reuses `Lingering` and
+  `app_matches` of `slots/inputs.py`, and the MPRIS players of `audio/media.py`): a browser ends the stream of a
+  paused video a few seconds after the pause. The mixer has its own times, not the daemon's configuration:
+  `PAUSED_HOLD` (300 s) while a media player of the application is paused, then (or right away) `ENDED_HOLD` (10 s).
+  A held row is dim, says "Paused" or "Ended" with the time left ("Ended · hides in 8 s"), and drains a thin bar in
+  its color along its bottom edge. Its volume and Mute still work: the mixer keeps them per application and sets them
+  on its next stream, once. WirePlumber restores the volume an application had on its new stream itself; the mixer sets
+  only what changed while the row was held, so the two never fight. A change on a held row starts its time again.
+  Tests don't reach the session bus: `MixerDeps.players` is None there, so no player is paused.
 - **The meter beside the bar, upright**, never on its track: the level and the volume are different scales (a meter
   can be high at 50 %, and the red clip LED should never light by intent at 100 %). Unlit LEDs keep a trace of their
   color; the loudest stays lit for `Theme.meterHold` (1 s). The levels are mono, so one column.

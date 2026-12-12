@@ -21,6 +21,7 @@ from typing import Any
 
 from xtouch_daemon.audio.loudness import sink_name
 from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Stream
+from xtouch_daemon.gui.domain.mixer_holds import Held
 from xtouch_daemon.live.messages import ChannelView, Snapshot, StripState
 
 MAX_VOLUME = 150
@@ -195,6 +196,11 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "tip": "",
         "count": 0,
         "empty": "",
+        "held": False,
+        "holdSince": 0.0,
+        "holdUntil": 0.0,
+        "collapsed": False,
+        "summary": "",
     }
     strip.update(values)
     return strip
@@ -446,14 +452,47 @@ def _mixes(channel: ChannelView, daemon: DaemonView) -> bool:
     return channel.kind not in ("homeassistant", "empty")
 
 
-def _header(section: Section, count: int) -> dict[str, Any]:
+def _header(section: Section, count: int, collapsed: bool, summary: str) -> dict[str, Any]:
     return {
         **_finish(_strip(section, SECTION_TITLES[section], ""), False),
         "header": True,
         "count": count,
         "empty": "" if count else EMPTY[section],
-        "tip": SECTION_TIPS[section],
+        "collapsed": collapsed and count > 0,
+        "summary": summary if collapsed and count else "",
+        "tip": f"{SECTION_TIPS[section]}: click to {'show' if collapsed else 'fold'} them"
+        if count
+        else SECTION_TIPS[section],
     }
+
+
+def _summary(section: Section, strips: list[tuple[str, dict[str, Any]]], audio: AudioState) -> str:
+    """What a folded section says in one line: the names of its rows, or the default output or input."""
+    if section in (Section.OUTPUTS, Section.INPUTS):
+        default = audio.device(Direction.OUTPUT if section == Section.OUTPUTS else Direction.INPUT, None)
+        if default is not None:
+            return f"Default: {default.description}"
+    return ", ".join(dict.fromkeys(strip["title"] for _, strip in strips))
+
+
+def _held_strip(audio: AudioState, held: Held, daemon: DaemonView | None) -> dict[str, Any]:
+    """An application whose stream went: its last stream, dim, why it stays, until when; its volume still works."""
+    strip = _stream_strip(audio, held.stream, daemon)
+    reason = "Paused" if held.paused else "Ended"
+    strip.update(
+        icon="pause-circle-outline" if held.paused else "stop-circle-outline",
+        subtitle=reason,
+        lit=False,
+        targets=[],
+        targetText="",
+        drag="",
+        held=True,
+        holdSince=held.since,
+        holdUntil=held.until,
+        tip=f"{held.app}: {'its player is paused' if held.paused else 'its stream ended'}; the row stays a while,"
+        " and a volume set here goes to its next stream",
+    )
+    return strip
 
 
 def _finish(strip: dict[str, Any], expanded: bool) -> dict[str, Any]:
@@ -498,57 +537,37 @@ def _finish(strip: dict[str, Any], expanded: bool) -> dict[str, Any]:
 def mixer_strips(
     audio: AudioState,
     daemon: DaemonView | None,
-    hidden: frozenset[Section] = frozenset(),
+    collapsed: frozenset[Section] = frozenset(),
     expanded: frozenset[str] = frozenset(),
+    held: tuple[Held, ...] = (),
 ) -> list[tuple[str, dict[str, Any]]]:
     """
-    The strips of the sections shown, in order, each with a stable key: `c:` a channel, `s:` a stream, `r:` a
-    recording, `o:`/`i:` an output or input. A section starts with a header (`h:<section>`); an empty one says so
-    (`empty`). The strips of `expanded` show their details.
+    The strips of the sections, in order, each with a stable key: `c:` a channel, `s:` a stream, `a:` an application
+    the mixer holds after its stream went (`held`), `r:` a recording, `o:`/`i:` an output or input. A section starts
+    with a header (`h:<section>`); an empty one says so (`empty`), a folded one (`collapsed`) has no strips under it,
+    and says what it has in one line (`summary`). The strips of `expanded` show their details.
     """
     sections: list[tuple[Section, list[tuple[str, dict[str, Any]]]]] = []
     if daemon is not None:
         channels = [channel for channel in daemon.channels if _mixes(channel, daemon)]
         sections.append((Section.CHANNELS, [(f"c:{c.id}", _channel_strip(audio, c, daemon)) for c in channels]))
     sections += [
-        (Section.PLAYBACK, [(f"s:{s.index}", _stream_strip(audio, s, daemon)) for s in _playing(audio)]),
+        (
+            Section.PLAYBACK,
+            [(f"s:{s.index}", _stream_strip(audio, s, daemon)) for s in _playing(audio)]
+            + [(f"a:{h.app}", _held_strip(audio, h, daemon)) for h in held],
+        ),
         (Section.RECORDING, [(f"r:{c.index}", _recording_strip(audio, c.index, daemon)) for c in audio.captures]),
         (Section.OUTPUTS, [(f"o:{d.name}", _device_strip(audio, d, daemon)) for d in audio.outputs]),
         (Section.INPUTS, [(f"i:{d.name}", _device_strip(audio, d, daemon)) for d in audio.inputs]),
     ]
     rows: list[tuple[str, dict[str, Any]]] = []
     for section, strips in sections:
-        if section not in hidden:
-            rows.append((f"h:{section.value}", _header(section, len(strips))))
+        folded = section in collapsed
+        rows.append((f"h:{section.value}", _header(section, len(strips), folded, _summary(section, strips, audio))))
+        if not folded:
             rows.extend((key, _finish(strip, key in expanded)) for key, strip in strips)
     return rows
-
-
-def section_items(audio: AudioState, daemon: DaemonView | None, hidden: frozenset[Section]) -> list[dict[str, Any]]:
-    """The switches of the sections in the toolbar: `value`, `text`, `count` (in the tip), `checked`, `tip`."""
-    counts = {
-        Section.CHANNELS: len([c for c in daemon.channels if _mixes(c, daemon)]) if daemon is not None else 0,
-        Section.PLAYBACK: len(_playing(audio)),
-        Section.RECORDING: len(audio.captures),
-        Section.OUTPUTS: len(audio.outputs),
-        Section.INPUTS: len(audio.inputs),
-    }
-    return [
-        {
-            "value": section.value,
-            "text": SECTION_TITLES[section],
-            "count": counts[section],
-            "checked": section not in hidden,
-            "visible": section != Section.CHANNELS or daemon is not None,
-            "tip": f"{'Hide' if section not in hidden else 'Show'} {_lower_first(SECTION_TIPS[section])}"
-            f" ({counts[section]})",
-        }
-        for section in Section
-    ]
-
-
-def _lower_first(text: str) -> str:
-    return text[:1].lower() + text[1:]
 
 
 def card_rows(audio: AudioState) -> list[tuple[str, dict[str, Any]]]:

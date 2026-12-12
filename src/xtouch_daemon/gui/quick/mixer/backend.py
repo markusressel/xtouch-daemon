@@ -5,7 +5,9 @@ the wheel changes. Plain changes go to the sound server through the mixer's own 
 a channel goes to the daemon (`DaemonLink`), as a button of its strip, so the strip, its LCD and Home Assistant follow.
 """
 
+import math
 import sys
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,6 +15,7 @@ from typing import Any
 
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 
+from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import Capturer
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.gui.domain.looks import METER_TONES, meter_leds
@@ -23,9 +26,9 @@ from xtouch_daemon.gui.domain.mixer import (
     card_rows,
     decibel_text,
     mixer_strips,
-    section_items,
     volume_text,
 )
+from xtouch_daemon.gui.domain.mixer_holds import StreamHolds, hold_timer
 from xtouch_daemon.gui.domain.mixer_levels import level_targets
 from xtouch_daemon.gui.domain.mixer_writes import Change, Control, MixerBackend, act_of, write_of
 from xtouch_daemon.gui.domain.tokens import Size
@@ -61,6 +64,10 @@ class MixerDeps:
     capturer: Capturer | None = None
     """Captures the meters; None: `pw-record`."""
     spawn: Callable[[list[str]], None] = launch.spawn_detached
+    players: Callable[[], MediaPlayers] | None = None
+    """Makes the media players of the session (MPRIS, in the thread of the connection); None: none."""
+    clock: Callable[[], float] = time.time
+    """Unix time, for how long a held application stays (QML counts down with the same clock)."""
 
 
 class Mixer(QObject):
@@ -79,7 +86,10 @@ class Mixer(QObject):
         self.settings = MixerSettings()
         self.audio: AudioState = DISCONNECTED
         self.daemon: DaemonView | None = None
-        self._hidden = self.settings.hidden
+        self._collapsed = self.settings.collapsed
+        self._holds = StreamHolds()
+        self._paused: frozenset[str] = frozenset()
+        """The names of the paused media players and their processes: they keep their applications held longer."""
         self._expanded: frozenset[str] = frozenset()
         """The rows whose details are open."""
         self._compact = self.settings.compact
@@ -107,10 +117,14 @@ class Mixer(QObject):
         self._watch_timer.setSingleShot(True)
         self._watch_timer.setInterval(WATCH_DELAY_MS)
         self._watch_timer.timeout.connect(self._watch_levels)
+        self._hold_timer = QTimer(self)
+        self._hold_timer.setSingleShot(True)
+        self._hold_timer.timeout.connect(self._hold)
         self.connection: MixerAudio | None = None
         if deps.backend is not None:
-            self.connection = MixerAudio(deps.backend, deps.capturer)
+            self.connection = MixerAudio(deps.backend, deps.capturer, deps.players)
             self.connection.changed.connect(self._audio_changed)
+            self.connection.paused.connect(self._paused_came)
             self.connection.failed.connect(self._failed)
             self.connection.levels.connect(self._levels_came)
         else:
@@ -126,6 +140,7 @@ class Mixer(QObject):
 
     def stop(self) -> None:
         self._watch_timer.stop()
+        self._hold_timer.stop()
         self.link.stop()
         if self.connection is not None:
             self.connection.stop()
@@ -141,10 +156,6 @@ class Mixer(QObject):
     def cards(self) -> QObject:  # pyright: ignore[reportRedeclaration]
         """The sound cards with their profiles (see `card_rows`)."""
         return self._cards
-
-    @pyqtProperty("QVariantList", notify=stripsChanged)
-    def sections(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
-        return section_items(self.audio, self.daemon, self._hidden)
 
     @pyqtProperty("QVariantMap", notify=levelsChanged)
     def levels(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
@@ -215,9 +226,10 @@ class Mixer(QObject):
 
     @pyqtSlot(str)
     def toggleSection(self, name: str) -> None:
+        """Folds a section to its heading, or opens it again; the mixer remembers it."""
         section = Section(name)
-        self._hidden = self._hidden ^ {section}
-        self.settings.hidden = self._hidden
+        self._collapsed = self._collapsed ^ {section}
+        self.settings.collapsed = self._collapsed
         self._show()
 
     @pyqtSlot(bool)
@@ -241,13 +253,23 @@ class Mixer(QObject):
 
     @pyqtSlot(str, int)
     def setVolume(self, key: str, percent: int) -> None:
-        self._change(Change(key, Control.VOLUME, max(0, min(MAX_VOLUME, percent))))
+        percent = max(0, min(MAX_VOLUME, percent))
+        if not self._want(key, volume=percent):
+            self._change(Change(key, Control.VOLUME, percent))
 
     @pyqtSlot(str)
     def toggleMute(self, key: str) -> None:
         row = self._row(key)
-        if row is not None:
+        if row is not None and not self._want(key, muted=not row["muted"]):
             self._change(Change(key, Control.MUTE, not row["muted"]))
+
+    @pyqtSlot(str, result="QVariantMap")  # pyright: ignore[reportArgumentType]
+    def holdTimer(self, key: str) -> dict[str, float | str]:
+        """The time left of a held row (`a:<app>`): its share, milliseconds and badge (`mixer_holds.hold_timer`)."""
+        held = next((h for h in self._holds.held if f"a:{h.app}" == key), None)
+        if held is None:
+            return {"share": 0.0, "ms": 0.0, "text": ""}
+        return hold_timer(held, self.deps.clock())
 
     @pyqtSlot(str, float)
     def setBalance(self, key: str, balance: float) -> None:
@@ -347,7 +369,42 @@ class Mixer(QObject):
         self.audio = state
         if state.connected and self._status in (CONNECTING, LOST):
             self._set_status("")
+        self._hold()
+
+    def _paused_came(self, names: frozenset[str]) -> None:
+        if names != self._paused:
+            self._paused = names
+            self._hold()
+
+    def _hold(self) -> None:
+        """Holds the applications whose streams went (see `mixer_holds`), sets what was changed on them meanwhile."""
+        now = self.deps.clock()
+        streams = [stream for stream in self.audio.streams if not stream.event] if self.audio.connected else []
+        for apply in self._holds.update(streams, self._paused, now):
+            if apply.volume is not None:
+                self._change(Change(f"s:{apply.index}", Control.VOLUME, apply.volume))
+            if apply.muted is not None:
+                self._change(Change(f"s:{apply.index}", Control.MUTE, apply.muted))
         self._show()
+        self._hold_soon(now)
+
+    def _hold_soon(self, now: float) -> None:
+        deadline = self._holds.deadline()
+        if deadline is None:
+            self._hold_timer.stop()
+        else:
+            self._hold_timer.start(max(0, math.ceil((deadline - now) * 1000)))
+
+    def _want(self, key: str, volume: int | None = None, muted: bool | None = None) -> bool:
+        """A change of a held application (`a:<app>`): for its next stream; its time starts again."""
+        kind, _, app = key.partition(":")
+        if kind != "a":
+            return False
+        now = self.deps.clock()
+        if self._holds.want(app, now, volume=volume, muted=muted):
+            self._show()
+            self._hold_soon(now)
+        return True
 
     def _daemon_changed(self, view: DaemonView | None) -> None:
         self.daemon = view
@@ -383,7 +440,7 @@ class Mixer(QObject):
     def _show(self) -> None:
         keys = set(self._strips.keys())
         self._expanded = frozenset(key for key in self._expanded if key in keys or not keys)
-        self._strips.show(mixer_strips(self.audio, self.daemon, self._hidden, self._expanded))
+        self._strips.show(mixer_strips(self.audio, self.daemon, self._collapsed, self._expanded, self._holds.held))
         self._cards.show(card_rows(self.audio))
         self._map_levels()
         self.stripsChanged.emit()

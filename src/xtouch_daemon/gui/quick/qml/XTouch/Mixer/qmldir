@@ -9,5 +9,4 @@ LevelMeter 1.0 LevelMeter.qml
 StripTag 1.0 StripTag.qml
 SectionDivider 1.0 SectionDivider.qml
 SectionHeading 1.0 SectionHeading.qml
-SectionsPopover 1.0 SectionsPopover.qml
 CardsPopover 1.0 CardsPopover.qml

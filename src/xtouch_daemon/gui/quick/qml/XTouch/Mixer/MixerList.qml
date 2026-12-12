@@ -58,7 +58,7 @@ ListView {
 
         Component {
             id: divider
-            SectionDivider { key: holder.key; row: holder.row }
+            SectionDivider { key: holder.key; row: holder.row; mixer: bank.mixer }
         }
         Component {
             id: strip

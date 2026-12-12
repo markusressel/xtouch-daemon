@@ -1,4 +1,4 @@
-// A volume (or a balance): a slim track filled in `hue` from the notch (or its start) to the value, a slim cap at its
+// A volume (or a balance): a slim track filled in `hue`, toned down, from the notch (or its start) to the value, a slim cap at its
 // end (a fader cap seen from the side), and small ticks under the track every quarter of 100 %, the one of the notch
 // taller (100 % of a volume, the middle of a balance). The mouse grabs it anywhere on its height (`volumeHeight`,
 // taller than the track). A drag moves the value by how far the mouse moves, so a click alone changes nothing; Shift
@@ -7,7 +7,7 @@
 // and End go to the scale's `home` and `end`. A tooltip shows the value as the scale writes it (a volume in percent
 // and decibels) while the mouse is on it or drags it. Disabled, it shows the value without the cap and takes no input
 // (a tooltip of why is the user's). `scale` (`gui/quick/volume.py`) decides the numbers; `moved(percent)` says a value
-// the user chose. A change from outside glides; a drag doesn't.
+// the user chose. A change from outside follows quickly (`Theme.follow`); a drag doesn't.
 import QtQuick
 import QtQuick.Controls
 import XTouch
@@ -24,7 +24,12 @@ Item {
 
     // what the bar shows: the volume, or where the drag is
     property real shown: mouse.dragging ? mouse.dragValue : value
-    Behavior on shown { enabled: !mouse.dragging; NumberFade {} }
+    // follows the live value quickly (a fader of the control surface sends many updates a second): it arrives before
+    // the next one, so it never lags behind; never while the user drags
+    Behavior on shown {
+        enabled: !mouse.dragging
+        NumberAnimation { duration: Theme.follow; easing.type: Easing.OutCubic }
+    }
 
     readonly property real span: track.width
     function at(percent) {
@@ -61,8 +66,9 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         height: Theme.size.volumeTrack
         radius: height / 2
+        // the hue toned down over the track (a list of bars stays calm), softer still while muted
         color: !bar.enabled ? Theme.tint(Theme.colors.text, Theme.wash.hover)
-            : bar.muted ? Theme.tint(bar.hue, Theme.wash.outline) : bar.hue
+            : Theme.tint(bar.hue, bar.muted ? Theme.wash.fillMuted : Theme.wash.fill)
         Behavior on color { ColorFade {} }
     }
     // the ticks under the track, the notch taller

@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -105,6 +106,15 @@ def demo_audio() -> Any:
         default_output=phones,
         default_input=mic,
     )
+
+
+def _ended() -> Any:
+    from xtouch_daemon.audio.model import Stream
+
+    return Stream(450, "VLC", "vlc", 80, False, False, 0.0, media="Film")
+
+
+ENDED = _ended()
 
 
 def demo_daemon() -> Any:
@@ -257,6 +267,9 @@ def shoot(home: Path, out: Path) -> None:
         mixer.setMeters(True)
         engine = make_engine(Theme())
         window = load_mixer_window(mixer, engine)
+        if name == "xtouch-mixer.png":
+            # a player whose stream just ended: its row stays a while, with the time left
+            mixer._audio_changed(replace(audio, streams=(*audio.streams, ENDED)))
         mixer._audio_changed(audio)
         mixer._daemon_changed(daemon)
         if expanded:

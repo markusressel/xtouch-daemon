@@ -64,6 +64,7 @@ def close_mixer_window(engine: QQmlApplicationEngine, mixer: Mixer) -> None:
 
 def run_mixer() -> int:
     """Shows the mixer until its window is closed; a new zoom starts the next window at once."""
+    from xtouch_daemon.audio.media import MprisPlayers
     from xtouch_daemon.audio.pulse import PulseBackend
     from xtouch_daemon.gui.quick import errors, qtlog
     from xtouch_daemon.gui.quick.settings import load_zoom
@@ -82,7 +83,9 @@ def run_mixer() -> int:
         qapp.setApplicationDisplayName("X-Touch Extender Mixer")
         qapp.setDesktopFileName(CLIENT_NAME)
         qapp.setWindowIcon(QIcon(str(MIXER_ICON)))
-        mixer = Mixer(MixerDeps(lambda: PulseBackend(client_name=CLIENT_NAME), instance.socket_file()))
+        mixer = Mixer(
+            MixerDeps(lambda: PulseBackend(client_name=CLIENT_NAME), instance.socket_file(), players=MprisPlayers)
+        )
         signals.watch_windows(qapp, lambda: False)
         engine = make_engine()
         load_mixer_window(mixer, engine, strict=False)

@@ -1,5 +1,4 @@
-// The bar under the mixer, calm so the rows come first: the sections to show (check boxes; in a narrow window in a
-// popover), what went wrong last, and the view: the zoom (the GUI's), the meters, compact rows, the window on top of
+// The bar under the mixer, calm so the rows come first: what went wrong last, and the view: the zoom (the GUI's), the meters, compact rows, the window on top of
 // the others, the sound cards, and the editor of the configuration. Its popovers open upwards, where there is room.
 import QtQuick
 import QtQuick.Controls
@@ -12,7 +11,7 @@ Rectangle {
     required property QtObject mixer
     color: Theme.colors.surface
     implicitHeight: row.implicitHeight + 2 * Theme.space.s
-    // no room for the buttons of the sections: they go into a popover
+    // no room for the zoom in percent
     readonly property bool narrow: width < Theme.size.mixerNarrow
 
     // the line between the rows and the bar
@@ -30,30 +29,6 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.space.xs
 
-        Repeater {
-            model: toolbar.mixer.sections
-            CheckBox {
-                required property var modelData
-                objectName: "section_toggle_" + modelData.value
-                visible: modelData.visible && !toolbar.narrow
-                checked: modelData.checked
-                text: modelData.text
-                ToolTip.visible: hovered
-                ToolTip.text: modelData.tip
-                ToolTip.delay: Theme.tipDelay
-                onClicked: toolbar.mixer.toggleSection(modelData.value)
-            }
-        }
-
-        IconButton {
-            id: sectionsButton
-            objectName: "sections"
-            visible: toolbar.narrow
-            iconName: "filter-variant"
-            tip: "The sections to show"
-            onClicked: sectionsPopover.toggle()
-            SectionsPopover { id: sectionsPopover; anchor: sectionsButton; mixer: toolbar.mixer }
-        }
         Label {
             objectName: "status"
             Layout.fillWidth: true

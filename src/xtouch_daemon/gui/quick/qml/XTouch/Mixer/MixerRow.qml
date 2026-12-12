@@ -45,6 +45,46 @@ Item {
     }
     HoverHandler { id: hover }
 
+    // a held row (its stream went): a bar in its color along the bottom edge that drains until the row goes. It
+    // animates over the time left (real time, not a `Theme` duration) and starts anew when the time does.
+    Rectangle {
+        id: countdown
+        objectName: "countdown"
+        property real share: 0
+        property string badge: ""
+        // the end of the time the bar drains to: a touch on the row moves it, and the bar starts anew
+        property real until: 0
+        visible: line.row.held
+        anchors.bottom: parent.bottom
+        height: Theme.size.mixerCountdown
+        width: parent.width * share
+        radius: height / 2
+        color: line.hue
+
+        function restart() {
+            drain.stop()
+            until = line.row.holdUntil
+            if (!line.row.held) return
+            const timer = line.mixer.holdTimer(line.key)
+            share = timer.share
+            badge = timer.text
+            drain.duration = timer.ms
+            drain.start()
+        }
+        NumberAnimation { id: drain; target: countdown; property: "share"; to: 0 }
+        Timer {
+            interval: 1000
+            repeat: true
+            running: line.row.held
+            onTriggered: countdown.badge = line.mixer.holdTimer(line.key).text
+        }
+        Connections {
+            target: line
+            function onRowChanged() { if (line.row.holdUntil !== countdown.until) countdown.restart() }
+        }
+        Component.onCompleted: restart()
+    }
+
     Item {
         id: main
         width: parent.width
@@ -96,8 +136,10 @@ Item {
                     Layout.fillWidth: true
                 }
                 Label {
+                    objectName: "subtitle"
                     visible: !line.compact && line.row.subtitle !== ""
-                    text: line.row.subtitle
+                    // a held row: why it stays, and how long (the badge, every second)
+                    text: line.row.held && countdown.badge !== "" ? countdown.badge : line.row.subtitle
                     elide: Text.ElideRight
                     color: Theme.colors.text_muted
                     font.pointSize: Theme.fontSize.caption

@@ -9,7 +9,6 @@ from xtouch_daemon.gui.domain.mixer import (
     daemon_view,
     decibel_text,
     mixer_strips,
-    section_items,
     volume_text,
 )
 from xtouch_daemon.live.messages import ChannelView, SlotsState, SlotView, Snapshot
@@ -66,9 +65,11 @@ DAEMON = DaemonView(
 
 
 def strips(
-    daemon: DaemonView | None = None, hidden: frozenset[Section] = frozenset(), expanded: frozenset[str] = frozenset()
+    daemon: DaemonView | None = None,
+    collapsed: frozenset[Section] = frozenset(),
+    expanded: frozenset[str] = frozenset(),
 ) -> dict[str, dict[str, Any]]:
-    return dict(mixer_strips(AUDIO, daemon, hidden, expanded))
+    return dict(mixer_strips(AUDIO, daemon, collapsed, expanded))
 
 
 def test_without_a_daemon_the_sound_server_shows_in_its_sections_and_notifications_stay_out():
@@ -146,14 +147,14 @@ def test_an_older_daemon_shows_its_channels_as_the_control_surface_does_without_
     assert (shown["c:browser"]["title"], shown["c:browser"]["strip"]) == ("Browser", 2)
 
 
-def test_hidden_sections_are_left_out_and_the_toolbar_says_what_it_would_show():
-    shown = strips(DAEMON, frozenset({Section.PLAYBACK, Section.CHANNELS}))
+def test_a_folded_section_keeps_its_heading_with_its_count_and_a_summary():
+    shown = strips(DAEMON, frozenset({Section.PLAYBACK, Section.OUTPUTS}))
 
-    assert not any(key.startswith(("s:", "c:", "h:playback")) for key in shown)
-    items = {item["value"]: item for item in section_items(AUDIO, None, frozenset({Section.PLAYBACK}))}
-    assert (items["playback"]["checked"], items["playback"]["count"]) == (False, 2)
-    assert items["playback"]["tip"].startswith("Show")
-    assert items["channels"]["visible"] is False
+    assert not any(key.startswith(("s:", "o:")) for key in shown)
+    playback, outputs = shown["h:playback"], shown["h:outputs"]
+    assert (playback["collapsed"], playback["count"], playback["summary"]) == (True, 2, "Firefox, Spotify")
+    assert outputs["summary"] == "Default: Phones"
+    assert (shown["h:inputs"]["collapsed"], shown["h:inputs"]["summary"]) == (False, "")
 
 
 def test_the_view_of_the_daemon_comes_from_its_snapshot():

@@ -28,6 +28,7 @@ QtObject {
     readonly property var fontSize: backend.fontSize
     readonly property bool motion: backend.motion
     readonly property int fade: backend.fade
+    readonly property int follow: backend.follow
     readonly property int resize: backend.resize
     readonly property int pulse: backend.pulse
 

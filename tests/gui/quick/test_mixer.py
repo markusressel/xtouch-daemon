@@ -14,6 +14,7 @@ from pytestqt.qtbot import QtBot
 from tests.support.gui import FakeLiveDaemon, strip_state
 from tests.support.quick import MOUSE, Ui
 from xtouch_daemon.audio.model import AudioState, Device, Direction, Port, Stream
+from xtouch_daemon.gui.domain.mixer import Section
 from xtouch_daemon.gui.quick.engine import make_engine
 from xtouch_daemon.gui.quick.mixer.app import close_mixer_window, load_mixer_window
 from xtouch_daemon.gui.quick.mixer.backend import EDITOR, Mixer, MixerDeps
@@ -42,8 +43,11 @@ AUDIO = AudioState(
 class FakeSoundServer:
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
+        self.push: Callable[[AudioState], None] = lambda state: None
+        """Sends another state, as the sound server would."""
 
     async def run(self, on_state: Callable[[AudioState], None]) -> None:
+        self.push = on_state
         on_state(AUDIO)
         await asyncio.Event().wait()
 
@@ -187,7 +191,7 @@ def test_the_editor_opens_from_the_mixer(make_mixer: MakeMixer):
     assert started == [EDITOR]
 
 
-def test_a_dropped_stream_plays_there_the_details_change_the_output_and_a_hidden_section_stays_hidden(
+def test_a_dropped_stream_plays_there_the_details_change_the_output_and_a_folded_section_stays_folded(
     make_mixer: MakeMixer,
 ):
     sound = FakeSoundServer()
@@ -207,9 +211,28 @@ def test_a_dropped_stream_plays_there_the_details_change_the_output_and_a_hidden
     mixer.pickIndex("o:speaker", "port", 1)
     ui.wait_until(lambda: ("set_device_port", (Direction.OUTPUT, "speaker", "phones")) in sound.calls)
 
-    mixer.toggleSection("playback")
+    # a click on the heading folds the section: the heading stays, with the names of its rows
+    ui.click(ui.item("heading_playback"))
     ui.wait_until(lambda: ui.grab() is not None and ui.find("strip_s:1") is None)
-    assert Mixer(MixerDeps(None, Path("/nonexistent"))).sections[1]["checked"] is False
+    assert inside(ui.item("section_playback"), "summary").property("visible")
+    assert Section.PLAYBACK in Mixer(MixerDeps(None, Path("/nonexistent"))).settings.collapsed
+
+
+def test_a_stream_that_went_stays_a_while_and_its_next_stream_gets_the_mute_set_meanwhile(make_mixer: MakeMixer):
+    sound = FakeSoundServer()
+    ui = make_mixer(sound)
+    ui.item("strip_s:1")
+
+    sound.push(AudioState(outputs=AUDIO.outputs, default_output="speaker"))
+    row = ui.item("strip_a:Firefox")
+    assert inside(row, "countdown").property("visible")
+    assert inside(row, "subtitle").property("text").startswith("Ended · hides in ")
+    ui.click(inside(row, "mute"))
+
+    sound.push(AudioState(outputs=AUDIO.outputs, streams=(Stream(2, "Firefox", "firefox", 72, False, False),)))
+    ui.wait_until(lambda: ("set_stream_mute", (2, True)) in sound.calls)
+    ui.item("strip_s:2")
+    assert ui.find("strip_a:Firefox") is None
 
 
 def test_a_new_zoom_is_the_guis_and_starts_the_window_again(make_mixer: MakeMixer):

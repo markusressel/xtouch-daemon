@@ -64,6 +64,9 @@ class Motion:
     METER_HOLD = 1000
     """How long the loudest LED of a meter stays lit after the level falls, in ms: it is not motion, it stays with
     the motion off."""
+    FOLLOW = 70
+    """A value that follows live state, e.g. a volume while a fader of the control surface moves, in ms: shorter than
+    the 100 ms between two updates at 10 Hz, so it arrives before the next one and never lags behind."""
     PULSE = 1400
     """One wave of a placeholder while it waits (a row brightens and dims, the next a little later), in ms: what
     moves says that something is coming."""
@@ -173,6 +176,8 @@ class Size:
     MIXER_LED_HEIGHT = 3
     MIXER_LED_GAP = 2
     """An LED of the meter of a row (its 8 LEDs stacked from the bottom), and the gap between two."""
+    MIXER_COUNTDOWN = 2
+    """The bar of a held row along its bottom edge: it drains until the row goes."""
     MIXER_LED_COMPACT = 2
     MIXER_LED_GAP_COMPACT = 1
     """The same in a compact row."""
@@ -371,6 +376,11 @@ class Wash:
     PRESS = 0.32
     OUTLINE = 0.5
     """An outline or a handle in the hue, softer than the hue itself."""
+    FILL = 0.65
+    """The fill of a volume bar over its track: the hue toned down toward the grey of the track, so a list of bars
+    stays calm; the color bar of the row keeps the full hue, and the cap is bright."""
+    FILL_MUTED = 0.3
+    """The fill of a muted volume bar: far softer than `FILL`, still in its hue."""
 
 
 LCD_COLORS = {

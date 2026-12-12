@@ -13,6 +13,7 @@ from collections.abc import Callable, Mapping
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from xtouch_daemon.audio.media import MediaPlayers, process_names
 from xtouch_daemon.audio.meter import Capturer, CaptureTarget
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.gui.domain.mixer_levels import LevelBank
@@ -33,11 +34,22 @@ class MixerAudio(QObject):
     failed = pyqtSignal(str, arguments=["message"])
     levels = pyqtSignal(object, arguments=["levels"])
     """The levels of the strips metered (`dict[str, int]`, see `LevelBank.take`)."""
+    paused = pyqtSignal(object, arguments=["names"])
+    """The names of the paused media players and of their processes (`frozenset[str]`)."""
 
-    def __init__(self, make: Callable[[], MixerBackend], capturer: Capturer | None = None) -> None:
-        """`capturer` captures the meters (by default `pw-record`); tests give a fake."""
+    def __init__(
+        self,
+        make: Callable[[], MixerBackend],
+        capturer: Capturer | None = None,
+        players: Callable[[], MediaPlayers] | None = None,
+    ) -> None:
+        """
+        `capturer` captures the meters (by default `pw-record`), `players` makes the media players of the session
+        (none: no paused players); tests give fakes.
+        """
         super().__init__()
         self._make = make
+        self._players = players
         self._capturer = capturer
         self._loop: asyncio.AbstractEventLoop | None = None
         self._task: asyncio.Task[None] | None = None
@@ -94,6 +106,12 @@ class MixerAudio(QObject):
         self._task = asyncio.current_task()
         self._loop = asyncio.get_running_loop()
         meters = asyncio.create_task(self._bank.run(lambda levels: self._emit(self.levels, levels)))
+        if self._players is not None:
+            players = self._players()
+            players.on_change = lambda: self._emit(self.paused, paused_names(players))
+            watching = asyncio.create_task(players.run())
+        else:
+            watching = None
         try:
             await backend.run(self._state)
         except asyncio.CancelledError:
@@ -102,6 +120,10 @@ class MixerAudio(QObject):
             log.exception("The mixer's connection to the sound server failed")
         finally:
             self._loop = None
+            if watching is not None:
+                watching.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await watching
             meters.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await meters
@@ -120,3 +142,8 @@ class MixerAudio(QObject):
         # the window may be gone meanwhile
         with contextlib.suppress(RuntimeError):
             signal.emit(value)  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def paused_names(players: MediaPlayers) -> frozenset[str]:
+    """The names of the paused players and of their processes, as the daemon's slots take them."""
+    return frozenset(name for player in players.paused for name in process_names(player))

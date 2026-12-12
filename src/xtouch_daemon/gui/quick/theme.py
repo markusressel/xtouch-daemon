@@ -104,9 +104,17 @@ class Theme(QObject):
     def wash(self) -> dict[str, float]:  # pyright: ignore[reportRedeclaration]
         """
         The alpha of a hue over a surface, for the fill of a pill, a chip or a tone box: `rest`, `hover` and `press`
-        (for one that can be clicked), and `outline` for its edge: `Theme.tint(hue, Theme.wash.rest)`.
+        (for one that can be clicked), and `outline` for its edge: `Theme.tint(hue, Theme.wash.rest)`; `fill` and
+        `fillMuted` for the fill of a volume bar over its track.
         """
-        return {"rest": Wash.REST, "hover": Wash.HOVER, "press": Wash.PRESS, "outline": Wash.OUTLINE}
+        return {
+            "rest": Wash.REST,
+            "hover": Wash.HOVER,
+            "press": Wash.PRESS,
+            "outline": Wash.OUTLINE,
+            "fill": Wash.FILL,
+            "fillMuted": Wash.FILL_MUTED,
+        }
 
     # -- sizes ----------------------------------------------------------------------------------------------------
 
@@ -149,8 +157,8 @@ class Theme(QObject):
         `mixerRowTwoLines`, `mixerSectionHeight`, `mixerAccentWidth`, `mixerAccentHeight`, `mixerNameWidth`,
         `mixerNameNarrow`, `mixerRouteWidth`, `mixerRouteNarrow`, `mixerPercentWidth`, `mixerDetailsLabel`,
         `mixerDetailsField`, `mixerLedWidth`, `mixerLedHeight`, `mixerLedGap`, `mixerLedCompact`, `mixerLedGapCompact`,
-        `mixerTagWidth`, `mixerTagHeight`; and of the volume bar: `volumeHeight`, `volumeTrack`, `volumeCapWidth`,
-        `volumeCapHeight`, `volumeCapHover`, `volumeNotch`, `volumeTick`, `volumeTickWidth`.
+        `mixerCountdown`, `mixerTagWidth`, `mixerTagHeight`; and of the volume bar: `volumeHeight`, `volumeTrack`,
+        `volumeCapWidth`, `volumeCapHeight`, `volumeCapHover`, `volumeNotch`, `volumeTick`, `volumeTickWidth`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -208,6 +216,7 @@ class Theme(QObject):
             "mixerLedGap": Size.MIXER_LED_GAP,
             "mixerLedCompact": Size.MIXER_LED_COMPACT,
             "mixerLedGapCompact": Size.MIXER_LED_GAP_COMPACT,
+            "mixerCountdown": Size.MIXER_COUNTDOWN,
             "volumeHeight": Size.VOLUME_HEIGHT,
             "volumeTrack": Size.VOLUME_TRACK,
             "volumeCapWidth": Size.VOLUME_CAP_WIDTH,
@@ -273,6 +282,11 @@ class Theme(QObject):
     def resize(self) -> int:  # pyright: ignore[reportRedeclaration]
         """Ms of something that grows, shrinks or moves: a card, a row that comes or goes."""
         return Motion.RESIZE if self._motion else 0
+
+    @pyqtProperty(int, notify=motionChanged)
+    def follow(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Ms of a value that follows live state (a volume while a fader moves); 0: it jumps."""
+        return Motion.FOLLOW if self._motion else 0
 
     @pyqtProperty(int, notify=motionChanged)
     def pulse(self) -> int:  # pyright: ignore[reportRedeclaration]

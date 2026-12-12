@@ -35,6 +35,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   do (of a daemon started before, only the choices), and the number of the strip of the control surface that shows a row. The zoom is the GUI's
   (Ctrl++, Ctrl+−). Compact rows and a window that stays on top suit a laptop. It replaces the page Mixer of the
   prototype: *View > Mixer* in the editor opens it.
+  A click on the heading of a section folds it: the heading keeps its count and a line of what it holds. An
+  application that stops keeps its row a while (5 minutes while its media player is paused, then 10 seconds), dim, with
+  the time left and a shrinking bar; a volume or Mute set on it goes to its next stream. A volume that changes outside
+  the mixer follows within 70 ms, and the fill of the volume bars is a softer shade of the row's color.
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
   Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.
 
