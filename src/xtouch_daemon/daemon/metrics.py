@@ -68,6 +68,15 @@ def readings(daemon: Daemon) -> Iterator[Metric]:
     yield _gauge("preview_running", "1 while the daemon runs unsaved changes of the GUI.", snapshot.preview)
     yield _gauge("test_running", "1 while the self-test of the GUI has the control surface.", snapshot.test)
     yield _gauge("simulation_running", "1 while Simulate of the GUI decides the slots.", snapshot.simulated)
+    yield _gauge(
+        "last_good_running",
+        "1 while the daemon runs the last good configuration: the file had errors when it started.",
+        snapshot.last_good,
+    )
+    yield _gauge("event_loop_lag_seconds", "Seconds the last tick of the event loop came late.", daemon.heartbeat.lag)
+    yield _gauge(
+        "event_loop_lag_max_seconds", "The longest lag of the event loop since the start.", daemon.heartbeat.longest
+    )
     yield _counters(
         "reloads",
         "The configuration loaded again, by whether it was taken.",

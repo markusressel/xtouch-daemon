@@ -446,6 +446,11 @@ class Snapshot:
     """The channels of the configuration, in the order of the file; empty from an older daemon."""
     hide_streams: HideStreams = "filters"
     """The streams that are no applications (`behavior.hide_streams`): the mixer hides them too."""
+    last_good: bool = False
+    """
+    Whether the daemon runs the last configuration that loaded, because the file had errors when it started (see
+    `daemon.last_good`).
+    """
 
 
 @dataclass(frozen=True)

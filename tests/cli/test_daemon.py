@@ -49,6 +49,7 @@ def test_run_starts_the_daemon_with_the_configuration(config_file: Path, monkeyp
             players: object,
             state_dir: Path,
             log: LogBuffer,
+            last_good: str | None = None,
         ) -> None:
             started.append((config, config_path))
             # in the event loop: a custom channel starts its `watch` as it is built
@@ -102,6 +103,7 @@ def test_run_says_that_it_runs_and_a_second_one_does_not_start(
             players: object,
             state_dir: Path,
             log: LogBuffer,
+            last_good: str | None = None,
         ) -> None:
             pass
 

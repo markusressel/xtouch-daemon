@@ -3,6 +3,8 @@ Running the daemon (`run`), and the self-test of the device (`test`).
 """
 
 import asyncio
+import contextlib
+import faulthandler
 import logging
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from xtouch_daemon.audio.pulse import PulseBackend
 from xtouch_daemon.cli.options import CONFIG_OPTION, load_or_fail
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import default_config_path
+from xtouch_daemon.daemon.last_good import start_config
 from xtouch_daemon.daemon.lifecycle import Daemon, device_surface
 from xtouch_daemon.hardware.selftest import run_selftest
 from xtouch_daemon.live.device_test import TestRefused, run_test_in_daemon
@@ -35,12 +38,19 @@ from xtouch_daemon.system import instance, systemd
 def run(config_path: Path | None, log_level: str, virtual_device: bool) -> None:
     """Run the daemon (in the foreground; `install-service` sets it up as a systemd user service)."""
     systemd.setup_logging(getattr(logging, log_level.upper()))
+    # a crash in C code, or the SIGABRT of systemd's watchdog, leaves the stacks of the threads in the log
+    with contextlib.suppress(ValueError, OSError):
+        # not without a file descriptor behind stderr
+        faulthandler.enable()
     with LogBuffer().attached() as log:
         _run(config_path, virtual_device, log)
 
 
 def _run(config_path: Path | None, virtual_device: bool, log: LogBuffer) -> None:
-    config = load_or_fail(config_path)
+    try:
+        config, last_good = start_config(config_path, instance.state_dir())
+    except ConfigError as e:
+        raise click.ClickException(str(e)) from e
 
     async def serve() -> None:
         # built in the event loop: the strips start their programs (the `watch` of a custom channel) right away
@@ -54,6 +64,7 @@ def _run(config_path: Path | None, virtual_device: bool, log: LogBuffer) -> None
                 players=MprisPlayers(),
                 state_dir=instance.state_dir(),
                 log=log,
+                last_good=last_good,
             )
         except ConfigError as e:
             # e.g. the file with the MQTT password is missing

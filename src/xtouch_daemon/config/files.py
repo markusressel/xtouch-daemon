@@ -129,6 +129,11 @@ def load_config(path: Path | None = None) -> Config:
     slots, the default input and the default output), so the daemon is useful right away. A file that other users
     can change is a ConfigError (see `check_safe()`).
     """
+    return read_config(path)[0]
+
+
+def read_config(path: Path | None = None) -> tuple[Config, str | None]:
+    """Like `load_config()`, with the text it parsed: None for the example configuration."""
     explicit = path is not None
     path = path or default_config_path()
     try:
@@ -136,8 +141,8 @@ def load_config(path: Path | None = None) -> Config:
     except FileNotFoundError:
         if explicit:
             raise ConfigError(f"{path} does not exist") from None
-        return parse_config(example_config(), "the example configuration")
+        return parse_config(example_config(), "the example configuration"), None
     except OSError as e:
         raise ConfigError(f"can't read {path}: {e}") from e
     check_safe(path)
-    return parse_config(text, str(path), line_numbers=True)
+    return parse_config(text, str(path), line_numbers=True), text
