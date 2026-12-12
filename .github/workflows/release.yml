@@ -43,7 +43,7 @@ jobs:
           repository: haad-org/haad-mqtt-autodiscovery
           ref: ${{ steps.pin.outputs.rev }}
           path: haad-mqtt-autodiscovery
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: The version of the project, which a tag must be
         id: version
         run: |
