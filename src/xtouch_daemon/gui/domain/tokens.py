@@ -61,6 +61,9 @@ class Motion:
     """A card that grows or shrinks, or a row that comes or goes, in ms."""
     FADE = 150
     """A change of the look that fades (a color, a text, a page), in ms."""
+    METER_HOLD = 1000
+    """How long the loudest LED of a meter stays lit after the level falls, in ms: it is not motion, it stays with
+    the motion off."""
     PULSE = 1400
     """One wave of a placeholder while it waits (a row brightens and dims, the next a little later), in ms: what
     moves says that something is coming."""
@@ -135,49 +138,62 @@ class Size:
     """The least size of the configuration between the panels at its sides, above and under it."""
     DIALOG_WIDTH = 460
     """The widest a dialog gets: a card, not a page."""
-    MIXER_WINDOW_WIDTH = 1040
-    MIXER_WINDOW_HEIGHT = 780
+    MIXER_WINDOW_WIDTH = 960
+    MIXER_WINDOW_HEIGHT = 720
     """The size the mixer opens with the first time, as far as the screen allows."""
-    MIXER_COMPACT_WIDTH = 620
-    MIXER_COMPACT_HEIGHT = 520
-    """The size of the compact mixer the first time: a corner of a laptop's screen."""
-    MIXER_LCD_WIDTH = 240
-    MIXER_LCD_COMPACT_WIDTH = 150
-    """The LCD at the left of a strip of the mixer (a row), and of a compact one: room for the whole name."""
-    MIXER_LCD_HEIGHT = 52
-    MIXER_LCD_COMPACT = 32
-    MIXER_SECTION_HEIGHT = 48
-    """The heading of a section of strips."""
-    MIXER_KNOB = 48
-    MIXER_RING_LED = 6
-    """The encoder of a strip with its ring of LEDs (the balance), and an LED of the ring."""
-    MIXER_KEY_HEIGHT = 30
-    MIXER_KEY_WIDTH = 84
-    """A button of a strip: Mute, a choice, DEFAULT; a choice with a longer name is wider."""
-    MIXER_KEYS_WIDTH = 356
-    """The buttons at the right of a strip: they wrap into a second row where they need more."""
-    MIXER_CAP_WIDTH = 18
-    MIXER_CAP_HEIGHT = 32
-    """The cap of a fader, lying: narrow along the slot, wide across it."""
-    MIXER_SLOT_WIDTH = 6
-    """The slot a fader runs in."""
-    MIXER_LED_HEIGHT = 8
-    MIXER_LED_GAP = 4
-    """An LED of the meter along a fader, and the gap between two."""
-    MIXER_FADER_MINIMUM = 160
-    MIXER_FADER_MAXIMUM = 560
-    """The shortest a fader gets in a narrow window, and the longest in a wide one."""
-    MIXER_CONTENT_MAXIMUM = 1360
-    """The widest the strips get: a wide window keeps them in the middle, the parts of a strip close together."""
-    MIXER_VOLUME_WIDTH = 64
-    """The volume beside a fader: room for `150 %`."""
-    MIXER_TILE_WIDTH = 104
-    """A strip of the control surface in the bar over the mixer."""
-    MIXER_LCD_FONT = 16
-    MIXER_LCD_FONT_COMPACT = 14
-    """The pixel size of the characters of an LCD of the mixer."""
-    MIXER_PRINT_FONT = 12
-    """The pixel size of what is printed on a strip of the mixer: its buttons, the scale of its fader."""
+    MIXER_COMPACT_WIDTH = 520
+    MIXER_COMPACT_HEIGHT = 640
+    """The size of the compact mixer the first time: a side of a laptop's screen."""
+    MIXER_CONTENT_MAXIMUM = 1120
+    """The widest the rows get: a wide window keeps them in the middle, the parts of a row close together."""
+    MIXER_NARROW = 640
+    """Below this width a row takes two lines, and its dropdown goes into its details."""
+    MIXER_WIDE = 1000
+    """From this width the name and the dropdown of a row are wider."""
+    MIXER_ROW_HEIGHT = 48
+    MIXER_ROW_COMPACT = 34
+    MIXER_ROW_TWO_LINES = 68
+    """A row of the mixer: one line, compact (without the subtitle), and two lines in a narrow window."""
+    MIXER_SECTION_HEIGHT = 40
+    """The heading of a section, with the room above it."""
+    MIXER_ACCENT_WIDTH = 4
+    MIXER_ACCENT_HEIGHT = 26
+    """The bar at the left of a row in the color of the channel that takes it (the LCD of its strip)."""
+    MIXER_NAME_WIDTH = 240
+    MIXER_NAME_NARROW = 150
+    MIXER_ROUTE_WIDTH = 220
+    MIXER_ROUTE_NARROW = 160
+    """The name of a row and the dropdown of where it plays to, in a wide window and in a narrower one."""
+    MIXER_PERCENT_WIDTH = 48
+    """The volume beside a slider: room for `150 %`."""
+    MIXER_DETAILS_LABEL = 120
+    MIXER_DETAILS_FIELD = 320
+    """The labels of the details of a row, and the widest a dropdown or slider of them gets."""
+    MIXER_LED_WIDTH = 6
+    MIXER_LED_HEIGHT = 3
+    MIXER_LED_GAP = 2
+    """An LED of the meter of a row (its 8 LEDs stacked from the bottom), and the gap between two."""
+    MIXER_LED_COMPACT = 2
+    MIXER_LED_GAP_COMPACT = 1
+    """The same in a compact row."""
+    VOLUME_HEIGHT = 28
+    """The height of a volume bar: where the mouse grabs it, taller than what it draws."""
+    VOLUME_TRACK = 4
+    """The height of the track of a volume bar."""
+    VOLUME_CAP_WIDTH = 4
+    VOLUME_CAP_HEIGHT = 16
+    VOLUME_CAP_HOVER = 20
+    """The cap of a volume bar (a fader cap seen from the side), and its height while the mouse is on the bar."""
+    VOLUME_NOTCH = 5
+    """The mark of 100 % under the track of a volume bar."""
+    MIXER_TAG_WIDTH = 22
+    MIXER_TAG_HEIGHT = 18
+    """The tag with the number of the strip of the control surface that shows a row."""
+    MIXER_TILE_WIDTH = 76
+    MIXER_TILE_LCD = 30
+    """A strip of the control surface in the section over the rows, and its LCD."""
+    MIXER_LCD_FONT = 11
+    """The pixel size of the characters of an LCD of a tile."""
 
 
 class IconSize:

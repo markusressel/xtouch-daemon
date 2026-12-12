@@ -246,11 +246,12 @@ def shoot(home: Path, out: Path) -> None:
     app = QApplication(sys.argv[:1])
     audio = demo_audio()
     shots = [
-        ("xtouch-mixer.png", demo_daemon(), False, (1180, 1040)),
-        ("xtouch-mixer-plain.png", None, False, (1180, 760)),
-        ("xtouch-mixer-compact.png", demo_daemon(), True, (720, 640)),
+        # the details of the headphones open: port, card profile, balance, decibels
+        ("xtouch-mixer.png", demo_daemon(), False, (1180, 1120), "o:alsa_output.pci-0000_11_00.4.analog-stereo"),
+        ("xtouch-mixer-plain.png", None, False, (1180, 760), ""),
+        ("xtouch-mixer-compact.png", demo_daemon(), True, (560, 640), ""),
     ]
-    for name, daemon, compact, (width, height) in shots:
+    for name, daemon, compact, (width, height), expanded in shots:
         mixer = Mixer(MixerDeps(lambda: DemoBackend(audio), home / "no-daemon.sock"))  # pyright: ignore[reportArgumentType]
         mixer.setCompact(compact)
         mixer.setMeters(True)
@@ -258,6 +259,8 @@ def shoot(home: Path, out: Path) -> None:
         window = load_mixer_window(mixer, engine)
         mixer._audio_changed(audio)
         mixer._daemon_changed(daemon)
+        if expanded:
+            mixer.toggleDetails(expanded)
         window.resize(width, height)
         window.show()
         settle(app)

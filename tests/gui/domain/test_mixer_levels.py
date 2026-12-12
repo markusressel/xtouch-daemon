@@ -4,7 +4,7 @@ from collections.abc import Callable
 from xtouch_daemon.audio.meter import CaptureTarget
 from xtouch_daemon.audio.model import AudioState, Capture, Device, Direction, Stream
 from xtouch_daemon.gui.domain.mixer import DaemonView
-from xtouch_daemon.gui.domain.mixer_levels import FALL, LevelBank, level_targets
+from xtouch_daemon.gui.domain.mixer_levels import FALL, LevelBank, gain, level_targets, plays
 from xtouch_daemon.live.messages import ChannelView
 
 AUDIO = AudioState(
@@ -25,6 +25,20 @@ def test_each_strip_meters_what_you_hear_from_it():
     assert level_targets("r:3", AUDIO, None) == {CaptureTarget("phones", monitor=True)}
     assert level_targets("c:main", AUDIO, daemon) == {CaptureTarget("7", False), CaptureTarget("phones", True)}
     assert level_targets("h:playback", AUDIO, None) == frozenset()
+    assert level_targets("r:99", AUDIO, None) == frozenset()
+
+
+def test_a_meter_knows_whether_sound_flows_and_how_loud_it_is_set():
+    stream, monitor, gone = CaptureTarget("7", False), CaptureTarget("phones", True), CaptureTarget("gone", False)
+
+    assert (plays(stream, AUDIO), plays(monitor, AUDIO), plays(gone, AUDIO)) == (True, True, False)
+    assert plays(CaptureTarget(None, False), AUDIO) is False
+    assert (gain(stream, AUDIO), gain(monitor, AUDIO)) == (1.0, 1.0)
+    assert (gain(gone, AUDIO), gain(CaptureTarget("8", False), AUDIO), gain(CaptureTarget(None, False), AUDIO)) == (
+        None,
+        None,
+        None,
+    )
 
 
 class FakeCaptures:

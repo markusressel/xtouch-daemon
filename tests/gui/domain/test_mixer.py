@@ -1,10 +1,11 @@
 from typing import Any
 
 from tests.support.gui import strip_state
-from xtouch_daemon.audio.model import AudioState, Device, Direction, Port, Stream
+from xtouch_daemon.audio.model import AudioState, Capture, Card, Device, Direction, Port, Profile, Stream
 from xtouch_daemon.gui.domain.mixer import (
     DaemonView,
     Section,
+    card_rows,
     daemon_view,
     mixer_strips,
     section_items,
@@ -64,8 +65,10 @@ DAEMON = DaemonView(
 )
 
 
-def strips(daemon: DaemonView | None = None, hidden: frozenset[Section] = frozenset()) -> dict[str, dict[str, Any]]:
-    return dict(mixer_strips(AUDIO, daemon, hidden))
+def strips(
+    daemon: DaemonView | None = None, hidden: frozenset[Section] = frozenset(), expanded: frozenset[str] = frozenset()
+) -> dict[str, dict[str, Any]]:
+    return dict(mixer_strips(AUDIO, daemon, hidden, expanded))
 
 
 def test_without_a_daemon_the_sound_server_shows_in_its_sections_and_notifications_stay_out():
@@ -185,3 +188,45 @@ def test_a_volume_reads_in_percent_and_decibels():
     assert volume_text(100) == "100 % · 0.0 dB"
     assert volume_text(50) == "50 % · -18.1 dB"
     assert volume_text(0) == "0 % · -∞ dB"
+
+
+def test_the_dropdown_of_a_row_is_where_it_plays_to_or_the_choice_of_its_channel():
+    shown = strips(DAEMON, expanded=frozenset({"s:8"}))
+
+    main, spotify, filtered = shown["c:main"], shown["s:8"], shown["s:7"]
+    assert (main["routeControl"], main["routeIndex"], main["routeEnabled"]) == ("choose", 0, True)
+    assert [item["text"] for item in spotify["routeItems"]] == ["Phones", "Buds"]
+    assert (spotify["routeControl"], spotify["routeIndex"], spotify["expanded"]) == ("target", 1, True)
+    # a stream in a loudness filter shows where it is, and can't move
+    assert (filtered["routeItems"], filtered["routeEnabled"]) == ([{"value": "", "text": "Even loudness"}], False)
+    assert (shown[f"o:{BUDS}"]["muteTip"], shown[f"o:{PHONES}"]["muteTip"]) == ("Muted: click to unmute", "Mute")
+
+
+def test_a_recording_records_an_input_or_what_an_output_plays():
+    audio = AudioState(
+        outputs=AUDIO.outputs,
+        inputs=(Device("mic", "Microphone", Direction.INPUT, 100, False, True, card="onboard"),),
+        captures=(
+            Capture(3, "OBS", "obs", "mic", Direction.INPUT, False),
+            Capture(4, "OBS", "obs", PHONES, Direction.OUTPUT, False),
+        ),
+        cards=(Card("onboard", "duplex", (Profile("duplex", "Duplex"), Profile("hdmi", "HDMI", available=False))),),
+        default_input="mic",
+    )
+
+    shown = dict(mixer_strips(audio, None))
+
+    assert (shown["r:3"]["targetText"], shown["r:3"]["isInput"]) == ("Microphone", True)
+    assert shown["r:4"]["targetText"] == "What Phones plays"
+    assert shown["i:mic"]["defaultTip"] == "The default: new sound goes here"
+    assert [profile["text"] for profile in shown["i:mic"]["profiles"]] == ["Duplex", "HDMI (unavailable)"]
+    ((key, card),) = card_rows(audio)
+    assert (key, card["profile"]) == ("k:onboard", 0)
+
+
+def test_a_slot_of_an_output_on_the_control_surface_finds_its_row():
+    view = DaemonView(
+        channels=(), shown={f"device:{PHONES}": 1, "device:gone": 2}, strips=(strip_state(), strip_state())
+    )
+
+    assert [tile["key"] for tile in surface_strips(view, AUDIO)] == [f"o:{PHONES}", ""]

@@ -145,11 +145,11 @@ class Theme(QObject):
         `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`, `windowWidth`,
         `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
         `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth`, `appIcon`, and those of the mixer:
-        `mixerWindowWidth`, `mixerWindowHeight`, `mixerCompactWidth`, `mixerCompactHeight`, `mixerLcdWidth`,
-        `mixerLcdCompactWidth`, `mixerLcdHeight`, `mixerLcdCompact`, `mixerSectionHeight`, `mixerKnob`, `mixerRingLed`,
-        `mixerKeyHeight`, `mixerKeyWidth`, `mixerKeysWidth`, `mixerCapWidth`, `mixerCapHeight`, `mixerSlotWidth`,
-        `mixerLedHeight`, `mixerLedGap`, `mixerFaderMinimum`, `mixerFaderMaximum`, `mixerContentMaximum`,
-        `mixerVolumeWidth`, `mixerTileWidth`.
+        `mixerWindowWidth`, `mixerWindowHeight`, `mixerCompactWidth`, `mixerCompactHeight`, `mixerContentMaximum`,
+        `mixerNarrow`, `mixerWide`, `mixerRowHeight`, `mixerRowCompact`, `mixerRowTwoLines`, `mixerSectionHeight`,
+        `mixerAccentWidth`, `mixerAccentHeight`, `mixerNameWidth`, `mixerNameNarrow`, `mixerRouteWidth`,
+        `mixerRouteNarrow`, `mixerPercentWidth`, `mixerDetailsLabel`, `mixerDetailsField`, `mixerLedHeight`,
+        `mixerLedGap`, `mixerTagWidth`, `mixerTagHeight`, `mixerTileWidth`, `mixerTileLcd`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -185,30 +185,38 @@ class Theme(QObject):
             "configurationMinimumHeight": Size.CONFIGURATION_MINIMUM_HEIGHT,
             "dialogWidth": Size.DIALOG_WIDTH,
             "appIcon": Size.APP_ICON,
-            "mixerWindowWidth": Size.MIXER_WINDOW_WIDTH,
-            "mixerWindowHeight": Size.MIXER_WINDOW_HEIGHT,
             "mixerCompactWidth": Size.MIXER_COMPACT_WIDTH,
-            "mixerCompactHeight": Size.MIXER_COMPACT_HEIGHT,
-            "mixerLcdWidth": Size.MIXER_LCD_WIDTH,
-            "mixerLcdCompactWidth": Size.MIXER_LCD_COMPACT_WIDTH,
-            "mixerLcdHeight": Size.MIXER_LCD_HEIGHT,
-            "mixerLcdCompact": Size.MIXER_LCD_COMPACT,
+            "mixerContentMaximum": Size.MIXER_CONTENT_MAXIMUM,
+            "mixerNarrow": Size.MIXER_NARROW,
+            "mixerWide": Size.MIXER_WIDE,
+            "mixerRowHeight": Size.MIXER_ROW_HEIGHT,
+            "mixerRowCompact": Size.MIXER_ROW_COMPACT,
+            "mixerRowTwoLines": Size.MIXER_ROW_TWO_LINES,
             "mixerSectionHeight": Size.MIXER_SECTION_HEIGHT,
-            "mixerKnob": Size.MIXER_KNOB,
-            "mixerRingLed": Size.MIXER_RING_LED,
-            "mixerKeyHeight": Size.MIXER_KEY_HEIGHT,
-            "mixerKeyWidth": Size.MIXER_KEY_WIDTH,
-            "mixerKeysWidth": Size.MIXER_KEYS_WIDTH,
-            "mixerCapWidth": Size.MIXER_CAP_WIDTH,
-            "mixerCapHeight": Size.MIXER_CAP_HEIGHT,
-            "mixerSlotWidth": Size.MIXER_SLOT_WIDTH,
+            "mixerAccentWidth": Size.MIXER_ACCENT_WIDTH,
+            "mixerAccentHeight": Size.MIXER_ACCENT_HEIGHT,
+            "mixerNameWidth": Size.MIXER_NAME_WIDTH,
+            "mixerNameNarrow": Size.MIXER_NAME_NARROW,
+            "mixerRouteWidth": Size.MIXER_ROUTE_WIDTH,
+            "mixerRouteNarrow": Size.MIXER_ROUTE_NARROW,
+            "mixerPercentWidth": Size.MIXER_PERCENT_WIDTH,
+            "mixerDetailsLabel": Size.MIXER_DETAILS_LABEL,
+            "mixerDetailsField": Size.MIXER_DETAILS_FIELD,
+            "mixerLedWidth": Size.MIXER_LED_WIDTH,
             "mixerLedHeight": Size.MIXER_LED_HEIGHT,
             "mixerLedGap": Size.MIXER_LED_GAP,
-            "mixerFaderMinimum": Size.MIXER_FADER_MINIMUM,
-            "mixerFaderMaximum": Size.MIXER_FADER_MAXIMUM,
-            "mixerContentMaximum": Size.MIXER_CONTENT_MAXIMUM,
-            "mixerVolumeWidth": Size.MIXER_VOLUME_WIDTH,
+            "mixerLedCompact": Size.MIXER_LED_COMPACT,
+            "mixerLedGapCompact": Size.MIXER_LED_GAP_COMPACT,
+            "volumeHeight": Size.VOLUME_HEIGHT,
+            "volumeTrack": Size.VOLUME_TRACK,
+            "volumeCapWidth": Size.VOLUME_CAP_WIDTH,
+            "volumeCapHeight": Size.VOLUME_CAP_HEIGHT,
+            "volumeCapHover": Size.VOLUME_CAP_HOVER,
+            "volumeNotch": Size.VOLUME_NOTCH,
+            "mixerTagWidth": Size.MIXER_TAG_WIDTH,
+            "mixerTagHeight": Size.MIXER_TAG_HEIGHT,
             "mixerTileWidth": Size.MIXER_TILE_WIDTH,
+            "mixerTileLcd": Size.MIXER_TILE_LCD,
         }
 
     @pyqtProperty("QVariantMap", constant=True)
@@ -274,6 +282,11 @@ class Theme(QObject):
     def placeholderDelay(self) -> int:  # pyright: ignore[reportRedeclaration]
         """Ms a page or form may take to build before its placeholder shows (a faster build shows none)."""
         return Motion.PLACEHOLDER_DELAY
+
+    @pyqtProperty(int, constant=True)
+    def meterHold(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Ms the loudest LED of a meter stays lit after the level falls; also with the motion off."""
+        return Motion.METER_HOLD
 
     @pyqtProperty(int, constant=True)
     def tipDelay(self) -> int:  # pyright: ignore[reportRedeclaration]

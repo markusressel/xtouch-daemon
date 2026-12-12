@@ -2,6 +2,8 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
+import pytest
+
 from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Profile
 from xtouch_daemon.gui.domain.mixer_writes import Change, Coalescer, Control, act_of, write_of
@@ -49,6 +51,31 @@ async def run(change: Change) -> list[tuple[str, tuple[Any, ...]]]:
     backend = Recorder()
     await write(backend)  # pyright: ignore[reportArgumentType]
     return backend.calls
+
+
+@pytest.mark.parametrize(
+    ("change", "call"),
+    [
+        (Change("s:7", Control.VOLUME, 40), ("set_stream_volume", (7, 40))),
+        (Change("s:7", Control.MUTE, True), ("set_stream_mute", (7, True))),
+        (Change("s:7", Control.BALANCE, -0.5), ("set_stream_balance", (7, -0.5))),
+        (Change("r:3", Control.VOLUME, 90), ("set_capture_volume", (3, 90))),
+        (Change("r:3", Control.TARGET, "mic"), ("move_capture", (3, "mic"))),
+        (Change(f"o:{PHONES}", Control.VOLUME, 64), ("set_device_volume", (Direction.OUTPUT, PHONES, 64))),
+        (Change("i:mic", Control.MUTE, True), ("set_device_mute", (Direction.INPUT, "mic", True))),
+        (Change(f"o:{PHONES}", Control.BALANCE, 0.25), ("set_device_balance", (Direction.OUTPUT, PHONES, 0.25))),
+        (Change(f"o:{PHONES}", Control.PORT, "hp"), ("set_device_port", (Direction.OUTPUT, PHONES, "hp"))),
+        (Change("k:onboard", Control.PROFILE, "hdmi"), ("set_card_profile", ("onboard", "hdmi"))),
+    ],
+)
+async def test_each_control_of_each_row_reaches_its_command(change: Change, call: tuple[str, tuple[Any, ...]]):
+    assert await run(change) == [call]
+
+
+def test_a_control_a_row_doesnt_have_writes_nothing():
+    assert write_of(Change("o:x", Control.CHOOSE, "a"), AUDIO) is None
+    assert write_of(Change("c:main", Control.VOLUME, 3), AUDIO) is None
+    assert act_of(Change("c:main", Control.BALANCE, 0.5)) is None
 
 
 async def test_changes_reach_the_backend_with_the_right_target():

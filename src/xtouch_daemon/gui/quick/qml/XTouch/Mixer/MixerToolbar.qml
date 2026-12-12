@@ -12,6 +12,8 @@ Rectangle {
     required property QtObject mixer
     color: Theme.colors.chrome
     implicitHeight: row.implicitHeight + 2 * Theme.space.s
+    // no room for the buttons of the sections: they go into a popover
+    readonly property bool narrow: width < Theme.size.mixerNarrow
 
     RowLayout {
         id: row
@@ -26,7 +28,7 @@ Rectangle {
             ToolButton {
                 required property var modelData
                 objectName: "section_toggle_" + modelData.value
-                visible: modelData.visible
+                visible: modelData.visible && !toolbar.narrow
                 checkable: true
                 checked: modelData.checked
                 text: modelData.text
@@ -37,6 +39,15 @@ Rectangle {
             }
         }
 
+        IconButton {
+            id: sectionsButton
+            objectName: "sections"
+            visible: toolbar.narrow
+            iconName: "filter-variant"
+            tip: "The sections to show"
+            onClicked: sectionsPopover.toggle()
+            SectionsPopover { id: sectionsPopover; anchor: sectionsButton; mixer: toolbar.mixer }
+        }
         Label {
             objectName: "status"
             Layout.fillWidth: true
@@ -46,28 +57,25 @@ Rectangle {
             elide: Text.ElideRight
         }
 
-        ToolButton {
+        IconButton {
             objectName: "zoom_out"
-            text: "−"
-            ToolTip.visible: hovered
-            ToolTip.text: "Zoom out (Ctrl+−): the GUI zooms with the mixer"
-            ToolTip.delay: Theme.tipDelay
+            iconName: "magnify-minus-outline"
+            tip: "Zoom out (Ctrl+−): the GUI zooms with the mixer"
             onClicked: toolbar.mixer.zoomBy(-1)
         }
         ToolButton {
             objectName: "zoom"
+            visible: !toolbar.narrow
             text: toolbar.mixer.zoomText
             ToolTip.visible: hovered
             ToolTip.text: "The zoom of the mixer and the GUI: click for 100 % (Ctrl+0)"
             ToolTip.delay: Theme.tipDelay
             onClicked: toolbar.mixer.zoomBy(0)
         }
-        ToolButton {
+        IconButton {
             objectName: "zoom_in"
-            text: "+"
-            ToolTip.visible: hovered
-            ToolTip.text: "Zoom in (Ctrl++): the GUI zooms with the mixer"
-            ToolTip.delay: Theme.tipDelay
+            iconName: "magnify-plus-outline"
+            tip: "Zoom in (Ctrl++): the GUI zooms with the mixer"
             onClicked: toolbar.mixer.zoomBy(1)
         }
         IconButton {
@@ -83,7 +91,7 @@ Rectangle {
             iconName: "view-agenda-outline"
             checkable: true
             checked: toolbar.mixer.compact
-            tip: toolbar.mixer.compact ? "Full strips (Ctrl+M)" : "Compact strips: low rows, fewer buttons (Ctrl+M)"
+            tip: toolbar.mixer.compact ? "Full rows (Ctrl+M)" : "Compact: low rows on one line, without the control surface (Ctrl+M)"
             onClicked: toolbar.mixer.setCompact(!toolbar.mixer.compact)
         }
         IconButton {

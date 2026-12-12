@@ -6,14 +6,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PyQt6.QtCore import QCoreApplication, QEvent
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
+from PyQt6.QtGui import QGuiApplication, QWheelEvent
 from PyQt6.QtQuick import QQuickItem
 from pytestqt.qtbot import QtBot
 
 from tests.support.gui import FakeLiveDaemon, strip_state
-from tests.support.quick import Ui
-from xtouch_daemon.audio.model import AudioState, Device, Direction, Stream
+from tests.support.quick import MOUSE, Ui
+from xtouch_daemon.audio.model import AudioState, Device, Direction, Port, Stream
 from xtouch_daemon.gui.quick.engine import make_engine
 from xtouch_daemon.gui.quick.mixer.app import close_mixer_window, load_mixer_window
 from xtouch_daemon.gui.quick.mixer.backend import EDITOR, Mixer, MixerDeps
@@ -21,7 +21,19 @@ from xtouch_daemon.gui.quick.theme import Theme
 from xtouch_daemon.live.messages import Act, ChannelView, Snapshot
 
 AUDIO = AudioState(
-    outputs=(Device("speaker", "Speaker", Direction.OUTPUT, 50, False, True),),
+    outputs=(
+        Device(
+            "speaker",
+            "Speaker",
+            Direction.OUTPUT,
+            50,
+            False,
+            True,
+            balance=0.0,
+            ports=(Port("line", "Line out"), Port("phones", "Headphones")),
+            port="line",
+        ),
+    ),
     streams=(Stream(1, "Firefox", "firefox", 72, False, False, 0.0, sink="speaker", media="YouTube"),),
     default_output="speaker",
 )
@@ -89,18 +101,65 @@ def inside(item: QQuickItem, name: str) -> QQuickItem:
     raise AssertionError(f"no {name!r} in {item.objectName()!r}")
 
 
-def test_a_stream_shows_as_a_strip_and_its_mute_and_the_wheel_reach_the_sound_server(make_mixer: MakeMixer):
+def volumes(sound: FakeSoundServer) -> list[int]:
+    return [args[1] for name, args in sound.calls if name == "set_stream_volume"]
+
+
+NO_KEYS = Qt.KeyboardModifier.NoModifier
+
+
+def wheel(
+    ui: Ui, item: QQuickItem, notches: int, modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier
+) -> None:
+    point = item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
+    global_point = ui.window.mapToGlobal(point)
+    event = QWheelEvent(
+        point,
+        global_point,
+        QPoint(),
+        QPoint(0, 120 * notches),
+        Qt.MouseButton.NoButton,
+        modifiers,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
+    QGuiApplication.sendEvent(ui.window, event)
+    ui.settle()
+
+
+def test_a_stream_shows_as_a_row_its_mute_and_volume_bar_reach_the_sound_server(make_mixer: MakeMixer):
     sound = FakeSoundServer()
     ui = make_mixer(sound)
 
-    strip = ui.item("strip_s:1")
-    assert inside(strip, "volume").property("text") == "72 %"
-    ui.click(inside(strip, "mute"))
+    row = ui.item("strip_s:1")
+    assert inside(row, "volume").property("text") == "72 %"
+    ui.click(inside(row, "mute"))
     ui.wait_until(lambda: ("set_stream_mute", (1, True)) in sound.calls)
 
-    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
-    mixer.stepVolume("s:1", -3)
-    ui.wait_until(lambda: ("set_stream_volume", (1, 66)) in sound.calls)
+    # the sound server of the test doesn't answer: the bar stays at 72 %, each change starts there
+    bar = inside(row, "slider")
+    ui.click(bar)
+    assert volumes(sound) == []  # a click alone changes nothing
+    # the mixer writes the newest volume only: one change at a time
+    for change, expected in [
+        (lambda: ui.key(Qt.Key.Key_Up), 75),
+        (lambda: wheel(ui, bar, -1), 70),
+        (lambda: wheel(ui, bar, -1, Qt.KeyboardModifier.ShiftModifier), 71),
+        (lambda: ui.key(Qt.Key.Key_PageDown), 70),
+    ]:
+        change()
+        ui.wait_until(lambda expected=expected: volumes(sound)[-1:] == [expected])
+
+    # a drag (anywhere on the bar) by 18 % of its width moves from 72 % to 99 %, and snaps to 100 %
+    start = bar.mapToScene(QPointF(2, bar.height() / 2)).toPoint()
+    MOUSE.mousePress(ui.window, Qt.MouseButton.LeftButton, NO_KEYS, start)
+    for share in (0.1, 0.18, 0.18):
+        MOUSE.mouseMove(ui.window, start + QPoint(round(bar.width() * share), 0))
+    MOUSE.mouseRelease(ui.window, Qt.MouseButton.LeftButton, NO_KEYS, start + QPoint(round(bar.width() * 0.18), 0))
+    ui.wait_until(lambda: volumes(sound)[-1] == 100)
+
+    ui.click(inside(row, "details"))
+    assert ui.text("decibels") == "72 % · -8.6 dB"
 
 
 def test_a_choice_of_a_channel_goes_to_the_daemon(make_mixer: MakeMixer, live_daemon: FakeLiveDaemon):
@@ -109,7 +168,11 @@ def test_a_choice_of_a_channel_goes_to_the_daemon(make_mixer: MakeMixer, live_da
     channel = ChannelView("main", ("Speaker", "Buds"), ("Speaker", "Buds"), "Speaker", kind="output", volume=50)
     live_daemon.send(Snapshot("x", True, True, None, (), features=("act",), channels=(channel,)))
 
-    ui.click(inside(ui.item("strip_c:main"), "choice_Buds"))
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+    route = inside(ui.item("strip_c:main"), "route")
+    assert route.property("currentText") == "Speaker"
+    mixer.pickRoute("c:main", 0)  # the current one: nothing to do
+    mixer.pickRoute("c:main", 1)
 
     ui.wait_until(lambda: Act("channel:main", "choose", {"choice": "Buds"}) in live_daemon.requests)
 
@@ -123,7 +186,9 @@ def test_the_editor_opens_from_the_mixer(make_mixer: MakeMixer):
     assert started == [EDITOR]
 
 
-def test_a_stream_dropped_onto_an_output_plays_there_and_a_hidden_section_stays_hidden(make_mixer: MakeMixer):
+def test_a_dropped_stream_plays_there_the_details_change_the_output_and_a_hidden_section_stays_hidden(
+    make_mixer: MakeMixer,
+):
     sound = FakeSoundServer()
     ui = make_mixer(sound)
     mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
@@ -132,6 +197,14 @@ def test_a_stream_dropped_onto_an_output_plays_there_and_a_hidden_section_stays_
     assert not mixer.canDrop("o:speaker", "s:1")
     mixer.drop("s:1", "o:speaker")
     ui.wait_until(lambda: ("move_stream", (1, "speaker")) in sound.calls)
+
+    # the details of the output: its balance (a volume bar too, its notch in the middle) and its port
+    ui.click(inside(ui.item("strip_o:speaker"), "details"))
+    ui.click(ui.item("balance"))
+    ui.key(Qt.Key.Key_Home)
+    ui.wait_until(lambda: ("set_device_balance", (Direction.OUTPUT, "speaker", -1.0)) in sound.calls)
+    mixer.pickIndex("o:speaker", "port", 1)
+    ui.wait_until(lambda: ("set_device_port", (Direction.OUTPUT, "speaker", "phones")) in sound.calls)
 
     mixer.toggleSection("playback")
     ui.wait_until(lambda: ui.grab() is not None and ui.find("strip_s:1") is None)
@@ -179,3 +252,23 @@ def test_a_strip_in_view_is_metered_while_the_daemon_tells_its_state_again_and_a
     assert "1" in captured
     # the strip and the tile of the control surface stay the same items while their meters move: the mouse stays
     assert (strip, tile) == (ui.item("strip_s:1"), ui.item("tile_1"))
+
+
+def test_a_change_of_a_channel_that_the_daemon_cant_take_says_why(qtbot: QtBot, tmp_path: Path):
+    from xtouch_daemon.gui.domain.mixer import DaemonView
+    from xtouch_daemon.gui.quick.mixer.link import NO_DAEMON, OLD_DAEMON, DaemonLink
+
+    link = DaemonLink(tmp_path / "no-daemon.sock")
+    said: list[str] = []
+    link.failed.connect(said.append)
+    volume, choose = Act("channel:main", "volume", {"volume": 40}), Act("channel:main", "choose", {"choice": "Buds"})
+
+    link.act(volume)  # no daemon
+    link.view = DaemonView(channels=(), acts=True)  # a daemon of before `mix`: choices, no volumes
+    link.act(volume)
+    link.view = DaemonView(channels=(), acts=False)
+    link.act(choose)
+    link.view = DaemonView(channels=(), acts=True, mixes=True)
+    link.act(choose)  # the socket is gone: it can't send
+
+    assert said == [NO_DAEMON, OLD_DAEMON, OLD_DAEMON, NO_DAEMON]

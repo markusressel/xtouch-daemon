@@ -1,0 +1,161 @@
+// A volume (or a balance): a slim track filled in `hue` from the notch (or its start) to the value, a slim cap at its
+// end (a fader cap seen from the side) and a notch (100 % of a volume, the middle of a balance). The mouse grabs it anywhere on its height (`volumeHeight`, taller than the track); a drag moves the
+// value by how far the mouse moves, so a click alone changes nothing; Shift makes a drag finer and skips the snap to
+// the notch. A double-click goes back to the notch. The wheel steps while the mouse is on it, Shift in fine steps; with the
+// focus, the arrow keys step, Page Up and Page Down step further, Home and End go to the scale's `home` and `end`. A tooltip
+// shows the value as the scale writes it (a volume in percent and decibels) while the mouse is on it or drags it. Disabled, it shows the volume
+// without the cap and takes no input (a tooltip of why is the user's). `scale` (`gui/quick/volume.py`)
+// decides the numbers; `moved(percent)` says a volume the user chose. A change from outside glides; a drag doesn't.
+import QtQuick
+import QtQuick.Controls
+import XTouch
+
+Item {
+    id: bar
+    required property QtObject scale
+    property real value: 0
+    property color hue: Theme.colors.accent
+    property bool muted: false
+    readonly property bool dragging: mouse.dragging
+    readonly property bool hovered: mouse.containsMouse
+    signal moved(int percent)
+
+    // what the bar shows: the volume, or where the drag is
+    property real shown: mouse.dragging ? mouse.dragValue : value
+    Behavior on shown { enabled: !mouse.dragging; NumberFade {} }
+
+    readonly property real span: track.width
+    function at(percent) {
+        return track.x + track.width * Math.max(0, Math.min(1, (percent - bar.scale.minimum) / (bar.scale.maximum - bar.scale.minimum)))
+    }
+    function choose(percent) {
+        if (percent !== Math.round(bar.value))
+            bar.moved(percent)
+    }
+
+    implicitWidth: Theme.size.mixerDetailsField
+    implicitHeight: Theme.size.volumeHeight
+    activeFocusOnTab: enabled
+    opacity: enabled ? 1 : Theme.disabledOpacity
+    Accessible.role: Accessible.Slider
+    Accessible.name: bar.scale.text(bar.value)
+
+    Rectangle {
+        id: track
+        x: Theme.size.volumeCapWidth / 2
+        width: parent.width - Theme.size.volumeCapWidth
+        anchors.verticalCenter: parent.verticalCenter
+        height: Theme.size.volumeTrack
+        radius: height / 2
+        color: Theme.tint(Theme.colors.text, bar.hovered && bar.enabled ? Theme.wash.hover : Theme.layer.press)
+        Behavior on color { ColorFade {} }
+    }
+    Rectangle {
+        objectName: "fill"
+        // from the notch, or from the start where the notch is at it
+        readonly property real origin: bar.at(Math.max(bar.scale.minimum, Math.min(bar.scale.unity, 0)))
+        x: Math.min(origin, bar.at(bar.shown))
+        width: Math.abs(bar.at(bar.shown) - origin)
+        anchors.verticalCenter: parent.verticalCenter
+        height: Theme.size.volumeTrack
+        radius: height / 2
+        color: !bar.enabled ? Theme.tint(Theme.colors.text, Theme.wash.hover)
+            : bar.muted ? Theme.tint(bar.hue, Theme.wash.outline) : bar.hue
+        Behavior on color { ColorFade {} }
+    }
+    Rectangle {
+        objectName: "notch"
+        x: bar.at(bar.scale.unity) - width / 2
+        y: track.y + track.height + Theme.space.xxs
+        width: Theme.space.xxs
+        height: Theme.size.volumeNotch
+        radius: width / 2
+        color: Theme.colors.text_muted
+    }
+    Rectangle {
+        id: cap
+        objectName: "cap"
+        visible: bar.enabled
+        x: bar.at(bar.shown) - width / 2
+        anchors.verticalCenter: parent.verticalCenter
+        width: Theme.size.volumeCapWidth
+        height: bar.hovered || bar.dragging || bar.activeFocus ? Theme.size.volumeCapHover : Theme.size.volumeCapHeight
+        radius: width / 2
+        color: Theme.colors.text
+        Behavior on height { NumberFade {} }
+        // the keyboard focus
+        Rectangle {
+            anchors.centerIn: parent
+            width: parent.width + 2 * (Theme.focusWidth + Theme.space.xxs)
+            height: parent.height + 2 * (Theme.focusWidth + Theme.space.xxs)
+            radius: width / 2
+            color: "transparent"
+            border.width: Theme.focusWidth
+            border.color: Theme.colors.focus
+            visible: bar.activeFocus
+        }
+    }
+
+    MouseArea {
+        id: mouse
+        property bool dragging: false
+        property real dragValue: 0
+        property real startX: 0
+        property real startValue: 0
+        // the wheel's turn not yet a whole step (touchpads turn in fractions)
+        property real turned: 0
+
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton
+        preventStealing: true
+        onPressed: event => {
+            bar.forceActiveFocus(Qt.MouseFocusReason)
+            startX = event.x
+            startValue = bar.value
+            dragValue = bar.value
+        }
+        onPositionChanged: event => {
+            if (!pressed)
+                return
+            if (!dragging && Math.abs(event.x - startX) < Application.styleHints.startDragDistance)
+                return
+            dragging = true
+            const percent = bar.scale.dragged(startValue, event.x - startX, bar.span, (event.modifiers & Qt.ShiftModifier) !== 0)
+            if (percent !== Math.round(dragValue)) {
+                dragValue = percent
+                bar.moved(percent)
+            }
+        }
+        onReleased: dragging = false
+        onCanceled: dragging = false
+        onDoubleClicked: bar.choose(bar.scale.unity)
+        onWheel: event => {
+            const delta = event.angleDelta.y !== 0 ? event.angleDelta.y : -event.angleDelta.x
+            turned += delta / 120
+            const steps = turned > 0 ? Math.floor(turned) : Math.ceil(turned)
+            if (steps !== 0) {
+                turned -= steps
+                bar.choose(bar.scale.stepped(bar.value, steps, (event.modifiers & Qt.ShiftModifier) ? "fine" : "step"))
+            }
+        }
+    }
+
+    Keys.onPressed: event => {
+        const size = (event.modifiers & Qt.ShiftModifier) ? "fine" : "step"
+        switch (event.key) {
+        case Qt.Key_Right: case Qt.Key_Up: bar.choose(bar.scale.stepped(bar.value, 1, size)); break
+        case Qt.Key_Left: case Qt.Key_Down: bar.choose(bar.scale.stepped(bar.value, -1, size)); break
+        case Qt.Key_PageUp: bar.choose(bar.scale.stepped(bar.value, 1, "page")); break
+        case Qt.Key_PageDown: bar.choose(bar.scale.stepped(bar.value, -1, "page")); break
+        case Qt.Key_Home: bar.choose(bar.scale.home); break
+        case Qt.Key_End: bar.choose(bar.scale.end); break
+        default: return
+        }
+        event.accepted = true
+    }
+
+    ToolTip.visible: bar.hovered || bar.dragging
+    ToolTip.text: bar.scale.text(bar.shown)
+    ToolTip.delay: bar.dragging ? 0 : Theme.tipDelay
+}

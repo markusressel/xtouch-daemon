@@ -1,5 +1,5 @@
 // A heading of the mixer, over a section of strips or the control surface: its title, the number of its strips in a
-// pill (-1: none), a line that says why it is empty (`note`), and a rule to the end of the column.
+// pill (-1: none), and a line that says why it is empty (`note`).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -23,7 +23,6 @@ Item {
 
         Label {
             text: heading.title
-            font.pointSize: Theme.fontSize.section
             font.weight: Font.DemiBold
             color: Theme.colors.text
             HoverHandler { id: hover }
@@ -52,11 +51,6 @@ Item {
             text: heading.note
             color: Theme.colors.text_muted
         }
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.leftMargin: Theme.space.s
-            implicitHeight: 1
-            color: Theme.colors.border
-        }
+        Item { Layout.fillWidth: true }
     }
 }

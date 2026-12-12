@@ -36,6 +36,7 @@ from xtouch_daemon.gui.quick.mixer.link import DaemonLink
 from xtouch_daemon.gui.quick.mixer.settings import MixerSettings
 from xtouch_daemon.gui.quick.models import KeyedListModel
 from xtouch_daemon.gui.quick.settings import load_zoom, save_zoom, zoom_step, zoom_text
+from xtouch_daemon.gui.quick.volume import BarScale, balance_scale, volume_scale
 from xtouch_daemon.system import launch
 
 CONNECTING = "Connecting to the sound server…"
@@ -48,10 +49,6 @@ for good.
 """
 STATUS_MS = 6000
 """How long a message of something that went wrong stays."""
-BALANCE_STEP = 0.1
-"""A step of the knob of the balance: a tenth of the way to one side."""
-VOLUME_STEP = 2
-"""A step of the wheel over a fader, in percent."""
 EDITOR = [sys.executable, "-m", "xtouch_daemon", "gui"]
 """What *Open the editor* starts: the GUI of the same installation."""
 
@@ -86,6 +83,8 @@ class Mixer(QObject):
         self.audio: AudioState = DISCONNECTED
         self.daemon: DaemonView | None = None
         self._hidden = self.settings.hidden
+        self._expanded: frozenset[str] = frozenset()
+        """The rows whose details are open."""
         self._compact = self.settings.compact
         self._on_top = self.settings.on_top
         self._meters = self.settings.meters
@@ -94,6 +93,8 @@ class Mixer(QObject):
         """The zoom the next window gets, None while the window closes for good."""
         self._status = CONNECTING
         self._levels: dict[str, int] = {}
+        self._volume_scale = volume_scale(self)
+        self._balance_scale = balance_scale(self)
         self._level_map: dict[str, int] = {}
         """The level of every strip, 0 for those not metered: complete for QML."""
         self._in_view: set[str] = set()
@@ -173,7 +174,7 @@ class Mixer(QObject):
 
     @pyqtProperty(bool, notify=viewChanged)
     def compact(self) -> bool:  # pyright: ignore[reportRedeclaration]
-        """Narrow strips without the knob and the names of the buttons: for a laptop, or a small window on top."""
+        """Low rows without their subtitles, the volume in percent and the tags: for a small window on top."""
         return self._compact
 
     @pyqtProperty(bool, notify=viewChanged)
@@ -184,9 +185,15 @@ class Mixer(QObject):
     def meters(self) -> bool:  # pyright: ignore[reportRedeclaration]
         return self._meters
 
-    @pyqtProperty(int, constant=True)
-    def maxVolume(self) -> int:  # pyright: ignore[reportRedeclaration]
-        return MAX_VOLUME
+    @pyqtProperty(QObject, constant=True)
+    def volumeScale(self) -> BarScale:  # pyright: ignore[reportRedeclaration]
+        """What the bars of the volumes snap to and step by (`gui/domain/volume.py`)."""
+        return self._volume_scale
+
+    @pyqtProperty(QObject, constant=True)
+    def balanceScale(self) -> BarScale:  # pyright: ignore[reportRedeclaration]
+        """The same for the bars of the balances, in percent of the way to a side."""
+        return self._balance_scale
 
     @pyqtProperty("QVariantList", constant=True)
     def meterTones(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
@@ -198,20 +205,12 @@ class Mixer(QObject):
         """The zoom of the window, shared with the GUI, e.g. `125 %`."""
         return zoom_text(self._zoom)
 
-    @pyqtProperty(QFont, notify=viewChanged)
-    def lcdFont(self) -> QFont:  # pyright: ignore[reportRedeclaration]
-        """The characters of an LCD: a fixed font, as the device's."""
-        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
-        font.setPixelSize(Size.MIXER_LCD_FONT_COMPACT if self._compact else Size.MIXER_LCD_FONT)
-        font.setWeight(QFont.Weight.DemiBold)
-        return font
-
     @pyqtProperty(QFont, constant=True)
-    def printFont(self) -> QFont:  # pyright: ignore[reportRedeclaration]
-        """What is printed on a strip: its buttons, the scale of the fader."""
-        font = QFont()
-        font.setPixelSize(Size.MIXER_PRINT_FONT)
-        font.setBold(True)
+    def lcdFont(self) -> QFont:  # pyright: ignore[reportRedeclaration]
+        """The characters of the LCD of a tile of the control surface: a fixed font, as the device's."""
+        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+        font.setPixelSize(Size.MIXER_LCD_FONT)
+        font.setWeight(QFont.Weight.DemiBold)
         return font
 
     @pyqtSlot(bool, result="QVariantList")
@@ -264,13 +263,6 @@ class Mixer(QObject):
     def setVolume(self, key: str, percent: int) -> None:
         self._change(Change(key, Control.VOLUME, max(0, min(MAX_VOLUME, percent))))
 
-    @pyqtSlot(str, int)
-    def stepVolume(self, key: str, steps: int) -> None:
-        """The wheel over a fader: steps of `VOLUME_STEP`, from the volume the strip shows."""
-        row = self._row(key)
-        if row is not None:
-            self.setVolume(key, int(row["volume"]) + VOLUME_STEP * steps)
-
     @pyqtSlot(str)
     def toggleMute(self, key: str) -> None:
         row = self._row(key)
@@ -280,13 +272,6 @@ class Mixer(QObject):
     @pyqtSlot(str, float)
     def setBalance(self, key: str, balance: float) -> None:
         self._change(Change(key, Control.BALANCE, max(-1.0, min(1.0, balance))))
-
-    @pyqtSlot(str, int)
-    def turnBalance(self, key: str, steps: int) -> None:
-        """The knob turned: steps of a tenth of the way to one side, from the balance the strip shows."""
-        row = self._row(key)
-        if row is not None and row["hasBalance"]:
-            self.setBalance(key, round(float(row["balance"]) + steps * BALANCE_STEP, 2))
 
     @pyqtSlot(str)
     def makeDefault(self, key: str) -> None:
@@ -302,6 +287,33 @@ class Mixer(QObject):
         row = self._row(key)
         if row is not None:
             self._change(Change(key, Control.LOUDNESS, not row["loudness"]))
+
+    @pyqtSlot(str)
+    def toggleDetails(self, key: str) -> None:
+        """Opens the details of a row (port, card, even loudness, balance, decibels), or closes them."""
+        self._expanded = self._expanded ^ {key}
+        self._show()
+
+    @pyqtSlot(str, int)
+    def pickRoute(self, key: str, index: int) -> None:
+        """An entry of the dropdown of a row: where it plays to, or a choice of a channel."""
+        row = self._row(key)
+        if row is None or not row["routeControl"] or not 0 <= index < len(row["routeItems"]):
+            return
+        value = str(row["routeItems"][index]["value"])
+        if value and index != row["routeIndex"]:
+            self.pick(key, str(row["routeControl"]), value)
+
+    @pyqtSlot(str, str, int)
+    def pickIndex(self, key: str, control: str, index: int) -> None:
+        """An entry of a dropdown of the details: `port`, `profile` or `loudness_profile`, by its index."""
+        row = self._row(key)
+        if row is None:
+            return
+        items = {"port": row["ports"], "profile": row["profiles"], "loudness_profile": row["loudnessProfiles"]}[control]
+        if 0 <= index < len(items):
+            value = items[index]["value"] if isinstance(items[index], dict) else items[index]
+            self.pick(key, control, str(value))
 
     @pyqtSlot(str, str, result=bool)  # pyright: ignore[reportArgumentType]
     def canDrop(self, key: str, onto: str) -> bool:
@@ -400,7 +412,9 @@ class Mixer(QObject):
             self.levelsChanged.emit()
 
     def _show(self) -> None:
-        self._strips.show(mixer_strips(self.audio, self.daemon, self._hidden))
+        keys = set(self._strips.keys())
+        self._expanded = frozenset(key for key in self._expanded if key in keys or not keys)
+        self._strips.show(mixer_strips(self.audio, self.daemon, self._hidden, self._expanded))
         self._cards.show(card_rows(self.audio))
         self._map_levels()
         self.stripsChanged.emit()

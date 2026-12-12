@@ -19,7 +19,7 @@ Item {
     readonly property color backlight: Theme.lcd[hue] !== undefined ? Theme.lcd[hue] : Theme.lcd.white
     readonly property bool dark: hue === "off"
 
-    implicitHeight: Theme.size.mixerLcdHeight
+    implicitHeight: Theme.size.mixerTileLcd
 
     // the light around a lit LCD
     Rectangle {

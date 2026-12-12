@@ -24,6 +24,7 @@ QtObject {
     readonly property int placeholderDelay: backend.placeholderDelay
     readonly property int tipDelay: backend.tipDelay
     readonly property int tipDelayLong: backend.tipDelayLong
+    readonly property int meterHold: backend.meterHold
     readonly property var fontSize: backend.fontSize
     readonly property bool motion: backend.motion
     readonly property int fade: backend.fade

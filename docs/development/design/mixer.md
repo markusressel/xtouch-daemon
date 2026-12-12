@@ -21,14 +21,15 @@ graph LR
 |---|---|
 | `cli/mixer.py` | `xtouch-daemon mixer` and the console script `xtouch-mixer` (`pyproject.toml`); without the extra `gui` it says how to install it. |
 | `gui/quick/mixer/app.py` | `run_mixer()`: a `QApplication`, `make_engine()` (the theme and style of the GUI) and `XTouch.Mixer/MixerWindow.qml`. Nothing of the editor: no document, no forms, no pages. |
-| `gui/quick/mixer/backend.py` | `Mixer`, the root object of the QML: the strips (`KeyedListModel`, key per strip), the cards, the sections, the strips of the control surface, the levels, and the slots for every change. |
+| `gui/quick/mixer/backend.py` | `Mixer`, the root object of the QML: the rows (`KeyedListModel`, key per row), the cards, the sections, the strips of the control surface, the levels, the open details, the scales of the volume bars, and the slots for every change. |
+| `gui/quick/volume.py`, `gui/domain/volume.py` | `BarScale` for QML (`volume_scale()`, `balance_scale()`) over the pure `Range`: a drag relative to its start, the detent at the notch, steps to the next multiple, `balance_text`. |
 | `gui/quick/mixer/audio.py` | `MixerAudio`: its own `PulseBackend` in a thread with an asyncio loop; the writes through `Coalescer`, the meters through `LevelBank`. |
 | `gui/quick/mixer/link.py` | `DaemonLink`: the `LiveView` of the daemon (retried every 3 s), its snapshot as a `DaemonView`, `Act` requests and their refusals. |
 | `gui/quick/mixer/settings.py` | What it remembers (`xtouch-mixer.conf`): hidden sections, compact, on top, meters, the size of each layout. |
-| `gui/domain/mixer.py` | Pure: `mixer_strips(audio, daemon, hidden)` joins the sound server with the daemon (a stream's channel by `ChannelView.streams`, an output's by `devices`, the strip of the control surface by the slots), `section_items`, `card_rows`, `surface_strips`, `volume_text` (percent and dB of the cubic volume). |
+| `gui/domain/mixer.py` | Pure: `mixer_strips(audio, daemon, hidden, expanded)` joins the sound server with the daemon (a stream's channel by `ChannelView.streams`, an output's by `devices`, the strip of the control surface by the slots), `section_items`, `card_rows`, `surface_strips`, `volume_text` (percent and dB of the cubic volume); `_finish` adds what a row shows that follows from the rest (the dropdown, the tips, `expanded`). |
 | `gui/domain/mixer_writes.py` | `Change` → `write_of()` (the sound server) or `act_of()` (a channel: `choose`, `volume`, `mute`, `loudness`, `loudness_profile`); `Coalescer`. |
 | `gui/domain/mixer_levels.py` | `level_targets()` per strip (post-fader: a stream's own node, an output's monitor scaled by its gain), `LevelBank` (a `Meter` of `audio/meter.py` per strip in view, falling one LED per reading). |
-| `qml/XTouch/Mixer/` | `MixerWindow`, `MixerToolbar`, `SurfaceBar`, `StripBank` (a vertical `ListView` of rows: it builds only the strips in view, which are the ones metered), `MixerStrip` and its parts in the look of the device: `StripLcd`, `BalanceKnob`, `StripKey`, `StripFader`, `StripMeter`; `SectionDivider`, `ChoicePopover`, `CardsPopover`. |
+| `qml/XTouch/Mixer/` | `MixerWindow`, `MixerToolbar` (with `SectionsPopover` in a narrow window), `SurfaceBar` (small tiles with `StripLcd`), `MixerList` (a vertical `ListView`: it builds only the rows in view, which are the ones metered), `MixerRow` with `LevelMeter`, `RouteBox`, `StripTag` and `RowDetails`; `SectionDivider`, `SectionHeading`, `CardsPopover`. The volume bar is `XTouch.Controls/VolumeBar`. |
 | `daemon/actions.py` | The `Act` actions `volume`, `mute`, `loudness`, `loudness_profile`, and `ChannelView` with kind, label, color, volume, Mute, devices, streams and even loudness (see [Actions from outside](actions.md)). |
 
 Decisions taken while building it:
@@ -41,21 +42,29 @@ Decisions taken while building it:
   own strip in Playback that sets its own volume; the channel's strip in Channels sets the channel's.
 - **Notification sounds are no strips** (`Stream.event`: `media.role` event or notification, or an `event.id`).
 - **Unplugged ports are no choice**, unless in use; ports that can't tell stay.
-- **Strips are rows**, one under the other: a PC scrolls up and down with the wheel. The parts have fixed widths, so
-  the faders line up; the buttons at the right wrap into a second row. The wheel scrolls; Shift and the wheel (or a
-  wheel turned sideways) step a fader.
-- **A column that reads well**: in a wide window the rows, their headings, the control surface and the bar keep
-  `mixerContentMaximum` in the middle, and a fader stops at `mixerFaderMaximum`, so the parts of a row stay close.
-  The fader and its meter sit in a dark bay, as in the panel of the device; a channel without a volume shows why in
-  the bay. The buttons tell their kind by the tint of their LED (Mute red, Select green, a choice orange with a
-  chevron), as the rubber of the device does.
-- **The meter is the device's**: the 8 LEDs of `looks.METER_TONES` (4 green, 3 orange, the red clip LED), lit by
-  `looks.meter_leds` from the levels 0..14 of `audio.meter`, as the device lights them.
+- **A dense list** (after three prototypes: a dense list, cards, and a list with inline details): a row of 48 px per
+  stream, device or channel, like pavucontrol and pwvucontrol, and not the look of the device (its LCDs, knobs and
+  keys were too big for a desktop window). A click on the name or the arrow opens the details inline (`Reveal`): dB,
+  balance, port, card profile, even loudness. Under `mixerNarrow` (640 px) a row takes two lines and the dropdown goes
+  into the details; the content keeps `mixerContentMaximum` in the middle of a wide window.
+- **Our own volume bar** (`VolumeBar`), not Qt's slider: a slim track filled in the color of the row, a slim cap (a
+  fader cap from the side), a notch at 100 %. A drag moves relative to where it started, so a click doesn't jump (an
+  accidental click doesn't blast the sound); near 100 % it snaps (2 %), Shift is five times finer without the snap. The
+  wheel over the bar steps 5 % (Shift 1 %), as in GNOME's mixers; elsewhere it scrolls. Keys: arrows, Page Up/Down,
+  Home 0 %, End 100 % (not 150 %). A change from outside glides (`Theme.fade`), a drag doesn't. The balance uses the
+  same bar from -100 to 100 with its notch in the middle. The numbers are pure functions (`gui/domain/volume.py`).
+- **The meter beside the bar, upright**, never on its track: the level and the volume are different scales (a meter
+  can be high at 50 %, and the red clip LED should never light by intent at 100 %). Unlit LEDs keep a trace of their
+  color; the loudest stays lit for `Theme.meterHold` (1 s). The levels are mono, so one column.
+- **Compact stays**: low rows (34 px) on one line, no subtitles, no control surface, its own window size: a small mixer
+  in a corner, on top.
+- **The meter is the device's**: the 8 LEDs of `looks.METER_TONES` (4 green, 3 orange, the red clip LED on top), lit
+  by `looks.meter_leds` from the levels 0..14 of `audio.meter`, as the device lights them.
 - **The zoom is the GUI's** (`settings.load_zoom`, one value in `xtouch-daemon-gui.conf`): a new zoom closes the window
   and `run_mixer` starts the next one, as `run_quick` does.
 - **An older daemon** (without the feature `mix`) tells only the choices of its channels: the mixer shows its channels
-  with choices and those on a strip, with the LCD of that strip and a note instead of a fader, and refuses `volume`,
-  `mute` and `loudness` before sending them.
+  with choices and those on a strip, with the lower line of the LCD of that strip, a disabled volume bar with a
+  tooltip of why, and refuses `volume`, `mute` and `loudness` before sending them.
 - **A warning of QML only logs** in the real window (`load_mixer_window(strict=False)`), and fails the tests: a
   desktop's key bound twice once kept the window from starting.
 

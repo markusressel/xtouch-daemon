@@ -164,6 +164,8 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "icon": icon,
         "color": COLORS[section],
         "lit": True,
+        "subtitle": "",
+        "isInput": section in (Section.RECORDING, Section.INPUTS),
         "hasVolume": True,
         "volume": 0,
         "muted": False,
@@ -258,6 +260,7 @@ def _stream_strip(audio: AudioState, stream: Stream, daemon: DaemonView | None) 
         Section.PLAYBACK,
         stream.app,
         "play-circle-outline" if stream.playing else "pause-circle-outline",
+        subtitle=stream.media,
         detail=_lcd_line(stream.muted, stream.media, stream.volume),
         lit=stream.playing,
         volume=stream.volume,
@@ -289,6 +292,7 @@ def _recording_strip(audio: AudioState, index: int, daemon: DaemonView | None) -
         Section.RECORDING,
         capture.app,
         "record-circle-outline",
+        subtitle=capture.media,
         detail=_lcd_line(capture.muted, capture.media, capture.volume),
         lit=capture.recording,
         volume=capture.volume,
@@ -328,7 +332,10 @@ def _device_strip(audio: AudioState, device: Device, daemon: DaemonView | None) 
         Section.OUTPUTS if output else Section.INPUTS,
         device.description,
         _output_icon(device) if output else "microphone",
-        # the volume stands beside the fader: the LCD keeps both lines for a long name
+        subtitle=" · ".join(
+            (["Default"] if audio.is_default(device) else [])
+            + ([ports[port]["text"]] if len(ports) > 1 and port >= 0 else [])
+        ),
         detail="muted" if device.muted else "",
         lit=device.running,
         volume=device.volume,
@@ -371,6 +378,7 @@ def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) 
             Section.CHANNELS,
             top or channel.id,
             "tune-vertical-variant",
+            subtitle=bottom,
             detail=bottom,
             lit=lcd is not None,
             hasVolume=False,
@@ -387,6 +395,8 @@ def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) 
         Section.CHANNELS,
         channel.label or (lcd[0].strip() if lcd is not None else "") or channel.id,
         "tune-vertical-variant",
+        subtitle="Idle: nothing to control right now" if idle else ", ".join(names),
+        isInput=channel.kind == "input",
         detail="idle" if idle else _lcd_line(bool(channel.muted), channel.choice or "", channel.volume or 0),
         lit=not idle,
         hasVolume=not idle,
@@ -433,7 +443,7 @@ def _mixes(channel: ChannelView, daemon: DaemonView) -> bool:
 
 def _header(section: Section, count: int) -> dict[str, Any]:
     return {
-        **_strip(section, SECTION_TITLES[section], ""),
+        **_finish(_strip(section, SECTION_TITLES[section], ""), False),
         "header": True,
         "count": count,
         "empty": "" if count else EMPTY[section],
@@ -441,13 +451,55 @@ def _header(section: Section, count: int) -> dict[str, Any]:
     }
 
 
+def _finish(strip: dict[str, Any], expanded: bool) -> dict[str, Any]:
+    """
+    What a row shows that comes from its other values: the dropdown of where it plays to or of the choices of a
+    channel (`route*`), the tips of Mute and Default, and whether its details are open.
+    """
+    route: dict[str, Any] = {"routeItems": [], "routeIndex": -1, "routeControl": "", "routeEnabled": False}
+    if strip["choices"]:
+        choices = strip["choices"]
+        route = {
+            "routeItems": [{"value": c["value"], "text": c["text"], "enabled": c["enabled"]} for c in choices],
+            "routeIndex": next((i for i, c in enumerate(choices) if c["checked"]), -1),
+            "routeControl": "choose",
+            "routeEnabled": any(c["enabled"] for c in choices),
+        }
+        tip = f"The choice of {strip['channel']}: what its strip controls"
+    elif strip["targetText"]:
+        targets = strip["targets"]
+        route = {
+            "routeItems": targets or [{"value": "", "text": strip["targetText"]}],
+            "routeIndex": strip["target"] if targets else 0,
+            "routeControl": "target",
+            "routeEnabled": bool(targets),
+        }
+        tip = strip["targetTip"]
+    else:
+        tip = ""
+    input_ = strip["isInput"]
+    return {
+        **strip,
+        **route,
+        "routeTip": tip,
+        "expanded": expanded,
+        "muteTip": ("Muted: click to unmute" if strip["muted"] else "Mute") if strip["hasVolume"] else strip["note"],
+        "defaultTip": "The default: new sound goes here"
+        if strip["isDefault"]
+        else ("Make it the default input" if input_ else "Make it the default output"),
+    }
+
+
 def mixer_strips(
-    audio: AudioState, daemon: DaemonView | None, hidden: frozenset[Section] = frozenset()
+    audio: AudioState,
+    daemon: DaemonView | None,
+    hidden: frozenset[Section] = frozenset(),
+    expanded: frozenset[str] = frozenset(),
 ) -> list[tuple[str, dict[str, Any]]]:
     """
     The strips of the sections shown, in order, each with a stable key: `c:` a channel, `s:` a stream, `r:` a
-    recording, `o:`/`i:` an output or input. A section starts with a header (`h:<section>`), so the sections stand apart
-    in one row of strips; an empty one says so (`empty`).
+    recording, `o:`/`i:` an output or input. A section starts with a header (`h:<section>`); an empty one says so
+    (`empty`). The strips of `expanded` show their details.
     """
     sections: list[tuple[Section, list[tuple[str, dict[str, Any]]]]] = []
     if daemon is not None:
@@ -463,7 +515,7 @@ def mixer_strips(
     for section, strips in sections:
         if section not in hidden:
             rows.append((f"h:{section.value}", _header(section, len(strips))))
-            rows.extend(strips)
+            rows.extend((key, _finish(strip, key in expanded)) for key, strip in strips)
     return rows
 
 

@@ -1,6 +1,6 @@
 // The window of the mixer (`xtouch-mixer`): the toolbar on top, the control surface as it shows now (while the daemon
 // runs), and the strips as rows. The backend (`mixer`) says what they show and does what they change. Compact, the
-// strips are low and the window small; on top, it stays over the other windows. Its zoom is the GUI's.
+// rows are low, without their second lines, and the window small; on top, it stays over the other windows. Its zoom is the GUI's.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -16,8 +16,8 @@ ApplicationWindow {
     title: "X-Touch Extender Mixer"
     width: Math.min(startSize[0], Screen.desktopAvailableWidth)
     height: Math.min(startSize[1], Screen.desktopAvailableHeight)
-    minimumWidth: Theme.size.mixerLcdCompactWidth + Theme.size.mixerFaderMinimum + Theme.size.mixerKeysWidth
-    minimumHeight: Theme.size.mixerLcdHeight * 6
+    minimumWidth: Theme.size.mixerCompactWidth * 3 / 4
+    minimumHeight: Theme.size.mixerRowHeight * 6
     visible: true
     flags: mixer.keepOnTop ? (Qt.Window | Qt.WindowStaysOnTopHint) : Qt.Window
 
@@ -60,7 +60,7 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
-        StripBank {
+        MixerList {
             id: bank
             mixer: window.mixer
             compact: window.mixer.compact

@@ -1,5 +1,5 @@
-// The heading of a section of strips (Channels, Playback, Recording, Outputs, Inputs): its name with the number of its
-// strips and a rule, with room above it; while it has none, it says so ("Nothing plays").
+// The heading of a section of rows (Channels, Playback, Recording, Outputs, Inputs): its name with the number of its
+// rows; while it has none, it says so ("Nothing plays").
 import QtQuick
 import XTouch
 
@@ -15,7 +15,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.space.xxs
+        anchors.bottomMargin: Theme.space.xs
         title: divider.row.title
         count: divider.row.count
         note: divider.row.empty
