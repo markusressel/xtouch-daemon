@@ -3316,6 +3316,24 @@ counter starts at 0 when the daemon starts.</p>
 <td></td>
 <td>1 while Simulate of the GUI decides the slots.</td>
 </tr>
+<tr>
+<td><code>xtouch_last_good_running</code></td>
+<td>gauge</td>
+<td></td>
+<td>1 while the daemon runs the <a href="../../configuration/#a-file-with-errors-at-the-start">last good configuration</a>, because the file had errors when it started.</td>
+</tr>
+<tr>
+<td><code>xtouch_event_loop_lag_seconds</code></td>
+<td>gauge</td>
+<td></td>
+<td>Seconds the last tick of the daemon's event loop came late. The loop ticks every second; a lag above 0.5 s means something blocked it, and the log says so.</td>
+</tr>
+<tr>
+<td><code>xtouch_event_loop_lag_max_seconds</code></td>
+<td>gauge</td>
+<td></td>
+<td>The longest lag of the event loop since the daemon started, in seconds.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="slots-states-and-modes">Slots, states and modes<a class="headerlink" href="#slots-states-and-modes" title="Permanent link">&para;</a></h2>

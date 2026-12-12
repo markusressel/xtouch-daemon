@@ -2994,6 +2994,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Applying changes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-file-with-errors-at-the-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A file with errors at the start
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3278,6 +3295,19 @@ reload: until the restart, the daemon ignores every change in the file, not only
 so. A changed <code>[device] name</code> or <code>virtual</code> needs no restart: the daemon connects to the other control surface.</p>
 <p>The GUI applies a file when you save it: it reloads the running daemon, or offers a restart when one is needed, and
 tells you whether the daemon took the file.</p>
+<h3 id="a-file-with-errors-at-the-start">A file with errors at the start<a class="headerlink" href="#a-file-with-errors-at-the-start" title="Permanent link">&para;</a></h3>
+<p>Each time the daemon loads your file, it keeps a copy of it: <code>~/.local/state/xtouch-daemon/last-good.toml</code>, readable
+by you alone. When the daemon starts and your file has errors, it runs this copy instead. Your control surface keeps
+working, e.g. after a typo, or after an update that no longer takes an option of your file. The daemon tells you so:</p>
+<ul>
+<li>The log lists the errors of the file and says that the daemon runs the last good configuration.</li>
+<li><code>systemctl --user status xtouch-daemon</code> ends its status line with "the file has errors: running the last good
+  configuration".</li>
+<li>The pill of the <a href="../guides/gui/#what-the-x-touch-runs">GUI</a> says "Runs the last good version".</li>
+</ul>
+<p>Fix the errors and save the file: the daemon takes it as usual, and the copy follows. Without a copy (the first start,
+or a copy that has errors too), the daemon ends with the errors, as <code>check-config</code> shows them. systemd starts it
+again, after a longer wait each time, up to a minute, until the file loads.</p>
 <h2 id="complete-example">Complete example<a class="headerlink" href="#complete-example" title="Permanent link">&para;</a></h2>
 <p>The <code>device</code> values are the names of one computer: replace them with the ones <code>xtouch-daemon list-devices</code> prints.
 <code>mic</code> has no <code>device</code>, so it controls the default input. <code>@browsers</code>, <code>@games</code> and <code>@steam-games</code> are

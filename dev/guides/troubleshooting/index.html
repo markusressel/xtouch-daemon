@@ -3331,7 +3331,8 @@ match more than you meant. <code>check-config</code> shows what the <a href="../
 what it shows, and <code>xtouch-daemon why browser</code> where the channel <code>browser</code> is, see <a href="../../reference/commands/#why"><code>why</code></a>.
 The inspector of the slot in the GUI shows the same.</p>
 <p><strong>A change does not show on the control surface.</strong> If the file has errors, the daemon logs them and keeps the old configuration:
-run <code>xtouch-daemon check-config</code>. A changed <code>[mqtt]</code> section needs <code>systemctl --user restart xtouch-daemon</code>. The
+run <code>xtouch-daemon check-config</code>. A start with errors in the file runs the
+<a href="../../configuration/#a-file-with-errors-at-the-start">last good configuration</a>. A changed <code>[mqtt]</code> section needs <code>systemctl --user restart xtouch-daemon</code>. The
 <a href="../gui/#save-and-apply">GUI</a> tells whether the control surface runs the saved file.</p>
 <p><a id="no-display"></a><strong>A program works in a terminal, but not from the daemon.</strong> For example, a <code>poll</code> with <code>xrandr</code>
 lights an LED that should be dark, or a <code>run</code> with <code>xdotool</code> does nothing. The service starts with your login, often

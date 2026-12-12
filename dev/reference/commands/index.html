@@ -3662,6 +3662,13 @@ A configuration file that other users can change is an error too, see
 <p>The daemon notes its process and configuration file in <code>$XDG_RUNTIME_DIR/xtouch-daemon.json</code> while it runs, and
 serves what the control surface shows on <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> for the <a href="../../guides/gui/">GUI</a>. A second
 daemon prints the process of the first and exits.</p>
+<p>A file with errors ends the daemon with exit code 1, unless it has a copy of the last version of that file that
+loaded: then it runs that copy (see
+<a href="../../configuration/#a-file-with-errors-at-the-start">A file with errors at the start</a>). The copy belongs to one
+file: a daemon with another <code>-c FILE</code> doesn't run it, but its own start replaces it.</p>
+<p>The daemon logs a warning when its event loop was blocked for 0.5 s or more. Under systemd's watchdog it tells systemd
+<code>WATCHDOG=1</code> every second (see <a href="#install-service"><code>install-service</code></a>); in a terminal it doesn't. A crash in native code
+or a <code>SIGABRT</code> prints the stacks of all threads to stderr.</p>
 <p>Signals:</p>
 <table>
 <thead>
@@ -4054,8 +4061,17 @@ with a <code>teamspeak3</code> command, <code>/opt/teamspeak3</code> or <code>~/
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>xtouch-daemon<span class="w"> </span>install-service<span class="w"> </span><span class="o">[</span>--now<span class="o">]</span><span class="w"> </span><span class="o">[</span>--remove-override<span class="o">]</span>
 </span></code></pre></div>
 <p>Writes the systemd user unit <code>~/.config/systemd/user/xtouch-daemon.service</code> for the installed <code>xtouch-daemon</code> and
-reloads systemd. <code>--now</code> also enables and starts it. The unit is <code>Type=notify</code>, reloads with <code>SIGHUP</code> and restarts
-on failure.</p>
+reloads systemd. <code>--now</code> also enables and starts it. The unit:</p>
+<ul>
+<li>is <code>Type=notify</code> and reloads with <code>SIGHUP</code>;</li>
+<li>restarts the daemon on failure, after 2 s, and after a longer wait for each failure in a row, up to 60 s
+  (<code>RestartSteps=5</code>, <code>RestartMaxDelaySec=60</code>, from systemd 254 on; an older systemd ignores them with a warning);</li>
+<li>watches the daemon: it tells systemd every second that its event loop runs. After 30 s without that (<code>WatchdogSec=30</code>)
+  systemd ends it with <code>SIGABRT</code> and starts it again. The stacks of the daemon's threads go to the log, so the log shows
+  where it hung;</li>
+<li>gives the shutdown sequence 30 s (<code>TimeoutStopSec=30</code>), then ends the daemon with <code>SIGKILL</code>.</li>
+</ul>
+<p>A unit written by an older version lacks the watchdog and the longer waits: run <code>install-service</code> again.</p>
 <p>The <a href="../../getting-started/install/#arch-linux">Arch Linux package</a> installs its unit as
 <code>/usr/lib/systemd/user/xtouch-daemon.service</code>. There <code>install-service</code> writes no file: it reloads systemd, and with
 <code>--now</code> enables and starts that unit. A unit in <code>~/.config/systemd/user</code> (e.g. written before by a git clone)

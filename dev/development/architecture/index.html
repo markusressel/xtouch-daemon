@@ -3302,7 +3302,13 @@ every 100 ms), buttons publish events, which are not retained.</p>
 <h2 id="lifecycle">Lifecycle<a class="headerlink" href="#lifecycle" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Start:</strong> the daemon starts the surface, the backend and the mixer as tasks and tells systemd <code>READY=1</code>. The device
-  and the sound server need not be there: both are connected when they appear.</li>
+  and the sound server need not be there: both are connected when they appear. A file with errors runs the last good
+  configuration instead (<code>daemon/last_good.py</code>, <code>Daemon.last_good</code>, <code>Snapshot.last_good</code>), until a reload takes the
+  file; without one the start ends with exit code 1, and the unit's <code>RestartSteps</code> stretch the restarts to a minute.</li>
+<li><strong>Heartbeat:</strong> <code>daemon/heartbeat.py</code> ticks every second (more often for a short <code>WatchdogSec</code>), sends <code>WATCHDOG=1</code>
+  while systemd set <code>WATCHDOG_USEC</code> for this process, and measures the lag of the loop (logged from 0.5 s, in the
+  metrics). It says only that the loop runs: a part that is gone (the sound server, the broker) never stops it.
+  <code>run</code> enables <code>faulthandler</code>, so the watchdog's <code>SIGABRT</code> leaves the stacks in the journal.</li>
 <li><strong>Reload (SIGHUP, or a change of the file):</strong> the file is read again. One with errors is logged and the current
   configuration stays. <code>_watch_file()</code> polls the file's mtime and size (<code>FILE_CHECK</code>, 1 s) and reloads once a new
   stamp was seen twice; a stamp that a reload took already (e.g. the GUI's, which reloads after saving) and a file
