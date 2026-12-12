@@ -11,7 +11,7 @@ from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickItem
 from pytestqt.qtbot import QtBot
 
-from tests.support.gui import FakeLiveDaemon
+from tests.support.gui import FakeLiveDaemon, strip_state
 from tests.support.quick import Ui
 from xtouch_daemon.audio.model import AudioState, Device, Direction, Stream
 from xtouch_daemon.gui.quick.engine import make_engine
@@ -148,3 +148,34 @@ def test_a_new_zoom_is_the_guis_and_starts_the_window_again(make_mixer: MakeMixe
 
     assert (mixer.rezoom, load_zoom()) == (1.1, 1.1)
     ui.wait_until(lambda: not ui.window.isVisible())
+
+
+def test_a_strip_in_view_is_metered_while_the_daemon_tells_its_state_again_and_again(
+    make_mixer: MakeMixer, live_daemon: FakeLiveDaemon
+):
+    # the daemon sends its state many times a second (its meters move): the meters of the mixer still start
+    captured: list[str | None] = []
+
+    async def loud(target: Any, feed: Callable[[float], None], playing: Any, gain: Any) -> None:
+        captured.append(target.node)
+        while True:
+            feed(0.5)
+            await asyncio.sleep(0.02)
+
+    ui = make_mixer(FakeSoundServer(), live_daemon.path, capturer=loud)
+    ui.wait_until(lambda: bool(live_daemon.clients))
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+    strip = ui.item("strip_s:1")
+    live_daemon.send(Snapshot("x", True, True, None, (strip_state(),), features=("act",)))
+    tile = ui.item("tile_1")
+
+    for meter in range(1, 30):
+        live_daemon.send(Snapshot("x", True, True, None, (strip_state(meter=meter % 8),), features=("act",)))
+        ui.qtbot.wait(50)
+        if mixer.levels.get("s:1", 0) > 0:
+            break
+    assert mixer.levels.get("s:1", 0) > 0
+
+    assert "1" in captured
+    # the strip and the tile of the control surface stay the same items while their meters move: the mouse stays
+    assert (strip, tile) == (ui.item("strip_s:1"), ui.item("tile_1"))

@@ -34,8 +34,9 @@ graph LR
 Decisions taken while building it:
 
 - **The meters are the mixer's own captures**, not a `WatchLevels` of the daemon: the same passive `pw-record` as the
-  strips of the device, only for the strips in view, after 0.3 s without scrolling. With the daemon, a strip the device
-  shows is captured twice. The levels go to QML 20 times a second while any LED is lit, then stop.
+  strips of the device, only for the strips in view, 0.3 s after they change (a delay that a change doesn't start again:
+  the daemon tells its state many times a second). With the daemon, a strip the device shows is captured twice. The
+  levels go to QML 20 times a second while any LED is lit, then stop.
 - **Plain strips write to the sound server, channels through the daemon.** A stream that a channel takes still has its
   own strip in Playback that sets its own volume; the channel's strip in Channels sets the channel's.
 - **Notification sounds are no strips** (`Stream.event`: `media.role` event or notification, or an `event.id`).

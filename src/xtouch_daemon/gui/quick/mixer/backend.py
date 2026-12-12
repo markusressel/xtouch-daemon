@@ -41,7 +41,11 @@ from xtouch_daemon.system import launch
 CONNECTING = "Connecting to the sound server…"
 NO_CONNECTION = "The mixer has no connection to the sound server."
 WATCH_DELAY_MS = 300
-"""How long the strips in view stay put before their meters follow: scrolling doesn't start and end captures."""
+"""
+How long after a change the meters follow the strips in view: scrolling doesn't start and end a capture per row.
+Not a delay that each change starts again: the daemon tells its state many times a second, which would hold it off
+for good.
+"""
 STATUS_MS = 6000
 """How long a message of something that went wrong stays."""
 BALANCE_STEP = 0.1
@@ -95,6 +99,9 @@ class Mixer(QObject):
         self._in_view: set[str] = set()
         self._strips = KeyedListModel(self)
         self._cards = KeyedListModel(self)
+        self._surface = KeyedListModel(self)
+        self._daemon_key: object = None
+        """What of the daemon's view the strips show: a change of a meter on the control surface changes none."""
         self._status_timer = QTimer(self)
         self._status_timer.setSingleShot(True)
         self._status_timer.setInterval(STATUS_MS)
@@ -142,10 +149,13 @@ class Mixer(QObject):
     def sections(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
         return section_items(self.audio, self.daemon, self._hidden)
 
-    @pyqtProperty("QVariantList", notify=surfaceChanged)
-    def surface(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
-        """The strips of the control surface as they show now; none without a daemon."""
-        return surface_strips(self.daemon, self.audio)
+    @pyqtProperty(QObject, constant=True)
+    def surface(self) -> QObject:  # pyright: ignore[reportRedeclaration]
+        """
+        The strips of the control surface as they show now (`n:<number>`, see `surface_strips`), none without a
+        daemon: changed in place, so a tile under the mouse keeps its hover while its meter moves.
+        """
+        return self._surface
 
     @pyqtProperty(bool, notify=surfaceChanged)
     def daemonRuns(self) -> bool:  # pyright: ignore[reportRedeclaration]
@@ -312,7 +322,7 @@ class Mixer(QObject):
             self._in_view.add(key)
         else:
             self._in_view.discard(key)
-        self._watch_timer.start()
+        self._watch_soon()
 
     @pyqtSlot(str, result=int)  # pyright: ignore[reportArgumentType]
     def stripIndex(self, key: str) -> int:
@@ -355,7 +365,14 @@ class Mixer(QObject):
 
     def _daemon_changed(self, view: DaemonView | None) -> None:
         self.daemon = view
-        self._show()
+        key = _strips_key(view)
+        if key != self._daemon_key:
+            self._daemon_key = key
+            self._show()
+        self._show_surface()
+
+    def _show_surface(self) -> None:
+        self._surface.show([(f"n:{tile['number']}", tile) for tile in surface_strips(self.daemon, self.audio)])
         self.surfaceChanged.emit()
 
     def _failed(self, message: str) -> None:
@@ -388,8 +405,12 @@ class Mixer(QObject):
         self._map_levels()
         self.stripsChanged.emit()
         if self.daemon is not None:
-            self.surfaceChanged.emit()
-        self._watch_timer.start()
+            self._show_surface()
+        self._watch_soon()
+
+    def _watch_soon(self) -> None:
+        if not self._watch_timer.isActive():
+            self._watch_timer.start()
 
     def _watch_levels(self) -> None:
         if self.connection is None:
@@ -400,3 +421,16 @@ class Mixer(QObject):
         if not self._meters and self._levels:
             self._levels = {}
             self._map_levels()
+
+
+def _strips_key(view: DaemonView | None) -> object:
+    """What of the daemon's view the strips depend on: all but the meters of the control surface."""
+    if view is None:
+        return None
+    return (
+        view.channels,
+        tuple(sorted(view.shown.items())),
+        view.acts,
+        view.mixes,
+        tuple((s.text, s.color) for s in view.strips),
+    )

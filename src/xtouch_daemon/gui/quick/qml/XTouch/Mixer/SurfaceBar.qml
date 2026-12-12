@@ -28,17 +28,19 @@ Item {
         spacing: Theme.space.s
 
         Repeater {
+            id: repeater
+            // tiles are kept while what they show changes: the mouse on one stays
             model: bar.mixer.surface
             Rectangle {
                 id: tile
-                required property var modelData
-                objectName: "tile_" + modelData.number
+                required property var row
+                objectName: "tile_" + row.number
                 // the tiles fill the column, as the strips under them do
-                width: Math.max(Theme.size.mixerTileWidth, (bar.width - (bar.mixer.surface.length - 1) * tiles.spacing) / Math.max(1, bar.mixer.surface.length))
+                width: Math.max(Theme.size.mixerTileWidth, (bar.width - (repeater.count - 1) * tiles.spacing) / Math.max(1, repeater.count))
                 height: column.implicitHeight + 2 * Theme.space.xs
                 radius: Theme.radius.medium
                 border.width: 1
-                border.color: hover.hovered && modelData.key !== "" ? Theme.colors.accent : Theme.hardware.strip_edge
+                border.color: hover.hovered && row.key !== "" ? Theme.colors.accent : Theme.hardware.strip_edge
                 Behavior on border.color { ColorFade {} }
                 gradient: Gradient {
                     GradientStop { position: 0; color: Theme.hardware.strip_top }
@@ -54,10 +56,10 @@ Item {
                     StripLcd {
                         width: parent.width
                         implicitHeight: Theme.size.mixerLcdHeight
-                        hue: tile.modelData.color
-                        lit: tile.modelData.color !== "off"
-                        upper: tile.modelData.top
-                        lower: tile.modelData.bottom
+                        hue: tile.row.color
+                        lit: tile.row.color !== "off"
+                        upper: tile.row.top
+                        lower: tile.row.bottom
                         font: bar.mixer.lcdFont
                     }
                     // the meter of the strip lying down, as in the strips below: the clip LED at the right
@@ -72,30 +74,30 @@ Item {
                                 width: (column.width - (bar.mixer.meterTones.length - 1) * Theme.size.mixerLedGap) / bar.mixer.meterTones.length
                                 height: Theme.space.xs
                                 radius: 1
-                                color: tile.modelData.meter > index ? hue : Qt.tint(Theme.hardware.led_off, Theme.tint(hue, Theme.wash.rest))
+                                color: tile.row.meter > index ? hue : Qt.tint(Theme.hardware.slot, Theme.tint(hue, Theme.wash.hover))
                             }
                         }
                     }
                     Text {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: tile.modelData.number
+                        text: tile.row.number
                         font: bar.mixer.printFont
-                        color: tile.modelData.muted ? Theme.hardware.mute : Theme.hardware.print_dim
+                        color: tile.row.muted ? Theme.hardware.mute : Theme.hardware.print_dim
                     }
                 }
 
                 HoverHandler {
                     id: hover
-                    onHoveredChanged: bar.hovered(hovered ? tile.modelData.key : "")
+                    onHoveredChanged: bar.hovered(hovered ? tile.row.key : "")
                 }
                 TapHandler {
-                    enabled: tile.modelData.key !== ""
-                    onTapped: bar.picked(tile.modelData.key)
+                    enabled: tile.row.key !== ""
+                    onTapped: bar.picked(tile.row.key)
                 }
                 ToolTip.visible: hover.hovered
-                ToolTip.text: tile.modelData.key !== "" ? "Strip " + tile.modelData.number + ": click to find it in the mixer"
-                                                       : "Strip " + tile.modelData.number
+                ToolTip.text: tile.row.key !== "" ? "Strip " + tile.row.number + ": click to find it in the mixer"
+                                                       : "Strip " + tile.row.number
                 ToolTip.delay: Theme.tipDelay
             }
         }
