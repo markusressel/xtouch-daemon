@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-12
+
 ### Added
 
 - A choice with a wildcard in `device` and no `card` stands for every output it matches that no other choice names:
@@ -1280,7 +1282,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Volumes above 153 % (`max_volume` up to 200) ended at 153 %: pulsectl limits volumes to where the sliders of
   pavucontrol end.
 
-[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.7.0...HEAD
+[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.8.0...HEAD
+[0.8.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.8.0
 [0.7.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.7.0
 [0.6.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.6.0
 [0.5.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.5.0
