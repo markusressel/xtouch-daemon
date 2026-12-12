@@ -7,6 +7,7 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 import pulsectl
@@ -17,6 +18,7 @@ from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.loudness import PROPERTY as LOUDNESS_PROPERTY
 from xtouch_daemon.audio.model import (
     DISCONNECTED,
+    AudioFormat,
     AudioState,
     Capture,
     Card,
@@ -54,6 +56,63 @@ output: a browser whose streams lose their sink right after a move pauses (0.2 s
 
 PULSE_ERRORS = (pulsectl.PulseError, pulsectl.PulseDisconnected)
 """What pulsectl raises: `PulseDisconnected` (a lost connection) is not a `PulseError`."""
+
+
+SAMPLE_FORMATS = (
+    "U8",
+    "ALAW",
+    "ULAW",
+    "S16LE",
+    "S16BE",
+    "F32LE",
+    "F32BE",
+    "S32LE",
+    "S32BE",
+    "S24LE",
+    "S24BE",
+    "S24_32LE",
+    "S24_32BE",
+)
+"""PulseAudio's sample formats (`pa_sample_format_t`), by their number, as `pactl` names them short."""
+
+
+def _keep_sample_spec(self: Any, struct: Any) -> None:
+    """
+    Copies the sample spec while the struct of libpulse is still there: pulsectl keeps the ctypes struct itself,
+    which points into memory libpulse frees after its callback, so it reads garbage later.
+    """
+    spec = struct.sample_spec
+    self.sample_spec = SimpleNamespace(format=int(spec.format), rate=int(spec.rate), channels=int(spec.channels))
+
+
+for _info in (
+    pulsectl.PulseSinkInfo,
+    pulsectl.PulseSourceInfo,
+    pulsectl.PulseSinkInputInfo,
+    pulsectl.PulseSourceOutputInfo,
+):
+    _info._init_from_struct = _keep_sample_spec  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def _format(info: Any) -> AudioFormat | None:
+    spec = getattr(info, "sample_spec", None)
+    format = getattr(spec, "format", None)
+    if not isinstance(format, int) or not 0 <= format < len(SAMPLE_FORMATS):
+        return None
+    rate, channels = int(getattr(spec, "rate", 0)), int(getattr(spec, "channels", 0))
+    return AudioFormat(channels, rate, SAMPLE_FORMATS[format]) if rate > 0 and channels > 0 else None
+
+
+def _channels(info: Any) -> tuple[tuple[float, ...], tuple[str, ...]]:
+    """The volume of each channel and its position, both empty when they don't match."""
+    values = tuple(float(value) for value in info.volume.values)
+    positions = tuple(str(name) for name in getattr(info, "channel_list", None) or ())
+    return (values, positions) if len(values) == len(positions) else ((), ())
+
+
+def _id(properties: Any, key: str) -> int | None:
+    value = properties.get(key, "") if properties is not None else ""
+    return int(value) if value.isdigit() else None
 
 
 def _percent(volume: Any) -> int:
@@ -113,6 +172,8 @@ def _port(info: Any) -> Port:
 
 def _device(info: Any, direction: Direction, cards: dict[int, str]) -> Device:
     active = getattr(info, "port_active", None)
+    channels, positions = _channels(info)
+    properties = getattr(info, "proplist", None)
     return Device(
         name=info.name,
         description=info.description or info.name,
@@ -125,6 +186,13 @@ def _device(info: Any, direction: Direction, cards: dict[int, str]) -> Device:
         fraction=_fraction(info.volume),
         ports=tuple(_port(port) for port in getattr(info, "port_list", None) or ()),
         port=active.name if active is not None else None,
+        channels=channels,
+        positions=positions,
+        format=_format(info),
+        # pipewire-pulse gives a node its serial as its index
+        serial=_id(properties, "object.serial")
+        or (info.index if isinstance(getattr(info, "index", None), int) else None),
+        node=_id(properties, "object.id"),
     )
 
 
@@ -143,6 +211,7 @@ def _card(info: Any) -> Card:
 def _stream(info: Any, sinks: dict[int, str]) -> Stream:
     properties = info.proplist
     binary = properties.get("application.process.binary", "")
+    channels, positions = _channels(info)
     return Stream(
         index=info.index,
         app=_app(properties, binary, info),
@@ -157,6 +226,10 @@ def _stream(info: Any, sinks: dict[int, str]) -> Stream:
         loudness=properties.get(LOUDNESS_PROPERTY) or None,
         media=properties.get("media.name", ""),
         event=_is_event(properties),
+        channels=channels,
+        positions=positions,
+        format=_format(info),
+        node=_id(properties, "object.id"),
     )
 
 
@@ -191,6 +264,7 @@ def _capture(info: Any, targets: dict[int, tuple[str, Direction]]) -> Capture:
     properties = info.proplist
     binary = properties.get("application.process.binary", "")
     device, direction = targets.get(info.source, (None, None))
+    channels, positions = _channels(info) if hasattr(info, "volume") else ((), ())
     return Capture(
         index=info.index,
         app=_app(properties, binary, info),
@@ -201,6 +275,10 @@ def _capture(info: Any, targets: dict[int, tuple[str, Direction]]) -> Capture:
         volume=_percent(info.volume) if hasattr(info, "volume") else 100,
         muted=bool(getattr(info, "mute", False)),
         media=properties.get("media.name", ""),
+        channels=channels,
+        positions=positions,
+        format=_format(info),
+        node=_id(properties, "object.id"),
     )
 
 
@@ -538,6 +616,33 @@ class PulseBackend:
         except PULSE_ERRORS as e:
             raise AudioCommandError(f"no input {source!r}: {e}") from e
         await self._call(f"moving recording #{index} to {source}", pulse.source_output_move(index, target.index))
+
+    # -- volumes per channel (the mixer, unlocked) -----------------------------------------------------------------
+
+    async def set_device_channels(self, direction: Direction, name: str, values: tuple[float, ...]) -> None:
+        """The volume of each channel, 1.0 is 100 %, in the order of `Device.positions`."""
+        info = await self._device_info(direction, name)
+        volume = Volume(_fit(list(info.volume.values), values))
+        await self._call(f"setting the channels of {name}", self._connected().volume_set(info, volume))
+
+    async def set_stream_channels(self, index: int, values: tuple[float, ...]) -> None:
+        info = await self._stream_info(index)
+        volume = Volume(_fit(list(info.volume.values), values))
+        await self._call(f"setting the channels of stream #{index}", self._connected().volume_set(info, volume))
+
+    async def set_capture_channels(self, index: int, values: tuple[float, ...]) -> None:
+        info = await self._capture_info(index)
+        volume = Volume(_fit(list(info.volume.values), values))
+        await self._call(
+            f"setting the channels of recording #{index}", self._connected().source_output_volume_set(index, volume)
+        )
+
+
+def _fit(current: list[float], values: tuple[float, ...]) -> list[float]:
+    """`values` for a device or stream with `current`: a change of its channels meanwhile keeps the current ones."""
+    if len(values) != len(current):
+        raise AudioCommandError(f"{len(values)} channel volumes for {len(current)} channels")
+    return [max(0.0, value) for value in values]
 
 
 class SoundServerError(Exception):

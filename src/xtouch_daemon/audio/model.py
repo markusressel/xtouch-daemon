@@ -36,6 +36,17 @@ class Port:
 
 
 @dataclass(frozen=True)
+class AudioFormat:
+    """The format of the audio of a device or a stream (PulseAudio's sample spec), e.g. 2 channels at 48 kHz."""
+
+    channels: int
+    rate: int
+    """Samples a second, e.g. 48000."""
+    sample: str
+    """The format of a sample as PulseAudio names it short, e.g. `F32LE`, `S16LE`, `S24_32LE`."""
+
+
+@dataclass(frozen=True)
 class Device:
     """An output (a sink) or an input (a source) of the sound server."""
 
@@ -57,6 +68,15 @@ class Device:
     ports: tuple[Port, ...] = ()
     port: str | None = None
     """The name of the active port, None without ports."""
+    channels: tuple[float, ...] = ()
+    """The volume of each channel, not rounded (1.0 is 100 %), in the order of `positions`."""
+    positions: tuple[str, ...] = ()
+    """The position of each channel as PulseAudio names it, e.g. `front-left`, `mono`, `lfe`."""
+    format: AudioFormat | None = None
+    serial: int | None = None
+    """The PipeWire `object.serial` of its node: what a stream pinned to it names (`audio.pins`)."""
+    node: int | None = None
+    """The PipeWire id of its node (`object.id`)."""
 
     @property
     def gain(self) -> float:
@@ -139,6 +159,18 @@ class Stream:
     """What it plays, as the application names it (`media.name`), e.g. `YouTube – lofi beats`."""
     event: bool = False
     """A notification or event sound (`media.role` event or notification, or an `event.id`): gone in a moment."""
+    channels: tuple[float, ...] = ()
+    """The volume of each channel, not rounded (1.0 is 100 %), in the order of `positions`."""
+    positions: tuple[str, ...] = ()
+    """The position of each channel as PulseAudio names it, e.g. `front-left`."""
+    format: AudioFormat | None = None
+    node: int | None = None
+    """The PipeWire id of its node (`object.id`): the subject of its pin (`audio.pins`)."""
+    pinned: bool | None = None
+    """
+    Whether it is pinned to its output; False: it follows the default output. None while that isn't known (no
+    PipeWire metadata, see `audio.pins`).
+    """
 
     @property
     def playing(self) -> bool:
@@ -173,6 +205,14 @@ class Capture:
     muted: bool = False
     media: str = ""
     """What it records, as the application names it (`media.name`)."""
+    channels: tuple[float, ...] = ()
+    """The volume of each channel, not rounded (1.0 is 100 %), in the order of `positions`."""
+    positions: tuple[str, ...] = ()
+    format: AudioFormat | None = None
+    node: int | None = None
+    """The PipeWire id of its node (`object.id`): the subject of its pin (`audio.pins`)."""
+    pinned: bool | None = None
+    """Whether it is pinned to its input; False: it follows the default input. None while that isn't known."""
 
     @property
     def recording(self) -> bool:

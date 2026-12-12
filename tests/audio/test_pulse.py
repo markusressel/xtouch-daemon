@@ -7,7 +7,7 @@ import pulsectl
 import pytest
 
 from xtouch_daemon.audio import pulse as pulse_module
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Card, Direction, Profile
+from xtouch_daemon.audio.model import DISCONNECTED, AudioFormat, AudioState, Card, Direction, Profile
 from xtouch_daemon.audio.pulse import (
     PA_INVALID_INDEX,
     PulseBackend,
@@ -497,6 +497,10 @@ async def test_the_mixer_reads_ports_media_and_the_volume_of_recordings_and_chan
     fake.sink_inputs[0].proplist["media.role"] = "Notification"
     fake.source_outputs[0].volume = volume(0.5, 0.25)
     fake.source_outputs[0].mute = 1
+    # the format (the copy of libpulse's sample spec) and the ids of PipeWire
+    fake.sinks[0].sample_spec = SimpleNamespace(format=5, rate=48000, channels=2)
+    fake.sinks[0].proplist = {"object.serial": "41", "object.id": "12"}
+    fake.sink_inputs[0].proplist["object.id"] = "77"
     state = await PulseBackend.snapshot(fake)
 
     speaker = state.outputs[0]
@@ -505,6 +509,9 @@ async def test_the_mixer_reads_ports_media_and_the_volume_of_recordings_and_chan
     assert state.streams[0].media == "YouTube"
     assert state.streams[0].event
     assert (state.captures[0].volume, state.captures[0].muted) == (50, True)
+    assert (speaker.format, speaker.serial, speaker.node) == (AudioFormat(2, 48000, "F32LE"), 41, 12)
+    assert (speaker.channels, speaker.positions) == ((0.5, 0.5), ("front-left", "front-right"))
+    assert state.streams[0].node == 77
 
     backend = PulseBackend(lambda name: fake)
     task = asyncio.create_task(backend.run(lambda state: None))
@@ -513,10 +520,12 @@ async def test_the_mixer_reads_ports_media_and_the_volume_of_recordings_and_chan
     await backend.set_capture_volume(20, 100)
     await backend.set_capture_mute(20, False)
     await backend.move_capture(20, "mic")
+    await backend.set_device_channels(Direction.OUTPUT, "speaker", (0.8, 0.4))
     assert fake.calls == [
         ("port", "speaker", "lineout"),
         ("capture volume", 20, [1.0, 0.5]),
         ("capture mute", 20, False),
         ("capture move", 20, 4),
+        ("volume", "speaker", [0.8, 0.4]),
     ]
     task.cancel()
