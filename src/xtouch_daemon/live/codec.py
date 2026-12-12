@@ -166,6 +166,8 @@ def _channel(value: dict[str, Any]) -> ChannelView:
         value.get("value_text", ""),
         value.get("level"),
         tuple(_button(button) for button in value.get("buttons", ())),
+        # a daemon before the switch of the mixer for volumes above 100 % doesn't tell it
+        int(value.get("max_volume", 150)),
     )
 
 
