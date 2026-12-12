@@ -21,12 +21,17 @@ from enum import StrEnum
 from typing import Any
 
 from xtouch_daemon.audio.loudness import sink_name
-from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Stream
+from xtouch_daemon.audio.model import AudioFormat, AudioState, Card, Device, Direction, Stream
 from xtouch_daemon.gui.domain.mixer_holds import Held
+from xtouch_daemon.gui.domain.mixer_writes import FOLLOW_DEFAULT
 from xtouch_daemon.live.messages import ChannelView, KnownDevice, Snapshot, StripState
 
 MAX_VOLUME = 150
 """The end of a fader, in percent: above 100 % the sound server amplifies, as pavucontrol allows."""
+UNITY = 100
+"""The end of a fader while the volume above 100 % is off (see `volume_maximum`)."""
+STRETCH = 25
+"""A volume above the end of its bar stretches the bar to the next multiple of this (a tick of the bar)."""
 LOUDNESS_PROFILES = ("music", "movies", "speech")
 """The profiles of even loudness (`config.loudness.Profile`), in the order the button steps through them."""
 FILTER_SINK = sink_name("")
@@ -253,9 +258,111 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "valueMax": 1.0,
         "level": -1.0,
         "buttons": [],
+        "maxVolume": 0,
+        "hasChannels": False,
+        "channels": [],
+        "channelBars": [],
+        "unlocked": False,
+        "lockKey": "",
+        "channelsText": "",
+        "formatText": "",
+        "formatTip": "",
+        "routePinned": False,
     }
     strip.update(values)
     return strip
+
+
+# -- the details of a row: the format, the volume of each channel, the end of the bar ---------------------------------
+
+LAYOUTS = {1: "Mono", 2: "Stereo", 6: "5.1 surround", 8: "7.1 surround"}
+"""The names of the usual numbers of channels."""
+SAMPLES = {
+    "U8": "8-bit",
+    "ALAW": "A-law",
+    "ULAW": "μ-law",
+    "F32": "32-bit float",
+    "S16": "16-bit integer",
+    "S24": "24-bit integer",
+    "S32": "32-bit integer",
+    "S24_32": "24-bit integer",
+}
+"""What a sample format is, by its name without the byte order."""
+POSITIONS = {"lfe": "Subwoofer", "mono": "Mono"}
+"""The positions of channels whose names don't say it plainly."""
+
+
+def format_text(format: AudioFormat | None) -> tuple[str, str]:
+    """
+    The format of a device or stream in words, and as `pactl` writes it short: `Stereo · 48 kHz · 32-bit float` and
+    `2ch 48000Hz F32LE`; both empty for none.
+    """
+    if format is None:
+        return "", ""
+    layout = LAYOUTS.get(format.channels, f"{format.channels} channels")
+    sample = format.sample
+    kind = SAMPLES.get(sample.removesuffix("LE").removesuffix("BE"), sample)
+    return f"{layout} · {format.rate / 1000:g} kHz · {kind}", f"{format.channels}ch {format.rate}Hz {sample}"
+
+
+def position_name(position: str) -> str:
+    """A channel by its position, as a row names it: `front-left` is `Front left`, `aux0` is `Aux 1`."""
+    if position in POSITIONS:
+        return POSITIONS[position]
+    if position.startswith("aux") and position[3:].isdigit():
+        return f"Aux {int(position[3:]) + 1}"
+    return position.replace("-", " ").capitalize()
+
+
+def volume_maximum(volume: float, top: int) -> int:
+    """
+    The end of a volume bar, in percent: `top`, unless the volume is above it, which stretches the bar to the next
+    tick over it (`STRETCH`): the volume doesn't jump down, and the bar doesn't change with every percent.
+    """
+    if volume <= top:
+        return top
+    return math.ceil(volume / STRETCH) * STRETCH
+
+
+def channel_volumes(channels: tuple[float, ...], index: int, percent: float, top: int) -> tuple[float, ...]:
+    """The volume of each channel (1.0 is 100 %) with the one at `index` at `percent`, within 0 and `top` %."""
+    if not 0 <= index < len(channels):
+        return channels
+    value = max(0.0, min(float(top), percent)) / 100
+    return tuple(value if place == index else each for place, each in enumerate(channels))
+
+
+def _channels(
+    channels: tuple[float, ...], positions: tuple[str, ...], lock: str, unlocked: frozenset[str]
+) -> dict[str, Any]:
+    """The line Channels of the details: locked (the balance), or a bar per channel; none with one channel."""
+    if len(channels) < 2 or len(channels) != len(positions):
+        return {}
+    return {
+        "hasChannels": True,
+        "channels": list(channels),
+        "channelBars": [
+            {"name": position_name(position), "volume": round(value * 100)}
+            for value, position in zip(channels, positions, strict=True)
+        ],
+        "unlocked": lock in unlocked,
+        "lockKey": lock,
+        "channelsText": "Each on its own: the volume bar moves them together"
+        if lock in unlocked
+        else "Together: the balance sets left against right"
+        if _sides(positions)
+        else "Together: the volume bar moves them all",
+    }
+
+
+def _sides(positions: tuple[str, ...]) -> bool:
+    """Whether the channels have a left and a right: a balance (as `PulseBackend` takes it)."""
+    return any("left" in each for each in positions) and any("right" in each for each in positions)
+
+
+def _format(format: AudioFormat | None) -> dict[str, Any]:
+    text, tip = format_text(format)
+    return {"formatText": text, "formatTip": tip}
 
 
 def _lcd_line(muted: bool, detail: str, volume: int) -> str:
@@ -301,9 +408,27 @@ def _taken_by(channel: ChannelView | None) -> dict[str, Any]:
     return {"channel": channel.id, **({"color": channel.color} if channel.color not in ("", "off") else {})}
 
 
-def _stream_strip(audio: AudioState, stream: Stream, daemon: DaemonView | None) -> dict[str, Any]:
-    outputs = [(device.name, device.description) for device in audio.outputs]
-    targets, target = _choices(outputs, stream.sink)
+def _follow_choices(
+    audio: AudioState, direction: Direction, current: str | None, pinned: bool | None
+) -> tuple[list[dict[str, str]], int, bool]:
+    """
+    The dropdown of where a stream plays to (a recording records): the outputs, and first "Default · <the default
+    output>" while the pins are known (`pinned` not None). Also whether it is pinned to the one it shows.
+    """
+    devices = [(device.name, device.description) for device in audio.devices(direction)]
+    if pinned is None:
+        targets, target = _choices(devices, current)
+        return targets, target, False
+    default = audio.device(direction, None)
+    follow = (FOLLOW_DEFAULT, f"Default · {default.description}" if default is not None else "Default")
+    targets, target = _choices([follow, *devices], current if pinned else FOLLOW_DEFAULT)
+    return targets, target, pinned and target > 0
+
+
+def _stream_strip(
+    audio: AudioState, stream: Stream, daemon: DaemonView | None, unlocked: frozenset[str] = frozenset()
+) -> dict[str, Any]:
+    targets, target, pinned = _follow_choices(audio, Direction.OUTPUT, stream.sink, stream.pinned)
     channel = daemon.stream_channel(stream.index) if daemon is not None else None
     filtered = stream.sink is not None and stream.sink.startswith(FILTER_SINK)
     if filtered:
@@ -328,19 +453,26 @@ def _stream_strip(audio: AudioState, stream: Stream, daemon: DaemonView | None) 
         target=target,
         targetText=target_text,
         targetTip=tip,
+        routePinned=pinned and not filtered,
         drag="" if filtered else "stream",
         route=f"o:{stream.sink}" if stream.sink and not filtered else "",
         tip=f"{stream.app}: {stream.media}" if stream.media else stream.app,
+        **_channels(stream.channels, stream.positions, f"app:{stream.app}", unlocked),
+        **_format(stream.format),
         **_taken_by(channel),
         **_shown_on(daemon, *([channel.id] if channel else []), f"app:{stream.app}"),
     )
 
 
-def _recording_strip(audio: AudioState, index: int, daemon: DaemonView | None) -> dict[str, Any]:
+def _recording_strip(
+    audio: AudioState, index: int, daemon: DaemonView | None, unlocked: frozenset[str] = frozenset()
+) -> dict[str, Any]:
     capture = next(each for each in audio.captures if each.index == index)
     monitor = capture.direction == Direction.OUTPUT
-    inputs = [(device.name, device.description) for device in audio.inputs]
-    targets, target = _choices(inputs, None if monitor else capture.device)
+    # what an output plays is no input: no "Default" for it
+    targets, target, pinned = _follow_choices(
+        audio, Direction.INPUT, None if monitor else capture.device, None if monitor else capture.pinned
+    )
     of = audio.device(Direction.OUTPUT, capture.device) if monitor and capture.device else None
     # the daemon tells only the playback streams of a channel: a recording goes with the playback of its application
     # (the voice chat that plays and records)
@@ -370,15 +502,20 @@ def _recording_strip(audio: AudioState, index: int, daemon: DaemonView | None) -
         target=target,
         targetText=target_text,
         targetTip="The input it records: pick another one, or drag the strip onto an input",
+        routePinned=pinned,
         drag="recording",
         route=f"i:{capture.device}" if capture.device and not monitor else "",
         tip=f"{capture.app}: {capture.media}" if capture.media else capture.app,
+        **_channels(capture.channels, capture.positions, f"app:{capture.app}", unlocked),
+        **_format(capture.format),
         **_taken_by(channel),
         **_shown_on(daemon, f"app:{capture.app}"),
     )
 
 
-def _device_strip(audio: AudioState, device: Device, daemon: DaemonView | None) -> dict[str, Any]:
+def _device_strip(
+    audio: AudioState, device: Device, daemon: DaemonView | None, unlocked: frozenset[str] = frozenset()
+) -> dict[str, Any]:
     output = device.direction == Direction.OUTPUT
     if output:
         users = sorted({stream.app for stream in audio.streams if stream.sink == device.name})
@@ -422,6 +559,8 @@ def _device_strip(audio: AudioState, device: Device, daemon: DaemonView | None) 
         profile=profile,
         drop="stream" if output else "recording",
         tip=tip,
+        **_channels(device.channels, device.positions, f"device:{device.name}", unlocked),
+        **_format(device.format),
         **_taken_by(channel),
         # a choice the channel doesn't control now isn't on its strip
         **_shown_on(
@@ -488,6 +627,8 @@ def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) 
         loudness=bool(channel.loudness),
         loudnessProfile=channel.loudness_profile or "",
         loudnessProfiles=list(LOUDNESS_PROFILES) if channel.loudness is not None else [],
+        # where the fader of its strip ends, whatever the switch for volumes above 100 % says
+        maxVolume=channel.max_volume,
         tip=f"{channel.id}: {', '.join(names)}" if names else f"{channel.id}: nothing right now",
         **_shown_on(daemon, channel.id),
     )
@@ -525,6 +666,8 @@ def _custom_strip(channel: ChannelView, daemon: DaemonView) -> dict[str, Any]:
         lit=usable,
         hasVolume=known,
         volume=round(max(0.0, min(1.0, fraction)) * 100),
+        # percent of its range
+        maxVolume=UNITY,
         note=note,
         color=channel.color if channel.color not in ("", "off") else COLORS[Section.CHANNELS],
         channel=channel.id,
@@ -572,7 +715,7 @@ def _mixes(channel: ChannelView, daemon: DaemonView) -> bool:
 
 def _header(section: Section, count: int, collapsed: bool, summary: str) -> dict[str, Any]:
     return {
-        **_finish(_strip(section, SECTION_TITLES[section], ""), False),
+        **_finish(_strip(section, SECTION_TITLES[section], ""), False, True),
         "header": True,
         "count": count,
         "empty": "" if count else EMPTY[section],
@@ -606,6 +749,9 @@ def _held_strip(audio: AudioState, held: Held, daemon: DaemonView | None, home: 
         lit=False,
         targets=[],
         targetText="",
+        routePinned=False,
+        # its stream went: nothing to set per channel
+        hasChannels=False,
         drag="",
         route="",
         held=True,
@@ -617,10 +763,11 @@ def _held_strip(audio: AudioState, held: Held, daemon: DaemonView | None, home: 
     return strip
 
 
-def _finish(strip: dict[str, Any], expanded: bool) -> dict[str, Any]:
+def _finish(strip: dict[str, Any], expanded: bool, above: bool) -> dict[str, Any]:
     """
     What a row shows that comes from its other values: the dropdown of where it plays to or of the choices of a
-    channel (`route*`), the tips of Mute and Default, and whether its details are open.
+    channel (`route*`), the tips of Mute and Default, whether its details are open, and where its bar ends
+    (`maxVolume`: a channel's own end, else 150 % or, without volumes `above` 100 %, 100 %).
     """
     route: dict[str, Any] = {"routeItems": [], "routeIndex": -1, "routeControl": "", "routeEnabled": False}
     if strip["choices"]:
@@ -651,6 +798,7 @@ def _finish(strip: dict[str, Any], expanded: bool) -> dict[str, Any]:
         "look": "unavailable" if strip["unavailable"] else "active" if strip["lit"] else "inactive",
         "routeTip": tip,
         "expanded": expanded,
+        "maxVolume": volume_maximum(strip["volume"], strip["maxVolume"] or (MAX_VOLUME if above else UNITY)),
         "muteTip": ("Muted: click to unmute" if strip["muted"] else "Mute") if strip["hasVolume"] else strip["note"],
         "defaultTip": strip.get("defaultTip")
         or (
@@ -684,6 +832,8 @@ def mixer_strips(
     folded: frozenset[str] = frozenset(),
     homes: Mapping[str, str] | None = None,
     wanted: Mapping[str, tuple[int | None, bool | None]] | None = None,
+    unlocked: frozenset[str] = frozenset(),
+    above: bool = True,
 ) -> list[tuple[str, dict[str, Any]]]:
     """
     The strips, in order, each with a stable key: `c:` a channel, `s:` a stream, `a:` an application the mixer holds
@@ -697,6 +847,9 @@ def mixer_strips(
     by its key). The rows no channel holds go into the sections "Other ...", with a grey bar. Without channels,
     the sections stand flat. Each row names the rows related to it (`links`): its channel and the rows of that channel,
     the output a stream plays to, the streams that play to an output (the same for recordings and inputs).
+
+    The applications (`app:<name>`) and devices (`device:<node>`) of `unlocked` show a bar per channel in their
+    details. Without volumes `above` 100 %, the bars of streams and devices end at 100 % (see `_finish`).
     """
     homes = homes or {}
     if daemon is not None:
@@ -705,12 +858,15 @@ def mixer_strips(
     kinds: list[tuple[Section, list[tuple[str, dict[str, Any]]]]] = [
         (
             Section.PLAYBACK,
-            [(f"s:{s.index}", _stream_strip(audio, s, daemon)) for s in _playing(audio)]
+            [(f"s:{s.index}", _stream_strip(audio, s, daemon, unlocked)) for s in _playing(audio)]
             + [(f"a:{h.app}", _held_strip(audio, h, daemon, homes.get(h.app))) for h in held],
         ),
-        (Section.RECORDING, [(f"r:{c.index}", _recording_strip(audio, c.index, daemon)) for c in audio.captures]),
-        (Section.OUTPUTS, [(f"o:{d.name}", _device_strip(audio, d, daemon)) for d in audio.outputs]),
-        (Section.INPUTS, [(f"i:{d.name}", _device_strip(audio, d, daemon)) for d in audio.inputs]),
+        (
+            Section.RECORDING,
+            [(f"r:{c.index}", _recording_strip(audio, c.index, daemon, unlocked)) for c in audio.captures],
+        ),
+        (Section.OUTPUTS, [(f"o:{d.name}", _device_strip(audio, d, daemon, unlocked)) for d in audio.outputs]),
+        (Section.INPUTS, [(f"i:{d.name}", _device_strip(audio, d, daemon, unlocked)) for d in audio.inputs]),
     ]
     rows: list[tuple[str, dict[str, Any]]] = []
     if daemon is not None and channels:
@@ -728,7 +884,7 @@ def mixer_strips(
             header.update(title=title, empty="" if strips else empty, tip=OTHER_TIPS.get(section, header["tip"]))
         rows.append((f"h:{section.value}", header))
         if not folded_section:
-            rows.extend((key, _finish(strip, key in expanded)) for key, strip in strips)
+            rows.extend((key, _finish(strip, key in expanded, above)) for key, strip in strips)
     return _linked(rows)
 
 

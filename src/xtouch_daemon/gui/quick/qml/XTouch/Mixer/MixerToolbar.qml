@@ -1,5 +1,5 @@
 // The bar under the mixer, calm so the rows come first: what went wrong last, and the view: the zoom (the GUI's), the meters, compact rows, the window on top of
-// the others, the sound cards, and the editor of the configuration. Its popovers open upwards, where there is room.
+// the others, the sound cards, the settings with the keys, and the editor of the configuration. Its popovers open upwards, where there is room.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -13,6 +13,9 @@ Rectangle {
     implicitHeight: row.implicitHeight + 2 * Theme.space.s
     // no room for the zoom in percent
     readonly property bool narrow: width < Theme.size.mixerNarrow
+
+    // F1: the settings with the list of keys
+    function openSettings() { settings.open() }
 
     // the line between the rows and the bar
     Rectangle {
@@ -90,6 +93,14 @@ Rectangle {
             tip: "Sound cards and their profiles"
             onClicked: cards.toggle()
             CardsPopover { id: cards; anchor: cardsButton; mixer: toolbar.mixer }
+        }
+        IconButton {
+            id: settingsButton
+            objectName: "settings"
+            iconName: "tune-variant"
+            tip: "Settings and keys (F1)"
+            onClicked: settings.toggle()
+            SettingsPopover { id: settings; anchor: settingsButton; mixer: toolbar.mixer }
         }
         IconButton {
             objectName: "editor"

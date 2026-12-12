@@ -22,7 +22,20 @@ SCALE = 2
 
 
 def demo_audio() -> Any:
-    from xtouch_daemon.audio.model import AudioState, Capture, Card, Device, Direction, Port, Profile, Stream
+    from xtouch_daemon.audio.model import (
+        AudioFormat,
+        AudioState,
+        Capture,
+        Card,
+        Device,
+        Direction,
+        Port,
+        Profile,
+        Stream,
+    )
+
+    stereo = ("front-left", "front-right")
+    float32 = AudioFormat(2, 48000, "F32LE")
 
     phones = "alsa_output.pci-0000_11_00.4.analog-stereo"
     buds = "bluez_output.AC_80_0A_12_34_56.1"
@@ -44,6 +57,9 @@ def demo_audio() -> Any:
                     Port("analog-output-lineout", "Line Out", None),
                 ),
                 port="analog-output-headphones",
+                channels=(0.64, 0.64),
+                positions=stereo,
+                format=AudioFormat(2, 48000, "S32LE"),
             ),
             Device(
                 buds, "Fairbuds XL", Direction.OUTPUT, 45, False, True, card="bluez_card.AC_80_0A_12_34_56", balance=0.0
@@ -74,11 +90,27 @@ def demo_audio() -> Any:
                 sink="xtouch_loudness_browser",
                 media="lofi hip hop radio – beats to relax",
             ),
-            Stream(418, "Spotify", "spotify", 95, False, False, 0.0, sink=phones, media="Daft Punk – Veridis Quo"),
-            Stream(431, "Discord", "Discord", 55, False, False, 0.0, sink=buds, media="Voice"),
-            Stream(440, "Steam", "steam", 30, True, True, 0.0, sink=phones, media="Counter-Strike 2"),
+            # follows the default output
+            Stream(
+                418,
+                "Spotify",
+                "spotify",
+                95,
+                False,
+                False,
+                -0.26,
+                sink=phones,
+                media="Daft Punk – Veridis Quo",
+                channels=(0.95, 0.7),
+                positions=stereo,
+                format=float32,
+                pinned=False,
+            ),
+            # pinned to an output
+            Stream(431, "Discord", "Discord", 55, False, False, 0.0, sink=buds, media="Voice", pinned=True),
+            Stream(440, "Steam", "steam", 30, True, True, 0.0, sink=phones, media="Counter-Strike 2", pinned=True),
         ),
-        captures=(Capture(501, "Discord", "Discord", mic, Direction.INPUT, False, 100, False, "Voice"),),
+        captures=(Capture(501, "Discord", "Discord", mic, Direction.INPUT, False, 100, False, "Voice", pinned=False),),
         cards=(
             Card(
                 "alsa_card.pci-0000_11_00.4",
@@ -292,7 +324,8 @@ def shoot(home: Path, out: Path) -> None:
     shots = [
         # the details of the headphones open: port, card profile, balance, decibels
         ("xtouch-mixer.png", demo_daemon(), False, (1180, 1120), "o:alsa_output.pci-0000_11_00.4.analog-stereo"),
-        ("xtouch-mixer-plain.png", None, False, (1180, 760), ""),
+        # the details of a stream with its channels unlocked: a bar each, and its format
+        ("xtouch-mixer-plain.png", None, False, (1180, 900), "s:418"),
         ("xtouch-mixer-compact.png", demo_daemon(), True, (560, 640), ""),
     ]
     for name, daemon, compact, (width, height), expanded in shots:
@@ -308,6 +341,8 @@ def shoot(home: Path, out: Path) -> None:
         mixer._daemon_changed(daemon)
         if expanded:
             mixer.toggleDetails(expanded)
+            if expanded == "s:418":
+                mixer.toggleChannels(expanded)
         window.resize(width, height)
         window.show()
         settle(app)

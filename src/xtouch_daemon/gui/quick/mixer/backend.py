@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
+from PyQt6.QtQml import QQmlEngine
 
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import Capturer
@@ -24,6 +25,7 @@ from xtouch_daemon.gui.domain.mixer import (
     DaemonView,
     Section,
     card_rows,
+    channel_volumes,
     decibel_text,
     mixer_strips,
     stream_homes,
@@ -33,6 +35,7 @@ from xtouch_daemon.gui.domain.mixer_holds import StreamHolds, hold_timer
 from xtouch_daemon.gui.domain.mixer_levels import level_targets
 from xtouch_daemon.gui.domain.mixer_writes import Change, Control, MixerBackend, act_of, write_of
 from xtouch_daemon.gui.domain.tokens import Size
+from xtouch_daemon.gui.domain.volume import FINE_STEP, PAGE_STEP, STEP
 from xtouch_daemon.gui.quick.mixer.audio import LOST, MixerAudio
 from xtouch_daemon.gui.quick.mixer.link import DaemonLink
 from xtouch_daemon.gui.quick.mixer.settings import MixerSettings
@@ -61,6 +64,52 @@ EDITOR = [sys.executable, "-m", "xtouch_daemon", "gui"]
 """What *Open the editor* starts: the GUI of the same installation."""
 
 
+ABOVE_UNITY_HELP = (
+    "The bars of applications and devices end at 150\u00a0%. Off, they end at 100\u00a0%, "
+    "or above while a volume is higher. Channels end at the max_volume of their strip."
+)
+"""The help of the switch for volumes above 100 %, in the settings."""
+
+
+@dataclass(frozen=True)
+class Key:
+    """A key of the mixer: what the list of keys shows, and what the window binds (`action`)."""
+
+    group: str
+    shown: str
+    """How the list writes the keys."""
+    text: str
+    """What they do."""
+    action: str = ""
+    """What `Mixer.trigger` does; empty for a key the controls take themselves (a volume bar, a name)."""
+    keys: tuple[str, ...] = ()
+    """The sequences the window binds (QML `Shortcut`), for an `action`."""
+
+
+KEYS = (
+    Key("Window", "Ctrl+M", "Compact rows", "compact", ("Ctrl+M",)),
+    Key("Window", "Ctrl+T", "Keep on top", "on_top", ("Ctrl+T",)),
+    Key("Window", "Ctrl++  Ctrl+−", "Zoom in, zoom out", "zoom_in", ("Ctrl++", "Ctrl+=")),
+    Key("Window", "", "", "zoom_out", ("Ctrl+-",)),
+    Key("Window", "Ctrl+0", "Zoom 100 %", "zoom_reset", ("Ctrl+0",)),
+    Key("Window", "F1", "Settings and keys", "keys", ("F1",)),
+    Key("Window", "Ctrl+Q", "Quit", "quit", ("Ctrl+Q",)),
+    Key("On a volume bar", "← →  ↓ ↑", f"{STEP} % down, up (Shift: {FINE_STEP} %)"),
+    Key("On a volume bar", "Page Down  Page Up", f"{PAGE_STEP} % down, up"),
+    Key("On a volume bar", "Home  End", "0 %, 100 %"),
+    Key("On a volume bar", "Wheel", f"{STEP} % (Shift: {FINE_STEP} %)"),
+    Key("On a volume bar", "Drag", "From where it is, finer with Shift"),
+    Key("On a volume bar", "Double-click", "Back to 100 %"),
+    Key("On a row", "Click the name", "Details"),
+    Key("On a row", "Drag the name", "Move it to another output or input"),
+    Key("On a heading", "Click, Space, Enter", "Fold the section"),
+)
+"""
+The keys of the mixer: the source of both the `Shortcut`s of the window and the list of keys in its settings, so the
+two can't drift. An entry without `shown` binds a key that the entry before it lists.
+"""
+
+
 @dataclass
 class MixerDeps:
     """What the mixer reaches outside of itself; tests give fakes."""
@@ -86,6 +135,9 @@ class Mixer(QObject):
     viewChanged = pyqtSignal(arguments=[])
     restart = pyqtSignal(arguments=[])
     """The window closes for a new zoom: the next one starts at once (see `app.run_mixer`)."""
+    keysAsked = pyqtSignal(arguments=[])
+    """F1: the window opens its settings, with the list of keys."""
+    quitAsked = pyqtSignal(arguments=[])
 
     def __init__(self, deps: MixerDeps) -> None:
         super().__init__()
@@ -105,6 +157,10 @@ class Mixer(QObject):
         self._compact = self.settings.compact
         self._on_top = self.settings.on_top
         self._meters = self.settings.meters
+        self._above = self.settings.above_unity
+        self._unlocked = self.settings.unlocked
+        """The applications and devices whose channels are unlocked (see `mixer_strips`)."""
+        self._scales: dict[int, BarScale] = {}
         self._zoom = load_zoom()
         self.rezoom: float | None = None
         """The zoom the next window gets, None while the window closes for good."""
@@ -202,6 +258,38 @@ class Mixer(QObject):
         """What the bars of the volumes snap to and step by (`gui/domain/volume.py`)."""
         return self._volume_scale
 
+    @pyqtProperty(bool, notify=viewChanged)
+    def aboveUnity(self) -> bool:  # pyright: ignore[reportRedeclaration]
+        """Volumes above 100 %: the bars of streams and devices end at 150 %, else at 100 %."""
+        return self._above
+
+    @pyqtProperty(str, constant=True)
+    def aboveUnityHelp(self) -> str:  # pyright: ignore[reportRedeclaration]
+        return ABOVE_UNITY_HELP
+
+    @pyqtSlot(int, result=QObject)  # pyright: ignore[reportArgumentType]
+    def scaleFor(self, maximum: int) -> BarScale:
+        """The scale of a volume bar that ends at `maximum` % (a row's `maxVolume`)."""
+        scale = self._scales.get(maximum)
+        if scale is None:
+            scale = self._scales[maximum] = volume_scale(self, maximum)
+            QQmlEngine.setObjectOwnership(scale, QQmlEngine.ObjectOwnership.CppOwnership)
+        return scale
+
+    @pyqtProperty("QVariantList", constant=True)
+    def keyGroups(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
+        """The list of keys in the settings, by group: `title`, and its `keys` (`shown`, `text`)."""
+        groups: dict[str, list[dict[str, str]]] = {}
+        for key in KEYS:
+            if key.shown:
+                groups.setdefault(key.group, []).append({"shown": key.shown, "text": key.text})
+        return [{"title": title, "keys": keys} for title, keys in groups.items()]
+
+    @pyqtProperty("QVariantList", constant=True)
+    def shortcuts(self) -> list[dict[str, Any]]:  # pyright: ignore[reportRedeclaration]
+        """What the window binds: `keys` (the sequences) and the `action` that `trigger` does."""
+        return [{"keys": list(key.keys), "action": key.action} for key in KEYS if key.action]
+
     @pyqtProperty(QObject, constant=True)
     def balanceScale(self) -> BarScale:  # pyright: ignore[reportRedeclaration]
         """The same for the bars of the balances, in percent of the way to a side."""
@@ -275,6 +363,53 @@ class Mixer(QObject):
         self.viewChanged.emit()
         self._watch_levels()
 
+    @pyqtSlot(bool)
+    def setAboveUnity(self, on: bool) -> None:
+        self._above = on
+        self.settings.above_unity = on
+        self.viewChanged.emit()
+        self._show()
+
+    @pyqtSlot(str)
+    def trigger(self, action: str) -> None:
+        """A key of the window (`KEYS`)."""
+        match action:
+            case "compact":
+                self.setCompact(not self._compact)
+            case "on_top":
+                self.setKeepOnTop(not self._on_top)
+            case "zoom_in":
+                self.zoomBy(1)
+            case "zoom_out":
+                self.zoomBy(-1)
+            case "zoom_reset":
+                self.zoomBy(0)
+            case "keys":
+                self.keysAsked.emit()
+            case "quit":
+                self.quitAsked.emit()
+            case _:
+                pass
+
+    @pyqtSlot(str)
+    def toggleChannels(self, key: str) -> None:
+        """Unlocks the channels of a row (a bar per channel), or locks them; remembered per application or device."""
+        row = self._row(key)
+        if row is None or not row["lockKey"]:
+            return
+        self._unlocked = self._unlocked ^ {row["lockKey"]}
+        self.settings.unlocked = self._unlocked
+        self._show()
+
+    @pyqtSlot(str, int, int)
+    def setChannelVolume(self, key: str, index: int, percent: int) -> None:
+        """The volume of one channel of a row (an unlocked one), the others stay."""
+        row = self._row(key)
+        if row is None or not row["hasChannels"]:
+            return
+        values = channel_volumes(tuple(row["channels"]), index, percent, row["maxVolume"])
+        self._change(Change(self._target(key), Control.CHANNELS, values))
+
     @pyqtSlot(str, int)
     def setVolume(self, key: str, percent: int) -> None:
         row = self._row(key)
@@ -283,7 +418,7 @@ class Mixer(QObject):
             low, high = float(row["valueMin"]), float(row["valueMax"])
             self._change(Change(key, Control.VALUE, round(low + (high - low) * max(0, min(100, percent)) / 100, 6)))
             return
-        percent = max(0, min(MAX_VOLUME, percent))
+        percent = max(0, min(int(row["maxVolume"]) if row is not None else MAX_VOLUME, percent))
         if not self._want(key, volume=percent):
             self._change(Change(self._target(key), Control.VOLUME, percent))
 
@@ -511,6 +646,8 @@ class Mixer(QObject):
             self._folded,
             self._homes,
             self._wanted,
+            self._unlocked,
+            self._above,
         )
         self._strips.show(strips)
         self._carry(dict(strips))

@@ -2,19 +2,24 @@ from dataclasses import replace
 from typing import Any
 
 from tests.support.gui import strip_state
-from xtouch_daemon.audio.model import AudioState, Capture, Card, Device, Direction, Port, Profile, Stream
+from xtouch_daemon.audio.model import AudioFormat, AudioState, Capture, Card, Device, Direction, Port, Profile, Stream
 from xtouch_daemon.gui.domain.mixer import (
     IDLE_NOTE,
     OLD_CUSTOM_NOTE,
     DaemonView,
     Section,
     card_rows,
+    channel_volumes,
     daemon_view,
     decibel_text,
+    format_text,
     mixer_strips,
+    position_name,
+    volume_maximum,
     volume_text,
 )
 from xtouch_daemon.gui.domain.mixer_holds import Held
+from xtouch_daemon.gui.domain.mixer_writes import FOLLOW_DEFAULT
 from xtouch_daemon.live.messages import ChannelView, KnownDevice, SlotsState, SlotView, Snapshot
 
 PHONES = "alsa_output.pci.analog-stereo"
@@ -393,3 +398,70 @@ def test_a_recording_records_an_input_or_what_an_output_plays():
     assert [profile["text"] for profile in shown["i:mic"]["profiles"]] == ["Duplex", "HDMI (unavailable)"]
     ((key, card),) = card_rows(audio)
     assert (key, card["profile"]) == ("k:onboard", 0)
+
+
+def test_with_pins_known_a_stream_follows_the_default_or_shows_its_pin():
+    following = replace(AUDIO.streams[1], pinned=False)
+    pinned = replace(AUDIO.streams[1], index=10, pinned=True)
+    unknown = replace(AUDIO.streams[1], index=11)
+    filtered = replace(AUDIO.streams[0], pinned=True)
+    shown = dict(mixer_strips(replace(AUDIO, streams=(filtered, following, pinned, unknown)), None))
+
+    first = shown["s:8"]["routeItems"][0]
+    assert first == {"value": FOLLOW_DEFAULT, "text": "Default · Phones"}
+    assert (shown["s:8"]["routeIndex"], shown["s:8"]["routePinned"]) == (0, False)
+    # pinned to Buds: the entry of Buds, with a pin, also if Buds were the default
+    assert (shown["s:10"]["routeIndex"], shown["s:10"]["routePinned"]) == (2, True)
+    # no PipeWire metadata: the outputs alone, as before
+    assert [item["text"] for item in shown["s:11"]["routeItems"]] == ["Phones", "Buds"]
+    # even loudness routes it: no list
+    assert shown["s:7"]["routeItems"] == [{"value": "", "text": "Even loudness"}]
+
+
+def test_a_bar_ends_at_150_or_100_percent_stretched_by_a_louder_volume_and_a_channel_at_its_own_end():
+    assert [volume_maximum(v, 100) for v in (40, 100, 101, 130, 160)] == [100, 100, 125, 150, 175]
+    loud = replace(AUDIO, streams=(replace(AUDIO.streams[1], volume=120),))
+    daemon = DaemonView(
+        channels=(ChannelView("music", kind="apps", volume=90, streams=(8,), max_volume=130),), acts=True, mixes=True
+    )
+
+    on, off = dict(mixer_strips(loud, daemon)), dict(mixer_strips(loud, daemon, above=False))
+
+    assert (on["s:8"]["maxVolume"], off["s:8"]["maxVolume"]) == (150, 125)
+    assert (on[f"o:{PHONES}"]["maxVolume"], off[f"o:{PHONES}"]["maxVolume"]) == (150, 100)
+    assert on["c:music"]["maxVolume"] == off["c:music"]["maxVolume"] == 130
+
+
+def test_unlocked_a_row_has_a_bar_per_channel_and_one_channel_moves_alone():
+    stereo = replace(
+        AUDIO.streams[1],
+        channels=(0.9, 0.6),
+        positions=("front-left", "front-right"),
+        format=AudioFormat(2, 48000, "F32LE"),
+    )
+    audio = replace(AUDIO, streams=(stereo,))
+
+    locked = dict(mixer_strips(audio, None))["s:8"]
+    unlocked = dict(mixer_strips(audio, None, unlocked=frozenset({"app:Spotify"})))["s:8"]
+
+    assert (locked["hasChannels"], locked["unlocked"], locked["lockKey"]) == (True, False, "app:Spotify")
+    assert unlocked["channelBars"] == [{"name": "Front left", "volume": 90}, {"name": "Front right", "volume": 60}]
+    assert (unlocked["formatText"], unlocked["formatTip"]) == ("Stereo · 48 kHz · 32-bit float", "2ch 48000Hz F32LE")
+    assert channel_volumes((0.9, 0.6), 1, 80, 150) == (0.9, 0.8)
+    assert channel_volumes((0.9, 0.6), 0, 400, 150) == (1.5, 0.6)
+    assert channel_volumes((0.9, 0.6), 5, 80, 150) == (0.9, 0.6)
+
+
+def test_a_format_and_a_channel_read_in_words():
+    assert format_text(AudioFormat(6, 44100, "S16LE")) == (
+        "5.1 surround · 44.1 kHz · 16-bit integer",
+        "6ch 44100Hz S16LE",
+    )
+    assert format_text(AudioFormat(3, 16000, "S24_32LE"))[0] == "3 channels · 16 kHz · 24-bit integer"
+    assert format_text(None) == ("", "")
+    assert [position_name(p) for p in ("front-left", "mono", "aux0", "lfe")] == [
+        "Front left",
+        "Mono",
+        "Aux 1",
+        "Subwoofer",
+    ]

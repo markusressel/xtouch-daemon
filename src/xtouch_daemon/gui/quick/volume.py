@@ -68,9 +68,9 @@ class BarScale(QObject):
         return self._text(value)
 
 
-def volume_scale(parent: QObject | None = None) -> BarScale:
-    """A volume: 0 to `MAX_VOLUME` %, the notch at 100 %; End goes to 100 %, not to the loudest."""
-    return BarScale(volume.Range(0, MAX_VOLUME, 100), volume_text, 0, 100, parent)
+def volume_scale(parent: QObject | None = None, maximum: int = MAX_VOLUME) -> BarScale:
+    """A volume: 0 to `maximum` %, the notch at 100 %; End goes to 100 %, not to the loudest."""
+    return BarScale(volume.Range(0, maximum, 100), volume_text, 0, 100, parent)
 
 
 def balance_scale(parent: QObject | None = None) -> BarScale:
