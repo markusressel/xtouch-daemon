@@ -501,6 +501,8 @@
       
         
       
+        
+      
     
     
     
@@ -614,6 +616,33 @@
     
   
   Loudness normalization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/mixer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mixer
 
     
   </span>
@@ -1918,6 +1947,8 @@
       
         
       
+        
+      
     
     
     
@@ -2355,6 +2386,33 @@
     
   
   Actions from outside
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/mixer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A software mixer
 
     
   </span>
@@ -3241,7 +3299,10 @@ that on the Unix socket <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> (mode 0
 <li><strong>The devices it saw.</strong> A line of its own, <code>{"known_devices": [...]}</code> (<code>KnownDevices</code>), when a client connects (if
   there are any) and whenever they change: every output and input the sound server had, with its card, the profile
   the card was in and when it was there last (<code>daemon/device_memory.py</code>, kept in <code>devices.json</code> of the state
-  directory, forgotten after 90 days). The GUI suggests them while they are not there; the CLI skips the line.</li>
+  directory, forgotten after 90 days). With them, apart in <code>volumes</code> (in the same order, so a client from before
+  them reads the line as it did), the volume and Mute each had when it went last (kept while it stays only every
+  hour, not at every step of its volume). The GUI suggests them while they are not there, the mixer shows the
+  volume on a choice that isn't there; the CLI skips the line.</li>
 <li><strong>Applied or not.</strong> The fingerprint is a hash of the whole configuration (secrets included). The GUI compares it
   with the one of the saved file, so it can say whether the daemon took the file instead of assuming a reload worked
   (it keeps the old configuration when the new one has errors or a changed <code>[mqtt]</code>).</li>

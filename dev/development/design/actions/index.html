@@ -22,7 +22,7 @@
         <link rel="prev" href="../choices/">
       
       
-        <link rel="next" href="../launch/">
+        <link rel="next" href="../mixer/">
       
       
         
@@ -501,6 +501,8 @@
       
         
       
+        
+      
     
     
     
@@ -614,6 +616,33 @@
     
   
   Loudness normalization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/mixer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mixer
 
     
   </span>
@@ -1816,6 +1845,8 @@
       
         
       
+        
+      
     
     
     
@@ -2517,6 +2548,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mixer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A software mixer
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -3496,6 +3554,8 @@
       
         
       
+        
+      
     
     
     
@@ -3565,8 +3625,9 @@
 
 
 <h1 id="design-actions-from-outside">Design: actions from outside<a class="headerlink" href="#design-actions-from-outside" title="Permanent link">&para;</a></h1>
-<p>Status: phase 1 is built (the <code>channel</code> command with <code>choose</code>, <code>Act</code>, <code>channels</code> in the snapshot). The rest is
-proposed.</p>
+<p>Status: phase 1 is built (the <code>channel</code> command with <code>choose</code>, <code>Act</code>, <code>channels</code> in the snapshot). Of phase 2, the
+actions <code>volume</code>, <code>mute</code>, <code>loudness</code> and <code>loudness_profile</code> are built, with the more fields of <code>ChannelView</code>. The rest
+is proposed.</p>
 <p>Other programs should be able to tell the running daemon to do what it already does for a button: a click in polybar,
 a shell script, a hotkey, later Home Assistant. This page proposes one interface for it: a group of commands in the
 CLI, backed by requests on the socket of the <a href="../../architecture/live-view/">live view</a>, and one registry of actions
@@ -3980,7 +4041,8 @@ test, <code>Play</code>) stay typed: they are a conversation with state (<code>K
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># the result: {"channel": "main_output", "choice": "Speaker"}</span>
 </span></code></pre></div>
 <p>The codes of phase 1: <code>unknown_target</code>, <code>unknown_action</code>, <code>bad_args</code>, <code>unknown_choice</code>, <code>not_there</code>, <code>none_there</code>
-(exit 3) and <code>stopping</code>.</p>
+(exit 3) and <code>stopping</code>. Phase 2 adds <code>idle</code>: <code>volume</code> or <code>mute</code> on a channel that is idle (no level to set, e.g. an
+<code>apps</code> channel without streams, an output that is not there).</p>
 <p>The CLI maps <code>code</code> to the exit codes above, so no one parses <code>message</code>.</p>
 <h3 id="versioning-and-old-daemons">Versioning and old daemons<a class="headerlink" href="#versioning-and-old-daemons" title="Permanent link">&para;</a></h3>
 <ul>
@@ -4139,6 +4201,85 @@ in <code>watch</code> waits for phase 2, and until then polybar can use <code>ch
 <p>Built in phase 1: <code>daemon/actions.py</code> (<code>act()</code>, <code>channel_views()</code>), <code>ChoiceStrip.step()</code>, <code>recent</code> and <code>chosen()</code>,
 <code>Act</code> and the <code>Reply</code> fields in <code>live/messages.py</code>, and <code>cli/channels.py</code> with <code>--wait</code> and the exit codes. The Home
 Assistant select already calls <code>ChoiceStrip.choose()</code>, the same method <code>act()</code> calls, so it needed no change.</p>
+<p>Built in phase 2 (<code>daemon/actions.py</code>), each on <code>channel:&lt;id&gt;</code>, through the code of the device:</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Args</th>
+<th>Code path</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>volume</code></td>
+<td><code>{"volume": 40}</code> or <code>{"delta": -5}</code>, whole percent</td>
+<td><code>VolumeStrip.move_volume()</code>: <code>set_volume()</code> clamps to <code>volume_range()</code>, the fader follows as for the encoder</td>
+<td><code>channel</code>, <code>volume</code> (as set)</td>
+</tr>
+<tr>
+<td><code>mute</code></td>
+<td><code>{"muted": true}</code> or <code>{"toggle": true}</code></td>
+<td><code>VolumeStrip.set_mute()</code>, which Mute calls too</td>
+<td><code>channel</code>, <code>muted</code></td>
+</tr>
+<tr>
+<td><code>loudness</code></td>
+<td><code>{"on": true}</code> or <code>{"toggle": true}</code></td>
+<td><code>AppStrip.do("loudness")</code>, the button's</td>
+<td><code>channel</code>, <code>loudness</code>, <code>profile</code></td>
+</tr>
+<tr>
+<td><code>loudness_profile</code></td>
+<td><code>{"profile": "movies"}</code> or <code>{"step": 1}</code></td>
+<td><code>do("loudness_profile")</code>; a named one <code>AppStrip.set_loudness_profile()</code>, with the button's LCD notice</td>
+<td><code>channel</code>, <code>profile</code></td>
+</tr>
+</tbody>
+</table>
+<p>For the mixer, two actions on custom channels (feature <code>custom</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Args</th>
+<th>Code path</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>value</code></td>
+<td><code>{"value": 0.7}</code>, in the units of the channel</td>
+<td><code>CustomStrip.set_value()</code>: the value of the fader (else of the encoder) as a move of the fader sets it, clamped to <code>min</code>..<code>max</code>, the fader follows</td>
+<td><code>channel</code>, <code>value</code> (as set)</td>
+</tr>
+<tr>
+<td><code>press</code></td>
+<td><code>{"button": "mute"}</code></td>
+<td><code>CustomStrip.press()</code>: the button's <code>press</code> through <code>act()</code>, as <code>Presses</code> runs it (not its <code>hold</code>)</td>
+<td><code>channel</code>, <code>button</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>value</code> and <code>press</code> on a channel that isn't custom, and <code>press</code> of a button whose press does nothing, give
+<code>unknown_action</code>; <code>value</code> on a custom channel without a value (none bound, or absent by <code>present</code>) gives <code>idle</code>.</p>
+<p><code>volume</code> and <code>mute</code> on a channel without a volume (<code>homeassistant</code>, <code>empty</code>, <code>custom</code>, <code>voip</code>) and <code>loudness*</code> on one
+without even loudness give <code>unknown_action</code>; wrong args <code>bad_args</code>, a profile that does not exist too. A wanted state
+that is already there (<code>{"muted": true}</code> while muted, <code>{"on": false}</code> while off, the profile it has) is ok and says
+"already". The CLI: <code>channel ID volume N|+N|-N</code>, <code>mute [on|off|toggle]</code>, <code>loudness [on|off|toggle]</code>,
+<code>loudness-profile NAME|--next</code>.</p>
+<p><code>ChannelView</code> tells more about each channel since phase 2, all with defaults (<code>VERSION</code> stays 2): <code>kind</code> (the type in
+the configuration, <code>SlotMixer.kinds</code>), <code>label</code> (the top line), <code>color</code> (the <code>ColorName</code> of the LCD, also while idle),
+<code>volume</code> (a volume just set before the sound server confirms it) and <code>muted</code> (both None while idle), <code>devices</code> (the
+node names of the output or input it controls), <code>streams</code> (the indexes of the playback streams, not the stream out of
+the loudness filter), and <code>loudness</code> and <code>loudness_profile</code> (None without even loudness). A custom channel tells
+<code>value</code> with <code>value_min</code>, <code>value_max</code> and <code>value_text</code> (its <code>format</code>), the <code>level</code> of its <code>meter</code> (0..1), and its
+<code>buttons</code> whose press does something (<code>ButtonView</code>: <code>name</code>, <code>tip</code> from <code>describe.button_text()</code>, <code>led</code>). The snapshot
+goes out after every request (<code>on_request()</code>), every change of the sound server (<code>_reality_changed()</code>) and every
+change of a value or watch of a custom channel (<code>CustomStrip.on_change</code>); <code>LiveServer</code> drops one that tells nothing
+new.</p>
 <p>Polybar in phase 1:</p>
 <div class="language-ini highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[module/output]</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">custom/script</span>
@@ -4223,13 +4364,13 @@ the switch starts, <code>--wait</code> waits for it.</p>
         
         
           
-          <a href="../launch/" class="md-footer__link md-footer__link--next" aria-label="Next: Launching applications">
+          <a href="../mixer/" class="md-footer__link md-footer__link--next" aria-label="Next: A software mixer">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Launching applications
+                A software mixer
               </div>
             </div>
             <div class="md-footer__button md-icon">

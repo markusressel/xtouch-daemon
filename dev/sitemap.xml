@@ -91,6 +91,9 @@
         <loc>https://markusressel.github.io/xtouch-daemon/latest/development/design/log-viewer/</loc>
       </url>
       <url>
+        <loc>https://markusressel.github.io/xtouch-daemon/latest/development/design/mixer/</loc>
+      </url>
+      <url>
         <loc>https://markusressel.github.io/xtouch-daemon/latest/development/design/motion/</loc>
       </url>
       <url>
@@ -185,6 +188,9 @@
       </url>
       <url>
         <loc>https://markusressel.github.io/xtouch-daemon/latest/guides/loudness/</loc>
+      </url>
+      <url>
+        <loc>https://markusressel.github.io/xtouch-daemon/latest/guides/mixer/</loc>
       </url>
       <url>
         <loc>https://markusressel.github.io/xtouch-daemon/latest/guides/mumble/</loc>

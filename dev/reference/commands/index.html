@@ -501,6 +501,8 @@
       
         
       
+        
+      
     
     
     
@@ -614,6 +616,33 @@
     
   
   Loudness normalization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/mixer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mixer
 
     
   </span>
@@ -1530,6 +1559,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mixer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>mixer</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#simulate" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2070,6 +2110,8 @@
       
         
       
+        
+      
     
     
     
@@ -2507,6 +2549,33 @@
     
   
   Actions from outside
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/design/mixer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A software mixer
 
     
   </span>
@@ -3349,6 +3418,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mixer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>mixer</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#simulate" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3512,7 +3592,7 @@
 </tr>
 <tr>
 <td><a href="#channel"><code>xtouch-daemon channel</code></a></td>
-<td>Shows the channels of the running daemon, or switches one to another of its <code>choices</code>.</td>
+<td>Shows the channels of the running daemon, or changes one: its choice, volume, Mute or even loudness.</td>
 </tr>
 <tr>
 <td><a href="#why"><code>xtouch-daemon why</code></a></td>
@@ -3773,14 +3853,28 @@ daemon. How long a pick lasts: <a href="../../configuration/slots/#states-and-mo
 <h2 id="channel"><code>channel</code><a class="headerlink" href="#channel" title="Permanent link">&para;</a></h2>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span><span class="o">[</span>CHANNEL<span class="o">]</span>
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>CHANNEL<span class="w"> </span>choose<span class="w"> </span>CHOICE<span class="w"> </span><span class="p">|</span><span class="w"> </span>--next<span class="w"> </span><span class="p">|</span><span class="w"> </span>--previous<span class="w"> </span><span class="p">|</span><span class="w"> </span>--toggle<span class="w"> </span>A,B<span class="w"> </span><span class="o">[</span>--only<span class="w"> </span>A,B<span class="o">]</span><span class="w"> </span><span class="o">[</span>--wait<span class="o">]</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>CHANNEL<span class="w"> </span>volume<span class="w"> </span>N<span class="w"> </span><span class="p">|</span><span class="w"> </span>+N<span class="w"> </span><span class="p">|</span><span class="w"> </span>-N
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>CHANNEL<span class="w"> </span>mute<span class="w"> </span><span class="o">[</span>on<span class="w"> </span><span class="p">|</span><span class="w"> </span>off<span class="w"> </span><span class="p">|</span><span class="w"> </span>toggle<span class="o">]</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>CHANNEL<span class="w"> </span>loudness<span class="w"> </span><span class="o">[</span>on<span class="w"> </span><span class="p">|</span><span class="w"> </span>off<span class="w"> </span><span class="p">|</span><span class="w"> </span>toggle<span class="o">]</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>CHANNEL<span class="w"> </span>loudness-profile<span class="w"> </span>music<span class="w"> </span><span class="p">|</span><span class="w"> </span>movies<span class="w"> </span><span class="p">|</span><span class="w"> </span>speech<span class="w"> </span><span class="p">|</span><span class="w"> </span>--next
 </span></code></pre></div>
 <p>Tells the running daemon what to do with a channel, for a click in a bar, a hotkey or a script. <code>ch</code> is short for
-<code>channel</code>. Without a channel it lists the channels and the choice each one shows. With a channel it lists the
-<code>choices</code> of that channel: <code>*</code> marks the one it shows, <code>-</code> one that is not there (Bluetooth headphones that are off):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>$ xtouch-daemon channel main_output
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>  Phones
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>* Speaker
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>- Buds
+<code>channel</code>. Without a channel it lists the channels with the choice each one shows, its volume (<code>muted</code> after it while
+it is muted) and its even loudness. A channel without a volume, or one that is idle (no application plays), shows
+none:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>$ xtouch-daemon channel
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>main_output  Speaker  50%
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>mic                   80% muted
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>browser               40%        loudness music
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>lamp
+</span></code></pre></div>
+<p>With a channel it shows its volume, its even loudness and its <code>choices</code>: <code>*</code> marks the choice it shows, <code>-</code> one that
+is not there (Bluetooth headphones that are off):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$ xtouch-daemon channel main_output
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>Volume: 50%
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>  Phones
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>* Speaker
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>- Buds
 </span></code></pre></div>
 <p><code>choose</code> switches the channel to another choice, the same way Select on its strip does: the card switches its
 profile first if the choice needs one, the media of browsers don't pause, and the strip and Home Assistant show the
@@ -3800,24 +3894,38 @@ through Phones and all of them.</p>
 </ul>
 <p>In a <a href="https://github.com/polybar/polybar">polybar</a> module, a left click switches between your headphones and a right
 click picks the speakers:</p>
-<div class="language-ini highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="na">click-left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">xtouch-daemon channel main_output choose --toggle Phones,Buds</span>
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="na">click-right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">xtouch-daemon channel main_output choose Speaker</span>
+<div class="language-ini highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="na">click-left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">xtouch-daemon channel main_output choose --toggle Phones,Buds</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="na">click-right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">xtouch-daemon channel main_output choose Speaker</span>
 </span></code></pre></div>
-<p>The exit code tells a script what went wrong: 1 the daemon refused (no such channel or choice, or the choice is not
-there), 2 wrong arguments, 3 none of the choices of <code>--only</code> is there, 4 no daemon runs, 5 the daemon is older than
-the command and needs a restart.</p>
+<p>The other commands change the channel as its strip would, also while the channel is on no strip:</p>
+<ul>
+<li><code>volume 40</code> sets the volume to 40 %, <code>volume +5</code> raises it by 5 points, and <code>volume -5</code> lowers it. The volume stays
+  within the range of the fader (<code>min_volume</code>, <code>max_volume</code>), and the fader moves there as for the encoder.</li>
+<li><code>mute on</code> mutes the channel, <code>mute off</code> unmutes it, and <code>mute</code> alone toggles it, as Mute does.</li>
+<li><code>loudness on</code>, <code>loudness off</code> and <code>loudness</code> alone switch the
+  <a href="../../configuration/channels/applications/#even-loudness">even loudness</a> of an <code>apps</code> channel, as a button with
+  <code>loudness</code> does. The LCD names the profile when it goes on.</li>
+<li><code>loudness-profile movies</code> gives the even loudness that profile, and <code>loudness-profile --next</code> the next one, as a
+  button with <code>loudness_profile</code> does. The LCD names the new profile.</li>
+</ul>
+<p><code>volume</code> and <code>mute</code> fail while the channel is idle (an <code>apps</code> channel whose applications don't play, an output that
+is not there). <code>loudness</code> and <code>loudness-profile</code> fail for a channel without even loudness. Each command prints one
+line, e.g. <code>browser: 45%</code>, and the data of the reply with <code>--json</code>, e.g. <code>{"channel": "browser", "volume": 45}</code>.</p>
+<p>The exit code tells a script what went wrong: 1 the daemon refused (no such channel or choice, the choice is not
+there, the channel is idle or has no such setting), 2 wrong arguments, 3 none of the choices of <code>--only</code> is there, 4
+no daemon runs, 5 the daemon is older than the command and needs a restart.</p>
 <h2 id="why"><code>why</code><a class="headerlink" href="#why" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>xtouch-daemon<span class="w"> </span>why<span class="w"> </span>SLOT<span class="w"> </span><span class="p">|</span><span class="w"> </span>CHANNEL
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>xtouch-daemon<span class="w"> </span>why<span class="w"> </span>SLOT<span class="w"> </span><span class="p">|</span><span class="w"> </span>CHANNEL
 </span></code></pre></div>
 <p>Asks the running daemon why a slot (its number, 1 for the leftmost one) shows what it shows. It says which candidate
 of the slot wins and why each candidate before it (higher in the entry of the slot) does not. For a channel (its id)
 it tells on which slots the channel is and why it is not on the others that offer it:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>$ xtouch-daemon why 2
-</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>Slot 2: voip if call: doesn't hold (call is off); shows auto:app:firefox
-</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>$ xtouch-daemon why browser
-</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>browser: on slot 4; not slot 8 (on slot 4 (tie, to the left))
-</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>$ xtouch-daemon why 3
-</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>Slot 3: shows chat; chat stays: window Telegram; leaves in 12 s; then shows auto:app:spotify
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>$ xtouch-daemon why 2
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>Slot 2: voip if call: doesn't hold (call is off); shows auto:app:firefox
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>$ xtouch-daemon why browser
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>browser: on slot 4; not slot 8 (on slot 4 (tie, to the left))
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>$ xtouch-daemon why 3
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>Slot 3: shows chat; chat stays: window Telegram; leaves in 12 s; then shows auto:app:spotify
 </span></code></pre></div>
 <p>In the first example, <code>voip if call</code> does not hold because the state <code>call</code> is off, so slot 2 shows the next
 candidate: <code>auto</code>, which gave it the application Firefox (<code>auto:app:firefox</code>). In the second, slots 4 and 8 offer the
@@ -3870,7 +3978,7 @@ a pool tells it for its application, person or sound device.</p>
 </tr>
 <tr>
 <td><code>channel</code></td>
-<td><code>channels</code>: per channel its <code>id</code>, <code>choices</code>, those <code>available</code>, the <code>choice</code> it shows and whether a switch to it is on its way (<code>choosing</code>); with a channel only that channel. After <code>choose</code>: the <code>channel</code> and the <code>choice</code>.</td>
+<td><code>channels</code>: per channel its <code>id</code>, <code>choices</code>, those <code>available</code>, the <code>choice</code> it shows and whether a switch to it is on its way (<code>choosing</code>), its <code>kind</code> (the type in the configuration), <code>label</code>, <code>color</code>, <code>volume</code> and <code>muted</code> (<code>null</code> while idle), the node names of its output or input (<code>devices</code>), the indexes of its playback <code>streams</code>, its even loudness (<code>loudness</code> on or off and <code>loudness_profile</code>, <code>null</code> without), its <code>name</code> in the configuration (its <code>label</code>, else its id), the node name of the output or input of each choice (<code>choice_devices</code>, empty for a choice whose output or input isn't there), the <code>device</code> option of each choice in the configuration (<code>choice_patterns</code>), and of a custom channel its <code>value</code> (between <code>value_min</code> and <code>value_max</code>, <code>null</code> while not known), the value as its <code>format</code> writes it (<code>value_text</code>), the <code>level</code> of its meter (0 to 1, <code>null</code> without one) and the <code>buttons</code> whose press does something (<code>name</code>, <code>tip</code>, <code>led</code>); with a channel only that channel. After <code>choose</code>: the <code>channel</code> and the <code>choice</code>; after <code>volume</code> the <code>volume</code>, after <code>mute</code> <code>muted</code>, after <code>loudness</code> <code>loudness</code> and <code>profile</code>, after <code>loudness-profile</code> <code>profile</code>.</td>
 </tr>
 <tr>
 <td><code>why</code></td>
@@ -3885,13 +3993,13 @@ a pool tells it for its application, person or sound device.</p>
 <p>A coding agent can change the configuration with the file alone: it edits the file, checks it with
 <code>check-config --json</code>, and the running daemon loads it by itself. <code>status --json</code> then shows what the strips show.</p>
 <h2 id="mumble-plugin"><code>mumble-plugin</code><a class="headerlink" href="#mumble-plugin" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>xtouch-daemon<span class="w"> </span>mumble-plugin<span class="w"> </span><span class="o">[</span>--build<span class="o">]</span><span class="w"> </span><span class="o">[</span>--install<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>xtouch-daemon<span class="w"> </span>mumble-plugin<span class="w"> </span><span class="o">[</span>--build<span class="o">]</span><span class="w"> </span><span class="o">[</span>--install<span class="o">]</span>
 </span></code></pre></div>
 <p>The <a href="../../guides/mumble/">Mumble plugin</a> that gives the strips of people the people of your Mumble channel. Without
 options it tells where the plugin is, whether Mumble is installed, and whether Mumble has the plugin:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>Plugin: /usr/share/xtouch-daemon/xtouch-daemon.mumble_plugin
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>Mumble: installed
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>In Mumble: /home/me/.local/share/Mumble/Mumble/Plugins/libxtouch-daemon.so
+<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>Plugin: /usr/share/xtouch-daemon/xtouch-daemon.mumble_plugin
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>Mumble: installed
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>In Mumble: /home/me/.local/share/Mumble/Mumble/Plugins/libxtouch-daemon.so
 </span></code></pre></div>
 <table>
 <thead>
@@ -3913,13 +4021,13 @@ options it tells where the plugin is, whether Mumble is installed, and whether M
 </table>
 <p>A release has the plugin built in <code>/usr/share/xtouch-daemon/</code>; a git clone builds it, and takes its own build first.</p>
 <h2 id="teamspeak-plugin"><code>teamspeak-plugin</code><a class="headerlink" href="#teamspeak-plugin" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>xtouch-daemon<span class="w"> </span>teamspeak-plugin<span class="w"> </span><span class="o">[</span>--build<span class="o">]</span><span class="w"> </span><span class="o">[</span>--install<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>xtouch-daemon<span class="w"> </span>teamspeak-plugin<span class="w"> </span><span class="o">[</span>--build<span class="o">]</span><span class="w"> </span><span class="o">[</span>--install<span class="o">]</span>
 </span></code></pre></div>
 <p>The <a href="../../guides/teamspeak/">TeamSpeak plugin</a> that gives the strips of people the people of your TeamSpeak channel.
 Without options it tells where the plugin is, whether TeamSpeak 3 is installed, and whether TeamSpeak has the plugin:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>Plugin: /usr/share/xtouch-daemon/xtouch-daemon_linux_amd64.so
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>TeamSpeak: installed
-</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>In TeamSpeak: /home/me/.ts3client/plugins/xtouch-daemon_linux_amd64.so
+<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>Plugin: /usr/share/xtouch-daemon/xtouch-daemon_linux_amd64.so
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>TeamSpeak: installed
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>In TeamSpeak: /home/me/.ts3client/plugins/xtouch-daemon_linux_amd64.so
 </span></code></pre></div>
 <table>
 <thead>
@@ -3943,7 +4051,7 @@ Without options it tells where the plugin is, whether TeamSpeak 3 is installed, 
 TeamSpeak counts as installed
 with a <code>teamspeak3</code> command, <code>/opt/teamspeak3</code> or <code>~/.ts3client</code>.</p>
 <h2 id="install-service"><code>install-service</code><a class="headerlink" href="#install-service" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>xtouch-daemon<span class="w"> </span>install-service<span class="w"> </span><span class="o">[</span>--now<span class="o">]</span><span class="w"> </span><span class="o">[</span>--remove-override<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>xtouch-daemon<span class="w"> </span>install-service<span class="w"> </span><span class="o">[</span>--now<span class="o">]</span><span class="w"> </span><span class="o">[</span>--remove-override<span class="o">]</span>
 </span></code></pre></div>
 <p>Writes the systemd user unit <code>~/.config/systemd/user/xtouch-daemon.service</code> for the installed <code>xtouch-daemon</code> and
 reloads systemd. <code>--now</code> also enables and starts it. The unit is <code>Type=notify</code>, reloads with <code>SIGHUP</code> and restarts
@@ -3972,7 +4080,7 @@ overrides the one of the package; the command says so.</p>
 </table>
 <p>Logs: <code>journalctl --user -u xtouch-daemon -f</code>.</p>
 <h2 id="gui"><code>gui</code><a class="headerlink" href="#gui" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>xtouch-daemon<span class="w"> </span>gui<span class="w"> </span><span class="o">[</span>-c<span class="w"> </span>FILE<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>xtouch-daemon<span class="w"> </span>gui<span class="w"> </span><span class="o">[</span>-c<span class="w"> </span>FILE<span class="o">]</span>
 </span></code></pre></div>
 <p>Edits the configuration in a window, and applies it. It needs the optional part <code>gui</code> of the package, or on Arch
 Linux the package <code>xtouch-daemon-gui-bin</code> (command <code>xtouch-daemon-gui</code>); see <a href="../../getting-started/install/">Install</a>
@@ -3987,16 +4095,29 @@ it shows before Qt is loaded, which can take several seconds on the first start 
 server" or "Asking systemd about the service".</p>
 <p>The GUI logs to its standard error how long its start took, in parts, and names each step that took 1 s or longer,
 for example:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>INFO xtouch_daemon.gui.splash: The start was slow: Asking systemd about the service took 1.84 s
-</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>INFO xtouch_daemon.gui.quick.app: The window showed after 0.98 s: Python and the command line 0.30 s, the splash screen 0.00 s, the modules of the GUI 0.14 s, Qt and the backends 0.09 s, the QML of the window 0.31 s, the first frame 0.13 s
+<div class="language-text highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>INFO xtouch_daemon.gui.splash: The start was slow: Asking systemd about the service took 1.84 s
+</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>INFO xtouch_daemon.gui.quick.app: The window showed after 0.98 s: Python and the command line 0.30 s, the splash screen 0.00 s, the modules of the GUI 0.14 s, Qt and the backends 0.09 s, the QML of the window 0.31 s, the first frame 0.13 s
 </span></code></pre></div>
 <p>Started from a launcher of the desktop, the standard error of the GUI usually goes to <code>~/.xsession-errors</code> or to the
 journal (<code>journalctl --user</code>).</p>
 <p>Qt keeps the QML of the window it compiled in the runtime directory (<code>$XDG_RUNTIME_DIR/xtouch-daemon-gui/qmlcache</code>, in
 memory), not in <code>~/.cache</code>: after an upgrade it writes all of it again, which took 7 to 16 s on ZFS. Each boot starts
 with an empty cache, which costs the first start less than 0.1 s. <code>QML_DISK_CACHE_PATH</code> sets another place.</p>
+<h2 id="mixer"><code>mixer</code><a class="headerlink" href="#mixer" title="Permanent link">&para;</a></h2>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>xtouch-daemon<span class="w"> </span>mixer
+</span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>xtouch-mixer
+</span></code></pre></div>
+<p>Shows the <a href="../../guides/mixer/">mixer</a>: the volumes of the applications, outputs and inputs, and the channels of the
+running daemon. It needs the same optional part <code>gui</code> as <code>gui</code>; <code>xtouch-mixer</code> is the same command on its own (the Arch
+package <code>xtouch-daemon-gui-bin</code> has it, with the desktop entry "X-Touch Extender Mixer").</p>
+<p>It has its own connection to the sound server (it is the client <code>xtouch-mixer</code> there), so it works without a daemon.
+While a daemon runs, it reads its live view and asks it to switch choices, even loudness and the volume and Mute of a
+channel, as <code>channel</code> does; it tries to reach a daemon every 3 s. Its meters are passive captures with <code>pw-record</code> of
+the strips in view, 20 readings a second, which stop 0.3 s after a strip scrolls out of view. It keeps what it shows
+(sections, compact, on top, meters, the size of each layout) in <code>~/.config/xtouch-daemon/xtouch-mixer.conf</code>, and takes
+the theme of the GUI.</p>
 <h2 id="simulate"><code>simulate</code><a class="headerlink" href="#simulate" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>xtouch-daemon<span class="w"> </span>simulate<span class="w"> </span>FILE<span class="w"> </span><span class="o">[</span>--mode<span class="w"> </span>NAME<span class="o">]</span><span class="w"> </span><span class="o">[</span>--state<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--absent<span class="w"> </span>CHANNEL<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--playing<span class="w"> </span>APP<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--person<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--table<span class="w"> </span><span class="p">|</span><span class="w"> </span>--replay<span class="w"> </span>LOG<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>xtouch-daemon<span class="w"> </span>simulate<span class="w"> </span>FILE<span class="w"> </span><span class="o">[</span>--mode<span class="w"> </span>NAME<span class="o">]</span><span class="w"> </span><span class="o">[</span>--state<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--absent<span class="w"> </span>CHANNEL<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--playing<span class="w"> </span>APP<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--person<span class="w"> </span>NAME<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--table<span class="w"> </span><span class="p">|</span><span class="w"> </span>--replay<span class="w"> </span>LOG<span class="o">]</span>
 </span></code></pre></div>
 <p>Shows what the 8 slots of FILE show in the situation you give, and why not the candidates before the one shown (see
 <a href="../../configuration/slots/">Channels, states and slots</a>).</p>
@@ -4031,7 +4152,7 @@ with an empty cache, which costs the first start less than 0.1 s. <code>QML_DISK
 </tbody>
 </table>
 <h2 id="observe"><code>observe</code><a class="headerlink" href="#observe" title="Permanent link">&para;</a></h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>xtouch-daemon<span class="w"> </span>observe<span class="w"> </span>LOG<span class="w"> </span><span class="o">[</span>--interval<span class="w"> </span><span class="m">2</span>.0<span class="o">]</span><span class="w"> </span><span class="o">[</span>--process<span class="w"> </span>NAME<span class="o">]</span>...
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>xtouch-daemon<span class="w"> </span>observe<span class="w"> </span>LOG<span class="w"> </span><span class="o">[</span>--interval<span class="w"> </span><span class="m">2</span>.0<span class="o">]</span><span class="w"> </span><span class="o">[</span>--process<span class="w"> </span>NAME<span class="o">]</span>...
 </span></code></pre></div>
 <p>Records, every <code>--interval</code> seconds, what plays and records on the sound server, the outputs and inputs, the running
 processes (those of the presets, and <code>--process</code>) and the voice chat of the running daemon, and appends a line of JSON
