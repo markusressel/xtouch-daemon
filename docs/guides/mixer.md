@@ -22,7 +22,8 @@ installed together with the [GUI](gui.md) (the editor of your configuration, a w
 The GUI opens the mixer with *View > Mixer*, and the mixer opens the GUI with the gear at the bottom right.
 
 The mixer needs no running daemon and no control surface: on a laptop it is a mixer of its own. It needs PipeWire with
-`pipewire-pulse`, and `pw-record` for its meters. The command `xtouch-daemon mixer` starts the same window.
+`pipewire-pulse`, `pw-record` for its meters, and `pw-metadata` for the entry "Default" of the dropdowns (all three come
+with PipeWire). The command `xtouch-daemon mixer` starts the same window.
 
 ## The rows
 
@@ -66,7 +67,8 @@ A row has, from the left:
 - **The name**, and under it what plays ("Daft Punk – Veridis Quo"), or "Default" and the port of an output.
 - **The volume bar**, filled in a softer shade of the color of the row up to the volume, with small ticks every 25 %, the one at 100 %
   taller. Above 100 % PipeWire
-  amplifies the sound, up to 150 %. How to change it is below.
+  amplifies the sound, up to 150 %; the settings can end the bars at 100 % (see [The view](#the-view)). How to change
+  the volume is below.
 - **The meter**: the 8 [LEDs](../configuration/strip/leds.md) of a strip of the control surface, stacked from the
   bottom: 4 green, 3 orange, and the red clip LED on top. It shows the level of what you hear from the row, after its
   volume and Mute. The level isn't the volume: a loud song lights orange LEDs at 50 %, and the red LED lights only when
@@ -74,13 +76,25 @@ A row has, from the left:
 - **The volume** in percent, and under it in decibels (dB): 0.0 dB at 100 %, −∞ dB at 0 %.
 - **Mute**: the speaker (or microphone) turns red while muted.
 - **Default**, on an output or input: the check turns green while new sound goes there; click it to make it the default.
-- **The dropdown** of an application: the output it plays to. Pick another one to move it there. A recording has the
-  input it records.
+- **The dropdown** of an application: the output it plays to. Its first entry, e.g. "Default · Headphones", lets the
+  application follow the default output: when you make your speakers the default, it moves there. Any other entry pins
+  the application to that output, even the output that is the default now: it stays there when the default changes,
+  and a pin stands before the name. Pick "Default" to let it follow the default again. A recording has the input it
+  records, with "Default" for the default input. Without `pw-metadata` the dropdown has no "Default". Picking the
+  output that is the default then lets the application follow the default, as in pavucontrol.
 - **The tag**: the number of the strip of the control surface that shows the same thing at the moment, in the color of
   its LCD, while the daemon runs.
-- **The arrow** at the end opens the details of the row (a click on the name does too): the volume in decibels, the
-  balance between left and right (a bar like the volume, with its tallest tick in the middle), the port (headphones or
-  line out) and the profile of the sound card (analog, digital, a Bluetooth codec).
+- **The arrow** at the end opens the details of the row (a click on the name does too):
+    - the volume in decibels;
+    - the format of its sound, e.g. "Stereo · 48 kHz · 32-bit float" (the tooltip says it as `pactl` does: `2ch 48000Hz
+      F32LE`);
+    - its sound channels (left and right of stereo sound, more for surround sound) in the line "Channels", with a
+      lock. Locked, a bar sets the balance between left and right (a bar like the volume, with its
+      tallest tick in the middle). Click the lock to unlock them: a volume bar for each channel, named by where it
+      plays ("Front left", "Front right"), with its volume in percent. The volume bar of the row then moves all the
+      channels together and keeps how they differ. The mixer remembers the lock per application and per output or
+      input;
+    - the port (headphones or line out) and the profile of the sound card (analog, digital, a Bluetooth codec).
 
 To change a volume with the mouse:
 
@@ -95,8 +109,8 @@ Home sets 0 % and End 100 %. The tooltip of a bar says the volume in percent and
 In a window narrower than about 640 pixels, a row takes two lines: the volume bar goes under the name, and the dropdown
 goes into the details.
 
-To move an application to another output, drag its name onto the row of that output. A recording moves to another input
-the same way.
+To move an application to another output, drag its name onto the row of that output: that pins it there. A recording
+moves to another input the same way.
 
 **The sound cards** button in the bar at the bottom lists every sound card with its profile, also the cards whose outputs aren't there
 in the profile they are in now.
@@ -188,5 +202,11 @@ Buttons at the right of the bar at the bottom change the view; the mixer remembe
   of the bar says them); in a narrow window also without the volume in percent. The compact window keeps its own
   size, so it stays small in a corner while the full window stays big.
 - **On top** (Ctrl+T): the window stays over the other windows, e.g. small in a corner of a laptop's screen.
+- **Settings** (F1), the button before the gear:
+    - **Volume above 100 %**, on at first: the bars of applications, outputs and inputs end at 150 %. Switched off,
+      they end at 100 %, so a drag can't make the sound louder than it is. A volume that is above 100 % already
+      stretches its bar to it instead of jumping down. The bar of a channel ends where the fader of its strip ends
+      (its `max_volume`, else `behavior.max_volume`), whatever the switch says.
+    - **The keys** of the mixer: those of the window, of a volume bar, of a row and of a heading.
 
 ![The compact mixer](../images/xtouch-mixer-compact.png)
