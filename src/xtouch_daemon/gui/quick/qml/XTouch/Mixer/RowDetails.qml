@@ -20,13 +20,16 @@ GridLayout {
     objectName: "details_" + key
     columns: 2
     columnSpacing: Theme.space.m
-    rowSpacing: Theme.space.xs
+    // each line as tall as a control, so lines of text and lines with a control keep the same rhythm
+    rowSpacing: 0
     // the room under the last line
-    height: implicitHeight + Theme.space.s
+    height: implicitHeight + Theme.space.m
 
     component Name: Label {
         color: Theme.colors.text_muted
         Layout.preferredWidth: Theme.size.mixerDetailsLabel
+        Layout.minimumHeight: Theme.controlHeight
+        verticalAlignment: Text.AlignVCenter
     }
 
     Name { text: "Volume" }
