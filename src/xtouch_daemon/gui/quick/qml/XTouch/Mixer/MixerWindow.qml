@@ -1,4 +1,4 @@
-// The window of the mixer (`xtouch-mixer`): the toolbar on top, and the strips as rows. The backend (`mixer`) says
+// The window of the mixer (`xtouch-mixer`): the strips as rows, and the toolbar under them. The backend (`mixer`) says
 // what they show and does what they change. Compact, the rows are low, without their second lines, and the window
 // small; on top, it stays over the other windows. Its zoom is the GUI's.
 import QtQuick
@@ -21,7 +21,8 @@ ApplicationWindow {
     visible: true
     flags: mixer.keepOnTop ? (Qt.Window | Qt.WindowStaysOnTopHint) : Qt.Window
 
-    header: MixerToolbar { mixer: window.mixer }
+    // at the bottom: the rows come first
+    footer: MixerToolbar { mixer: window.mixer }
 
     // each layout keeps its own size: the compact window stays small, the full one big
     Connections {

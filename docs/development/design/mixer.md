@@ -29,7 +29,7 @@ graph LR
 | `gui/domain/mixer.py` | Pure: `mixer_strips(audio, daemon, hidden, expanded)` joins the sound server with the daemon (a stream's channel by `ChannelView.streams`, an output's by `devices`, the strip of the control surface by the slots), `section_items`, `card_rows`, `decibel_text` and `volume_text` (percent and dB of the cubic volume); `_finish` adds what a row shows that follows from the rest (the dropdown, the tips, `expanded`). |
 | `gui/domain/mixer_writes.py` | `Change` → `write_of()` (the sound server) or `act_of()` (a channel: `choose`, `volume`, `mute`, `loudness`, `loudness_profile`); `Coalescer`. |
 | `gui/domain/mixer_levels.py` | `level_targets()` per strip (post-fader: a stream's own node, an output's monitor scaled by its gain), `LevelBank` (a `Meter` of `audio/meter.py` per strip in view, falling one LED per reading). |
-| `qml/XTouch/Mixer/` | `MixerWindow`, `MixerToolbar` (with `SectionsPopover` in a narrow window), `MixerList` (a vertical `ListView`: it builds only the rows in view, which are the ones metered), `MixerRow` with `LevelMeter`, `RouteBox`, `StripTag` and `RowDetails`; `SectionDivider`, `SectionHeading`, `CardsPopover`. The volume bar is `XTouch.Controls/VolumeBar`. |
+| `qml/XTouch/Mixer/` | `MixerWindow`, `MixerToolbar` (the footer, with `SectionsPopover` in a narrow window), `MixerList` (a vertical `ListView`: it builds only the rows in view, which are the ones metered), `MixerRow` with `LevelMeter`, `RouteBox`, `StripTag` and `RowDetails`; `SectionDivider`, `SectionHeading`, `CardsPopover`. The volume bar is `XTouch.Controls/VolumeBar`. |
 | `daemon/actions.py` | The `Act` actions `volume`, `mute`, `loudness`, `loudness_profile`, and `ChannelView` with kind, label, color, volume, Mute, devices, streams and even loudness (see [Actions from outside](actions.md)). |
 
 Decisions taken while building it:
@@ -40,6 +40,8 @@ Decisions taken while building it:
   levels go to QML 20 times a second while any LED is lit, then stop. The captures say `application.name =
   "xtouch-mixer"` (`mixer_levels.APPLICATION`), so pactl and pwvucontrol tell them from the daemon's; passive, they
   are no rows of the mixer, as the daemon's meters and pavucontrol's "Peak detect" aren't.
+- **The toolbar is a footer**: the rows come first, at the top. It is calm: the color of the window with a line over
+  it, check boxes for the sections, icon buttons for the view; its popovers open upwards.
 - **No picture of the control surface**: its own LCDs show what its strips show; the tag of a row (the number of the
   strip, in the color of its LCD) is the link. A section of tiles over the rows took room and said it twice.
 - **The volume in percent and dB** beside the meter, the dB in caption size (`decibel_text`, 60 dB per decade, −∞ at

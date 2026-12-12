@@ -1,6 +1,6 @@
-// The bar over the mixer: the sections to show (each with its number of strips), what went wrong last, and the view:
-// the zoom (the GUI's), the meters, compact strips, the window on top of the others, the sound cards, and the editor of
-// the configuration.
+// The bar under the mixer, calm so the rows come first: the sections to show (check boxes; in a narrow window in a
+// popover), what went wrong last, and the view: the zoom (the GUI's), the meters, compact rows, the window on top of
+// the others, the sound cards, and the editor of the configuration. Its popovers open upwards, where there is room.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,14 +10,21 @@ import XTouch.Controls
 Rectangle {
     id: toolbar
     required property QtObject mixer
-    color: Theme.colors.chrome
+    color: Theme.colors.surface
     implicitHeight: row.implicitHeight + 2 * Theme.space.s
     // no room for the buttons of the sections: they go into a popover
     readonly property bool narrow: width < Theme.size.mixerNarrow
 
+    // the line between the rows and the bar
+    Rectangle {
+        width: parent.width
+        height: 1
+        color: Theme.colors.border
+    }
+
     RowLayout {
         id: row
-        // over the column of the strips, so the bar lines up with them in a wide window
+        // under the column of the rows, so the bar lines up with them in a wide window
         width: Math.min(toolbar.width - 2 * Theme.space.l, Theme.size.mixerContentMaximum)
         x: (toolbar.width - width) / 2
         anchors.verticalCenter: parent.verticalCenter
@@ -25,11 +32,10 @@ Rectangle {
 
         Repeater {
             model: toolbar.mixer.sections
-            ToolButton {
+            CheckBox {
                 required property var modelData
                 objectName: "section_toggle_" + modelData.value
                 visible: modelData.visible && !toolbar.narrow
-                checkable: true
                 checked: modelData.checked
                 text: modelData.text
                 ToolTip.visible: hovered

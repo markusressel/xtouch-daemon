@@ -19,7 +19,7 @@ installed together with the [GUI](gui.md) (the editor of your configuration, a w
 - On Arch Linux, install the package `xtouch-daemon-gui-bin`.
 - From the source, install the extra `gui` (see [Install](../getting-started/install.md#the-gui)).
 
-The GUI opens the mixer with *View > Mixer*, and the mixer opens the GUI with the gear at the top right.
+The GUI opens the mixer with *View > Mixer*, and the mixer opens the GUI with the gear at the bottom right.
 
 The mixer needs no running daemon and no control surface: on a laptop it is a mixer of its own. It needs PipeWire with
 `pipewire-pulse`, and `pw-record` for its meters. The command `xtouch-daemon mixer` starts the same window.
@@ -36,8 +36,8 @@ of its rows:
 - **Outputs**: your headphones, speakers and other outputs.
 - **Inputs**: your microphones and other inputs.
 
-The buttons in the bar at the top show or hide each section; in a narrow window they are in the menu of the filter
-button. The mixer remembers them.
+The check boxes in the bar at the bottom of the window show or hide each section; in a narrow window they are behind
+the filter button. The mixer remembers them.
 
 A row has, from the left:
 
@@ -81,7 +81,7 @@ goes into the details.
 To move an application to another output, drag its name onto the row of that output. A recording moves to another input
 the same way.
 
-**The sound cards** button in the bar lists every sound card with its profile, also the cards whose outputs aren't there
+**The sound cards** button in the bar at the bottom lists every sound card with its profile, also the cards whose outputs aren't there
 in the profile they are in now.
 
 ## Channels from the daemon
@@ -110,7 +110,7 @@ turn even loudness off on that channel.
 
 ## The view
 
-Buttons at the right of the bar change the view; the mixer remembers them:
+Buttons at the right of the bar at the bottom change the view; the mixer remembers them:
 
 - **The meters**: switched off, the mixer captures no sound at all. Switched on, it measures the level of the rows in
   view. A meter never wakes a sound device: it shows a level only while an application plays or records there anyway. So

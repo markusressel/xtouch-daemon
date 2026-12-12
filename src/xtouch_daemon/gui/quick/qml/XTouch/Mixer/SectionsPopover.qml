@@ -1,5 +1,5 @@
-// The sections to show, in a narrow window where the toolbar has no room for their buttons: a switch for each, with the
-// number of its rows.
+// The sections to show, in a narrow window where the toolbar has no room for their check boxes: a check box for each,
+// with the number of its rows.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -14,9 +14,9 @@ Popover {
 
     Repeater {
         model: sections.mixer.sections
-        Switch {
+        CheckBox {
             required property var modelData
-            objectName: "section_switch_" + modelData.value
+            objectName: "section_check_" + modelData.value
             visible: modelData.visible
             text: modelData.text + " (" + modelData.count + ")"
             checked: modelData.checked
