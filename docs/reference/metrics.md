@@ -23,6 +23,9 @@ counter starts at 0 when the daemon starts.
 | `xtouch_preview_running` | gauge | | 1 while the daemon runs unsaved changes of the [GUI](../guides/gui.md). |
 | `xtouch_test_running` | gauge | | 1 while the self-test of the GUI has the control surface. |
 | `xtouch_simulation_running` | gauge | | 1 while Simulate of the GUI decides the slots. |
+| `xtouch_last_good_running` | gauge | | 1 while the daemon runs the [last good configuration](../configuration/index.md#a-file-with-errors-at-the-start), because the file had errors when it started. |
+| `xtouch_event_loop_lag_seconds` | gauge | | Seconds the last tick of the daemon's event loop came late. The loop ticks every second; a lag above 0.5 s means something blocked it, and the log says so. |
+| `xtouch_event_loop_lag_max_seconds` | gauge | | The longest lag of the event loop since the daemon started, in seconds. |
 
 ## Slots, states and modes
 

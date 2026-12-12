@@ -18,8 +18,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   starts or ends, and a new value applies without a gap. The details of an output or input in the mixer have a Boost
   box that saves into the file. `list-devices` and `channel` show the boost.
 
+- A start with errors in the configuration file runs the last version of the file that loaded
+  (`~/.local/state/xtouch-daemon/last-good.toml`) instead of failing, until the file loads again. The log, the status
+  line of `systemctl --user status` and the GUI's pill ("Runs the last good version") say so, and the metric
+  `xtouch_last_good_running`.
+- systemd's watchdog: the daemon tells systemd every second that its event loop runs, and the unit of
+  `install-service` sets `WatchdogSec=30`, so a hung daemon is restarted, with the stacks of its threads in the log.
+  A blocked event loop (0.5 s or more) is logged, and its lag is in the metrics (`xtouch_event_loop_lag_seconds`,
+  `xtouch_event_loop_lag_max_seconds`).
+
 ### Changed
 
+- The unit of `install-service` restarts a daemon that fails again and again after longer waits, up to a minute
+  (`RestartSteps=5`, `RestartMaxDelaySec=60`), and gives its shutdown 30 s instead of 90 s (`TimeoutStopSec=30`). Run
+  `install-service` again to get them.
 - The desktop entry of the GUI says "Hardware configuration" and leaves the word mixer out, in the settings of the
   menu: a search for "mixer" in an app launcher finds only the mixer.
 

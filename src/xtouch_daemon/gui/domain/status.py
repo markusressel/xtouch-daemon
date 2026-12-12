@@ -365,6 +365,13 @@ def _saved_status(
         )
     if applying:
         return Status("Applying…", Tone.NEUTRAL, "The daemon loads the saved file.")
+    if snapshot.last_good:
+        return Status(
+            "Runs the last good version",
+            Tone.WARN,
+            "The file had errors when the daemon started, so it runs the last version that loaded. Fix the errors "
+            "and save: the daemon takes the file then.",
+        )
     return Status(
         "Not on the device yet",
         Tone.WARN,
