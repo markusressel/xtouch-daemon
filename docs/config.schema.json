@@ -48,7 +48,8 @@
         "meters": true,
         "meter_point": "pre_fader",
         "mute_led": "on",
-        "follow_focus": true
+        "follow_focus": true,
+        "hide_streams": "filters"
       }
     },
     "aliases": {
@@ -1281,6 +1282,17 @@
           "description": "The window you switch to brings its application onto a strip of its pool (`apps`, `auto` or a pool of your own), if\nit plays but has no strip. Needs X11.",
           "title": "Follow Focus",
           "type": "boolean"
+        },
+        "hide_streams": {
+          "default": "filters",
+          "description": "The streams that the strips and the mixer leave out. They are not applications: they play what a filter or a\nvirtual device made.",
+          "enum": [
+            "filters",
+            "virtual",
+            "none"
+          ],
+          "title": "Hide Streams",
+          "type": "string"
         }
       },
       "title": "BehaviorConfig",

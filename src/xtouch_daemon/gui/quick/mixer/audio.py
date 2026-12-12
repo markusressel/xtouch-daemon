@@ -16,6 +16,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from xtouch_daemon.audio.media import MediaPlayers, process_names
 from xtouch_daemon.audio.meter import Capturer, CaptureTarget
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.config.values import HideStreams
 from xtouch_daemon.gui.domain.mixer_levels import LevelBank
 from xtouch_daemon.gui.domain.mixer_writes import Coalescer, MixerBackend, Write
 
@@ -56,6 +57,8 @@ class MixerAudio(QObject):
         self._writes: Coalescer | None = None
         self._bank: LevelBank | None = None
         self._watched: dict[str, frozenset[CaptureTarget]] = {}
+        self._hide_streams: HideStreams = "filters"
+        self._backend: MixerBackend | None = None
         self._thread: threading.Thread | None = None
 
     @property
@@ -85,6 +88,12 @@ class MixerAudio(QObject):
             with contextlib.suppress(RuntimeError):
                 loop.call_soon_threadsafe(bank.watch, self._watched)
 
+    def hide_streams(self, hide: HideStreams) -> None:
+        """Leaves out these streams from now on (the daemon's `behavior.hide_streams`); kept for a later connection."""
+        self._hide_streams = hide
+        if (backend := self._backend) is not None:
+            backend.set_hide_streams(hide)
+
     def stop(self) -> None:
         loop, task, thread = self._loop, self._task, self._thread
         if loop is not None and task is not None:
@@ -100,6 +109,8 @@ class MixerAudio(QObject):
 
     async def _run(self) -> None:
         backend = self._make()
+        backend.set_hide_streams(self._hide_streams)
+        self._backend = backend
         self._writes = Coalescer(backend, lambda message: self._emit(self.failed, message))
         self._bank = LevelBank(self._capturer)
         self._bank.watch(self._watched)
@@ -120,6 +131,7 @@ class MixerAudio(QObject):
             log.exception("The mixer's connection to the sound server failed")
         finally:
             self._loop = None
+            self._backend = None
             if watching is not None:
                 watching.cancel()
                 with contextlib.suppress(asyncio.CancelledError):

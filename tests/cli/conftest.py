@@ -28,7 +28,7 @@ def config_file(config_home: Path) -> Path:
 
 @pytest.fixture
 def audio(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sound_commands, "_audio_state", lambda: STATE)
+    monkeypatch.setattr(sound_commands, "_audio_state", lambda config=None: STATE)
 
 
 @pytest.fixture

@@ -623,5 +623,25 @@
     "topic": "mixer",
     "question": "On my laptop I don't have the control surface with me. Is there a window where I can set the volume of Firefox and move it to my Bluetooth headphones, and can it switch my main_output channel to Speaker when the daemon runs?",
     "answer": "Yes: the mixer, `xtouch-mixer` (or `xtouch-daemon mixer`, \"X-Touch Extender Mixer\" in the desktop menu; in xtouch-daemon-gui-bin or the extra `gui`). It needs no daemon. Firefox has a strip in Playback: drag its fader, and drag its LCD onto the strip of the headphones in Outputs to move it (or click the output button under its LCD). While the daemon runs, the section Channels has a strip for main_output with a button per choice; clicking Speaker switches it through the daemon as Select does (without pausing the browser's media). Compact (Ctrl+M) and on top (Ctrl+T) suit a laptop."
+  },
+  {
+    "id": "q36",
+    "topic": "configuration",
+    "question": "I run a PipeWire filter chain that boosts my laptop speakers. Its stream `speaker_boost.output` shows up on a strip like an application, and its fader turns the boost down. How do I keep it off the strips and out of the mixer, and can I still pick `speaker_boost` as the output of a channel?",
+    "answer": "`[behavior] hide_streams` decides it, and its default `\"filters\"` already leaves out every stream of a filter chain: no pool hands it out, and the mixer shows no row for it. `\"virtual\"` also leaves out loopbacks and echo cancellation, `\"none\"` leaves out nothing. The sink `speaker_boost` stays an output, so a choice can name it in `device`. A reload of the daemon applies a change; the mixer follows the running daemon.",
+    "facts": [
+      "behavior.hide_streams is filters, virtual or none; default filters",
+      "filters matches a node.link-group that starts with filter-chain-; virtual any non-empty node.link-group",
+      "hidden streams are in no channel, pool or mixer row; hidden recording streams don't count for recording",
+      "the daemon's own loudness filters stay apart whatever the setting",
+      "the sinks and sources of filter chains stay outputs and inputs",
+      "the mixer takes the setting from the daemon's live snapshot, filters without a daemon"
+    ],
+    "code": [
+      "src/xtouch_daemon/config/sections.py:198-202",
+      "src/xtouch_daemon/audio/pulse.py:250-265",
+      "src/xtouch_daemon/daemon/lifecycle.py",
+      "src/xtouch_daemon/gui/quick/mixer/backend.py"
+    ]
   }
 ]

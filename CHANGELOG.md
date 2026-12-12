@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `[behavior] hide_streams`: the stream that plays the output of a PipeWire filter chain (e.g. an equalizer or a
+  speaker boost) is no application any more: no strip through `apps` or `auto`, no row in the mixer, and its capture
+  half doesn't count for `recording`. `"virtual"` also leaves out loopbacks, echo cancellation and other virtual
+  devices, `"none"` shows every stream as before. The mixer follows the setting of the running daemon.
+
 ### Changed
 
 - The desktop entry of the GUI says "Hardware configuration" and leaves the word mixer out, in the settings of the

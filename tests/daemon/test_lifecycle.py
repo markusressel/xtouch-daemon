@@ -293,6 +293,21 @@ async def test_the_options_of_the_device_apply_with_a_reload(
     await settle()
 
 
+async def test_the_streams_hidden_change_with_a_reload_and_the_mixer_is_told(
+    config_path: Path, surface: RecordingSurface, backend: FakeBackend, notifications: Notifications
+) -> None:
+    config_path.write_text('[behavior]\nhide_streams = "none"\n' + SPEAKER)
+    daemon = make(config_path, surface, backend)
+    assert backend.hide_streams == "none"
+
+    config_path.write_text('[behavior]\nhide_streams = "virtual"\n' + SPEAKER)
+    assert daemon.reload()
+    assert backend.hide_streams == "virtual"
+    assert daemon.snapshot().hide_streams == "virtual"
+    daemon.mixer.close()
+    await settle()
+
+
 async def test_a_part_that_ends_ends_the_daemon_with_its_error(
     config_path: Path, surface: RecordingSurface, notifications: Notifications
 ) -> None:

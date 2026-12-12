@@ -22,6 +22,7 @@ from typing import Any
 
 from xtouch_daemon.audio.loudness import sink_name
 from xtouch_daemon.audio.model import AudioFormat, AudioState, Card, Device, Direction, Stream
+from xtouch_daemon.config.values import HideStreams
 from xtouch_daemon.gui.domain.mixer_holds import Held
 from xtouch_daemon.gui.domain.mixer_writes import FOLLOW_DEFAULT
 from xtouch_daemon.live.messages import ChannelView, KnownDevice, Snapshot, StripState
@@ -135,6 +136,8 @@ class DaemonView:
     """The devices the daemon remembers (`KnownDevices`): what a choice that isn't there is, and its volume then."""
     customs: bool = False
     """The daemon tells the value, meter and buttons of its custom channels and takes them as `Act` (`custom`)."""
+    hide_streams: HideStreams = "filters"
+    """The streams the daemon takes for no applications (`behavior.hide_streams`): the mixer leaves them out too."""
 
     def lcd_of(self, id: str) -> tuple[str, str] | None:
         """The two lines of the LCD of the strip of the control surface that shows the channel; None for none."""
@@ -181,7 +184,13 @@ def daemon_view(snapshot: Snapshot | None) -> DaemonView | None:
                     shown.setdefault(name, slot.slot)
     features = snapshot.features
     return DaemonView(
-        snapshot.channels, shown, snapshot.strips, "act" in features, "mix" in features, customs="custom" in features
+        snapshot.channels,
+        shown,
+        snapshot.strips,
+        "act" in features,
+        "mix" in features,
+        customs="custom" in features,
+        hide_streams=snapshot.hide_streams,
     )
 
 

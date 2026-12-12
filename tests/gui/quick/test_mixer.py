@@ -53,6 +53,9 @@ class FakeSoundServer:
         on_state(AUDIO)
         await asyncio.Event().wait()
 
+    def set_hide_streams(self, hide: str) -> None:
+        self.calls.append(("set_hide_streams", (hide,)))
+
     def __getattr__(self, name: str) -> Callable[..., Any]:
         async def call(*args: Any) -> None:
             self.calls.append((name, args))

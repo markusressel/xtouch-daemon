@@ -13,6 +13,7 @@ from xtouch_daemon.audio.pulse import (
     PulseBackend,
     scaled_volume,
 )
+from xtouch_daemon.config.values import HideStreams
 
 # what pulsectl reports (its enum has its values as dynamic attributes)
 RUNNING = pulsectl.PulseStateEnum["running"]
@@ -529,3 +530,57 @@ async def test_the_mixer_reads_ports_media_and_the_volume_of_recordings_and_chan
         ("volume", "speaker", [0.8, 0.4]),
     ]
     task.cancel()
+
+
+def filter_streams() -> FakePulse:
+    """An application, the output of a filter chain and of a loopback, and the output of a loudness filter."""
+    pulse = FakePulse()
+    pulse.sink_inputs = [
+        sink_input(40, {"application.name": "Brave"}),
+        sink_input(41, {"node.name": "speaker_boost.output", "node.link-group": "filter-chain-1-8"}),
+        sink_input(42, {"node.name": "echo.output", "node.link-group": "loopback-1-2"}),
+        sink_input(43, {"xtouch.loudness": "browser", "node.link-group": "filter-chain-2-8"}),
+    ]
+    return pulse
+
+
+@pytest.mark.parametrize(
+    ("hide", "applications"),
+    [("filters", [40, 42]), ("virtual", [40]), ("none", [40, 41, 42])],
+)
+async def test_the_streams_of_filter_chains_and_virtual_devices_are_no_applications(
+    hide: HideStreams, applications: list[int]
+):
+    state = await PulseBackend.snapshot(filter_streams(), hide)
+
+    assert [stream.index for stream in state.streams] == applications
+    # the daemon's own loudness filter stays apart, whatever the setting
+    assert [stream.index for stream in state.filters] == [43]
+
+
+async def test_the_capture_half_of_a_filter_chain_records_for_no_application():
+    pulse = FakePulse()
+    pulse.source_outputs = [
+        source_output(20, 4, {"application.name": "Discord"}),
+        source_output(21, 4, {"node.name": "mic_limited.capture", "node.link-group": "filter-chain-1-8"}),
+    ]
+
+    assert [c.index for c in (await PulseBackend.snapshot(pulse)).captures] == [20]
+    assert [c.index for c in (await PulseBackend.snapshot(pulse, "none")).captures] == [20, 21]
+
+
+async def test_another_hide_streams_takes_a_new_snapshot_at_once():
+    fake = filter_streams()
+    backend = PulseBackend(lambda name: fake)
+    states: list[AudioState] = []
+    task = asyncio.create_task(backend.run(states.append))
+    await wait_for(lambda: len(states) == 1)
+    assert [stream.index for stream in states[-1].streams] == [40, 42]
+
+    # no event of the sound server: the change of the configuration alone
+    backend.set_hide_streams("virtual")
+    await wait_for(lambda: len(states) == 2)
+    assert [stream.index for stream in states[-1].streams] == [40]
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task

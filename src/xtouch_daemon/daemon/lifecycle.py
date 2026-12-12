@@ -282,6 +282,7 @@ class Daemon(Rig):
             capture_command=capture_command,
             commands=commands,
         )
+        backend.set_hide_streams(config.behavior.hide_streams)
         self.reloads: collections.Counter[bool] = collections.Counter()
         """The reloads of the file, by whether the daemon took it, for the metrics."""
         self.metrics = MetricsServer(lambda: readings(self))
@@ -385,6 +386,8 @@ class Daemon(Rig):
         if _voip_source(config) != _voip_source(self.config):
             self._replace_voip(config)
         self.voip.set_leveling(_leveling(config))
+        # a new state of the sound server follows, without the streams hidden now
+        self.backend.set_hide_streams(config.behavior.hide_streams)
         self.reconfigure(config)
         self._want_loudness()
         self._connect_hass()
@@ -1072,6 +1075,7 @@ class Daemon(Rig):
             ),
             broken_touch=tuple(sorted(index + 1 for index in self.surface.broken_touch)),
             channels=channel_views(self.mixer.channels, self.mixer.kinds),
+            hide_streams=self.config.behavior.hide_streams,
         )
 
     def _status(self) -> str:

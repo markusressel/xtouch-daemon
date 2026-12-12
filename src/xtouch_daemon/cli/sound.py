@@ -17,9 +17,10 @@ from xtouch_daemon.config.model import Config
 from xtouch_daemon.slots.model import APPS, AUTO
 
 
-def _audio_state() -> AudioState:
+def _audio_state(config: Config | None = None) -> AudioState:
+    """The state of the sound server, without the streams `behavior.hide_streams` of `config` hides."""
     try:
-        return read_state("xtouch-daemon-cli")
+        return read_state("xtouch-daemon-cli", hide_streams=config.behavior.hide_streams if config else "filters")
     except SoundServerError as e:
         raise click.ClickException(str(e)) from e
 
@@ -119,7 +120,7 @@ def strip_for(app_matches: Any, config: Config) -> str:
 def list_apps(config_path: Path | None, as_json: bool) -> None:
     """List the applications that play now, and which channel or slot takes them."""
     config = load_or_fail(config_path)
-    state = _audio_state()
+    state = _audio_state(config)
     if as_json:
         apps = [
             {

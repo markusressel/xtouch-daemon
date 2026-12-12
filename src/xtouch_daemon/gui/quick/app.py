@@ -19,7 +19,7 @@ import sys
 from collections.abc import Callable, MutableMapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, get_args
 
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QObject, Qt, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
@@ -28,6 +28,7 @@ from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtWidgets import QApplication
 
 from xtouch_daemon.audio.model import AudioState
+from xtouch_daemon.config.values import HideStreams
 from xtouch_daemon.gui.domain import broker
 from xtouch_daemon.gui.domain.entities import Fetch
 from xtouch_daemon.gui.domain.slots_document import SlotsDocument
@@ -248,6 +249,12 @@ def close_window(engine: QQmlApplicationEngine, app: App) -> None:
         sip.delete(app)
 
 
+def hidden_streams(document: SlotsDocument) -> HideStreams:
+    """The `behavior.hide_streams` of the file in the window; the default for a value it doesn't know."""
+    value = document.get(("behavior", "hide_streams"), "filters")
+    return value if value in get_args(HideStreams) else "filters"
+
+
 def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], None] = lambda: None) -> int:
     """
     Shows the window until it is closed; raises `ConfigError` for a file it can't edit. Qt scales a whole application
@@ -280,9 +287,11 @@ def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], N
         deps = Dependencies(
             document,
             Service(wait=False, timeout=SYSTEMCTL_TIMEOUT),
-            lambda: read_state("xtouch-daemon-gui"),
+            lambda: read_state("xtouch-daemon-gui", hide_streams=hidden_streams(document)),
             session=session,
-            follow_audio=lambda on_state: follow_state("xtouch-daemon-gui", on_state),
+            follow_audio=lambda on_state: follow_state(
+                "xtouch-daemon-gui", on_state, hide_streams=hidden_streams(document)
+            ),
         )
         with step("Preparing the pages"):
             app = App(deps)

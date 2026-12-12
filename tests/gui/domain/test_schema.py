@@ -56,6 +56,7 @@ def test_options_come_from_the_models_with_bounds_defaults_and_help():
         ("meter_point", Kind.CHOICE),
         ("mute_led", Kind.CHOICE),
         ("follow_focus", Kind.SWITCH),
+        ("hide_streams", Kind.CHOICE),
     ]
     unity = options(BehaviorConfig)[1]
     assert (unity.default, unity.minimum, unity.maximum) == (77, 10, 95)

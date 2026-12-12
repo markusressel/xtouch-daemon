@@ -20,6 +20,7 @@ from xtouch_daemon.config.base import ConfigError, Meanings, Model, ShownWith
 from xtouch_daemon.config.names import WithPresets
 from xtouch_daemon.config.permissions import warn_if_readable
 from xtouch_daemon.config.values import (
+    HIDE_STREAMS,
     INSTANT,
     LCD_ALIGNS,
     METER_POINTS,
@@ -32,6 +33,7 @@ from xtouch_daemon.config.values import (
     FaderMotion,
     FaderNumber,
     GlideTime,
+    HideStreams,
     LcdAlign,
     MeterPoint,
     MuteLed,
@@ -191,6 +193,12 @@ class BehaviorConfig(WithPresets):
     """
     The window you switch to brings its application onto a strip of its pool (`apps`, `auto` or a pool of your own), if
     it plays but has no strip. Needs X11.
+    """
+
+    hide_streams: Annotated[HideStreams, HIDE_STREAMS] = "filters"
+    """
+    The streams that the strips and the mixer leave out. They are not applications: they play what a filter or a
+    virtual device made.
     """
 
     @model_validator(mode="after")

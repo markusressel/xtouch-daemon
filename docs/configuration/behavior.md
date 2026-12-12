@@ -4,7 +4,8 @@ Five sections that you only need when the defaults do not fit:
 
 - `[device]` is about the control surface itself.
 - `[faders]` sets how fast the motors move the faders.
-- `[behavior]` sets the volume scale of the faders, the steps of the encoders and the meters of all strips.
+- `[behavior]` sets the volume scale of the faders, the steps of the encoders and the meters of all strips, and which
+  streams count as applications.
 - `[aliases]` sets the names that application strips show.
 - `[metrics]` serves numbers about the daemon to Prometheus, e.g. for a dashboard in Grafana.
 
@@ -151,6 +152,7 @@ The GUI's virtual device glides with the same times. A change applies when the d
 | `meters` | `true` | Whether the LED meters show audio levels at all. The `meter` option of a channel turns off a single one. |
 | `mute_led` | `"on"` | The [LED](strip/leds.md) of Mute while a strip is muted: `"on"` lights it, `"flash"` makes it flash, so nothing muted goes unnoticed. A channel, a pool or the entry of one slot may have its own `mute_led`. |
 | `follow_focus` | `true` | The window you switch to brings its application onto a strip, if it plays but waits in its pool without one. See [below](#the-window-in-focus). |
+| `hide_streams` | `"filters"` | The streams that don't count as applications, so no strip and no row of the mixer shows them: `"filters"` leaves out the output of filter chains, `"virtual"` also that of loopbacks and other virtual devices, `"none"` leaves out nothing. See [below](#streams-that-are-not-applications). |
 | `meter_point` | `"pre_fader"` | Where the meters take the level: `"pre_fader"` before the volume of each strip, so the meter shows what the application plays, even when you turned it down (but not to 0); a muted application or input goes dark, see [Meters](channels/index.md#meters). `"post_fader"` after them, so the meter shows what you hear. A channel, or the entry of one slot in `[slots]`, may have its own, see [Meters](channels/index.md#meters). |
 
 `hold` and `exclude` of the strips of applications are in [`[pool.apps]`](channels/applications.md#apps-and-auto).
@@ -192,6 +194,30 @@ bottom to that mark the fader goes linearly from 0 to 100 %, from the mark to th
 - With `max_volume = 100`, 100 % is at the top and `unity_at` is ignored.
 
 Examples and a table are at [100 % at the 0 dB mark](channels/index.md#100-at-the-0-db-mark).
+
+### Streams that are not applications
+
+A filter chain of PipeWire, e.g. an equalizer or a boost for your speakers, is two halves: an output that you pick
+(say `speaker_boost`), and a stream that plays what comes out of the filter to your real speakers. That stream has
+no application behind it, and its volume must stay at 100 %. With `hide_streams = "filters"`, the daemon doesn't
+count it as an application: no pool such as `apps` or `auto` hands it out, no `apps` channel is `present` because of
+it, and the mixer shows no row for it. The output `speaker_boost` stays an output, so a choice can still name it in
+`device`.
+
+- `"filters"`: leaves out the streams of filter chains (`libpipewire-module-filter-chain`).
+- `"virtual"`: also leaves out the streams of other virtual devices: loopbacks (also your own `pw-loopback`), echo
+  cancellation, combined outputs.
+- `"none"`: every stream is an application.
+
+It works for recording too: the half of a filter chain that records your microphone doesn't count for
+`recording` in a state. The streams of the daemon's own [even loudness](channels/applications.md#even-loudness) are
+never applications, whatever the setting. The daemon and the mixer apply a change when the daemon loads the file
+again.
+
+```toml
+[behavior]
+hide_streams = "virtual"   # also no strip for a loopback
+```
 
 ## `[aliases]`
 

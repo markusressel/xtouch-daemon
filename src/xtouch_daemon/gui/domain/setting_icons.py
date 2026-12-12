@@ -29,6 +29,7 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "meters": "poll",
         "meter_point": "source-branch",
         "follow_focus": "cursor-default-click-outline",
+        "hide_streams": "eye-off-outline",
         "mute_led": "volume-off",
     },
     "mqtt": {

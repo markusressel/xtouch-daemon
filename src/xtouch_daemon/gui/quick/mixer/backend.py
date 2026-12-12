@@ -603,6 +603,8 @@ class Mixer(QObject):
 
     def _daemon_changed(self, view: DaemonView | None) -> None:
         self.daemon = view
+        if self.connection is not None:
+            self.connection.hide_streams(view.hide_streams if view is not None else "filters")
         key = _strips_key(view)
         if key != self._daemon_key:
             self._daemon_key = key
