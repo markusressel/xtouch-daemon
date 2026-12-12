@@ -183,11 +183,11 @@ def test_a_choice_of_a_channel_goes_to_the_daemon(make_mixer: MakeMixer, live_da
 
     ui.wait_until(lambda: Act("channel:main", "choose", {"choice": "Buds"}) in live_daemon.requests)
 
-    # under the channel: a row per choice; a click on one it doesn't control now switches to it
+    # under the channel: a row per choice; its Default check switches the channel to it
     live_daemon.requests.clear()
     tree = replace(channel, devices=("speaker",), name="Main", choice_devices=("speaker", ""))
     live_daemon.send(Snapshot("x", True, True, None, (), features=("act",), channels=(tree,)))
-    ui.click(ui.item("strip_x:main:Buds"))
+    ui.click(inside(ui.item("strip_x:main:Buds"), "default"))
     ui.wait_until(lambda: Act("channel:main", "choose", {"choice": "Buds"}) in live_daemon.requests)
 
 
@@ -203,8 +203,8 @@ def test_with_channels_their_streams_stand_under_them_fold_and_the_mouse_dims_th
     channel = ui.item("strip_c:browser")
     stream = ui.item("strip_s:1")
     assert ui.value(stream, "row")["tree"] == "last"
-    # the mouse rests on the channel: the output dims, its stream doesn't
-    MOUSE.mouseMove(ui.window, ui.center(channel))
+    # the mouse rests on the color bar of the channel: the output dims, its stream doesn't
+    MOUSE.mouseMove(ui.window, ui.center(inside(channel, "accent")))
     ui.wait_until(lambda: ui.item("strip_o:speaker").opacity() < 1)
     assert stream.opacity() == 1
 
@@ -302,6 +302,25 @@ def test_outputs_that_change_channel_or_come_back_while_rows_move_stay_whole(
     for key in keys:
         holder = ui.item(f"strip_{key}").parentItem().parentItem()  # pyright: ignore[reportOptionalMemberAccess]
         assert (holder.opacity(), holder.height() > 0) == (1.0, True), key
+
+
+def test_a_volume_set_on_a_choice_that_isnt_there_goes_to_its_output_when_it_comes(make_mixer: MakeMixer):
+    sound = FakeSoundServer()
+    ui = make_mixer(sound)
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+    main = ChannelView(
+        "main", ("Speaker", "Buds"), ("Speaker", "Buds"), "Speaker", kind="output", volume=50, devices=("speaker",)
+    )
+    mixer._daemon_changed(DaemonView((replace(main, choice_devices=("speaker", "")),), mixes=True, acts=True))  # pyright: ignore[reportPrivateUsage]
+    ui.item("strip_x:main:Buds")
+
+    mixer.setVolume("x:main:Buds", 30)
+    ui.wait_until(lambda: ui.value(ui.item("strip_x:main:Buds"), "row")["volume"] == 30)
+    buds = Device("buds", "Buds", Direction.OUTPUT, 70, False, False)
+    sound.push(replace(AUDIO, outputs=(*AUDIO.outputs, buds)))
+    mixer._daemon_changed(DaemonView((replace(main, choice_devices=("speaker", "buds")),), mixes=True, acts=True))  # pyright: ignore[reportPrivateUsage]
+
+    ui.wait_until(lambda: ("set_device_volume", (Direction.OUTPUT, "buds", 30)) in sound.calls)
 
 
 def test_a_new_zoom_is_the_guis_and_starts_the_window_again(make_mixer: MakeMixer):

@@ -79,16 +79,18 @@ Decisions taken while building it:
   streams (`ChannelView.streams`) and devices (`devices`), not its recordings: a recording goes with the playback of
   its application. A device of two channels stands under the first only (`DaemonView.device_channel`: the channel
   that controls it now first).
-- **A row per choice** (the user's decision): under a channel with choices, one row per choice, whatever it is
+- **A row per choice** (the user's decision): under a channel with choices, one full row per choice, whatever it is
   underneath (a device, a profile of a card; a wildcard choice is one choice per device it found, one without a match
-  isn't there). The choice it controls now is the full row of its device ("Active", its live volume bar and meter).
-  Each other one is a low row (`ChoiceRow`, `x:<channel>:<choice>`): its label, its device's description, what a
-  click does ("switches the card's profile", "click to switch to it") or why it can't ("not connected"), and the
-  volume its device had last, dim. A click sends `choose`, the switch that keeps a browser playing. Why not the
-  device rows of all choices: Phones and Speaker are two profiles of one card, each its own sink, only one there at a
-  time; a choice that isn't there has no live volume to show, but WirePlumber keeps one per sink, which the daemon
-  now remembers (`KnownDevice.volume`, kept when the device goes, and every hour while it stays, in `devices.json`)
-  instead of the mixer reading WirePlumber's own state files. Outside channels (Other outputs, without a daemon) a
+  isn't there), keyed by the choice (`x:<channel>:<choice>`) so it stays in place when the channel switches: the row
+  of a choice changes from "Not active" to "Active" where it is, instead of leaving and coming back. Its changes go to
+  its device (`device`, the backend's `_target`). A choice whose device is there shows that device live, chosen or
+  not (something may play there directly). One a profile switch away shows the volume its device had last
+  (`KnownDevice.volume`, which the daemon keeps when the device goes and every hour while it stays, instead of the
+  mixer reading WirePlumber's own state files); a change waits in the mixer (`_wanted`) and is set once when the
+  device comes, as for a held application. The mixer does it, not the daemon: the daemon doesn't keep wanted
+  volumes, and WirePlumber restores the sink's own volume when it comes, before the mixer sees it, so the one change
+  after it doesn't fight either. One not connected has its bar off. The Default check of a choice that isn't active
+  sends `choose` (the switch that keeps a browser playing), not a click on the row: the bar must stay draggable. Outside channels (Other outputs, without a daemon) a
   row is an output, its ports and the profile of its card stay in its details: no rows per port.
 - **What the live view adds for it**: `ChannelView.name` (the channel's `label` in the configuration, else its id:
   `label` names the choice), `choice_devices` (the node name of each choice's device, empty while it isn't there,
@@ -102,7 +104,15 @@ Decisions taken while building it:
   place (the `move` transition of the list). `SlideTransition` (every list's `displaced` and `move`) also brings
   opacity and scale to 1: Qt leaves an `add` transition where it was when a move cuts it short, and a row that came
   back (a profile switch removes and adds a sink) and moved at once stayed faded out, an empty gap.
-- **Focus on hover**: each row names the rows related to it (`links`, pure: its channel with the channel's rows, the
+- **How a row looks** (`look`): `active` (something plays, the chosen choice) with its name bright and the fill at
+  `Theme.wash.fill`; `inactive` (nothing plays, a choice not chosen) with a grey name and the fill at
+  `wash.fillInactive` (22 %), its color bar at `disabledOpacity`, all of it working; `unavailable` (a choice not
+  connected) with a faint name and color bar (`faintOpacity`) and the bar off (the track alone). Muted keeps its red
+  icon and `wash.fillMuted`, a held row its badge.
+- **Updates settle** for `SETTLE_MS` (30 ms) before the rows change: a switch of a channel comes as several changes
+  of the sound server and the daemon within a few ms, which moved the rows twice.
+- **Focus on hover**: only on the color bar of a row (wider under the mouse) or its strip tag, not on the whole row,
+  which was distracting. Each row names the rows related to it (`links`, pure: its channel with the channel's rows, the
   output it plays to and the streams that play to it). After the mouse rests `Theme.focusDelay` (150 ms) on a row, the
   rows not related to it fade to `Theme.focusDim` (38 %) and the related ones are tinted in their color; it ends the
   same delay after the mouse leaves, so crossing the rows doesn't flicker. No dimming while a name or a volume is

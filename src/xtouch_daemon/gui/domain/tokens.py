@@ -89,6 +89,8 @@ FOCUS_WIDTH = 2
 
 DISABLED_OPACITY = 0.6
 """The opacity of a control that is switched off."""
+FAINT_OPACITY = 0.3
+"""The opacity of what can't be used now and only keeps its place, e.g. the color bar of an output not connected."""
 FOCUS_DIM = 0.38
 """The opacity of the rows of the mixer not related to the row under the mouse."""
 
@@ -167,6 +169,8 @@ class Size:
     """The heading of a section, with the room above it."""
     MIXER_ACCENT_WIDTH = 4
     MIXER_ACCENT_HEIGHT = 26
+    MIXER_ACCENT_HOVER = 6
+    """The color bar of a row under the mouse: wider, it shows the rows that belong together."""
     """The bar at the left of a row in the color of the channel that takes it (the LCD of its strip)."""
     MIXER_NAME_WIDTH = 240
     MIXER_NAME_NARROW = 150
@@ -389,6 +393,9 @@ class Wash:
     stays calm; the color bar of the row keeps the full hue, and the cap is bright."""
     FILL_MUTED = 0.3
     """The fill of a muted volume bar: far softer than `FILL`, still in its hue."""
+    FILL_INACTIVE = 0.22
+    """The fill of the volume bar of a row not in use (nothing plays, a choice not chosen): nearly the track's grey,
+    a trace of its hue; the cap stays bright, the bar works."""
 
 
 LCD_COLORS = {

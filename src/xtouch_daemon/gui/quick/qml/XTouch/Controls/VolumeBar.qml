@@ -5,7 +5,7 @@
 // makes a drag finer and skips the snap to the notch. A double-click goes back to the notch. The wheel steps while the
 // mouse is on it, Shift in fine steps. With the focus, the arrow keys step, Page Up and Page Down step further, Home
 // and End go to the scale's `home` and `end`. A tooltip shows the value as the scale writes it (a volume in percent
-// and decibels) while the mouse is on it or drags it. Disabled, it shows the value without the cap and takes no input
+// and decibels) while the mouse is on it or drags it. Disabled, it shows the track alone and takes no input
 // (a tooltip of why is the user's). `scale` (`gui/quick/volume.py`) decides the numbers; `moved(percent)` says a value
 // the user chose. A change from outside follows quickly (`Theme.follow`); a drag doesn't.
 import QtQuick
@@ -18,6 +18,8 @@ Item {
     property real value: 0
     property color hue: Theme.colors.accent
     property bool muted: false
+    // not in use (nothing plays, a choice not chosen): the fill nearly the track's grey, it still works
+    property bool inactive: false
     readonly property bool dragging: mouse.dragging
     readonly property bool hovered: mouse.containsMouse
     signal moved(int percent)
@@ -66,9 +68,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         height: Theme.size.volumeTrack
         radius: height / 2
-        // the hue toned down over the track (a list of bars stays calm), softer still while muted
-        color: !bar.enabled ? Theme.tint(Theme.colors.text, Theme.wash.hover)
-            : Theme.tint(bar.hue, bar.muted ? Theme.wash.fillMuted : Theme.wash.fill)
+        // the hue toned down over the track (a list of bars stays calm), softer still while muted or not in use;
+        // disabled, the track alone
+        visible: bar.enabled
+        color: Theme.tint(bar.hue, bar.muted ? Theme.wash.fillMuted : bar.inactive ? Theme.wash.fillInactive : Theme.wash.fill)
         Behavior on color { ColorFade {} }
     }
     // the ticks under the track, the notch taller

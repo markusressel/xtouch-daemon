@@ -13,6 +13,7 @@ from PyQt6.QtGui import QColor, QFont, QFontInfo, QGuiApplication
 from xtouch_daemon.gui.domain.tokens import (
     CONTROL_HEIGHT,
     DISABLED_OPACITY,
+    FAINT_OPACITY,
     FOCUS_DIM,
     FOCUS_WIDTH,
     HARDWARE,
@@ -105,8 +106,8 @@ class Theme(QObject):
     def wash(self) -> dict[str, float]:  # pyright: ignore[reportRedeclaration]
         """
         The alpha of a hue over a surface, for the fill of a pill, a chip or a tone box: `rest`, `hover` and `press`
-        (for one that can be clicked), and `outline` for its edge: `Theme.tint(hue, Theme.wash.rest)`; `fill` and
-        `fillMuted` for the fill of a volume bar over its track.
+        (for one that can be clicked), and `outline` for its edge: `Theme.tint(hue, Theme.wash.rest)`; `fill`,
+        `fillMuted` and `fillInactive` for the fill of a volume bar over its track.
         """
         return {
             "rest": Wash.REST,
@@ -115,6 +116,7 @@ class Theme(QObject):
             "outline": Wash.OUTLINE,
             "fill": Wash.FILL,
             "fillMuted": Wash.FILL_MUTED,
+            "fillInactive": Wash.FILL_INACTIVE,
         }
 
     # -- sizes ----------------------------------------------------------------------------------------------------
@@ -155,7 +157,8 @@ class Theme(QObject):
         `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
         `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth`, `appIcon`, and those of the mixer:
         `mixerCompactWidth`, `mixerContentMaximum`, `mixerNarrow`, `mixerWide`, `mixerRowHeight`, `mixerRowCompact`,
-        `mixerRowTwoLines`, `mixerSectionHeight`, `mixerAccentWidth`, `mixerAccentHeight`, `mixerNameWidth`,
+        `mixerRowTwoLines`, `mixerSectionHeight`, `mixerAccentWidth`, `mixerAccentHeight`, `mixerAccentHover`,
+        `mixerNameWidth`,
         `mixerNameNarrow`, `mixerRouteWidth`, `mixerRouteNarrow`, `mixerPercentWidth`, `mixerDetailsLabel`,
         `mixerDetailsField`, `mixerLedWidth`, `mixerLedHeight`, `mixerLedGap`, `mixerLedCompact`, `mixerLedGapCompact`,
         `mixerIndent`, `mixerTreeLine`, `mixerTagWidth`, `mixerTagHeight`; and of the volume bar:
@@ -206,6 +209,7 @@ class Theme(QObject):
             "mixerSectionHeight": Size.MIXER_SECTION_HEIGHT,
             "mixerAccentWidth": Size.MIXER_ACCENT_WIDTH,
             "mixerAccentHeight": Size.MIXER_ACCENT_HEIGHT,
+            "mixerAccentHover": Size.MIXER_ACCENT_HOVER,
             "mixerNameWidth": Size.MIXER_NAME_WIDTH,
             "mixerNameNarrow": Size.MIXER_NAME_NARROW,
             "mixerRouteWidth": Size.MIXER_ROUTE_WIDTH,
@@ -246,6 +250,11 @@ class Theme(QObject):
     def disabledOpacity(self) -> float:  # pyright: ignore[reportRedeclaration]
         """The opacity of a control that is switched off."""
         return DISABLED_OPACITY
+
+    @pyqtProperty(float, constant=True)
+    def faintOpacity(self) -> float:  # pyright: ignore[reportRedeclaration]
+        """The opacity of what can't be used now and only keeps its place."""
+        return FAINT_OPACITY
 
     @pyqtProperty(float, constant=True)
     def focusDim(self) -> float:  # pyright: ignore[reportRedeclaration]

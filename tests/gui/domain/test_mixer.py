@@ -70,8 +70,9 @@ def strips(
     daemon: DaemonView | None = None,
     collapsed: frozenset[Section] = frozenset(),
     expanded: frozenset[str] = frozenset(),
+    wanted: dict[str, tuple[int | None, bool | None]] | None = None,
 ) -> dict[str, dict[str, Any]]:
-    return dict(mixer_strips(AUDIO, daemon, collapsed, expanded))
+    return dict(mixer_strips(AUDIO, daemon, collapsed, expanded, wanted=wanted))
 
 
 def test_without_a_daemon_the_sound_server_shows_in_its_sections_and_notifications_stay_out():
@@ -205,23 +206,62 @@ def test_a_channel_with_choices_has_a_row_per_choice_the_active_one_with_its_out
 
     shown = strips(daemon)
 
-    assert list(shown)[1:6] == ["c:main", f"o:{PHONES}", "x:main:Speaker", "x:main:Liberty", "x:main:Buds"]
+    # a row per choice, keyed by the choice: it stays in place when the channel switches
+    phones, speaker, liberty, buds = (shown[f"x:main:{label}"] for label in ("Phones", "Speaker", "Liberty", "Buds"))
+    assert list(shown)[1:6] == ["c:main", "x:main:Phones", "x:main:Speaker", "x:main:Liberty", "x:main:Buds"]
     assert (shown["c:main"]["title"], shown["c:main"]["subtitle"]) == ("Main", "Phones")
-    assert (shown[f"o:{PHONES}"]["title"], shown[f"o:{PHONES}"]["subtitle"]) == ("Phones", "Active · Phones")
-    # the others: what a click does, or why it can't
-    reasons = [
-        (shown[key]["subtitle"], shown[key]["canChoose"]) for key in ("x:main:Speaker", "x:main:Liberty", "x:main:Buds")
+    # the chosen one, and Buds that are there: the rows of their outputs, live
+    assert (phones["subtitle"], phones["device"], phones["look"], phones["isDefault"]) == (
+        "Active · Phones",
+        f"o:{PHONES}",
+        "active",
+        True,
+    )
+    assert (buds["subtitle"], buds["volume"], buds["look"], buds["canChoose"]) == (
+        "Not active · Buds",
+        40,
+        "inactive",
+        True,
+    )
+    # Speaker is a profile switch away: the volume it had, for a change that waits for it
+    assert (speaker["subtitle"], speaker["volume"], speaker["hasVolume"], speaker["look"]) == (
+        "Not active · Digital",
+        35,
+        True,
+        "inactive",
+    )
+    assert speaker["device"] == ""
+    assert strips(daemon, wanted={"x:main:Speaker": (20, None)})["x:main:Speaker"]["volume"] == 20
+    # Liberty isn't connected: out of reach
+    assert (liberty["look"], liberty["hasVolume"], liberty["canDefault"]) == ("unavailable", False, False)
+    assert liberty["note"] == "Liberty isn't connected"
+    assert shown["h:outputs"]["count"] == 0  # Buds is a choice of Main: not under Other outputs
+
+
+def test_a_switch_of_a_channel_keeps_its_rows_in_place_through_every_step():
+    digital = "alsa_output.pci.iec958-stereo"
+    main = replace(DAEMON.channels[0], choices=("Phones", "Speaker"), available=("Phones", "Speaker"), name="Main")
+    speaker = Device(digital, "Digital", Direction.OUTPUT, 30, False, True)
+    on_speaker = replace(AUDIO, outputs=(speaker, AUDIO.outputs[1]), default_output=digital)
+    # what a switch from Speaker to Phones sends: the choice, the card's profile (one sink goes, the other comes),
+    # then the device the channel controls and the default
+    steps = [
+        (on_speaker, replace(main, choice="Speaker", devices=(digital,), choice_devices=("", digital))),
+        (on_speaker, replace(main, choice="Phones", choosing=True, devices=(digital,), choice_devices=("", digital))),
+        (
+            replace(on_speaker, outputs=(AUDIO.outputs[1],)),
+            replace(main, choice="Phones", choosing=True, choice_devices=("", "")),
+        ),
+        (AUDIO, replace(main, choice="Phones", choosing=True, choice_devices=(PHONES, ""))),
+        (AUDIO, replace(main, choice="Phones", devices=(PHONES,), choice_devices=(PHONES, ""))),
     ]
-    assert reasons == [
-        ("Digital · switches the card's profile", True),
-        ("not connected", False),
-        ("Buds · click to switch to it", True),
-    ]
-    saved = [shown[key]["savedVolume"] for key in ("x:main:Speaker", "x:main:Liberty", "x:main:Buds")]
-    assert saved == [35, -1, 40]  # what the daemon remembers, nothing, the volume Buds have now
-    assert (shown["x:main:Buds"]["choiceOf"], shown["x:main:Buds"]["tree"]) == ("c:main", "last")
-    # Buds is a choice of Main: not under Other outputs
-    assert shown["h:outputs"]["count"] == 0
+    keys = []
+    for audio, channel in steps:
+        rows = dict(mixer_strips(audio, replace(DAEMON, channels=(channel, *DAEMON.channels[1:]))))
+        keys.append([key for key in rows if key.startswith("x:main:")])
+        assert rows["c:main"]["children"] == 2
+
+    assert all(each == ["x:main:Phones", "x:main:Speaker"] for each in keys)
 
 
 def test_a_row_names_its_channel_with_its_rows_and_where_it_plays():

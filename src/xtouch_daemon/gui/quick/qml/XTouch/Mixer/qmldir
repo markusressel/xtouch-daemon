@@ -10,6 +10,5 @@ StripTag 1.0 StripTag.qml
 SectionDivider 1.0 SectionDivider.qml
 HoldBadge 1.0 HoldBadge.qml
 TreeLines 1.0 TreeLines.qml
-ChoiceRow 1.0 ChoiceRow.qml
 SectionHeading 1.0 SectionHeading.qml
 CardsPopover 1.0 CardsPopover.qml

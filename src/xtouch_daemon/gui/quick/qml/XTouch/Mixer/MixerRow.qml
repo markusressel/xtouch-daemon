@@ -28,6 +28,11 @@ Item {
     // the color of the channel that takes it; grey for a row no channel holds (in the tree), the accent without one
     readonly property color hue: row.color === "" ? Theme.colors.text_muted
         : Theme.lcd[row.color] !== undefined && row.color !== "off" ? Theme.lcd[row.color] : Theme.colors.accent
+    // in use, ready but not in use, or out of reach (`row.look`): the name, the color bar and the fill say it
+    readonly property string look: row.look
+    // the mouse on the color bar or the tag: the rows that belong with this one stay, the others dim
+    readonly property bool pointed: accentHover.hovered || tagHover.hovered
+    onPointedChanged: if (host) host.hover(key, row.links, pointed)
     // under a channel (the tree): it stands in, with a line from the channel
     readonly property bool child: row.tree === "child" || row.tree === "last"
     readonly property real indent: child ? Theme.size.mixerIndent : 0
@@ -49,7 +54,7 @@ Item {
         anchors.fill: parent
         radius: Theme.radius.medium
         color: dropArea.containsDrag ? Theme.colors.accent_tint
-            : hover.hovered ? Theme.tint(Theme.colors.text, Theme.layer.hover)
+            : hover.hovered && line.look !== "unavailable" ? Theme.tint(Theme.colors.text, Theme.layer.hover)
             : line.relation === "related" ? Theme.tint(line.hue, Theme.wash.rest) : "transparent"
         Behavior on color { ColorFade {} }
     }
@@ -60,10 +65,7 @@ Item {
         height: 1
         color: Theme.colors.border
     }
-    HoverHandler {
-        id: hover
-        onHoveredChanged: if (line.host) line.host.hover(line.key, line.row.links, hovered)
-    }
+    HoverHandler { id: hover }
 
     // the tree: a line from the bar of a channel down along the rows under it, with an elbow to each of them
     TreeLines {
@@ -100,9 +102,24 @@ Item {
                 Layout.preferredHeight: line.twoLines ? Theme.size.mixerRowTwoLines - 2 * Theme.space.s : Theme.size.mixerAccentHeight
                 radius: width / 2
                 color: line.hue
-                opacity: line.row.lit ? 1 : Theme.disabledOpacity
+                opacity: line.look === "active" ? 1 : line.look === "inactive" ? Theme.disabledOpacity : Theme.faintOpacity
                 Behavior on color { ColorFade {} }
                 Behavior on opacity { NumberFade {} }
+                // wider under the mouse, without moving the row: it shows what belongs together
+                transform: Scale {
+                    origin.x: Theme.size.mixerAccentWidth / 2
+                    xScale: accentHover.hovered ? Theme.size.mixerAccentHover / Theme.size.mixerAccentWidth : 1
+                    Behavior on xScale { NumberFade {} }
+                }
+                HoverHandler {
+                    id: accentHover
+                    // more than the thin bar to aim at
+                    margin: Theme.space.xs
+                    cursorShape: Qt.WhatsThisCursor
+                }
+                ToolTip.visible: accentHover.hovered
+                ToolTip.text: "Shows what belongs together"
+                ToolTip.delay: Theme.tipDelay
             }
             // a channel with rows under it folds them with its chevron, else the icon of the row
             AbstractButton {
@@ -154,7 +171,8 @@ Item {
                         objectName: "title"
                         text: line.row.title
                         elide: Text.ElideRight
-                        opacity: line.row.lit ? 1 : Theme.disabledOpacity
+                        color: line.look === "active" ? Theme.colors.text : Theme.colors.text_muted
+                        opacity: line.look === "unavailable" ? Theme.disabledOpacity : 1
                         Layout.fillWidth: true
                     }
                     // a held row: why it stays and how long, also in a compact row (it has no subtitle)
@@ -212,6 +230,7 @@ Item {
                     value: line.row.volume
                     hue: line.hue
                     muted: line.row.muted
+                    inactive: line.look !== "active"
                     onMoved: percent => line.mixer.setVolume(line.key, percent)
                 }
                 // a channel of an older daemon has no volume here: why, over the bar
@@ -294,6 +313,7 @@ Item {
                 Layout.column: 9
                 number: line.row.strip
                 hue: line.row.stripColor
+                HoverHandler { id: tagHover; cursorShape: Qt.WhatsThisCursor }
             }
             IconButton {
                 objectName: "details"

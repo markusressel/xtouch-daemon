@@ -49,6 +49,11 @@ How long after a change the meters follow the strips in view: scrolling doesn't 
 Not a delay that each change starts again: the daemon tells its state many times a second, which would hold it off
 for good.
 """
+SETTLE_MS = 30
+"""
+How long the rows wait for more changes after the sound server or the daemon changed: a switch of a channel comes as
+several within a few ms (its choice, the output that goes, the one that comes, the default); the rows move once.
+"""
 STATUS_MS = 6000
 """How long a message of something that went wrong stays."""
 EDITOR = [sys.executable, "-m", "xtouch_daemon", "gui"]
@@ -124,6 +129,12 @@ class Mixer(QObject):
         self._hold_timer = QTimer(self)
         self._hold_timer.setSingleShot(True)
         self._hold_timer.timeout.connect(self._hold)
+        self._show_timer = QTimer(self)
+        self._show_timer.setSingleShot(True)
+        self._show_timer.setInterval(SETTLE_MS)
+        self._show_timer.timeout.connect(self._show)
+        self._wanted: dict[str, tuple[int | None, bool | None]] = {}
+        """The volume and Mute set on a choice whose device isn't there (by its key): for the device when it comes."""
         self.connection: MixerAudio | None = None
         if deps.backend is not None:
             self.connection = MixerAudio(deps.backend, deps.capturer, deps.players)
@@ -145,6 +156,7 @@ class Mixer(QObject):
     def stop(self) -> None:
         self._watch_timer.stop()
         self._hold_timer.stop()
+        self._show_timer.stop()
         self.link.stop()
         if self.connection is not None:
             self.connection.stop()
@@ -266,13 +278,13 @@ class Mixer(QObject):
     def setVolume(self, key: str, percent: int) -> None:
         percent = max(0, min(MAX_VOLUME, percent))
         if not self._want(key, volume=percent):
-            self._change(Change(key, Control.VOLUME, percent))
+            self._change(Change(self._target(key), Control.VOLUME, percent))
 
     @pyqtSlot(str)
     def toggleMute(self, key: str) -> None:
         row = self._row(key)
         if row is not None and not self._want(key, muted=not row["muted"]):
-            self._change(Change(key, Control.MUTE, not row["muted"]))
+            self._change(Change(self._target(key), Control.MUTE, not row["muted"]))
 
     @pyqtSlot(str, result="QVariantMap")  # pyright: ignore[reportArgumentType]
     def holdTimer(self, key: str) -> dict[str, float | str]:
@@ -284,16 +296,22 @@ class Mixer(QObject):
 
     @pyqtSlot(str, float)
     def setBalance(self, key: str, balance: float) -> None:
-        self._change(Change(key, Control.BALANCE, max(-1.0, min(1.0, balance))))
+        self._change(Change(self._target(key), Control.BALANCE, max(-1.0, min(1.0, balance))))
 
     @pyqtSlot(str)
     def makeDefault(self, key: str) -> None:
+        """Makes an output or input the default; on a choice of a channel, switches the channel to it."""
+        row = self._row(key)
+        if row is not None and row["choiceOf"]:
+            if row["canChoose"]:
+                self._change(Change(row["choiceOf"], Control.CHOOSE, row["title"]))
+            return
         self._change(Change(key, Control.DEFAULT))
 
     @pyqtSlot(str, str, str)
     def pick(self, key: str, control: str, value: str) -> None:
         """A choice of a strip: `target`, `port`, `profile`, `choose` or `loudness_profile`."""
-        self._change(Change(key, Control(control), value))
+        self._change(Change(self._target(key), Control(control), value))
 
     @pyqtSlot(str)
     def toggleLoudness(self, key: str) -> None:
@@ -338,7 +356,7 @@ class Mixer(QObject):
     def drop(self, key: str, onto: str) -> None:
         """A stream dropped onto an output plays there, a recording dropped onto an input records it."""
         if self.canDrop(key, onto):
-            self._change(Change(key, Control.TARGET, onto.partition(":")[2]))
+            self._change(Change(key, Control.TARGET, self._target(onto).partition(":")[2]))
 
     @pyqtSlot(str, bool)
     def showing(self, key: str, shown: bool) -> None:
@@ -363,6 +381,13 @@ class Mixer(QObject):
         self.deps.spawn(EDITOR)
 
     # -- inside ---------------------------------------------------------------------------------------------------
+
+    def _target(self, key: str) -> str:
+        """Where the changes of a row go: the device of a choice (`x:`), else the row itself."""
+        if key.startswith("x:"):
+            row = self._row(key)
+            return str(row["device"]) if row is not None else ""
+        return key
 
     def _row(self, key: str) -> dict[str, Any] | None:
         return next((dict(values) for k, values in self._strips.rows + self._cards.rows if k == key), None)
@@ -396,7 +421,7 @@ class Mixer(QObject):
                 self._change(Change(f"s:{apply.index}", Control.VOLUME, apply.volume))
             if apply.muted is not None:
                 self._change(Change(f"s:{apply.index}", Control.MUTE, apply.muted))
-        self._show()
+        self._show_soon()
         self._hold_soon(now)
 
     def _hold_soon(self, now: float) -> None:
@@ -407,8 +432,16 @@ class Mixer(QObject):
             self._hold_timer.start(max(0, math.ceil((deadline - now) * 1000)))
 
     def _want(self, key: str, volume: int | None = None, muted: bool | None = None) -> bool:
-        """A change of a held application (`a:<app>`): for its next stream; its time starts again."""
+        """
+        A change of a held application (`a:<app>`): for its next stream; its time starts again. A change of a choice
+        whose device isn't there: for the device when it comes.
+        """
         kind, _, app = key.partition(":")
+        if kind == "x" and not self._target(key):
+            old_volume, old_muted = self._wanted.get(key, (None, None))
+            self._wanted[key] = (old_volume if volume is None else volume, old_muted if muted is None else muted)
+            self._show()
+            return True
         if kind != "a":
             return False
         now = self.deps.clock()
@@ -422,7 +455,7 @@ class Mixer(QObject):
         key = _strips_key(view)
         if key != self._daemon_key:
             self._daemon_key = key
-            self._show()
+            self._show_soon()
 
     def _failed(self, message: str) -> None:
         self._set_status(message)
@@ -452,14 +485,43 @@ class Mixer(QObject):
         keys = set(self._strips.keys())
         self._expanded = frozenset(key for key in self._expanded if key in keys or not keys)
         self._homes = stream_homes(self.audio, self.daemon, self._homes)
+        self._show_timer.stop()
         strips = mixer_strips(
-            self.audio, self.daemon, self._collapsed, self._expanded, self._holds.held, self._folded, self._homes
+            self.audio,
+            self.daemon,
+            self._collapsed,
+            self._expanded,
+            self._holds.held,
+            self._folded,
+            self._homes,
+            self._wanted,
         )
         self._strips.show(strips)
+        self._carry(dict(strips))
         self._cards.show(card_rows(self.audio))
         self._map_levels()
         self.stripsChanged.emit()
         self._watch_soon()
+
+    def _show_soon(self) -> None:
+        """
+        The rows after the sound server or the daemon changed, once the changes of a moment are in: a switch of a
+        channel comes as several (its choice, the device that goes, the one that comes, the default).
+        """
+        if not self._show_timer.isActive():
+            self._show_timer.start()
+
+    def _carry(self, rows: dict[str, dict[str, Any]]) -> None:
+        """Sets what was set on a choice while its device wasn't there, once the device is (see `_want`)."""
+        for key, (volume, muted) in list(self._wanted.items()):
+            row = rows.get(key)
+            if row is None or not row["device"]:
+                continue
+            del self._wanted[key]
+            if volume is not None:
+                self._change(Change(row["device"], Control.VOLUME, volume))
+            if muted is not None:
+                self._change(Change(row["device"], Control.MUTE, muted))
 
     def _watch_soon(self) -> None:
         if not self._watch_timer.isActive():
@@ -469,7 +531,7 @@ class Mixer(QObject):
         if self.connection is None:
             return
         keys = self._in_view & set(self._strips.keys()) if self._meters else set()
-        targets = {key: level_targets(key, self.audio, self.daemon) for key in sorted(keys)}
+        targets = {key: level_targets(self._target(key), self.audio, self.daemon) for key in sorted(keys)}
         self.connection.watch_levels({key: wanted for key, wanted in targets.items() if wanted})
         if not self._meters and self._levels:
             self._levels = {}

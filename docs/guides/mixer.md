@@ -110,14 +110,17 @@ While the daemon runs, the mixer shows more:
 - **The section Channels**: a row per channel of your configuration, with the volume of the channel. Under each channel
   stand the rows it controls, indented, with a thin line from the channel: first the applications that play, then
   those that record, then its output or input. A channel with choices, e.g. `main_output` with Phones, Speaker and
-  Buds, has a row per choice under it, in the order of its choices. The choice it controls now ("Active") is a full
-  row with the volume bar and meter of its output. Each other choice is a low row with its label, what a click on it
-  does, and the volume its output had last, dim: "switches the card's profile" for Speaker while the sound card is in
-  the profile of Phones, "click to switch to it" for Buds that are connected. A click switches the channel to it, as
-  Select does on the control surface. Buds that aren't connected say "not connected", and a click does nothing. A
-  recording stands under the
-  channel of the same application's playback, e.g. Discord's microphone under your channel `voip`. A row stands under
-  one channel only.
+  Buds, has a row per choice under it, in the order of its choices. Each is a full row with a volume bar:
+    - The choice it controls now says "Active", with the volume and meter of its output.
+    - Another choice whose output is there (Buds that are connected) says "Not active", with the live volume and meter
+      of that output: something may play there directly.
+    - A choice a profile switch away (Speaker while the sound card is in the profile of Phones) says "Not active" with
+      the volume its output had last. A volume you set there goes to the output when it comes.
+    - A choice that isn't connected (Liberty) says so; its volume bar is off.
+
+    The check of a choice that isn't active switches the channel to it, as Select does on the control surface. A
+    recording stands under the channel of the same application's playback, e.g. Discord's microphone under your channel
+    `voip`. A row stands under one channel only.
 - **Other playback, Other recording, Other outputs, Other inputs**: the rows that no channel controls, with a grey
   bar. They show at a glance which applications and sound devices no strip of the control surface handles yet.
 - **The chevron** of a channel folds the rows under it, or shows them again. The mixer remembers it per channel.
@@ -140,9 +143,20 @@ While even loudness is on for a channel, its applications play through a filter 
 loudness. The rows of these applications say "Even loudness" instead of an output, and they can't be moved until you
 turn even loudness off on that channel.
 
+## How rows look
+
+- **In use**: something plays, or the choice a channel controls now. Its name is bright and its volume bar is filled
+  in its color.
+- **Not in use**: nothing plays, or a choice that isn't active. Its name is grey and its volume bar nearly grey; it
+  works all the same.
+- **Out of reach**: an output that isn't connected. Its name and color bar are faint, and its volume bar is off.
+
+A muted row has a red speaker, and a row that stays after its sound ended has a badge (see above).
+
 ## Related rows
 
-Rest the mouse on a row, and the rows related to it stay bright while the others dim:
+Rest the mouse on the color bar at the left of a row, or on the number of its strip, and the rows related to it stay
+bright while the others dim:
 
 - On a channel: the rows under it.
 - On an application: its channel with the channel's other rows, and the output it plays to (the input it records).

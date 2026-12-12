@@ -43,9 +43,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   application's playback), with a chevron that folds them; the rest go into "Other playback", "Other recording",
   "Other outputs" and "Other inputs", with a grey bar. A row that changes its channel glides to its new place. The
   mouse resting on a row dims the rows not related to it.
-  A channel with choices has a row per choice under it: the active one with its volume bar and meter, the others low
-  rows that say what a click does ("switches the card's profile", "not connected") with the volume they had last; a
-  click switches to it. The channel shows its name with the choice under it. A held row says why and how long on a
+  A channel with choices has a full row per choice under it: the active one, others with the live volume of their
+  output, a volume set on one that isn't there goes to its output when it comes; its check switches to it. Rows in
+  use, not in use and out of reach look apart. The rows related to one dim the others only while the mouse is on its
+  color bar or strip tag. The channel shows its name with the choice under it. A held row says why and how long on a
   badge beside its name, also in compact rows. The live view tells each channel's `name`, the devices of its choices
   (`choice_devices`, `choice_patterns`), and the volume each remembered device had when it went.
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
