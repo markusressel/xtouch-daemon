@@ -11,6 +11,7 @@ QtObject {
     readonly property var colors: backend.colors
     readonly property var hardware: backend.hardware
     readonly property var lcd: backend.lcd
+    readonly property var lcdEdge: backend.lcdEdge
     readonly property var layer: backend.layer
     readonly property var wash: backend.wash
     readonly property var space: backend.space
@@ -21,12 +22,17 @@ QtObject {
     readonly property var dot: backend.dot
     readonly property int focusWidth: backend.focusWidth
     readonly property real disabledOpacity: backend.disabledOpacity
+    readonly property real focusDim: backend.focusDim
+    readonly property real faintOpacity: backend.faintOpacity
+    readonly property int focusDelay: backend.focusDelay
     readonly property int placeholderDelay: backend.placeholderDelay
     readonly property int tipDelay: backend.tipDelay
     readonly property int tipDelayLong: backend.tipDelayLong
+    readonly property int meterHold: backend.meterHold
     readonly property var fontSize: backend.fontSize
     readonly property bool motion: backend.motion
     readonly property int fade: backend.fade
+    readonly property int follow: backend.follow
     readonly property int resize: backend.resize
     readonly property int pulse: backend.pulse
 

@@ -322,6 +322,7 @@ class Daemon(Rig):
             processes=self._scan_processes,
             commands=self.commands,
             on_presence=self.wake_slots,
+            on_change=self._changed,
         )
 
     def _configure_surface(self, config: Config) -> None:
@@ -1070,7 +1071,7 @@ class Daemon(Rig):
                 (participant.name for participant in self.voip.participants if participant.talking),
             ),
             broken_touch=tuple(sorted(index + 1 for index in self.surface.broken_touch)),
-            channels=channel_views(self.mixer.channels),
+            channels=channel_views(self.mixer.channels, self.mixer.kinds),
         )
 
     def _status(self) -> str:

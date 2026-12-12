@@ -1,7 +1,8 @@
 # Design: actions from outside
 
-Status: phase 1 is built (the `channel` command with `choose`, `Act`, `channels` in the snapshot). The rest is
-proposed.
+Status: phase 1 is built (the `channel` command with `choose`, `Act`, `channels` in the snapshot). Of phase 2, the
+actions `volume`, `mute`, `loudness` and `loudness_profile` are built, with the more fields of `ChannelView`. The rest
+is proposed.
 
 Other programs should be able to tell the running daemon to do what it already does for a button: a click in polybar,
 a shell script, a hotkey, later Home Assistant. This page proposes one interface for it: a group of commands in the
@@ -231,7 +232,8 @@ class Reply:
 ```
 
 The codes of phase 1: `unknown_target`, `unknown_action`, `bad_args`, `unknown_choice`, `not_there`, `none_there`
-(exit 3) and `stopping`.
+(exit 3) and `stopping`. Phase 2 adds `idle`: `volume` or `mute` on a channel that is idle (no level to set, e.g. an
+`apps` channel without streams, an output that is not there).
 
 The CLI maps `code` to the exit codes above, so no one parses `message`.
 
@@ -365,6 +367,42 @@ in `watch` waits for phase 2, and until then polybar can use `channel main_outpu
 Built in phase 1: `daemon/actions.py` (`act()`, `channel_views()`), `ChoiceStrip.step()`, `recent` and `chosen()`,
 `Act` and the `Reply` fields in `live/messages.py`, and `cli/channels.py` with `--wait` and the exit codes. The Home
 Assistant select already calls `ChoiceStrip.choose()`, the same method `act()` calls, so it needed no change.
+
+Built in phase 2 (`daemon/actions.py`), each on `channel:<id>`, through the code of the device:
+
+| Action | Args | Code path | Data |
+|---|---|---|---|
+| `volume` | `{"volume": 40}` or `{"delta": -5}`, whole percent | `VolumeStrip.move_volume()`: `set_volume()` clamps to `volume_range()`, the fader follows as for the encoder | `channel`, `volume` (as set) |
+| `mute` | `{"muted": true}` or `{"toggle": true}` | `VolumeStrip.set_mute()`, which Mute calls too | `channel`, `muted` |
+| `loudness` | `{"on": true}` or `{"toggle": true}` | `AppStrip.do("loudness")`, the button's | `channel`, `loudness`, `profile` |
+| `loudness_profile` | `{"profile": "movies"}` or `{"step": 1}` | `do("loudness_profile")`; a named one `AppStrip.set_loudness_profile()`, with the button's LCD notice | `channel`, `profile` |
+
+For the mixer, two actions on custom channels (feature `custom`):
+
+| Action | Args | Code path | Data |
+|---|---|---|---|
+| `value` | `{"value": 0.7}`, in the units of the channel | `CustomStrip.set_value()`: the value of the fader (else of the encoder) as a move of the fader sets it, clamped to `min`..`max`, the fader follows | `channel`, `value` (as set) |
+| `press` | `{"button": "mute"}` | `CustomStrip.press()`: the button's `press` through `act()`, as `Presses` runs it (not its `hold`) | `channel`, `button` |
+
+`value` and `press` on a channel that isn't custom, and `press` of a button whose press does nothing, give
+`unknown_action`; `value` on a custom channel without a value (none bound, or absent by `present`) gives `idle`.
+
+`volume` and `mute` on a channel without a volume (`homeassistant`, `empty`, `custom`, `voip`) and `loudness*` on one
+without even loudness give `unknown_action`; wrong args `bad_args`, a profile that does not exist too. A wanted state
+that is already there (`{"muted": true}` while muted, `{"on": false}` while off, the profile it has) is ok and says
+"already". The CLI: `channel ID volume N|+N|-N`, `mute [on|off|toggle]`, `loudness [on|off|toggle]`,
+`loudness-profile NAME|--next`.
+
+`ChannelView` tells more about each channel since phase 2, all with defaults (`VERSION` stays 2): `kind` (the type in
+the configuration, `SlotMixer.kinds`), `label` (the top line), `color` (the `ColorName` of the LCD, also while idle),
+`volume` (a volume just set before the sound server confirms it) and `muted` (both None while idle), `devices` (the
+node names of the output or input it controls), `streams` (the indexes of the playback streams, not the stream out of
+the loudness filter), and `loudness` and `loudness_profile` (None without even loudness). A custom channel tells
+`value` with `value_min`, `value_max` and `value_text` (its `format`), the `level` of its `meter` (0..1), and its
+`buttons` whose press does something (`ButtonView`: `name`, `tip` from `describe.button_text()`, `led`). The snapshot
+goes out after every request (`on_request()`), every change of the sound server (`_reality_changed()`) and every
+change of a value or watch of a custom channel (`CustomStrip.on_change`); `LiveServer` drops one that tells nothing
+new.
 
 Polybar in phase 1:
 

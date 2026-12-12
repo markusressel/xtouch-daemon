@@ -807,11 +807,8 @@ class VolumeStrip(StripController):
 
     def on_button(self, button: Button, pressed: bool, contested: bool = False) -> None:
         if button == Button.MUTE:
-            if pressed and self.level is not None and self.accepts_input():
-                # a press a moment ago counts, though the sound server has not reported it yet
-                muted = self._mute_wanted if self._mute_wanted is not None else self.level.muted
-                self._mute_wanted = not muted
-                self.run_command(self._toggle_mute(not muted), "mute")
+            if pressed and self.muted is not None and self.accepts_input():
+                self.set_mute(not self.muted)
             return
         if not pressed:
             self._presses.up(button)
@@ -819,6 +816,38 @@ class VolumeStrip(StripController):
         setup = self.look.buttons.get(button)
         if setup is not None and setup.acts:
             self._presses.down(button, setup, contested)
+
+    @property
+    def muted(self) -> bool | None:
+        """
+        Whether it is muted, a press a moment ago counted though the sound server has not reported it yet; None while
+        idle.
+        """
+        if self.level is None or not self.active:
+            return None
+        return self._mute_wanted if self._mute_wanted is not None else self.level.muted
+
+    def set_mute(self, muted: bool) -> None:
+        """Mutes or unmutes, as Mute does (the button, or an action of another program): shown at once."""
+        self._mute_wanted = muted
+        self.run_command(self._toggle_mute(muted), "mute")
+
+    @property
+    def volume(self) -> int | None:
+        """The volume it shows: one just set before the sound server confirms it; None while idle."""
+        if self.level is None or not self.active:
+            return None
+        return self._wanted if self._wanted is not None else self.level.volume
+
+    def move_volume(self, percent: int) -> int:
+        """
+        Sets the volume (in the range of the fader) and moves the fader there, as the encoder does: for another
+        program. Returns the volume set.
+        """
+        self.set_volume(percent)
+        self._fader_follows()
+        assert self._wanted is not None, "set_volume() wants a volume"
+        return self._wanted
 
     def cancel_press(self, button: Button) -> None:
         self._presses.cancel(button)

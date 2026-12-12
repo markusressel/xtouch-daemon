@@ -137,6 +137,7 @@ def test_the_options_of_a_strip_take_their_kinds_bounds_and_columns_from_the_mod
         ("press", Kind.ACTION),
         ("hold", Kind.ACTION),
         ("led", Kind.BINDING),
+        ("label", Kind.TEXT),
     ]
     assert (color.kind, color.base) == (Kind.BINDING, Kind.COLOR)
     assert color.choices == ("off", "red", "green", "yellow", "blue", "magenta", "cyan", "white")
@@ -296,7 +297,8 @@ def test_a_custom_channel_has_its_targets_and_buttons_that_do_what_it_can():
         [("name", Kind.TEXT), ("value", Kind.TEXT)],
     )
     assert targets.columns[0].max_length == 7
-    press, hold, led = strip_option("custom", "select").columns
+    press, hold, led, label = strip_option("custom", "select").columns
+    assert (label.kind, label.max_length) == (Kind.TEXT, 24)
     assert set(press.choices) | {name for name, _ in press.meanings} == {"off", "next", "cycle_modes", "homeassistant"}
     assert hold.meanings == press.meanings
     assert (led.kind, led.choices) == (Kind.BINDING, ("off", "press", "homeassistant"))

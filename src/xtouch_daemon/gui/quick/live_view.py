@@ -24,6 +24,8 @@ class LiveView(QObject):
     twin_changed = pyqtSignal(object, arguments=["view"])
     """Every new view of the virtual twin of this window (a `StartPreview` not `on_device`), None when it is gone."""
     logged = pyqtSignal(object, arguments=["lines"])
+    known_changed = pyqtSignal(object, arguments=["devices"])
+    """The devices the daemon remembers changed (`known`)."""
     """Records of the log of the daemon (`LogLines`), after a `WatchLog`."""
 
     def __init__(self, path: Path, parent: QObject | None = None):
@@ -81,6 +83,7 @@ class LiveView(QObject):
                 view = message
             elif isinstance(message, KnownDevices):
                 self.known = message.devices
+                self.known_changed.emit(message.devices)
             elif isinstance(message, LogLines):
                 self.logged.emit(message)
             elif message is not None:

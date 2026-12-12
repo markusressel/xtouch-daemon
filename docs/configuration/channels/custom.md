@@ -36,7 +36,7 @@ The options of a `custom` channel:
 | `encoder` | a turn changes the fader's value by `step` | A value of its own (below), or `"homeassistant"`; see [Encoders](../strip/encoders.md). Without a fader and an encoder, the ring is dark. |
 | `lcd` | The value of the fader, else of the encoder, as its `format` says | The second line: `"homeassistant"`, or `{ watch }` or `{ poll, every }` (the newest line is the text). |
 | `meter` | none: dark | `"homeassistant"`, or `{ watch, min, max }` or `{ poll, every, min, max }` (each line is a number from `min` to `max`). |
-| `select`, `rec`, `solo`, `mute` | nothing | `press`, `hold` and `led` of the button (below). |
+| `select`, `rec`, `solo`, `mute` | nothing | `press`, `hold`, `led` and `label` of the button (below). |
 | `present` | always present | `{ watch }`, `{ poll, every }` or `{ entity }`, see [Present](#present). |
 | `targets` | none | The things the strip controls, e.g. a screen; with two or more, one at a time (below). |
 | `together` | `false` | A move sets every target at once (below). |
@@ -85,6 +85,10 @@ Select, Rec, Solo and Mute do nothing until you give them a `press` and, if you 
 | `next` | Switches to the next target. It needs two targets or more, and not `together`. |
 | `cycle_modes`, `mode:<id>`, `toggle:<id>` | As on other channels ([Buttons](../strip/leds.md#buttons)). |
 | `homeassistant` | Sends an event to Home Assistant for each press and release. Only as `press`; no `hold` then. |
+
+`label` names what the button does, e.g. `label = "Black"` for a Mute that blacks the screen out. The
+[mixer](../../guides/mixer.md) shows it on the button instead of the printed name, and the tooltip of the button on the
+virtual device starts with it. It has up to 24 characters.
 
 `led` takes:
 
@@ -138,7 +142,7 @@ One target names the thing in one place, instead of in every program:
 type = "custom"
 targets = [{ name = "Right", value = "DisplayPort-2" }]
 fader = { set = "sysctrl display redshift brightness -d {target} -b {value}", watch = "sysctrl display redshift brightness -d {target} --watch", min = 0.1, max = 1.0, format = "{value:.0%}" }
-mute = { press = { run = "sysctrl display redshift blackout toggle -d {target}" }, led = { watch = "sysctrl display redshift blackout -d {target} --watch" } }
+mute = { press = { run = "sysctrl display redshift blackout toggle -d {target}" }, led = { watch = "sysctrl display redshift blackout -d {target} --watch" }, label = "Black" }
 ```
 
 With two targets or more, the strip controls one at a time:

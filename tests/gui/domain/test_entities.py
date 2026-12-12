@@ -14,11 +14,14 @@ from xtouch_daemon.gui.domain.entities import (
     STALE_AFTER,
     EntityCache,
     Tried,
+    data_text,
     entity_suggestion,
     explain,
     live_status,
+    parse_data,
     section_config,
     try_home_assistant,
+    value_placeholder,
     why_no_entities,
 )
 from xtouch_daemon.gui.domain.status import Status, Tone
@@ -149,3 +152,35 @@ def test_the_entities_are_read_again_for_other_settings_or_later():
     assert why_no_entities(config, cache, None) == "No suggestions: odd"
     cache.done(config, Tried(Status("ok", Tone.GOOD), ()), 40)
     assert why_no_entities(config, cache, None) == "No suggestions: Home Assistant has no entities."
+
+
+@pytest.mark.parametrize(
+    ("name", "table", "entity", "expected"),
+    [
+        # the form reads the range of a fader from these: the first number is the value
+        ("max", {"entity": "light.desk"}, LIGHT, "255, of a light"),
+        ("min", {"entity": "number.amp"}, NUMBER, "10, the entity's min"),
+        ("max", {"entity": "number.amp"}, None, "100, of a number"),
+        ("max", {"entity": "light.desk", "attribute": "color_temp"}, LIGHT, "100"),
+        ("min", {"entity": "switch.fan"}, None, "0"),
+        ("attribute", {"entity": "light.desk"}, LIGHT, "brightness, of a light"),
+        ("attribute", {"entity": "number.amp"}, NUMBER, "none: the state"),
+        ("service", {"entity": "cover.blind"}, None, "cover.set_cover_position, of a cover"),
+        ("service", {"entity": "switch.fan"}, None, "none: set one, nothing sets this of a switch by itself"),
+        ("data", {"entity": "light.desk"}, LIGHT, '{ brightness = "{value}" }, of a light'),
+        ("data", {"entity": "switch.fan"}, None, 'none, e.g. { value = "{value}" }'),
+        ("min", {"entity": "not an id"}, None, "by its domain"),
+        ("label", {"entity": "light.desk"}, LIGHT, None),
+    ],
+)
+def test_an_unset_option_of_an_entity_says_what_its_domain_does(
+    name: str, table: dict[str, str], entity: EntityState | None, expected: str | None
+):
+    assert value_placeholder(name, table, entity) == expected
+
+
+def test_the_data_of_a_service_is_typed_as_an_inline_table():
+    assert data_text({"brightness_pct": 50}) == "{brightness_pct = 50}"
+    assert (data_text(None), data_text("x")) == ("", "x")
+    assert parse_data(" { brightness_pct = 50 } ") == {"brightness_pct": 50}
+    assert (parse_data("  "), parse_data("{ broken"), parse_data("5")) == (None, "{ broken", "5")

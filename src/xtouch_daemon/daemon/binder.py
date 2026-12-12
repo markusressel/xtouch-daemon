@@ -100,10 +100,13 @@ class SlotMixer:
         processes: Callable[[], frozenset[str]] = running_processes,
         commands: Commands | None = None,
         on_presence: Callable[[], None] = lambda: None,
+        on_change: Callable[[], None] = lambda: None,
     ):
         """
         `on_presence` is called when a custom channel came or went (its `present`), or the `command` of a state went
         on or off: the slots look again (the engine knows them as `SlotEngine.absent` and `SlotEngine.commands`).
+        `on_change` is called when a value or a watch of a custom channel changed, also of one on no strip (the live
+        view tells them).
         """
         self.setup = config.slots
         self.config = config
@@ -141,6 +144,8 @@ class SlotMixer:
             for name, strip in self.setup.channels.items()
         }
         """A controller per channel, for as long as the configuration."""
+        self.kinds: dict[str, str] = {name: strip.type for name, strip in self.setup.channels.items()}
+        """The type of each channel in the configuration (`output`, `apps`, ...)."""
         self.on_presence = on_presence
         self.customs = custom_strips(self.channels)
         """The strips of the custom channels: what `[controls]` set of them, and whether they are there."""
@@ -148,6 +153,7 @@ class SlotMixer:
         engine.absent &= {name for name, strip in self.customs.items() if strip.config.present is not None}
         for name, strip in self.customs.items():
             strip.on_presence = lambda name=name: self._presence(name)
+            strip.on_change = on_change
         self.state_commands = {
             name: WatchedLine(state.command.feed, self.env.commands, f"state.{name}.command", failed="")
             for name, state in self.setup.scene.states.items()

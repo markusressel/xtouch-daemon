@@ -1434,6 +1434,20 @@
           "default": null,
           "description": "What its LED shows. A `watch` or a `poll` lights it with each line `on`, `1`, `true` or `yes`, and flashes it on\n`flash`. An entity lights it while it is `on`, `open`, `playing` or `home`.",
           "title": "Led"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The name of what the button does, in the mixer and in the tooltip of the virtual device. Without it, the mixer\nshows the name printed on the button. E.g. `Black`.",
+          "title": "Label"
         }
       },
       "title": "ButtonConfig",
@@ -3744,7 +3758,8 @@
       "default": {
         "press": null,
         "hold": null,
-        "led": null
+        "led": null,
+        "label": null
       },
       "description": "What Mute does (`press`, `hold`) and what its LED shows (`led`). By default nothing."
     },
@@ -3828,7 +3843,8 @@
       "default": {
         "press": null,
         "hold": null,
-        "led": null
+        "led": null,
+        "label": null
       },
       "description": "What Rec does (`press`, `hold`) and what its LED shows (`led`). By default it switches `profiles`; its LED shows\nthe profile, or else a recording. An indicator alone (`rec = \"playing\"`) sets the LED."
     },
@@ -3857,7 +3873,8 @@
       "default": {
         "press": null,
         "hold": null,
-        "led": null
+        "led": null,
+        "label": null
       },
       "description": "What Select does (`press`, `hold`) and what its LED shows (`led`). By default it makes the device the default\n(with `device` or `choices`) or starts `launch`, and its LED shows that. `true`/`false` stand for that or nothing."
     },
@@ -3883,7 +3900,8 @@
       "default": {
         "press": null,
         "hold": null,
-        "led": null
+        "led": null,
+        "label": null
       },
       "description": "What Solo does (`press`, `hold`) and what its LED shows (`led`). By default nothing. An indicator alone (`solo =\n\"muted\"`) sets the LED."
     },

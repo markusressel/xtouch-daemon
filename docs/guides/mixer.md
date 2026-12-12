@@ -1,0 +1,192 @@
+# Mixer
+
+The mixer is a window with the volume of everything that makes or takes sound on your computer: each application that
+plays or records, your headphones and speakers, your microphone. It works like pavucontrol. Each of them is a row with
+its name, a volume bar, a meter and a few buttons.
+
+The daemon is the program in the background that drives the control surface. Its
+[channels](../configuration/channels/index.md) are what your configuration puts on the strips of the control surface,
+e.g. your browsers or your headphones. While the daemon runs, the mixer also shows these channels and which strip of the
+control surface shows what.
+
+![The mixer with the daemon running: the channels, the applications, the recording and the outputs, with the details of the headphones open](../images/xtouch-mixer.png)
+
+## Start it
+
+Start "X-Touch Extender Mixer" from the menu of your desktop, or run `xtouch-mixer` in a terminal. The mixer is
+installed together with the [GUI](gui.md) (the editor of your configuration, a window of its own):
+
+- On Arch Linux, install the package `xtouch-daemon-gui-bin`.
+- From the source, install the extra `gui` (see [Install](../getting-started/install.md#the-gui)).
+
+The GUI opens the mixer with *View > Mixer*, and the mixer opens the GUI with the gear at the bottom right.
+
+The mixer needs no running daemon and no control surface: on a laptop it is a mixer of its own. It needs PipeWire with
+`pipewire-pulse`, and `pw-record` for its meters. The command `xtouch-daemon mixer` starts the same window.
+
+## The rows
+
+The rows stand one under the other in sections; the wheel scrolls them. Each section starts with its name and the number
+of its rows:
+
+- **Channels**: the channels of your configuration (what the strips of the control surface control), only while the
+  daemon runs. The rows a channel controls stand under it, and the other sections become "Other playback", "Other
+  recording" and so on (see [Channels from the daemon](#channels-from-the-daemon)).
+- **Playback**: the applications that play sound. A notification sound doesn't get a row: it is gone in a moment.
+- **Recording**: the applications that record, e.g. a voice chat that hears your microphone.
+- **Outputs**: your headphones, speakers and other outputs.
+- **Inputs**: your microphones and other inputs.
+
+Click the heading of a section to fold it: its rows go, and the heading keeps the number of its rows and says in one
+line what it holds, e.g. "Firefox, Spotify" for Playback, or "Default: Headphones" for Outputs. Click it again to show
+the rows. With the keyboard, Tab moves to a heading and Space or Enter folds it. The mixer remembers which sections are
+folded.
+
+### An application that stops
+
+When an application stops playing, its row stays a while, so it doesn't jump out of the list. A browser, for example,
+ends the sound of a paused video a few seconds after the pause. The row of such an application is dim. A badge
+beside its name says why it stays and how long, e.g. "Paused · 4:12", and its fill in the color of the row shrinks
+until the row goes:
+
+- While the application has a paused media player (the pause of a video or a song), its row stays 5 minutes.
+- Then, or right away when it just stopped, it stays 10 seconds more.
+
+The volume bar and Mute of such a row still work: the application gets them when it plays again. A change starts its
+time again.
+
+A row has, from the left:
+
+- **A colored bar**: without the daemon, its color says the section: cyan for an application that plays, magenta for
+  one that records, blue for an output, red for an input. While the daemon runs, a row that one of your channels
+  controls has the color of that
+  channel instead: if your configuration has a blue channel `browser` for Firefox (see [Application
+  channels](../configuration/channels/applications.md)), the bar of Firefox is blue. A dim bar and name mean that no
+  sound flows: the application paused, or the output sleeps.
+- **The name**, and under it what plays ("Daft Punk – Veridis Quo"), or "Default" and the port of an output.
+- **The volume bar**, filled in a softer shade of the color of the row up to the volume, with small ticks every 25 %, the one at 100 %
+  taller. Above 100 % PipeWire
+  amplifies the sound, up to 150 %. How to change it is below.
+- **The meter**: the 8 [LEDs](../configuration/strip/leds.md) of a strip of the control surface, stacked from the
+  bottom: 4 green, 3 orange, and the red clip LED on top. It shows the level of what you hear from the row, after its
+  volume and Mute. The level isn't the volume: a loud song lights orange LEDs at 50 %, and the red LED lights only when
+  the sound clips. The loudest LED stays lit for a second.
+- **The volume** in percent, and under it in decibels (dB): 0.0 dB at 100 %, −∞ dB at 0 %.
+- **Mute**: the speaker (or microphone) turns red while muted.
+- **Default**, on an output or input: the check turns green while new sound goes there; click it to make it the default.
+- **The dropdown** of an application: the output it plays to. Pick another one to move it there. A recording has the
+  input it records.
+- **The tag**: the number of the strip of the control surface that shows the same thing at the moment, in the color of
+  its LCD, while the daemon runs.
+- **The arrow** at the end opens the details of the row (a click on the name does too): the volume in decibels, the
+  balance between left and right (a bar like the volume, with its tallest tick in the middle), the port (headphones or
+  line out) and the profile of the sound card (analog, digital, a Bluetooth codec).
+
+To change a volume with the mouse:
+
+- **Drag** the bar anywhere: the volume moves by as much as the mouse moves, so a click alone changes nothing. Near 100
+  % it snaps to 100 %. Hold Shift for a drag five times finer, without the snap.
+- **Turn the wheel** over the bar: 5 % per step, 1 % with Shift. Elsewhere in the window the wheel scrolls.
+- **Double-click** the bar to set 100 %.
+
+With the keyboard, Tab moves to a bar. The arrow keys step it by 5 % (1 % with Shift), Page Up and Page Down by 10 %,
+Home sets 0 % and End 100 %. The tooltip of a bar says the volume in percent and decibels.
+
+In a window narrower than about 640 pixels, a row takes two lines: the volume bar goes under the name, and the dropdown
+goes into the details.
+
+To move an application to another output, drag its name onto the row of that output. A recording moves to another input
+the same way.
+
+**The sound cards** button in the bar at the bottom lists every sound card with its profile, also the cards whose outputs aren't there
+in the profile they are in now.
+
+## Channels from the daemon
+
+While the daemon runs, the mixer shows more:
+
+- **The tag** of each row that a strip of the control surface shows: its number, in the color of its LCD. The LCDs of
+  the control surface tell what the strips show; the tags find their rows in the mixer.
+- **The section Channels**: a row per channel of your configuration, with the volume of the channel. Under each channel
+  stand the rows it controls, indented, with a thin line from the channel: first the applications that play, then
+  those that record, then its output or input. A channel with choices, e.g. `main_output` with Phones, Speaker and
+  Buds, has a row per choice under it, in the order of its choices. Each is a full row with a volume bar:
+    - The choice it controls now says "Active", with the volume and meter of its output.
+    - Another choice whose output is there (Buds that are connected) says "Not active", with the live volume and meter
+      of that output: something may play there directly.
+    - A choice a profile switch away (Speaker while the sound card is in the profile of Phones) says "Not active" with
+      the volume its output had last. A volume you set there goes to the output when it comes.
+    - A choice that isn't connected (Liberty) says so; its volume bar is off.
+
+    The check of a choice that isn't active switches the channel to it, as Select does on the control surface. A
+    recording stands under the channel of the same application's playback, e.g. Discord's microphone under your channel
+    `voip`. A row stands under one channel only.
+- **Other playback, Other recording, Other outputs, Other inputs**: the rows that no channel controls, with a grey
+  bar. They show at a glance which applications and sound devices no strip of the control surface handles yet.
+- **The chevron** of a channel folds the rows under it, or shows them again. The mixer remembers it per channel.
+- **Rows that move**: when a channel switches to another output (`main_output` from Phones to Buds), the output
+  glides from under the channel to Other outputs, and Buds glides under the channel. A channel with
+  choices, e.g. `main_output` with Phones, Speaker and Buds, has them in its dropdown. Pick one to switch to it, as
+  Select does on the control surface. The strip of the control surface shows the new label at once. If the new choice
+  needs another profile of the sound card (e.g. analog instead of digital), the daemon switches it, and your browser
+  keeps playing. A choice that is not there (Buds are off) is dim.
+- **Even loudness** in the details of a channel with [even loudness](loudness.md) turns it on and off, with its profile
+  (`music`, `movies`, `speech`).
+- **Custom channels** (see [Custom channels](../configuration/channels/custom.md)), e.g. a channel `screen_left` that
+  sets the brightness of your left screen, have a cog for an icon and no rows under them: they play no sound. Their
+  volume bar sets their value as their fader does, from its `min` (empty bar) to its `max` (full bar), and the value
+  beside it is written as its `format` says, e.g. `72%`. The meter shows the level of its `meter`, if it has one. Its
+  Mute, Solo, Rec and Select are buttons of the row, but only those with a `press`, named by their `label` if they
+  have one. A click does what a press on the control surface does, and a button lights while its LED does.
+
+A channel's volume, Mute and choices in the mixer act through the daemon, as the fader and buttons of its strip on the
+control surface do. So the control surface and Home Assistant follow. A daemon that started before the mixer was
+installed tells no volumes: the volume bars of its channels are dim (their tooltip says why), and only their choices
+work until you restart the daemon. The rows of the other sections change the sound server directly, and the daemon
+follows them, as it follows pavucontrol.
+
+While even loudness is on for a channel, its applications play through a filter of the daemon, which evens out their
+loudness. The rows of these applications say "Even loudness" instead of an output, and they can't be moved until you
+turn even loudness off on that channel.
+
+## How rows look
+
+- **In use**: something plays or records, or the output a channel plays to now. Its name is bright and its volume
+  bar is filled in its color.
+- **Not in use**: nothing plays or records, or a choice that isn't active. Its name is grey and its volume bar nearly
+  grey; it works all the same.
+
+A channel is in use while one of the rows under it is: the `browser` channel while the browser plays, the `mic`
+channel while an application records your microphone. An output channel is also in use while it is the default
+output. A microphone that nothing records is not in use, even as the default input.
+- **Out of reach**: an output that isn't connected. Its name and color bar are faint, and its volume bar is off.
+
+A muted row has a red speaker, and a row that stays after its sound ended has a badge (see above).
+
+## Related rows
+
+Rest the mouse on the color bar at the left of a row, or on the number of its strip, and the rows related to it stay
+bright while the others dim:
+
+- On a channel: the rows under it.
+- On an application: its channel with the channel's other rows, and the output it plays to (the input it records).
+- On an output or input: its channel, and the applications that play to it or record it.
+
+The rows dim only after the mouse rests on a row for a moment, so a mouse that crosses the list doesn't make them
+flicker. Nothing dims while you drag a volume or a name.
+
+## The view
+
+Buttons at the right of the bar at the bottom change the view; the mixer remembers them:
+
+- **The meters**: switched off, the mixer captures no sound at all. Switched on, it measures the level of the rows in
+  view. A meter never wakes a sound device: it shows a level only while an application plays or records there anyway. So
+  it doesn't keep Bluetooth headphones awake, and it doesn't light the microphone indicator of the desktop.
+- **The zoom** (Ctrl++, Ctrl+−, Ctrl+0 for 100 %): the size of everything in the window. It is the zoom of the GUI too:
+  a new zoom starts the window again, and the GUI takes it when it starts next.
+- **Compact** (Ctrl+M): low rows on one line, without the second line of the names and without the decibels (the tooltip
+  of the bar says them); in a narrow window also without the volume in percent. The compact window keeps its own
+  size, so it stays small in a corner while the full window stays big.
+- **On top** (Ctrl+T): the window stays over the other windows, e.g. small in a corner of a laptop's screen.
+
+![The compact mixer](../images/xtouch-mixer-compact.png)

@@ -147,6 +147,12 @@ def menus(rail: list[tuple[str, str]]) -> list[Entry]:
                 submenu("Device &at", place_entries("device")),
                 submenu("Log a&t", place_entries("log")),
                 entry("labels", "&Names of the pages", checkable=True),
+                entry(
+                    "mixer",
+                    "&Mixer",
+                    "Ctrl+Shift+M",
+                    description="The volumes of the applications, outputs and inputs, in a window of its own",
+                ),
                 SEPARATOR,
                 submenu(
                     "&Theme",

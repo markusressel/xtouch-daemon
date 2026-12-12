@@ -19,16 +19,55 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `--toggle Phones,Buds` steps through some choices only; from another choice it goes back to the one of them chosen
   last. `--wait` returns once the switch is done, and the exit codes tell a refusal (1), none there (3), no daemon (4)
   and a daemon that is too old (5) apart. `channel` alone lists the channels and their choices, also as `--json`.
+- `xtouch-daemon channel CHANNEL volume 40` (or `+5`, `-5`), `mute [on|off|toggle]`, `loudness [on|off|toggle]` and
+  `loudness-profile NAME|--next` change a channel as its fader, Mute and buttons do, also while it is on no strip.
+  `channel` shows the volume, Mute and even loudness of each channel, and its `--json` (and the live view) more about
+  each one: its type, label, color, outputs or inputs, and playback streams.
 
+- The mixer (`xtouch-mixer`, also `xtouch-daemon mixer`, "X-Touch Extender Mixer" in the menu of the desktop): a window
+  with a row per application that plays or records, per output and per input, as in pavucontrol: a bar in the color of
+  the channel that takes it, its name, a volume bar with ticks every 25 % (taller at 100 %), the volume in percent and dB, the device's 8-LED meter
+  upright beside it, Mute, Default and the dropdown of the output it plays to. A drag moves the volume from where it
+  started (a click alone changes nothing) and snaps to 100 %; the wheel over the bar steps 5 % (Shift: 1 %), and the
+  keys work too. A click on a row opens its details: decibels, balance, port, card profile, even loudness. A stream
+  moves to another output when you drag it there. A narrow window puts a row on two lines. While the daemon runs, it
+  adds its channels with their choices and even loudness, which it switches through the daemon as the buttons of a strip
+  do (of a daemon started before, only the choices), and the number of the strip of the control surface that shows a row. The zoom is the GUI's
+  (Ctrl++, Ctrl+−). Compact rows and a window that stays on top suit a laptop. It replaces the page Mixer of the
+  prototype: *View > Mixer* in the editor opens it.
+  A click on the heading of a section folds it: the heading keeps its count and a line of what it holds. An
+  application that stops keeps its row a while (5 minutes while its media player is paused, then 10 seconds), dim, with
+  the time left and a shrinking bar; a volume or Mute set on it goes to its next stream. A volume that changes outside
+  the mixer follows within 70 ms, and the fill of the volume bars is a softer shade of the row's color.
+  While the daemon has channels, the rows each channel controls stand under it (a recording under the channel of its
+  application's playback), with a chevron that folds them; the rest go into "Other playback", "Other recording",
+  "Other outputs" and "Other inputs", with a grey bar. A row that changes its channel glides to its new place. The
+  mouse resting on a row dims the rows not related to it.
+  A channel with choices has a full row per choice under it: the active one, others with the live volume of their
+  output, a volume set on one that isn't there goes to its output when it comes; its check switches to it. Rows in
+  use, not in use and out of reach look apart. The rows related to one dim the others only while the mouse is on its
+  color bar or strip tag. The channel shows its name with the choice under it. A held row says why and how long on a
+  badge beside its name, also in compact rows. The live view tells each channel's `name`, the devices of its choices
+  (`choice_devices`, `choice_patterns`), and the volume each remembered device had when it went.
+  A channel looks in use while something plays or records through it, or while it is the default output; a
+  microphone nothing records is not in use. A custom channel has its own volume bar for its value (written in its
+  `format`), the level of its `meter`, and its buttons that have a `press`, all through the daemon: the live view
+  tells their `value`, `level` and `buttons`, and `Act` takes `value` and `press` (feature `custom`).
+  On the light theme, a color bar and a volume fill too pale for the window (a white or yellow channel) have a thin
+  grey outline.
+- A button takes a `label`, the name of what it does, e.g. `mute = { press = { run = "..." }, label = "Black" }`.
+  The mixer shows it on the button of a custom channel, the tooltip of the button on the virtual device starts with it,
+  and the editor has a field for it. The live view tells it with each button of a custom channel.
 - GUI: Help → About shows the version, the license, links to the project and to report an issue, and the versions of
   Python, Qt and PyQt the GUI runs on, in a dialog centered on the window.
 
 ### Fixed
 
+- GUI: a row of a list that came back and moved at once (e.g. an output whose card switched profile while its
+  channel switched) stayed faded out, an empty gap: a row that moves now always ends whole.
 - A switch of a channel with choices (Select, `channel ... choose`, Home Assistant) keeps the new choice until the
   sound server reports its output as the default, for at most 3 seconds. Before, the strip went back to the old
   choice for a moment, and its fader and volume jumped there and back.
-
 - Loudness filter: Mute of an `apps` strip with `loudness` also shows when you mute all its applications elsewhere
   (e.g. in a mixer): the LED lights, and Mute on the control surface unmutes them again. Before, only a mute of the
   filter showed.

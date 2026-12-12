@@ -13,9 +13,12 @@ from PyQt6.QtGui import QColor, QFont, QFontInfo, QGuiApplication
 from xtouch_daemon.gui.domain.tokens import (
     CONTROL_HEIGHT,
     DISABLED_OPACITY,
+    FAINT_OPACITY,
+    FOCUS_DIM,
     FOCUS_WIDTH,
     HARDWARE,
     LCD_COLORS,
+    PALE_CONTRAST,
     THEMES,
     DotSize,
     IconSize,
@@ -29,6 +32,7 @@ from xtouch_daemon.gui.domain.tokens import (
     Tip,
     TypeScale,
     Wash,
+    contrast,
 )
 from xtouch_daemon.gui.quick.forms import help as help_markup
 
@@ -92,6 +96,18 @@ class Theme(QObject):
         """The backlights of the LCDs, by their names in the file."""
         return {name: QColor(value) for name, value in LCD_COLORS.items()}
 
+    @pyqtProperty("QVariantMap", notify=modeChanged)
+    def lcdEdge(self) -> dict[str, QColor]:  # pyright: ignore[reportRedeclaration]
+        """
+        The outline of each backlight as a color bar or fill: `pale_edge` for one too pale on the surface of the theme
+        (white and yellow on light), transparent for the others.
+        """
+        colors = THEMES[self._mode]
+        return {
+            name: QColor(colors.pale_edge if contrast(value, colors.surface) < PALE_CONTRAST else "#00000000")
+            for name, value in LCD_COLORS.items()
+        }
+
     @pyqtProperty("QVariantMap", constant=True)
     def layer(self) -> dict[str, float]:  # pyright: ignore[reportRedeclaration]
         """
@@ -104,9 +120,18 @@ class Theme(QObject):
     def wash(self) -> dict[str, float]:  # pyright: ignore[reportRedeclaration]
         """
         The alpha of a hue over a surface, for the fill of a pill, a chip or a tone box: `rest`, `hover` and `press`
-        (for one that can be clicked), and `outline` for its edge: `Theme.tint(hue, Theme.wash.rest)`.
+        (for one that can be clicked), and `outline` for its edge: `Theme.tint(hue, Theme.wash.rest)`; `fill`,
+        `fillMuted` and `fillInactive` for the fill of a volume bar over its track.
         """
-        return {"rest": Wash.REST, "hover": Wash.HOVER, "press": Wash.PRESS, "outline": Wash.OUTLINE}
+        return {
+            "rest": Wash.REST,
+            "hover": Wash.HOVER,
+            "press": Wash.PRESS,
+            "outline": Wash.OUTLINE,
+            "fill": Wash.FILL,
+            "fillMuted": Wash.FILL_MUTED,
+            "fillInactive": Wash.FILL_INACTIVE,
+        }
 
     # -- sizes ----------------------------------------------------------------------------------------------------
 
@@ -141,10 +166,18 @@ class Theme(QObject):
         """
         The sizes in px of the parts of controls: `checkBox`, `switchWidth`, `switchHeight`, `switchKnob`,
         `switchKnobPressed`, `switchInset`, `sliderHandle`, `sliderTrack`, `sliderLength`, `scrollBarIdle`,
-        `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
-        `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`,
-        `windowWidth`, `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
-        `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth` and `appIcon`.
+        `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`, `menuTextWidth`,
+        `actionMenuWidth`, `actionMenuHeight`, `idFieldWidth`, `paneGripWidth`, `paneGripHeight`, `windowWidth`,
+        `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
+        `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth`, `appIcon`, and those of the mixer:
+        `mixerCompactWidth`, `mixerContentMaximum`, `mixerNarrow`, `mixerWide`, `mixerRowHeight`, `mixerRowCompact`,
+        `mixerRowTwoLines`, `mixerSectionHeight`, `mixerAccentWidth`, `mixerAccentHeight`, `mixerAccentHover`,
+        `mixerNameWidth`,
+        `mixerNameNarrow`, `mixerRouteWidth`, `mixerRouteNarrow`, `mixerPercentWidth`, `mixerDetailsLabel`,
+        `mixerDetailsField`, `mixerLedWidth`, `mixerLedHeight`, `mixerLedGap`, `mixerLedCompact`, `mixerLedGapCompact`,
+        `mixerIndent`, `mixerTreeLine`, `mixerTagWidth`, `mixerTagHeight`; and of the volume bar:
+        `volumeHeight`, `volumeTrack`,
+        `volumeCapWidth`, `volumeCapHeight`, `volumeCapHover`, `volumeNotch`, `volumeTick`, `volumeTickWidth`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -180,6 +213,42 @@ class Theme(QObject):
             "configurationMinimumHeight": Size.CONFIGURATION_MINIMUM_HEIGHT,
             "dialogWidth": Size.DIALOG_WIDTH,
             "appIcon": Size.APP_ICON,
+            "mixerCompactWidth": Size.MIXER_COMPACT_WIDTH,
+            "mixerContentMaximum": Size.MIXER_CONTENT_MAXIMUM,
+            "mixerNarrow": Size.MIXER_NARROW,
+            "mixerWide": Size.MIXER_WIDE,
+            "mixerRowHeight": Size.MIXER_ROW_HEIGHT,
+            "mixerRowCompact": Size.MIXER_ROW_COMPACT,
+            "mixerRowTwoLines": Size.MIXER_ROW_TWO_LINES,
+            "mixerSectionHeight": Size.MIXER_SECTION_HEIGHT,
+            "mixerAccentWidth": Size.MIXER_ACCENT_WIDTH,
+            "mixerAccentHeight": Size.MIXER_ACCENT_HEIGHT,
+            "mixerAccentHover": Size.MIXER_ACCENT_HOVER,
+            "mixerNameWidth": Size.MIXER_NAME_WIDTH,
+            "mixerNameNarrow": Size.MIXER_NAME_NARROW,
+            "mixerRouteWidth": Size.MIXER_ROUTE_WIDTH,
+            "mixerRouteNarrow": Size.MIXER_ROUTE_NARROW,
+            "mixerPercentWidth": Size.MIXER_PERCENT_WIDTH,
+            "mixerDetailsLabel": Size.MIXER_DETAILS_LABEL,
+            "mixerDetailsField": Size.MIXER_DETAILS_FIELD,
+            "mixerLedWidth": Size.MIXER_LED_WIDTH,
+            "mixerLedHeight": Size.MIXER_LED_HEIGHT,
+            "mixerLedGap": Size.MIXER_LED_GAP,
+            "mixerLedCompact": Size.MIXER_LED_COMPACT,
+            "mixerLedGapCompact": Size.MIXER_LED_GAP_COMPACT,
+            "mixerIndent": Size.MIXER_INDENT,
+            "mixerTreeLine": Size.MIXER_TREE_LINE,
+            "paleEdge": Size.PALE_EDGE,
+            "volumeHeight": Size.VOLUME_HEIGHT,
+            "volumeTrack": Size.VOLUME_TRACK,
+            "volumeCapWidth": Size.VOLUME_CAP_WIDTH,
+            "volumeCapHeight": Size.VOLUME_CAP_HEIGHT,
+            "volumeCapHover": Size.VOLUME_CAP_HOVER,
+            "volumeNotch": Size.VOLUME_NOTCH,
+            "volumeTick": Size.VOLUME_TICK,
+            "volumeTickWidth": Size.VOLUME_TICK_WIDTH,
+            "mixerTagWidth": Size.MIXER_TAG_WIDTH,
+            "mixerTagHeight": Size.MIXER_TAG_HEIGHT,
         }
 
     @pyqtProperty("QVariantMap", constant=True)
@@ -196,6 +265,21 @@ class Theme(QObject):
     def disabledOpacity(self) -> float:  # pyright: ignore[reportRedeclaration]
         """The opacity of a control that is switched off."""
         return DISABLED_OPACITY
+
+    @pyqtProperty(float, constant=True)
+    def faintOpacity(self) -> float:  # pyright: ignore[reportRedeclaration]
+        """The opacity of what can't be used now and only keeps its place."""
+        return FAINT_OPACITY
+
+    @pyqtProperty(float, constant=True)
+    def focusDim(self) -> float:  # pyright: ignore[reportRedeclaration]
+        """The opacity of the rows of the mixer not related to the row under the mouse."""
+        return FOCUS_DIM
+
+    @pyqtProperty(int, constant=True)
+    def focusDelay(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Ms the mouse rests on a row before the others dim, and after it leaves before they light up again."""
+        return Motion.FOCUS_DELAY
 
     @pyqtProperty(int, constant=True)
     def controlHeight(self) -> int:  # pyright: ignore[reportRedeclaration]
@@ -237,6 +321,11 @@ class Theme(QObject):
         return Motion.RESIZE if self._motion else 0
 
     @pyqtProperty(int, notify=motionChanged)
+    def follow(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Ms of a value that follows live state (a volume while a fader moves); 0: it jumps."""
+        return Motion.FOLLOW if self._motion else 0
+
+    @pyqtProperty(int, notify=motionChanged)
     def pulse(self) -> int:  # pyright: ignore[reportRedeclaration]
         """Ms of one wave of a placeholder while it waits; 0: it stands still."""
         return Motion.PULSE if self._motion else 0
@@ -245,6 +334,11 @@ class Theme(QObject):
     def placeholderDelay(self) -> int:  # pyright: ignore[reportRedeclaration]
         """Ms a page or form may take to build before its placeholder shows (a faster build shows none)."""
         return Motion.PLACEHOLDER_DELAY
+
+    @pyqtProperty(int, constant=True)
+    def meterHold(self) -> int:  # pyright: ignore[reportRedeclaration]
+        """Ms the loudest LED of a meter stays lit after the level falls; also with the motion off."""
+        return Motion.METER_HOLD
 
     @pyqtProperty(int, constant=True)
     def tipDelay(self) -> int:  # pyright: ignore[reportRedeclaration]

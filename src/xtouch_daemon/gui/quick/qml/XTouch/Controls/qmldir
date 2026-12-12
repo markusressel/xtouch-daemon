@@ -43,3 +43,4 @@ BannerReveal 1.0 BannerReveal.qml
 Dip 1.0 Dip.qml
 RemoveButton 1.0 RemoveButton.qml
 Skeleton 1.0 Skeleton.qml
+VolumeBar 1.0 VolumeBar.qml

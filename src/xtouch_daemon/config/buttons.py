@@ -28,6 +28,8 @@ from xtouch_daemon.config.bindings import (
 )
 from xtouch_daemon.config.values import INDICATORS, LAUNCH_WHEN_RUNNING_HELP, Command, Indicator
 
+BUTTON_LABEL_LENGTH = 24
+"""The most characters of the `label` of a button: a button of the mixer, not an LCD."""
 HOLD_TIME = 0.5
 """Seconds a button is held before its `hold` acts; a shorter press does `press`."""
 
@@ -158,6 +160,11 @@ class ButtonConfig(Model):
     What its LED shows. A `watch` or a `poll` lights it with each line `on`, `1`, `true` or `yes`, and flashes it on
     `flash`. An entity lights it while it is `on`, `open`, `playing` or `home`.
     """
+    label: Annotated[str, Field(max_length=BUTTON_LABEL_LENGTH)] | None = None
+    """
+    The name of what the button does, in the mixer and in the tooltip of the virtual device. Without it, the mixer
+    shows the name printed on the button. E.g. `Black`.
+    """
 
 
 def table_of(name: str, value: object) -> object:
@@ -192,6 +199,8 @@ class ButtonSetup:
     press: Action = "off"
     hold: Action = "off"
     led: LedWord | LineBinding = "off"
+    label: str | None = None
+    """The name of what it does (`ButtonConfig.label`), None for none."""
 
     @property
     def acts(self) -> bool:
@@ -227,7 +236,7 @@ def resolved(button: ButtonConfig, default: ButtonSetup) -> ButtonSetup:
     led = default.led if button.led is None else button.led
     if led == "press" and isinstance(press, EasyEffectsBinding):
         led = press
-    return ButtonSetup(press, default.hold if button.hold is None else button.hold, led)
+    return ButtonSetup(press, default.hold if button.hold is None else button.hold, led, button.label)
 
 
 def indicator(led: LedWord | LineBinding) -> Indicator | None:

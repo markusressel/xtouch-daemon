@@ -21,7 +21,7 @@ VERSION = 2
 """Changes when a line means something else; a client ignores lines of another version."""
 
 
-FEATURES = ("preview", "mode", "override", "play", "situation", "on_device", "test", "log", "act")
+FEATURES = ("preview", "mode", "override", "play", "situation", "on_device", "test", "log", "act", "mix", "custom")
 """The requests this daemon takes. An older daemon tells none, so the GUI knows that it can't preview."""
 
 
@@ -299,6 +299,20 @@ class SlotsState:
 
 
 @dataclass(frozen=True)
+class ButtonView:
+    """A button of a custom channel that does something when pressed: what `Act` "press" can do to it."""
+
+    name: str
+    """The button: `select`, `rec`, `solo` or `mute`."""
+    tip: str
+    """What a press does, in a sentence, e.g. "Runs a program of your own."."""
+    led: str = "off"
+    """Its LED as the strip shows it: "off", "on" or "flash"."""
+    label: str = ""
+    """The name of what it does (`label` of the button in the configuration); empty for none."""
+
+
+@dataclass(frozen=True)
 class ChannelView:
     """A channel of the configuration, whether a strip shows it or not: what `Act` can do to it."""
 
@@ -312,6 +326,46 @@ class ChannelView:
     """The choice it shows, or switches to; None while none is there, or without choices."""
     choosing: bool = False
     """Whether a switch to `choice` is on its way (its card switches profile, or it becomes the default)."""
+    kind: str = ""
+    """The type of the channel in the configuration (`output`, `apps`, `homeassistant`, ...); empty if not known."""
+    label: str = ""
+    """What the top line of its strip names it; empty for none."""
+    color: str = ""
+    """The color of its LCD (`ColorName`, e.g. `cyan`), also while it is idle; empty for none."""
+    volume: int | None = None
+    """The volume, in percent, it shows (a set one before the sound server confirms it); None while idle or without."""
+    muted: bool | None = None
+    """Whether it is muted; None while idle or without a volume."""
+    devices: tuple[str, ...] = ()
+    """The node names of the output or input it controls now."""
+    streams: tuple[int, ...] = ()
+    """The indexes of the playback streams it controls now (not the stream out of its loudness filter)."""
+    loudness: bool | None = None
+    """Whether its even loudness is on; None for a channel without even loudness."""
+    loudness_profile: str | None = None
+    """The profile of its even loudness (`music`, `movies`, `speech`); None without even loudness."""
+    name: str = ""
+    """
+    Its name as the configuration gives it: the `label` of the channel, else its id (the label of a channel with
+    choices names the choice). Empty from a daemon that doesn't tell it.
+    """
+    choice_devices: tuple[str, ...] = ()
+    """The node name of the device of each of its `choices`, in their order; empty for one whose device isn't there."""
+    choice_patterns: tuple[str, ...] = ()
+    """The `device` of each of its `choices` in the configuration (a name, a description or a wildcard)."""
+    value: float | None = None
+    """
+    The value of the fader of a custom channel (else of its encoder), in its own units between `value_min` and
+    `value_max`; None while it is not known, or for a channel without one. `Act` "value" sets it.
+    """
+    value_min: float = 0.0
+    value_max: float = 1.0
+    value_text: str = ""
+    """The value as its `format` writes it, e.g. `72%`; empty while it is not known."""
+    level: float | None = None
+    """The level of the `meter` of a custom channel, 0..1; None without one, or while it is not known."""
+    buttons: tuple[ButtonView, ...] = ()
+    """The buttons of a custom channel that do something when pressed (`Act` "press"), in the order of the strip."""
 
 
 @dataclass(frozen=True)
@@ -545,6 +599,10 @@ class KnownDevice:
     """The profile the card was in when the device was there: the one that makes it."""
     seen: float
     """When it was there last, in seconds since the epoch."""
+    volume: int | None = None
+    """Its volume, in percent, when it went last (kept now and then while it stays); None before that."""
+    muted: bool | None = None
+    """Whether it was muted when it went last; None before that."""
 
 
 @dataclass(frozen=True)

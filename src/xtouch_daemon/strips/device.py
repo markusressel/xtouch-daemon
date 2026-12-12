@@ -395,6 +395,11 @@ class ChoiceStrip(DeviceStrip):
             env.bridge.watch(self.ha_select, lambda _: self._publish_choice())
             env.bridge.watch_commands(self.ha_select, self._chosen_in_home_assistant)
 
+    @property
+    def choice_devices(self) -> tuple[str, ...]:
+        """The node name of the device of each choice, empty for a choice whose device isn't there."""
+        return tuple(self._devices[index].name if index in self._devices else "" for index in range(len(self.choices)))
+
     # -- which choice -----------------------------------------------------------------------------------------------
 
     def _device_of(self, state: AudioState, choice: ChoiceConfig) -> Device | None:

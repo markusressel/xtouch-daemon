@@ -61,6 +61,16 @@ class Motion:
     """A card that grows or shrinks, or a row that comes or goes, in ms."""
     FADE = 150
     """A change of the look that fades (a color, a text, a page), in ms."""
+    METER_HOLD = 1000
+    """How long the loudest LED of a meter stays lit after the level falls, in ms: it is not motion, it stays with
+    the motion off."""
+    FOLLOW = 70
+    """A value that follows live state, e.g. a volume while a fader of the control surface moves, in ms: shorter than
+    the 100 ms between two updates at 10 Hz, so it arrives before the next one and never lags behind."""
+    FOCUS_DELAY = 150
+    """How long the mouse rests on a row of the mixer before the rows not related to it dim, and before they light up
+    again after it leaves, in ms: a mouse that crosses the rows doesn't make them flicker. Not motion: it stays with
+    the motion off."""
     PULSE = 1400
     """One wave of a placeholder while it waits (a row brightens and dims, the next a little later), in ms: what
     moves says that something is coming."""
@@ -79,6 +89,10 @@ FOCUS_WIDTH = 2
 
 DISABLED_OPACITY = 0.6
 """The opacity of a control that is switched off."""
+FAINT_OPACITY = 0.3
+"""The opacity of what can't be used now and only keeps its place, e.g. the color bar of an output not connected."""
+FOCUS_DIM = 0.38
+"""The opacity of the rows of the mixer not related to the row under the mouse."""
 
 
 class Size:
@@ -135,6 +149,68 @@ class Size:
     """The least size of the configuration between the panels at its sides, above and under it."""
     DIALOG_WIDTH = 460
     """The widest a dialog gets: a card, not a page."""
+    MIXER_WINDOW_WIDTH = 960
+    MIXER_WINDOW_HEIGHT = 720
+    """The size the mixer opens with the first time, as far as the screen allows."""
+    MIXER_COMPACT_WIDTH = 520
+    MIXER_COMPACT_HEIGHT = 640
+    """The size of the compact mixer the first time: a side of a laptop's screen."""
+    MIXER_CONTENT_MAXIMUM = 1120
+    """The widest the rows get: a wide window keeps them in the middle, the parts of a row close together."""
+    MIXER_NARROW = 640
+    """Below this width a row takes two lines, and its dropdown goes into its details."""
+    MIXER_WIDE = 1000
+    """From this width the name and the dropdown of a row are wider."""
+    MIXER_ROW_HEIGHT = 48
+    MIXER_ROW_COMPACT = 34
+    MIXER_ROW_TWO_LINES = 76
+    """A row of the mixer: one line, compact (without the subtitle), and two lines in a narrow window."""
+    MIXER_SECTION_HEIGHT = 40
+    """The heading of a section, with the room above it."""
+    MIXER_ACCENT_WIDTH = 4
+    MIXER_ACCENT_HEIGHT = 26
+    MIXER_ACCENT_HOVER = 6
+    """The color bar of a row under the mouse: wider, it shows the rows that belong together."""
+    """The bar at the left of a row in the color of the channel that takes it (the LCD of its strip)."""
+    MIXER_NAME_WIDTH = 240
+    MIXER_NAME_NARROW = 150
+    MIXER_ROUTE_WIDTH = 220
+    MIXER_ROUTE_NARROW = 160
+    """The name of a row and the dropdown of where it plays to, in a wide window and in a narrower one."""
+    MIXER_PERCENT_WIDTH = 64
+    """The volume beside the meter of a row: room for `150 %` and, under it, `+10.6 dB`."""
+    MIXER_DETAILS_LABEL = 120
+    MIXER_DETAILS_FIELD = 320
+    """The labels of the details of a row, and the widest a dropdown or slider of them gets."""
+    MIXER_LED_WIDTH = 6
+    MIXER_LED_HEIGHT = 3
+    MIXER_LED_GAP = 2
+    """An LED of the meter of a row (its 8 LEDs stacked from the bottom), and the gap between two."""
+    MIXER_INDENT = 28
+    """How far a row under a channel stands in from the channel's row."""
+    MIXER_TREE_LINE = 1
+    """The lines from a channel down to the rows under it."""
+    PALE_EDGE = 1
+    """The outline of a color bar or fill too pale for the surface (`pale_edge`)."""
+    MIXER_LED_COMPACT = 2
+    MIXER_LED_GAP_COMPACT = 1
+    """The same in a compact row."""
+    VOLUME_HEIGHT = 28
+    """The height of a volume bar: where the mouse grabs it, taller than what it draws."""
+    VOLUME_TRACK = 4
+    """The height of the track of a volume bar."""
+    VOLUME_CAP_WIDTH = 4
+    VOLUME_CAP_HEIGHT = 16
+    VOLUME_CAP_HOVER = 20
+    """The cap of a volume bar (a fader cap seen from the side), and its height while the mouse is on the bar."""
+    VOLUME_NOTCH = 5
+    VOLUME_TICK = 3
+    VOLUME_TICK_WIDTH = 1
+    """The ticks under the track of a volume bar: the one of the notch (100 %, or the middle of a balance), the others,
+    and their width."""
+    MIXER_TAG_WIDTH = 22
+    MIXER_TAG_HEIGHT = 18
+    """The tag with the number of the strip of the control surface that shows a row."""
 
 
 class IconSize:
@@ -216,6 +292,11 @@ class ThemeColors:
     state: str
     channel: str
     slot: str
+    pale_edge: str
+    """
+    The outline of a color too pale on `surface` (contrast below PALE_CONTRAST, e.g. a white LCD on the light theme),
+    so its bar shows; transparent where none needs one.
+    """
     presence: str
     """
     The colors of the things the configuration is made of (see `Entity`), everywhere in the window: in the help, as
@@ -256,6 +337,7 @@ THEMES = {
         state="#d48fe7",
         channel="#56b6c2",
         slot="#d19a66",
+        pale_edge="#00000000",
         presence="#b5c25a",
     ),
     # GitHub light. text_muted 5.7 (surface) / 6.1 (white); control_border 3.2 / 3.5; on_accent 5.2 on accent, 5.9
@@ -288,9 +370,27 @@ THEMES = {
         state="#8250df",
         channel="#0f7b84",
         slot="#bc4c00",
+        pale_edge="#8c959f",
         presence="#5c6f00",
     ),
 }
+
+PALE_CONTRAST = 1.5
+"""Below this contrast on the surface a color of an LCD gets an outline (`pale_edge`): white and yellow on light."""
+
+
+def luminance(color: str) -> float:
+    """The relative luminance of a color `#rrggbb` (WCAG 2.2)."""
+    channels = [int(color.lstrip("#")[-6:][at : at + 2], 16) / 255 for at in (0, 2, 4)]
+    red, green, blue = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(first: str, second: str) -> float:
+    """The contrast ratio of two colors, 1 to 21 (WCAG 2.2)."""
+    lighter, darker = sorted((luminance(first), luminance(second)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
 
 TINT_ALPHA = 30
 """How strongly a color tints a background (pills, chips, the problems button), of 255."""
@@ -314,6 +414,14 @@ class Wash:
     PRESS = 0.32
     OUTLINE = 0.5
     """An outline or a handle in the hue, softer than the hue itself."""
+    FILL = 0.65
+    """The fill of a volume bar over its track: the hue toned down toward the grey of the track, so a list of bars
+    stays calm; the color bar of the row keeps the full hue, and the cap is bright."""
+    FILL_MUTED = 0.3
+    """The fill of a muted volume bar: far softer than `FILL`, still in its hue."""
+    FILL_INACTIVE = 0.22
+    """The fill of the volume bar of a row not in use (nothing plays, a choice not chosen): nearly the track's grey,
+    a trace of its hue; the cap stays bright, the bar works."""
 
 
 LCD_COLORS = {
@@ -378,6 +486,10 @@ class Hardware:
     badge: str = "#c9283a"
     badge_text: str = "#ffffff"
     """On the problems badge: 5.5:1."""
+    lcd_text: str = LCD_TEXT
+    """The characters of an LCD over its backlight."""
+    lcd_text_off: str = LCD_TEXT_OFF
+    """The characters of a dark LCD."""
 
 
 HARDWARE = Hardware()

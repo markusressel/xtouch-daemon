@@ -10,6 +10,7 @@ from xtouch_daemon.cli.channels import channel
 from xtouch_daemon.cli.configuration import check_config, init_config, schema
 from xtouch_daemon.cli.daemon import run, test
 from xtouch_daemon.cli.editor import gui
+from xtouch_daemon.cli.mixer import mixer
 from xtouch_daemon.cli.modes import mode, status, why
 from xtouch_daemon.cli.mumble import mumble_plugin
 from xtouch_daemon.cli.root import ALLOWED_AS_ROOT, not_as_root
@@ -44,6 +45,7 @@ for command in (
     install_service,
     list_apps,
     list_devices,
+    mixer,
     mode,
     mumble_plugin,
     observe,

@@ -112,6 +112,11 @@ def ring_leds(position: int, mode: str) -> frozenset[int]:
 
 METER_LEDS = (0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 7, 8)
 """How many LEDs each level (0..METER_MAX) lights, as measured on the device."""
+METER_TONES = ("low",) * 4 + ("mid",) * 3 + ("high",)
+"""
+The 8 LEDs of the meter from the bottom, by their color (`Hardware.meter_<tone>`): 4 green and 3 orange for the
+level, and the red clip LED at the top.
+"""
 
 
 def meter_leds(level: int) -> int:

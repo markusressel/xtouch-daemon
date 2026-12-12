@@ -10,6 +10,7 @@ from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.messages import (
     VERSION,
     Act,
+    ButtonView,
     ChannelView,
     EndLog,
     EndPreview,
@@ -68,11 +69,13 @@ def decode(line: bytes) -> Snapshot | None:
 
 
 def encode_known(known: KnownDevices) -> bytes:
-    """The devices the daemon remembers, one line for every client."""
-    return (
-        json.dumps({"known_devices": [asdict(device) for device in known.devices]}, separators=(",", ":")).encode()
-        + b"\n"
-    )
+    """
+    The devices the daemon remembers, one line for every client. Their volumes go apart (`volumes`, in the same order):
+    a client from before them builds a `KnownDevice` of the fields it knows, and ignores `volumes`.
+    """
+    devices = [asdict(device) for device in known.devices]
+    volumes = [[device.pop("volume"), device.pop("muted")] for device in devices]
+    return json.dumps({"known_devices": devices, "volumes": volumes}, separators=(",", ":")).encode() + b"\n"
 
 
 def encode_log(lines: LogLines) -> bytes:
@@ -90,7 +93,13 @@ def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | 
     if "log" in data:
         return LogLines(tuple(LogEntry(**entry) for entry in data["log"]), bool(data.get("backlog", False)))
     if "known_devices" in data:
-        return KnownDevices(tuple(KnownDevice(**device) for device in data["known_devices"]))
+        volumes = data.get("volumes") or [[None, None]] * len(data["known_devices"])
+        return KnownDevices(
+            tuple(
+                KnownDevice(**device, volume=volume, muted=muted)
+                for device, (volume, muted) in zip(data["known_devices"], volumes, strict=False)
+            )
+        )
     if "reply" in data:
         return Reply(data["reply"], bool(data["ok"]), str(data.get("message", "")), data.get("code"), data.get("data"))
     if "twin" in data:
@@ -130,9 +139,39 @@ def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | 
 
 
 def _channel(value: dict[str, Any]) -> ChannelView:
+    # an older daemon tells only the choices
     return ChannelView(
-        value["id"], tuple(value["choices"]), tuple(value["available"]), value["choice"], bool(value["choosing"])
+        value["id"],
+        tuple(value["choices"]),
+        tuple(value["available"]),
+        value["choice"],
+        bool(value["choosing"]),
+        value.get("kind", ""),
+        value.get("label", ""),
+        value.get("color", ""),
+        value.get("volume"),
+        value.get("muted"),
+        tuple(value.get("devices", ())),
+        tuple(value.get("streams", ())),
+        value.get("loudness"),
+        value.get("loudness_profile"),
+        # a daemon before the tree of the mixer tells neither
+        value.get("name", ""),
+        tuple(value.get("choice_devices", ())),
+        tuple(value.get("choice_patterns", ())),
+        # a daemon before custom channels in the mixer tells none of these
+        value.get("value"),
+        float(value.get("value_min", 0.0)),
+        float(value.get("value_max", 1.0)),
+        value.get("value_text", ""),
+        value.get("level"),
+        tuple(_button(button) for button in value.get("buttons", ())),
     )
+
+
+def _button(value: dict[str, Any]) -> ButtonView:
+    # by name: what a newer daemon adds is left out
+    return ButtonView(value["name"], value.get("tip", ""), value.get("led", "off"), value.get("label", ""))
 
 
 def _strips(values: list[dict[str, Any]]) -> tuple[StripState, ...]:

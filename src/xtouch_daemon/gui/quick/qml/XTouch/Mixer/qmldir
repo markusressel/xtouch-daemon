@@ -1,0 +1,14 @@
+module XTouch.Mixer
+MixerWindow 1.0 MixerWindow.qml
+MixerToolbar 1.0 MixerToolbar.qml
+MixerList 1.0 MixerList.qml
+MixerRow 1.0 MixerRow.qml
+RowDetails 1.0 RowDetails.qml
+RouteBox 1.0 RouteBox.qml
+LevelMeter 1.0 LevelMeter.qml
+StripTag 1.0 StripTag.qml
+SectionDivider 1.0 SectionDivider.qml
+HoldBadge 1.0 HoldBadge.qml
+TreeLines 1.0 TreeLines.qml
+SectionHeading 1.0 SectionHeading.qml
+CardsPopover 1.0 CardsPopover.qml

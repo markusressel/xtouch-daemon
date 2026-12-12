@@ -132,9 +132,12 @@ class FakePulse:
             source_output(22, PA_INVALID_INDEX, {}, name="per stream"),
             # the monitor of an output that is gone
             source_output(23, 6, {"application.name": "recorder"}),
-            # level meters (pavucontrol's, the daemon's own) don't count
+            # level meters (pavucontrol's, the daemon's and the mixer's own) don't count
             source_output(24, 4, {"media.name": "Peak detect", "stream.monitor": "true"}),
             source_output(25, 4, {"application.name": "xtouch-daemon", "node.passive": "true"}),
+            source_output(
+                26, 4, {"application.name": "xtouch-mixer", "media.name": "X-Touch meter", "node.passive": "true"}
+            ),
         ]
         self.events: asyncio.Queue[object] = asyncio.Queue()
         self.calls: list[tuple[str, Any, Any]] = []
@@ -232,6 +235,21 @@ class FakePulse:
         for item in self.sink_inputs:
             if item.index == index:
                 item.sink = sink
+
+    async def port_set(self, obj: Any, port: str) -> None:
+        self.calls.append(("port", obj.name, port))
+
+    async def source_output_info(self, index: int) -> Any:
+        return next(item for item in self.source_outputs if item.index == index)
+
+    async def source_output_volume_set(self, index: int, value: Any) -> None:
+        self.calls.append(("capture volume", index, list(value.values)))
+
+    async def source_output_mute(self, index: int, muted: bool) -> None:
+        self.calls.append(("capture mute", index, muted))
+
+    async def source_output_move(self, index: int, source: int) -> None:
+        self.calls.append(("capture move", index, source))
 
     async def default_set(self, obj: Any) -> None:
         if obj.name == "broken":
@@ -466,3 +484,39 @@ async def test_the_loudness_filters_are_neither_outputs_nor_streams_of_applicati
     assert [(s.index, s.sink) for s in state.streams] == [(30, "xtouch_loudness_browser")]
     assert state.filter_of("browser") == state.filters[0]
     assert state.filters[0].sink == pulse.sinks[0].name
+
+
+async def test_the_mixer_reads_ports_media_and_the_volume_of_recordings_and_changes_them():
+    fake = FakePulse()
+    fake.sinks[0].port_list = [
+        SimpleNamespace(name="headphones", description="Headphones", available="yes"),
+        SimpleNamespace(name="lineout", description="Line Out", available="no"),
+    ]
+    fake.sinks[0].port_active = fake.sinks[0].port_list[0]
+    fake.sink_inputs[0].proplist["media.name"] = "YouTube"
+    fake.sink_inputs[0].proplist["media.role"] = "Notification"
+    fake.source_outputs[0].volume = volume(0.5, 0.25)
+    fake.source_outputs[0].mute = 1
+    state = await PulseBackend.snapshot(fake)
+
+    speaker = state.outputs[0]
+    assert speaker.port == "headphones"
+    assert [(port.name, port.available) for port in speaker.ports] == [("headphones", True), ("lineout", False)]
+    assert state.streams[0].media == "YouTube"
+    assert state.streams[0].event
+    assert (state.captures[0].volume, state.captures[0].muted) == (50, True)
+
+    backend = PulseBackend(lambda name: fake)
+    task = asyncio.create_task(backend.run(lambda state: None))
+    await wait_for(lambda: backend._pulse is not None)  # pyright: ignore[reportPrivateUsage]
+    await backend.set_device_port(Direction.OUTPUT, "speaker", "lineout")
+    await backend.set_capture_volume(20, 100)
+    await backend.set_capture_mute(20, False)
+    await backend.move_capture(20, "mic")
+    assert fake.calls == [
+        ("port", "speaker", "lineout"),
+        ("capture volume", 20, [1.0, 0.5]),
+        ("capture mute", 20, False),
+        ("capture move", 20, 4),
+    ]
+    task.cancel()

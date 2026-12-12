@@ -59,28 +59,54 @@ class KeyedListModel(QAbstractListModel):
         return [key for key, _ in self.rows]
 
     def show(self, rows: Sequence[Row]) -> None:
-        """The new rows: by their keys, rows go, come or change in place. Keys are unique."""
+        """
+        The new rows: by their keys, rows go, come, move or change in place. Keys are unique. A row that stays but
+        changes its place moves (QML glides it with the `move` transition of its list); the fewest rows move: those
+        out of the longest run that keeps its order.
+        """
         before = len(self.rows)
-        old = self.keys()
-        new = [key for key, _ in rows]
-        offset = 0
-        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=old, b=new, autojunk=False).get_opcodes():
-            if tag == "equal":
-                for step in range(i2 - i1):
-                    at = i1 + offset + step
-                    if self.rows[at] != rows[j1 + step]:
-                        self.rows[at] = rows[j1 + step]
-                        self.dataChanged.emit(self.index(at), self.index(at), [VALUES])
-                continue
-            at = i1 + offset
-            if i2 > i1:
-                self.beginRemoveRows(QModelIndex(), at, at + i2 - i1 - 1)
-                del self.rows[at : at + i2 - i1]
+        wanted = {key for key, _ in rows}
+        at = len(self.rows)
+        while at > 0:
+            end = at
+            while at > 0 and self.rows[at - 1][0] not in wanted:
+                at -= 1
+            if at < end:
+                self.beginRemoveRows(NO_PARENT, at, end - 1)
+                del self.rows[at:end]
                 self.endRemoveRows()
-            if j2 > j1:
-                self.beginInsertRows(QModelIndex(), at, at + j2 - j1 - 1)
-                self.rows[at:at] = list(rows[j1:j2])
-                self.endInsertRows()
-            offset += (j2 - j1) - (i2 - i1)
+            else:
+                at -= 1
+        here = set(self.keys())
+        order = [key for key, _ in rows if key in here]
+        matcher = difflib.SequenceMatcher(a=self.keys(), b=order, autojunk=False)
+        stay = {order[block.b + i] for block in matcher.get_matching_blocks() for i in range(block.size)}
+        for place, key in enumerate(order):
+            if key in stay:
+                continue
+            keys = self.keys()
+            source = keys.index(key)
+            target = keys.index(order[place - 1]) + 1 if place else 0
+            if target in (source, source + 1):
+                continue
+            self.beginMoveRows(NO_PARENT, source, source, NO_PARENT, target)
+            row = self.rows.pop(source)
+            self.rows.insert(target - 1 if target > source else target, row)
+            self.endMoveRows()
+        index = 0
+        while index < len(rows):
+            if index < len(self.rows) and self.rows[index][0] == rows[index][0]:
+                if self.rows[index] != rows[index]:
+                    self.rows[index] = rows[index]
+                    self.dataChanged.emit(self.index(index), self.index(index), [VALUES])
+                index += 1
+                continue
+            end = index
+            while end < len(rows) and rows[end][0] not in here:
+                end += 1
+            self.beginInsertRows(NO_PARENT, index, end - 1)
+            self.rows[index:index] = list(rows[index:end])
+            self.endInsertRows()
+            index = end
         if len(self.rows) != before:
             self.countChanged.emit()

@@ -143,10 +143,16 @@ def scale_of(
     return 1.0 / max(gain, settled or 0.0)
 
 
-def capture_command(target: CaptureTarget, command: str = PW_RECORD, stdbuf: str | None = STDBUF) -> list[str]:
+APPLICATION = "xtouch-daemon"
+"""The `application.name` of the captures of the meters: whose they are, in pavucontrol, pwvucontrol and `pactl`."""
+
+
+def capture_command(
+    target: CaptureTarget, command: str = PW_RECORD, stdbuf: str | None = STDBUF, application: str = APPLICATION
+) -> list[str]:
     properties = [
         "node.passive = true",
-        'application.name = "xtouch-daemon"',
+        f'application.name = "{application}"',
         'media.name = "X-Touch meter"',
         # not saved by WirePlumber (it would restore the volume of a capture it has not seen before as 0 %)
         "state.restore-props = false",
@@ -176,7 +182,11 @@ def capture_command(target: CaptureTarget, command: str = PW_RECORD, stdbuf: str
 
 
 async def capture(
-    target: CaptureTarget, feed: Callable[[float], None], playing: Callable[[], bool], command: str = PW_RECORD
+    target: CaptureTarget,
+    feed: Callable[[float], None],
+    playing: Callable[[], bool],
+    command: str = PW_RECORD,
+    application: str = APPLICATION,
 ) -> None:
     """
     Feeds the peaks of the target until the capture ends, or until it got no audio for STALL_TIMEOUT although
@@ -186,7 +196,7 @@ async def capture(
         # stdbuf would start, and then fail to start it
         _LOGGER.error(f"Can't start {command} for the meters: not found")
         return
-    argv = capture_command(target, command, STDBUF)
+    argv = capture_command(target, command, STDBUF, application)
     try:
         process = await asyncio.create_subprocess_exec(
             *argv, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL
@@ -257,14 +267,16 @@ class Meter:
         gain: Callable[[CaptureTarget], float | None] = lambda target: None,
         point: MeterPoint = "pre_fader",
         capturer: Capturer | None = None,
+        application: str = APPLICATION,
     ):
         """
-        `capturer` feeds the peaks of a target (by default `capture()`, which records it). `gain` tells the volume of a
-        target (with Mute, see `Device.gain`; None if unknown), `point` where the meter takes the level (see
-        `scale_of()`).
+        `capturer` feeds the peaks of a target (by default `capture()`, which records it, as `application`). `gain`
+        tells the volume of a target (with Mute, see `Device.gain`; None if unknown), `point` where the meter takes the
+        level (see `scale_of()`).
         """
         self._playing = playing
         self._command = command
+        self._application = application
         self._capturer: Capturer = capturer or self.record
         self._clock = clock
         self._gain = gain
@@ -352,7 +364,7 @@ class Meter:
         gain: Callable[[], float | None],
     ) -> None:
         """The default `Capturer`: records the target with the command of the meter."""
-        await capture(target, feed, playing, self._command)
+        await capture(target, feed, playing, self._command, self._application)
 
     async def _keep_capturing(self, target: CaptureTarget) -> None:
         while True:

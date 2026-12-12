@@ -120,3 +120,11 @@ def item(window: QQuickWindow, name: str) -> QQuickItem:
             return current
         stack.extend(current.childItems() if current is not None else [])
     raise AssertionError(name)
+
+
+def test_only_a_color_too_pale_for_the_light_surface_gets_an_outline(qapp: Any):
+    light, dark = Theme(ThemeMode.LIGHT).lcdEdge, Theme(ThemeMode.DARK).lcdEdge
+
+    assert {name for name, edge in light.items() if edge.alpha() > 0} == {"white", "yellow"}
+    assert light["white"].name() == THEMES[ThemeMode.LIGHT].pale_edge
+    assert not any(edge.alpha() for edge in dark.values())  # the dark theme stays as it is

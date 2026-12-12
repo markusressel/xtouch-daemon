@@ -9,6 +9,7 @@ from typing import Literal
 
 from PyQt6.QtCore import QLineF, QPoint, QPointF, QRectF, QSizeF
 
+from xtouch_daemon.gui.domain.looks import METER_TONES
 from xtouch_daemon.hardware import protocol
 
 WIDTH = 104
@@ -51,12 +52,12 @@ BUTTONS_BOTTOM = BUTTON_TOP + 3 * BUTTON_PITCH + SELECT_SIZE.height() + 10
 """Where the name printed under SELECT ends."""
 METER = QRectF(13, BUTTON_TOP - 1, 9, 3 * BUTTON_PITCH + SELECT_SIZE.height() + 2)
 """The window of the meter, left of the buttons: from the top of REC to the bottom of SELECT."""
-METER_LEDS = 8
+METER_LEDS = len(METER_TONES)
 """
 8 LEDs from the bottom: 4 green and 3 orange for the level, and the red clip LED at the top (labeled CLIP; the
-bottom one SIG), lit while the audio clips.
+bottom one SIG), lit while the audio clips (`looks.METER_TONES`).
 """
-METER_GREEN = 4
+METER_GREEN = METER_TONES.count("low")
 CAP_SIZE = QSizeF(34, 30)
 CAP_AREA = QRectF(
     CENTER_X - CAP_SIZE.width() / 2 - 2, -CAP_SIZE.height() / 2 - 2, CAP_SIZE.width() + 4, CAP_SIZE.height() + 8

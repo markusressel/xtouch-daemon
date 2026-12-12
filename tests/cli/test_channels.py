@@ -89,3 +89,22 @@ def test_channel_exit_codes(live_socket: Path) -> None:
     assert run(live_socket, "channel", "main_output", features=())[0] == 5
     live_socket.unlink()
     assert CliRunner().invoke(cli.main, ["channel"]).exit_code == 4
+
+
+def test_channel_volume_mute_and_loudness_send_their_actions(live_socket: Path) -> None:
+    done = Reply("act", True, "main_output: 45%", data={"channel": "main_output", "volume": 45})
+
+    def sent(*args: str) -> list[Request]:
+        code, _, requests = run(live_socket, "ch", "main_output", *args, reply=done)
+        assert code == 0
+        return requests
+
+    # a negative number is a change, not an option
+    assert sent("volume", "-5") == [Act("channel:main_output", "volume", {"delta": -5})]
+    assert sent("volume", "+5", "--json") == [Act("channel:main_output", "volume", {"delta": 5})]
+    assert sent("volume", "40") == [Act("channel:main_output", "volume", {"volume": 40})]
+    assert sent("mute") == [Act("channel:main_output", "mute", {"toggle": True})]
+    assert sent("loudness", "off") == [Act("channel:main_output", "loudness", {"on": False})]
+    assert sent("loudness-profile", "--next") == [Act("channel:main_output", "loudness_profile", {"step": 1})]
+    assert CliRunner().invoke(cli.main, ["channel", "main_output", "volume", "loud"]).exit_code == 2
+    assert CliRunner().invoke(cli.main, ["channel", "main_output", "loudness-profile"]).exit_code == 2

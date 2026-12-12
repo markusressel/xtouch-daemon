@@ -56,6 +56,7 @@ press = "mute_others"   # while held, the other strips are muted
 | `press` | what the type does | What a press does, see [Actions](#actions). |
 | `hold` | `"off"` | What holding the button for longer than half a second does. With a hold, a press acts when you let go of the button; without one, it acts as soon as you press it. |
 | `led` | what the type shows | What the LED shows, see [What the LED shows](#what-the-led-shows). |
+| `label` | none | The name of what the button does, up to 24 characters, e.g. `"Black"`. The mixer shows it on the button of a custom channel, and the tooltip of the button on the virtual device starts with it. |
 
 Short forms: `select = true` and `select = false` are Select doing what the type does, or nothing; `rec = "playing"`
 (an indicator alone) is `rec = { led = "playing" }`.
