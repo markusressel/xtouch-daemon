@@ -1,0 +1,4428 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Use a Behringer X-Touch Extender as a hardware mixer for PipeWire">
+      
+      
+        <meta name="author" content="Markus Ressel">
+      
+      
+        <link rel="canonical" href="https://markusressel.github.io/xtouch-daemon/latest/development/design/actions/">
+      
+      
+      
+      
+        <link rel="prev" href="../choices/">
+      
+      
+        <link rel="next" href="../mixer/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../images/icon.svg">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Actions from outside - xtouch-daemon</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="xtouch-daemon" class="md-header__button md-logo" aria-label="xtouch-daemon" data-md-component="logo">
+      
+  <img src="../../../images/icon.svg" alt="xtouch-daemon">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            xtouch-daemon
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Actions from outside
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/markusressel/xtouch-daemon" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    markusressel/xtouch-daemon
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="xtouch-daemon" class="md-nav__button md-logo" aria-label="xtouch-daemon" data-md-component="logo">
+      
+  <img src="../../../images/icon.svg" alt="xtouch-daemon">
+
+    </a>
+    xtouch-daemon
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/markusressel/xtouch-daemon" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    markusressel/xtouch-daemon
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Getting started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Install
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/first-steps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  First steps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/tour/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Setup tour
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/without-a-device/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Without a physical control surface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Concepts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/home-assistant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home Assistant
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/loudness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Loudness normalization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/mixer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mixer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/mumble/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mumble
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/teamspeak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TeamSpeak
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Troubleshooting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../configuration/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Configuration
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/slots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels, states and slots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../configuration/channels/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Channels
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/devices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Devices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/applications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Applications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/people/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  People and the voice chat
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/custom/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Custom channels
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parts of a strip
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Parts of a strip
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/strip/encoders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Encoders
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/strip/bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bindings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/strip/leds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Buttons and LEDs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Presets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/behavior/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  General settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Commands
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Hardware and protocol
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/voice-chat-bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Voice chat bridge
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Metrics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Development
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../architecture/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Audio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/live-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Live view
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../qt-quick/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Writing QML
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mumble-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mumble plugin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../teamspeak-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TeamSpeak plugin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../haad-controller/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home Assistant controller
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7_7" id="__nav_7_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Design
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_7_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_7_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Design
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_7_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../slots/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels, states and slots
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_7_1" id="__nav_7_7_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_7_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_7_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Channels, states and slots
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/channels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels and pools
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  States and modes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/slots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Slots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/people/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Where the people sit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/pools-of-your-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pools of your own
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/daemon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  In the daemon
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../previews/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Previews
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../device-simulator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A simulated device
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../control-previews/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Previews of the controls
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../channel-form/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The form of a channel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../choices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Output choices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Actions from outside
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Actions from outside
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-through-the-daemon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why through the daemon
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-inventory" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Inventory
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-addressing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Addressing
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-cli-shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. CLI shape
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. CLI shape">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#options" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Options
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recommendation-b" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Recommendation: B
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choose" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>choose</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#output-exit-codes-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Output, exit codes, errors
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-wire-protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Wire protocol
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Wire protocol">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#typed-requests-or-one-generic-request" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Typed requests or one generic request
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#replies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Replies
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#versioning-and-old-daemons" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Versioning and old daemons
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#queries-and-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Queries and <code>--watch</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Semantics
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-relation-to-mqtt-and-home-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Relation to MQTT and Home Assistant
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Security
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Plan
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-decisions-and-open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Decisions and open questions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mixer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A software mixer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../launch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launching applications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bindings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Presets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../voice-chat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The voice chat
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interactive-test/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  An interactive device test
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../log-viewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The log in the GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../motion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Motion in the GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fader-sound/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The sound of the motor faders
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The GUI in Qt Quick
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multiple-users/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Several users on one machine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../state-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What the daemon remembers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_8" id="__nav_7_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  History
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  History
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/slots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels, states and slots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/layouts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Layouts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/dynamic-strips/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Strips that move
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/refactoring-2026-11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Refactoring, November 2026
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/try-and-simulate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Try changes and situations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/virtual-twin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The virtual twin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/motion-widgets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Motion in the Qt Widgets GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/markusressel/xtouch-daemon/blob/main/CHANGELOG.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-through-the-daemon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why through the daemon
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-inventory" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Inventory
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-addressing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Addressing
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-cli-shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. CLI shape
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. CLI shape">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#options" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Options
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recommendation-b" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Recommendation: B
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choose" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>choose</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#output-exit-codes-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Output, exit codes, errors
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-wire-protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Wire protocol
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Wire protocol">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#typed-requests-or-one-generic-request" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Typed requests or one generic request
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#replies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Replies
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#versioning-and-old-daemons" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Versioning and old daemons
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#queries-and-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Queries and <code>--watch</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Semantics
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-relation-to-mqtt-and-home-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Relation to MQTT and Home Assistant
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Security
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Plan
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-decisions-and-open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Decisions and open questions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Development
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../slots/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Design
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/markusressel/xtouch-daemon/edit/main/docs/development/design/actions.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="design-actions-from-outside">Design: actions from outside<a class="headerlink" href="#design-actions-from-outside" title="Permanent link">&para;</a></h1>
+<p>Status: phase 1 is built (the <code>channel</code> command with <code>choose</code>, <code>Act</code>, <code>channels</code> in the snapshot). Of phase 2, the
+actions <code>volume</code>, <code>mute</code>, <code>loudness</code> and <code>loudness_profile</code> are built, with the more fields of <code>ChannelView</code>. The rest
+is proposed.</p>
+<p>Other programs should be able to tell the running daemon to do what it already does for a button: a click in polybar,
+a shell script, a hotkey, later Home Assistant. This page proposes one interface for it: a group of commands in the
+CLI, backed by requests on the socket of the <a href="../../architecture/live-view/">live view</a>, and one registry of actions
+that MQTT shares.</p>
+<p>The first need: pick a choice of a channel with <code>choices</code> (Phones, Speaker, Buds on <code>main_output</code>), step to the next
+one, and toggle between a subset of them, from a polybar module.</p>
+<h2 id="why-through-the-daemon">Why through the daemon<a class="headerlink" href="#why-through-the-daemon" title="Permanent link">&para;</a></h2>
+<p><code>pactl set-default-sink</code> or a profile switch from a script works, but the daemon does more than that when it
+switches a choice (<code>strips/device.py</code>, <code>ChoiceStrip.choose()</code>):</p>
+<ul>
+<li>It switches the card profile through the null output, so browsers do not pause their media
+  (see the <a href="https://github.com/markusressel/xtouch-daemon/blob/main/CHANGELOG.md">changelog</a>, "no longer pauses the
+  media of browsers").</li>
+<li>It remembers the choice to give back after <code>switch_on_connect</code> (<code>_back</code>), and forgets that on an explicit choice.</li>
+<li>It shows the label of the choice on the strip at once, keeps the fader still while the card switches, and tells
+  Home Assistant (<code>select.&lt;ns&gt;_&lt;id&gt;_output</code>).</li>
+</ul>
+<p>A script that bypasses the daemon gets none of that, and the daemon then "follows" a default it did not set.</p>
+<h2 id="1-inventory">1. Inventory<a class="headerlink" href="#1-inventory" title="Permanent link">&para;</a></h2>
+<p>What the daemon can already do, and where. "Entry" is how a caller reaches it today.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Action</th>
+<th>Code</th>
+<th>Entry today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Choices</td>
+<td>make the next choice the default (<code>default</code>)</td>
+<td><code>ChoiceStrip.make_default()</code></td>
+<td>Select (configurable)</td>
+</tr>
+<tr>
+<td></td>
+<td>choose a choice by index</td>
+<td><code>ChoiceStrip.choose()</code></td>
+<td>Home Assistant select (<code>_chosen_in_home_assistant</code>)</td>
+</tr>
+<tr>
+<td></td>
+<td>show the next choice without switching (<code>next</code>)</td>
+<td><code>ChoiceStrip.show_next()</code></td>
+<td>a button with <code>next</code></td>
+</tr>
+<tr>
+<td></td>
+<td>next card profile (<code>profile</code>)</td>
+<td><code>DeviceStrip.do()</code></td>
+<td>a button with <code>profile</code></td>
+</tr>
+<tr>
+<td>Volume</td>
+<td>set volume, step by the encoder, balance</td>
+<td><code>VolumeStrip.set_volume()</code>, <code>on_fader()</code>, <code>strips/knobs.py</code></td>
+<td>fader, encoder, Home Assistant number</td>
+</tr>
+<tr>
+<td></td>
+<td>mute, solo (mute others), push to talk</td>
+<td><code>strips/base.py</code> <code>act()</code>, <code>talk()</code>, <code>env.solo</code></td>
+<td>Mute, Solo, <code>talk</code></td>
+</tr>
+<tr>
+<td></td>
+<td>even loudness on/off, next loudness profile</td>
+<td><code>loudness</code>, <code>loudness_profile</code> in <code>act()</code> / <code>do()</code></td>
+<td>buttons</td>
+</tr>
+<tr>
+<td>Media</td>
+<td>play/pause, next, previous of a player</td>
+<td><code>audio/media.py</code></td>
+<td>encoder <code>media</code>, buttons</td>
+</tr>
+<tr>
+<td>Modes and states</td>
+<td>pick a mode, <code>auto</code>, next/previous</td>
+<td><code>Rig.request_mode()</code> (<code>rig.py</code>)</td>
+<td><code>mode</code> command, <code>SetMode</code>, chord, Home Assistant select</td>
+</tr>
+<tr>
+<td></td>
+<td>override a state <code>auto</code>/<code>on</code>/<code>off</code></td>
+<td><code>Rig.request_override()</code></td>
+<td><code>SetOverride</code>, Home Assistant select</td>
+</tr>
+<tr>
+<td></td>
+<td>cycle modes, <code>mode:&lt;id&gt;</code>, <code>toggle:&lt;state&gt;</code></td>
+<td><code>SlotActions</code> in <code>act()</code></td>
+<td>buttons</td>
+</tr>
+<tr>
+<td>Slots</td>
+<td>pin a member to a slot, pick an application</td>
+<td><code>SlotEngine.pin()</code>, <code>pick()</code> (<code>daemon/slots.py</code>)</td>
+<td><code>[controls]</code>, hand</td>
+</tr>
+<tr>
+<td>Programs</td>
+<td><code>launch</code>, <code>run</code>, <code>service</code> (Home Assistant), <code>easyeffects</code></td>
+<td><code>act()</code> in <code>strips/base.py</code>, <code>system/launch.py</code></td>
+<td>buttons, <code>[controls]</code></td>
+</tr>
+<tr>
+<td>Device</td>
+<td>play a strip event (fader, button)</td>
+<td><code>Play</code> request, <code>Surface.play()</code></td>
+<td>the GUI</td>
+</tr>
+<tr>
+<td></td>
+<td>start/keep/end the device test</td>
+<td><code>StartTest</code> and friends</td>
+<td><code>xtouch-daemon test</code>, GUI</td>
+</tr>
+<tr>
+<td></td>
+<td>forget a remembered device</td>
+<td><code>ForgetDevice</code></td>
+<td>GUI</td>
+</tr>
+<tr>
+<td>Daemon</td>
+<td>reload the configuration</td>
+<td><code>lifecycle.py</code> (signal, GUI)</td>
+<td><code>systemctl reload</code>, GUI</td>
+</tr>
+<tr>
+<td></td>
+<td>previews of a configuration</td>
+<td><code>StartPreview</code>, <code>KeepPreview</code>, <code>EndPreview</code></td>
+<td>GUI</td>
+</tr>
+</tbody>
+</table>
+<p>Two facts shape the design:</p>
+<ul>
+<li>The button actions are the largest group, and they are already a closed set: <code>ACTIONS</code> in <code>config/buttons.py</code> plus
+  <code>mode:&lt;id&gt;</code>, <code>toggle:&lt;state&gt;</code> and the programs. They act on a controller (<code>StripController.act()</code>), not on a button.</li>
+<li>Only modes and overrides have requests on the socket. Everything on the controllers has no remote entry, except
+  the choices of Home Assistant, which skip the shared path (<code>choose(index)</code> against <code>make_default()</code>).</li>
+</ul>
+<p>Not actions, and not in scope: previews, the test, <code>Play</code> and <code>ForgetDevice</code>. They are the GUI's protocol and stay
+typed requests.</p>
+<h2 id="2-addressing">2. Addressing<a class="headerlink" href="#2-addressing" title="Permanent link">&para;</a></h2>
+<p>A caller names the target by what the configuration calls it.</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Written</th>
+<th>Resolves to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A channel</td>
+<td><code>main_output</code> (the id in <code>[channel.&lt;id&gt;]</code>)</td>
+<td>the controller <code>SlotMixer.channels["main_output"]</code></td>
+</tr>
+<tr>
+<td>A slot</td>
+<td><code>slot:3</code> (1 is leftmost)</td>
+<td>the controller that is bound there now, if any</td>
+</tr>
+<tr>
+<td>A mode</td>
+<td><code>mode</code> (a singleton) with a mode name</td>
+<td><code>Rig.request_mode()</code></td>
+</tr>
+<tr>
+<td>A state</td>
+<td><code>state:gaming</code></td>
+<td><code>Rig.request_override()</code></td>
+</tr>
+<tr>
+<td>A choice</td>
+<td>by label (<code>Speaker</code>), else by device pattern, else <code>#2</code> (1-based index)</td>
+<td>an index into <code>choices</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>A channel that is on no strip.</strong> <code>SlotMixer</code> builds a controller per channel for as long as the configuration lives
+(<code>binder.py</code>, <code>_controller()</code>: <code>self.channels[name]</code>), not per slot. A channel whose slot shows something else keeps
+its controller, and with it its choices, its <code>_back</code> memory and its <code>ha_select</code>. Home Assistant's select works for the
+same reason. So a choice of <code>main_output</code> can be made while slot 1 shows something else. The strip is not touched. It
+shows the new label when the channel returns.</p>
+<p>Three kinds of controllers are different:</p>
+<ul>
+<li>Members of a pool (<code>auto</code> applications, people, devices of the <code>devices</code> pool) are built when they show and closed
+  when they go (<code>_close_gone()</code>). They have no stable name. Address them through their slot (<code>slot:3</code>) or not at all in
+  phase 1.</li>
+<li>The <code>empty</code> strips have nothing to do.</li>
+<li>A <code>homeassistant</code> channel has no choices and no volume: its parts are bound to entities. Actions on it fail with
+  "has no choices".</li>
+</ul>
+<p><strong>Labels.</strong> Labels may repeat (<code>choices.md</code>: "Labels may repeat"). The match is exact on the title (<code>label</code>, else
+<code>device</code>), then case-insensitive. A title with two matches is an error that lists the indexes; <code>#N</code> is always
+unique. <code>ChoiceStrip.options</code> already makes titles unique for Home Assistant ("Out 2"): the CLI should accept those
+names too, so both interfaces use the same words.</p>
+<p><strong>A choice that is not available</strong> (its device or profile is not there, e.g. Buds off) is an error for an explicit
+choice: "Buds is not there". For next/previous, unavailable choices are skipped. This is the behavior of Select.</p>
+<h2 id="3-cli-shape">3. CLI shape<a class="headerlink" href="#3-cli-shape" title="Permanent link">&para;</a></h2>
+<p>Constraints: the existing commands are flat verbs on the running daemon (<code>status</code>, <code>why</code>, <code>mode</code>), they share
+<code>--json</code>, and they open the socket the same way (<code>cli/modes.py</code>, <code>_connect()</code>). The new interface should look like
+them and leave room for more targets than channels.</p>
+<h3 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Shape</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><code>xtouch-daemon do &lt;target&gt; &lt;action&gt; [args]</code>, e.g. <code>do main_output choose Speaker</code></td>
+<td>one verb, one parser, the registry is the grammar</td>
+<td><code>do</code> says nothing; help lists every action on every target; typos in the target and the action fail only at run time</td>
+</tr>
+<tr>
+<td>B</td>
+<td>noun-verb groups: <code>channel &lt;id&gt; choose ...</code>, <code>mode ...</code>, <code>state ...</code>, <code>slot ...</code>, <code>media ...</code></td>
+<td>reads like the model of the docs (channel, mode, state, slot); <code>--help</code> per group is short and exact; <code>mode</code> stays as it is</td>
+<td>more commands in <code>main</code>; a new target kind needs a group</td>
+</tr>
+<tr>
+<td>C</td>
+<td><code>xtouch-daemon ctl &lt;target&gt; &lt;action&gt;</code> (like <code>systemctl</code>, <code>bluetoothctl</code>)</td>
+<td>one namespace for remote control</td>
+<td>same weakness as A, and <code>ctl</code> is jargon for what the docs call a channel</td>
+</tr>
+</tbody>
+</table>
+<h3 id="recommendation-b">Recommendation: B<a class="headerlink" href="#recommendation-b" title="Permanent link">&para;</a></h3>
+<p>It matches the names of the docs ("channel", "pool", "slot", "state", "mode") and the commands that exist. A channel
+is the thing the user wrote in the configuration, so <code>channel main_output ...</code> is what they would guess.</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># what is there</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>xtouch-daemon<span class="w"> </span>channel<span class="w">                       </span><span class="c1"># list channels with their choice, volume, mute, whether shown</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>main_output<span class="w">           </span><span class="c1"># one channel, its choices marked: * active, - not there</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># choices</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>main_output<span class="w"> </span>choose<span class="w"> </span>Speaker
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>main_output<span class="w"> </span>choose<span class="w"> </span>--next
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>main_output<span class="w"> </span>choose<span class="w"> </span>--previous
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>main_output<span class="w"> </span>choose<span class="w"> </span>--next<span class="w"> </span>--only<span class="w"> </span>Phones,Buds<span class="w">   </span><span class="c1"># polybar, left click</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>main_output<span class="w"> </span>choose<span class="w"> </span>Speaker<span class="w">                     </span><span class="c1"># polybar, right click</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="c1"># volume, mute, loudness, media</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>browser<span class="w"> </span>volume<span class="w"> </span>+5<span class="w">      </span><span class="c1"># percent points; 40 sets; -5 lowers</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>browser<span class="w"> </span>mute<span class="w"> </span>--toggle
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>browser<span class="w"> </span>loudness<span class="w"> </span>--toggle
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>xtouch-daemon<span class="w"> </span>channel<span class="w"> </span>browser<span class="w"> </span>media<span class="w"> </span>play-pause
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="c1"># the same family for the slots (existing `mode` keeps working)</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>xtouch-daemon<span class="w"> </span>mode<span class="w"> </span>gaming
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>xtouch-daemon<span class="w"> </span>state<span class="w"> </span>night<span class="w"> </span>on
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>xtouch-daemon<span class="w"> </span>slot<span class="w"> </span><span class="m">3</span><span class="w"> </span>pick<span class="w"> </span>Telegram
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="c1"># state for a bar</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>xtouch-daemon<span class="w"> </span>watch<span class="w"> </span>channel<span class="w"> </span>main_output<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{choice}'</span>
+</span></code></pre></div>
+<p><code>mode</code> stays a top-level command, because it exists and is short. <code>state NAME auto|on|off</code> is new and mirrors
+<code>SetOverride</code>. <code>status</code>, <code>why</code> and <code>list-*</code> are unchanged: they are queries about the daemon, the new groups are
+requests for it to act.</p>
+<h3 id="choose"><code>choose</code><a class="headerlink" href="#choose" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>choose LABEL</code></td>
+<td>choose that choice</td>
+</tr>
+<tr>
+<td><code>choose --next</code> / <code>--previous</code></td>
+<td>the next or previous available choice, wrapping around</td>
+</tr>
+<tr>
+<td><code>choose --next --only A,B</code></td>
+<td>the next of the subset after the active one; if the active one is not in the subset, the one of the subset that was the default last (else its first)</td>
+</tr>
+<tr>
+<td><code>choose --toggle A,B</code></td>
+<td>alias of <code>--next --only A,B</code>, reads better for two</td>
+</tr>
+</tbody>
+</table>
+<p>"The next of the subset after the active one" uses the order of <code>choices</code> in the file, like Select, not the order on
+the command line. From a choice outside the subset, it goes back to the member of the subset that was the default
+last: with <code>--toggle Phones,Buds</code>, Speaker goes back to Buds if Buds played before Speaker. The strip keeps that order
+in <code>ChoiceStrip.recent</code> (by the names of the choices), over a reload (<code>SlotMixer.carry()</code>), not over a restart; with no
+member in it, the first of the subset. Unavailable members of the subset are skipped. If none is available, it fails
+with exit code 3.</p>
+<p><code>--only</code> also works with <code>--previous</code>.</p>
+<h3 id="output-exit-codes-errors">Output, exit codes, errors<a class="headerlink" href="#output-exit-codes-errors" title="Permanent link">&para;</a></h3>
+<p>Human output is one line, like <code>mode</code>: <code>main_output: Speaker</code> (the choice that is now being switched to), or
+<code>main_output: Speaker already</code>. <code>--json</code> prints the result data: <code>{"channel": "main_output", "choice": "Speaker"}</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Exit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>done (the switch started; see below for "done")</td>
+</tr>
+<tr>
+<td>1</td>
+<td>the daemon refused: unknown target, action or choice, wrong arguments, "is not there", "needs the slots"</td>
+</tr>
+<tr>
+<td>2</td>
+<td>usage error (click's own)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>nothing to do that could be done: no available choice in the subset</td>
+</tr>
+<tr>
+<td>4</td>
+<td>no daemon, or it did not answer within <code>TIMEOUT</code> (<code>cli/modes.py</code>)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>the daemon is older than this program (does not know <code>act</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Today <code>mode</code> exits 1 for all of these (<code>click.ClickException</code>). Distinct codes matter for scripts: a hotkey wants to
+tell "daemon down" (4) from "no Buds" (1 or 3). The existing commands can adopt the same codes in a later phase.</p>
+<p>Error messages are the daemon's sentences, the same as the log: <code>There is no channel main_output (browser, ...)</code>,
+<code>Buds is not there</code>, <code>main_output has no choices</code>. They list what is valid, like <code>request_mode()</code>.</p>
+<p><strong>When is it done?</strong> The reply says that the switch started, not that the sound server finished: a profile switch
+takes up to a few seconds, and the strip flags it as "choosing" meanwhile (<code>_Choosing</code>). A script that wants to wait
+uses <code>--wait</code>: the CLI reads the snapshots after the reply until the channel shows the choice with no switch on its
+way (<code>ChannelView.choosing</code>), at most 15 seconds, else exit 1. The daemon replies at once either way.</p>
+<h2 id="4-wire-protocol">4. Wire protocol<a class="headerlink" href="#4-wire-protocol" title="Permanent link">&para;</a></h2>
+<h3 id="typed-requests-or-one-generic-request">Typed requests or one generic request<a class="headerlink" href="#typed-requests-or-one-generic-request" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Typed (<code>ChooseChoice</code>, <code>SetVolume</code>, ...)</th>
+<th>Generic <code>Act(target, action, args)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>New action</td>
+<td>a dataclass, a codec entry, a <code>case</code> in <code>lifecycle.py</code></td>
+<td>one entry in the registry</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>by the type</td>
+<td>by the registry (a schema per action)</td>
+</tr>
+<tr>
+<td>Old daemon</td>
+<td>rejects the unknown type with "Can't read the request"</td>
+<td>rejects the unknown action with an error</td>
+</tr>
+<tr>
+<td>GUI and MQTT</td>
+<td>share nothing unless built by hand</td>
+<td>the registry is the shared part</td>
+</tr>
+<tr>
+<td>Fits today's code</td>
+<td>yes: <code>SetMode</code>, <code>SetOverride</code></td>
+<td><code>SetMode</code> and <code>SetOverride</code> become two actions</td>
+</tr>
+</tbody>
+</table>
+<p>Recommendation: <strong>one generic request</strong>, and keep <code>SetMode</code> and <code>SetOverride</code> as they are (the GUI and older CLIs
+use them, <code>FEATURES</code> tells them) while <code>mode</code> and <code>state</code> move to <code>Act</code> in a later phase. The GUI's requests (previews,
+test, <code>Play</code>) stay typed: they are a conversation with state (<code>Keep*</code>), not actions.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">class</span><span class="w"> </span><span class="nc">Act</span><span class="p">:</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># "channel:main_output"; later "slot:3", "mode", "state:night", "daemon"</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">action</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># "choose"; later "volume", "mute", ...</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">args</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>  <span class="c1"># JSON values, checked by the action</span>
+</span></code></pre></div>
+<p><code>args</code> is JSON, so Home Assistant payloads and the CLI parse into the same shape: <code>{"choice": "Speaker"}</code>,
+<code>{"step": 1, "only": ["Phones", "Buds"]}</code>, <code>{"delta": 5}</code>.</p>
+<h3 id="replies">Replies<a class="headerlink" href="#replies" title="Permanent link">&para;</a></h3>
+<p><code>Reply(kind, ok, message)</code> has no room for data. Add optional fields, so old lines still decode (<code>codec.py</code> builds
+<code>Reply</code> from a dict):</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">class</span><span class="w"> </span><span class="nc">Reply</span><span class="p">:</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">kind</span><span class="p">:</span> <span class="n">ReplyKind</span>  <span class="c1"># + "act"</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">ok</span><span class="p">:</span> <span class="nb">bool</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>  <span class="c1"># for people, as today</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">code</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># for programs, see below</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># the result: {"channel": "main_output", "choice": "Speaker"}</span>
+</span></code></pre></div>
+<p>The codes of phase 1: <code>unknown_target</code>, <code>unknown_action</code>, <code>bad_args</code>, <code>unknown_choice</code>, <code>not_there</code>, <code>none_there</code>
+(exit 3) and <code>stopping</code>. Phase 2 adds <code>idle</code>: <code>volume</code> or <code>mute</code> on a channel that is idle (no level to set, e.g. an
+<code>apps</code> channel without streams, an output that is not there).</p>
+<p>The CLI maps <code>code</code> to the exit codes above, so no one parses <code>message</code>.</p>
+<h3 id="versioning-and-old-daemons">Versioning and old daemons<a class="headerlink" href="#versioning-and-old-daemons" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>VERSION</code> stays 2: the new fields have defaults, and a client ignores unknown ones. Raising it would make every
+  older GUI skip all lines (<code>decode_message</code> returns None for another version).</li>
+<li><code>FEATURES</code> gets <code>"act"</code>. The CLI reads the first snapshot (it does already, <code>_slots()</code>), and if <code>act</code> is not in
+  <code>features</code>, it exits 5 with "the daemon is older than this program, restart it".</li>
+<li>The registry is introspectable: <code>Act("daemon", "actions")</code> returns the actions and their args, so a newer CLI can
+  tell an older daemon "has no action volume" instead of a generic error.</li>
+</ul>
+<h3 id="queries-and-watch">Queries and <code>--watch</code><a class="headerlink" href="#queries-and-watch" title="Permanent link">&para;</a></h3>
+<p>The live view already pushes a full <code>Snapshot</code> after every change, to every client, and <code>mode</code> already reads one
+(<code>_slots()</code>). A query is therefore not a request:</p>
+<ul>
+<li><code>Snapshot.channels: tuple[ChannelView, ...]</code> (empty from an older daemon): per channel its <code>id</code>, the names of its
+  <code>choices</code>, those <code>available</code>, the <code>choice</code> and whether a switch to it is on its way (<code>choosing</code>). Phase 2 can add
+  the volume, mute and where it is shown. It is small: a dozen channels.</li>
+<li><code>channel</code> and <code>channel ID</code> read the first snapshot and print.</li>
+<li><code>watch</code> keeps the connection and prints a line whenever the selected fields change: for polybar a <code>tail</code>-type module
+  (<code>xtouch-daemon watch channel main_output --format '{choice}'</code>), no polling, no <code>pactl subscribe</code> of its own. The
+  filter is in the client; the snapshot is already one JSON line per change. If the volume of a fader move makes too
+  many lines (every 100 ms from the hand), the client prints only when the selected fields differ.</li>
+</ul>
+<p>One thing to check before building: <code>Snapshot</code> is sent for strip animations too, so <code>channels</code> must not make the
+daemon publish more often. It is part of the dedupe of <code>LiveServer.changed()</code>, which already compares what it sent.</p>
+<p>A <code>subscribe</code> request with a server-side filter is not needed: the stream is the same for all clients, and the cost
+of a snapshot is paid anyway.</p>
+<h2 id="5-semantics">5. Semantics<a class="headerlink" href="#5-semantics" title="Permanent link">&para;</a></h2>
+<p><strong>One code path with the button.</strong> The registry's action for <code>choose</code> calls <code>ChoiceStrip.choose(index)</code> and
+<code>--next</code> calls the same code as Select's <code>make_default()</code> (generalized by a subset, see below). A second
+implementation in the CLI handler is what this page is meant to avoid. The Home Assistant select calls <code>choose(index)</code>
+too. So labels, <code>_back</code>, the null-output switch and <code>_Choosing</code> come along.</p>
+<p><code>make_default()</code> finds the next index by <code>after = [i for i in self.available if i &gt; base]</code>. A subset is a small
+change: pass <code>only: set[int] | None</code> and filter <code>available</code> first. The method that the button calls stays as it is
+(<code>only=None</code>).</p>
+<p><strong>Concurrency with a hand.</strong> The daemon is one asyncio loop, and controller methods are plain calls from it: a
+request from the socket and an event from the device never run at the same time, they queue.</p>
+<ul>
+<li>A request while a switch is pending goes on from its target, as a press does ("A press while a switch is pending
+  goes on from its target").</li>
+<li>An explicit <code>choose</code> clears a <code>pinned_choice</code> (the strip showed another choice after <code>next</code>), as <code>choose()</code> does.</li>
+<li>The last one wins: a hand and a script that act within a moment give the later one. There is no lock and no
+  "busy" error, except that <code>show_next()</code> ignores calls while <code>_choosing</code> is set. The registry does not offer
+  <code>show-next</code> in phase 1.</li>
+<li>A fader the hand holds (touched) is not moved by <code>volume</code>: the setter goes the same way as the encoder, which the
+  strip applies on the next glide. The exact behavior needs a look at <code>Strip</code> (open question).</li>
+</ul>
+<p><strong>Not on the device.</strong> With no device plugged in, the controllers still exist (<code>Rig</code> builds them for the surface that
+is "off" too), so a request works: the sound server changes, nothing shows. With no sound server, a choice of a device
+that is not there is rejected like a button press (<code>"Buds is not there"</code>).</p>
+<p><strong>The twin and previews.</strong> The GUI's preview runs a twin rig (<code>daemon/twin.py</code>) on a virtual device with its own
+controllers and a backend that does not touch the sound server. A request on the socket always goes to the rig of the
+device, never to a twin: the twin is bound to the client that started it. While a preview of a configuration runs
+on the device (<code>_previewer</code>), the rig of the device is the preview's: actions apply to it for as long as it lasts and
+are gone with it, as an override is. The reply says nothing special. <code>Rig.slots.fixed</code> (the situation of the GUI)
+already makes mode and override requests fail ("The mode comes from the situation of the GUI."): the same check
+guards actions on states and modes, not on channels.</p>
+<p><strong>During reload and stop.</strong> <code>_refused()</code> in <code>lifecycle.py</code> gives "The daemon stops." for actions that start something.
+Actions are refused while it stops. A reload keeps the clients and rebuilds the controllers: a request in the gap gets
+"The daemon reloads, try again" (code <code>busy</code>).</p>
+<p><strong>Repeat and idempotence.</strong> <code>choose Speaker</code> twice is not an error (the second says it is already there and exits 0).
+<code>--next</code> is not idempotent, by nature. A <code>--toggle</code> of a subset is the polybar case and fine to repeat.</p>
+<h2 id="6-relation-to-mqtt-and-home-assistant">6. Relation to MQTT and Home Assistant<a class="headerlink" href="#6-relation-to-mqtt-and-home-assistant" title="Permanent link">&para;</a></h2>
+<p>Today the same thing is built in three places by hand: the buttons (<code>act()</code> / <code>do()</code>), the Home Assistant entities
+(<code>ha_select</code>, <code>SlotEntities</code>, <code>Controls</code>) and the typed requests. They agree only because one author keeps them in
+line.</p>
+<p>Proposal: a registry of actions, one entry per (target kind, action), each with:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code>, <code>target kind</code></td>
+<td><code>choose</code> on a <code>channel</code> with choices</td>
+</tr>
+<tr>
+<td><code>args</code></td>
+<td>a small schema (pydantic): types, ranges, what <code>--help</code> and <code>Act("daemon","actions")</code> show</td>
+</tr>
+<tr>
+<td><code>run(controller, args) -&gt; Result</code></td>
+<td>the code path of the button</td>
+</tr>
+<tr>
+<td><code>available(controller)</code></td>
+<td>whether the target has it (a channel with choices)</td>
+</tr>
+<tr>
+<td><code>entity</code> (optional)</td>
+<td>how Home Assistant shows it: a <code>select</code> with the titles, a <code>number</code>, a <code>switch</code>, a <code>button</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The CLI and the socket take the registry as their grammar: <code>channel main_output choose</code> exists because the entry
+  exists.</li>
+<li>MQTT entities are generated from the entries that have an <code>entity</code>, so adding an action adds a Home Assistant
+  control. Today's <code>ha_select</code> and <code>volume</code> entities become two such entries and keep their ids (no change for existing
+  installations; the unique ids are the entity ids in Home Assistant).</li>
+<li>Buttons stay as they are: <code>[...] press = "default"</code> is still the name in <code>ACTIONS</code>. The registry's <code>choose</code> with
+  <code>step = +1</code> is what <code>default</code> calls, so the button actions are a subset, each a name for an entry with fixed args.
+  Whether <code>ACTIONS</code> should become views of the registry is for a later phase; it is not needed for phase 1.</li>
+</ul>
+<p>The reason to do it in this order (CLI first, MQTT later): the CLI needs only <code>run</code>, <code>args</code> and <code>available</code>. The
+entity part is where the compatibility cost is (ids, retained states, discovery), so it should not block phase 1.</p>
+<h2 id="7-security">7. Security<a class="headerlink" href="#7-security" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The socket is <code>0600</code> in <code>$XDG_RUNTIME_DIR</code> (a <code>0700</code> directory), and the server checks <code>SO_PEERCRED</code> against the
+  user of the daemon (<code>peer_uid()</code>, <code>_serve()</code>): other users and root get "takes requests only from the user it
+  runs as". Whoever connects can already change modes and play events, and <code>Play</code> can press any button. Actions add
+  nothing that <code>Play</code> of a button did not allow, except that they can reach actions the buttons do not have bound.</li>
+<li><code>run</code>, <code>launch</code> and <code>service</code> need care. They run programs and call services that the configuration names. Over the
+  socket, a request must never carry a program: the action <code>press</code> of a button with <code>run = [...]</code> runs the program of
+  the configuration, not one of the caller. So the registry has no <code>run</code> action with <code>args.argv</code>. The honest form
+  is <code>channel browser press solo</code>, which runs what the button is configured to do (<code>Controller.act(button,
+  setup.press)</code>), and which lets a user trigger their own <code>[controls]</code> programs from a hotkey. Phase 3, and only with
+  the buttons that exist, never a new command line.</li>
+<li><code>not_as_root</code> (<code>cli/__init__.py</code>): the new commands are added to the group that refuse root, as <code>mode</code> is.</li>
+<li>Input is bounded: <code>MAX_REQUEST</code> stays; <code>args</code> are validated by the schema of the action before anything runs;
+  <code>volume</code> is clamped to the range of the strip.</li>
+<li>No network listener, no token. Home Assistant gets its access through MQTT, not through this socket.</li>
+</ul>
+<h2 id="8-plan">8. Plan<a class="headerlink" href="#8-plan" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>What</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>Act</code> request, the <code>Reply</code> fields, <code>FEATURES += act</code>; the registry with <code>choose</code> (label, <code>#N</code>, next, previous, <code>--only</code>, <code>--toggle</code>); <code>channels</code> in <code>Snapshot</code>; CLI <code>channel</code> (list, show, <code>choose</code>), <code>--json</code>, the exit codes for these; the Home Assistant select goes through the same entry; tests (fake backend, recorded replies); docs in <code>docs/reference/commands.md</code>, a short guide for polybar, CHANGELOG</td>
+<td><code>make_default(only)</code> in <code>ChoiceStrip</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>watch</code> with <code>--format</code>; <code>--wait</code>; <code>volume</code>, <code>mute</code>, <code>loudness</code>, <code>loudness-profile</code>, <code>media</code>; <code>mode</code>, <code>state</code> move to <code>Act</code> and get the exit codes; <code>slot N pick</code></td>
+<td>volume through the strip, media from <code>audio/media.py</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>registry entries generate the MQTT entities; <code>press &lt;button&gt;</code> for a configured button; <code>daemon reload</code>; the GUI lists the actions (a hotkey editor?)</td>
+<td>the entity ids stay stable</td>
+</tr>
+</tbody>
+</table>
+<p>Phase 1 is small on purpose: one new request, one action, one group. It gives polybar everything it needs: the label
+in <code>watch</code> waits for phase 2, and until then polybar can use <code>channel main_output --json</code> on an interval.</p>
+<p>Built in phase 1: <code>daemon/actions.py</code> (<code>act()</code>, <code>channel_views()</code>), <code>ChoiceStrip.step()</code>, <code>recent</code> and <code>chosen()</code>,
+<code>Act</code> and the <code>Reply</code> fields in <code>live/messages.py</code>, and <code>cli/channels.py</code> with <code>--wait</code> and the exit codes. The Home
+Assistant select already calls <code>ChoiceStrip.choose()</code>, the same method <code>act()</code> calls, so it needed no change.</p>
+<p>Built in phase 2 (<code>daemon/actions.py</code>), each on <code>channel:&lt;id&gt;</code>, through the code of the device:</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Args</th>
+<th>Code path</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>volume</code></td>
+<td><code>{"volume": 40}</code> or <code>{"delta": -5}</code>, whole percent</td>
+<td><code>VolumeStrip.move_volume()</code>: <code>set_volume()</code> clamps to <code>volume_range()</code>, the fader follows as for the encoder</td>
+<td><code>channel</code>, <code>volume</code> (as set)</td>
+</tr>
+<tr>
+<td><code>mute</code></td>
+<td><code>{"muted": true}</code> or <code>{"toggle": true}</code></td>
+<td><code>VolumeStrip.set_mute()</code>, which Mute calls too</td>
+<td><code>channel</code>, <code>muted</code></td>
+</tr>
+<tr>
+<td><code>loudness</code></td>
+<td><code>{"on": true}</code> or <code>{"toggle": true}</code></td>
+<td><code>AppStrip.do("loudness")</code>, the button's</td>
+<td><code>channel</code>, <code>loudness</code>, <code>profile</code></td>
+</tr>
+<tr>
+<td><code>loudness_profile</code></td>
+<td><code>{"profile": "movies"}</code> or <code>{"step": 1}</code></td>
+<td><code>do("loudness_profile")</code>; a named one <code>AppStrip.set_loudness_profile()</code>, with the button's LCD notice</td>
+<td><code>channel</code>, <code>profile</code></td>
+</tr>
+</tbody>
+</table>
+<p>For the mixer, two actions on custom channels (feature <code>custom</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Args</th>
+<th>Code path</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>value</code></td>
+<td><code>{"value": 0.7}</code>, in the units of the channel</td>
+<td><code>CustomStrip.set_value()</code>: the value of the fader (else of the encoder) as a move of the fader sets it, clamped to <code>min</code>..<code>max</code>, the fader follows</td>
+<td><code>channel</code>, <code>value</code> (as set)</td>
+</tr>
+<tr>
+<td><code>press</code></td>
+<td><code>{"button": "mute"}</code></td>
+<td><code>CustomStrip.press()</code>: the button's <code>press</code> through <code>act()</code>, as <code>Presses</code> runs it (not its <code>hold</code>)</td>
+<td><code>channel</code>, <code>button</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>value</code> and <code>press</code> on a channel that isn't custom, and <code>press</code> of a button whose press does nothing, give
+<code>unknown_action</code>; <code>value</code> on a custom channel without a value (none bound, or absent by <code>present</code>) gives <code>idle</code>.</p>
+<p><code>volume</code> and <code>mute</code> on a channel without a volume (<code>homeassistant</code>, <code>empty</code>, <code>custom</code>, <code>voip</code>) and <code>loudness*</code> on one
+without even loudness give <code>unknown_action</code>; wrong args <code>bad_args</code>, a profile that does not exist too. A wanted state
+that is already there (<code>{"muted": true}</code> while muted, <code>{"on": false}</code> while off, the profile it has) is ok and says
+"already". The CLI: <code>channel ID volume N|+N|-N</code>, <code>mute [on|off|toggle]</code>, <code>loudness [on|off|toggle]</code>,
+<code>loudness-profile NAME|--next</code>.</p>
+<p><code>ChannelView</code> tells more about each channel since phase 2, all with defaults (<code>VERSION</code> stays 2): <code>kind</code> (the type in
+the configuration, <code>SlotMixer.kinds</code>), <code>label</code> (the top line), <code>color</code> (the <code>ColorName</code> of the LCD, also while idle),
+<code>volume</code> (a volume just set before the sound server confirms it) and <code>muted</code> (both None while idle), <code>devices</code> (the
+node names of the output or input it controls), <code>streams</code> (the indexes of the playback streams, not the stream out of
+the loudness filter), and <code>loudness</code> and <code>loudness_profile</code> (None without even loudness). A custom channel tells
+<code>value</code> with <code>value_min</code>, <code>value_max</code> and <code>value_text</code> (its <code>format</code>), the <code>level</code> of its <code>meter</code> (0..1), and its
+<code>buttons</code> whose press does something (<code>ButtonView</code>: <code>name</code>, <code>tip</code> from <code>describe.button_text()</code>, <code>led</code>). The snapshot
+goes out after every request (<code>on_request()</code>), every change of the sound server (<code>_reality_changed()</code>) and every
+change of a value or watch of a custom channel (<code>CustomStrip.on_change</code>); <code>LiveServer</code> drops one that tells nothing
+new.</p>
+<p>Polybar in phase 1:</p>
+<div class="language-ini highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[module/output]</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">custom/script</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="na">exec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">xtouch-daemon channel main_output --json | jq -r .choice</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="na">interval</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">2</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="na">click-left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">xtouch-daemon channel main_output choose --next --only Phones,Buds</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="na">click-right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">xtouch-daemon channel main_output choose Speaker</span>
+</span></code></pre></div>
+<p>In phase 2 <code>exec = xtouch-daemon watch channel main_output --format '{choice}'</code> with <code>tail = true</code> replaces the
+interval.</p>
+<h2 id="9-decisions-and-open-questions">9. Decisions and open questions<a class="headerlink" href="#9-decisions-and-open-questions" title="Permanent link">&para;</a></h2>
+<p>Decided for phase 1: the group is <code>channel</code>, with <code>ch</code> as a short name. A subset follows the order of the file. From a
+choice outside the subset, <code>--next --only</code> goes back to the member that was the default last. A request returns when
+the switch starts, <code>--wait</code> waits for it.</p>
+<p>Open:</p>
+<ol>
+<li><strong><code>show-next</code></strong> (show another choice on the strip without making it the default): remote use makes little sense;
+   leave it out?</li>
+<li><strong>Exit codes of the existing commands.</strong> Move <code>mode</code>, <code>status</code>, <code>why</code> to the new codes (1, 3, 4, 5)? It changes
+   what scripts see.</li>
+<li><strong>Pool members</strong> (an application of <code>auto</code>, a person) as targets: only through the slot, or by name
+   (<code>app:Telegram</code>, <code>person:Alice</code>)? Phase 1 has neither.</li>
+<li><strong>Volume while a fader is touched</strong>: refuse, apply and let the glide follow, or apply after release?</li>
+<li><strong>A request while a GUI preview is on the device</strong>: apply to the previewed rig (proposed) or refuse with "a preview
+   runs"?</li>
+<li><strong><code>press &lt;button&gt;</code></strong> (run what a button of a channel is configured to do): do you want it, given the <code>run</code>
+    consequences in the section on security?</li>
+<li><strong>Should Home Assistant get the full registry</strong> (every action as an entity), or only the ones with <code>entity</code>
+    marked, so the entity list does not grow by itself?</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../choices/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Output choices">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Output choices
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../mixer/" class="md-footer__link md-footer__link--next" aria-label="Next: A software mixer">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                A software mixer
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; Markus Ressel, AGPL-3.0-or-later
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.action.edit","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../../../javascripts/entities.js"></script>
+      
+    
+  </body>
+</html>

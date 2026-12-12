@@ -1,0 +1,4905 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Use a Behringer X-Touch Extender as a hardware mixer for PipeWire">
+      
+      
+        <meta name="author" content="Markus Ressel">
+      
+      
+        <link rel="canonical" href="https://markusressel.github.io/xtouch-daemon/latest/development/design/mixer/">
+      
+      
+      
+      
+        <link rel="prev" href="../actions/">
+      
+      
+        <link rel="next" href="../launch/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../images/icon.svg">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>A software mixer - xtouch-daemon</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="xtouch-daemon" class="md-header__button md-logo" aria-label="xtouch-daemon" data-md-component="logo">
+      
+  <img src="../../../images/icon.svg" alt="xtouch-daemon">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            xtouch-daemon
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              A software mixer
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/markusressel/xtouch-daemon" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    markusressel/xtouch-daemon
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="xtouch-daemon" class="md-nav__button md-logo" aria-label="xtouch-daemon" data-md-component="logo">
+      
+  <img src="../../../images/icon.svg" alt="xtouch-daemon">
+
+    </a>
+    xtouch-daemon
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/markusressel/xtouch-daemon" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    markusressel/xtouch-daemon
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Getting started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Install
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/first-steps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  First steps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/tour/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Setup tour
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/without-a-device/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Without a physical control surface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Concepts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/home-assistant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home Assistant
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/loudness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Loudness normalization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/mixer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mixer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/mumble/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mumble
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/teamspeak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TeamSpeak
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Troubleshooting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../configuration/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Configuration
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/slots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels, states and slots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../configuration/channels/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Channels
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/devices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Devices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/applications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Applications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/people/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  People and the voice chat
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/channels/custom/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Custom channels
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parts of a strip
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Parts of a strip
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/strip/encoders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Encoders
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/strip/bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bindings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/strip/leds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Buttons and LEDs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Presets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../configuration/behavior/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  General settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Commands
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Hardware and protocol
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/voice-chat-bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Voice chat bridge
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Metrics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Development
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../architecture/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Audio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/live-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Live view
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../qt-quick/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Writing QML
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mumble-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mumble plugin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../teamspeak-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TeamSpeak plugin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../haad-controller/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home Assistant controller
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7_7" id="__nav_7_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Design
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_7_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_7_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Design
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_7_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../slots/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels, states and slots
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_7_1" id="__nav_7_7_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_7_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_7_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Channels, states and slots
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/channels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels and pools
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  States and modes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/slots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Slots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/people/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Where the people sit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/pools-of-your-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pools of your own
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../slots/daemon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  In the daemon
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../previews/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Previews
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../device-simulator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A simulated device
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../control-previews/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Previews of the controls
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../channel-form/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The form of a channel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../choices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Output choices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Actions from outside
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A software mixer
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A software mixer
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#as-built" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        As built
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-not-just-pavucontrol" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why not just pavucontrol
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-gap-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Gap analysis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Architecture
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-the-mixer-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where the mixer lives
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-the-gui-follows-the-sound-server-itself" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reading: the GUI follows the sound server itself
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#writing-who-changes-what" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Writing: who changes what
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#levels-a-watch-over-the-socket" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Levels: a watch over the socket
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-twin-and-previews" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The twin and previews
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-ux-sketch" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. UX sketch
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. UX sketch">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The page
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compact" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compact
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-implementation-draft" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Implementation draft
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Implementation draft">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-and-backend-audio" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model and backend (<code>audio/</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-live-protocol-livemessagespy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The live protocol (<code>live/messages.py</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-action-targets-act-from-actionsmd" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The action targets (<code>Act</code>, from actions.md)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#daemon-daemon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Daemon (<code>daemon/</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gui-gui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GUI (<code>gui/</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Plan
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Plan">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tests-per-agentsmd-lean" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tests (per AGENTS.md, lean)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-risks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Risks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Open questions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../launch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launching applications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bindings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Presets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../voice-chat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The voice chat
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interactive-test/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  An interactive device test
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../log-viewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The log in the GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../motion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Motion in the GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fader-sound/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The sound of the motor faders
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The GUI in Qt Quick
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multiple-users/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Several users on one machine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../state-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What the daemon remembers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_8" id="__nav_7_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  History
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  History
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/slots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Channels, states and slots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/layouts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Layouts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/dynamic-strips/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Strips that move
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/refactoring-2026-11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Refactoring, November 2026
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/try-and-simulate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Try changes and situations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/virtual-twin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The virtual twin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/motion-widgets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Motion in the Qt Widgets GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/markusressel/xtouch-daemon/blob/main/CHANGELOG.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#as-built" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        As built
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-not-just-pavucontrol" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why not just pavucontrol
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-gap-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Gap analysis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Architecture
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-the-mixer-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where the mixer lives
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-the-gui-follows-the-sound-server-itself" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reading: the GUI follows the sound server itself
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#writing-who-changes-what" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Writing: who changes what
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#levels-a-watch-over-the-socket" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Levels: a watch over the socket
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-twin-and-previews" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The twin and previews
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-ux-sketch" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. UX sketch
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. UX sketch">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The page
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compact" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compact
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-implementation-draft" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Implementation draft
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Implementation draft">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-and-backend-audio" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model and backend (<code>audio/</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-live-protocol-livemessagespy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The live protocol (<code>live/messages.py</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-action-targets-act-from-actionsmd" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The action targets (<code>Act</code>, from actions.md)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#daemon-daemon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Daemon (<code>daemon/</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gui-gui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GUI (<code>gui/</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Plan
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Plan">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tests-per-agentsmd-lean" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tests (per AGENTS.md, lean)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-risks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Risks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Open questions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Development
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../slots/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Design
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/markusressel/xtouch-daemon/edit/main/docs/development/design/mixer.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="design-a-software-mixer">Design: a software mixer<a class="headerlink" href="#design-a-software-mixer" title="Permanent link">&para;</a></h1>
+<p>Status: built on the branch <code>feat/mixer-prototype</code> as a standalone application, to try out; the rest of this page
+is the proposal it started from. The user decided on shape B below (a window of its own, not a page of the editor), and
+on the daemon's features in the first version. See <a href="../../../guides/mixer/">Mixer</a> for what it does.</p>
+<h2 id="as-built">As built<a class="headerlink" href="#as-built" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>graph LR
+    QML[XTouch.Mixer QML] --&gt; Mixer[mixer/backend.py Mixer]
+    Mixer --&gt; Domain[gui/domain/mixer*.py]
+    Mixer --&gt; Audio[mixer/audio.py MixerAudio thread]
+    Mixer --&gt; Link[mixer/link.py DaemonLink]
+    Audio --&gt; Pulse[PulseBackend, xtouch-mixer]
+    Audio --&gt; Levels[LevelBank: a Meter per strip in view]
+    Link --&gt; Live[LiveView: Snapshot, Act]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cli/mixer.py</code></td>
+<td><code>xtouch-daemon mixer</code> and the console script <code>xtouch-mixer</code> (<code>pyproject.toml</code>); without the extra <code>gui</code> it says how to install it.</td>
+</tr>
+<tr>
+<td><code>gui/quick/mixer/app.py</code></td>
+<td><code>run_mixer()</code>: a <code>QApplication</code>, <code>make_engine()</code> (the theme and style of the GUI) and <code>XTouch.Mixer/MixerWindow.qml</code>. Nothing of the editor: no document, no forms, no pages.</td>
+</tr>
+<tr>
+<td><code>gui/quick/mixer/backend.py</code></td>
+<td><code>Mixer</code>, the root object of the QML: the rows (<code>KeyedListModel</code>, key per row), the cards, the folded sections, the held applications (<code>StreamHolds</code>, with a timer to its next deadline), the levels, the open details, the scales of the volume bars, and the slots for every change.</td>
+</tr>
+<tr>
+<td><code>gui/quick/volume.py</code>, <code>gui/domain/volume.py</code></td>
+<td><code>BarScale</code> for QML (<code>volume_scale()</code>, <code>balance_scale()</code>) over the pure <code>Range</code>: a drag relative to its start, the detent at the notch, steps to the next multiple, <code>balance_text</code>.</td>
+</tr>
+<tr>
+<td><code>gui/quick/mixer/audio.py</code></td>
+<td><code>MixerAudio</code>: its own <code>PulseBackend</code> in a thread with an asyncio loop; the writes through <code>Coalescer</code>, the meters through <code>LevelBank</code>.</td>
+</tr>
+<tr>
+<td><code>gui/quick/mixer/link.py</code></td>
+<td><code>DaemonLink</code>: the <code>LiveView</code> of the daemon (retried every 3 s), its snapshot as a <code>DaemonView</code>, <code>Act</code> requests and their refusals.</td>
+</tr>
+<tr>
+<td><code>gui/quick/mixer/settings.py</code></td>
+<td>What it remembers (<code>xtouch-mixer.conf</code>): folded sections, compact, on top, meters, volumes above 100 %, the unlocked channels (by <code>app:&lt;name&gt;</code> and <code>device:&lt;node&gt;</code>), the size of each layout.</td>
+</tr>
+<tr>
+<td><code>audio/pins.py</code></td>
+<td><code>Pins</code>: which streams and recordings are pinned to a target, from PipeWire's <code>default</code> metadata (<code>pw-metadata -m</code>), and writing them; <code>PinningBackend</code>, the <code>PulseBackend</code> of the mixer, whose moves pin and whose states fill <code>Stream.pinned</code>. In <code>audio/</code> so the daemon can use it later.</td>
+</tr>
+<tr>
+<td><code>gui/domain/mixer.py</code></td>
+<td>Pure: <code>mixer_strips(audio, daemon, collapsed, expanded, held, folded, homes)</code> joins the sound server with the daemon (a stream's channel by <code>ChannelView.streams</code>, an output's by <code>devices</code>, the strip of the control surface by the slots), the heading of each section (its count, and the summary of a folded one), <code>card_rows</code>, <code>decibel_text</code> and <code>volume_text</code> (percent and dB of the cubic volume); <code>_finish</code> adds what a row shows that follows from the rest (the dropdown, the tips, <code>expanded</code>).</td>
+</tr>
+<tr>
+<td><code>gui/domain/mixer_writes.py</code></td>
+<td><code>Change</code> → <code>write_of()</code> (the sound server) or <code>act_of()</code> (a channel: <code>choose</code>, <code>volume</code>, <code>mute</code>, <code>loudness</code>, <code>loudness_profile</code>); <code>Coalescer</code>.</td>
+</tr>
+<tr>
+<td><code>gui/domain/mixer_holds.py</code></td>
+<td><code>StreamHolds</code>: the applications whose streams went that keep their row (<code>Lingering</code> and <code>app_matches</code> of <code>slots/inputs.py</code>), what was set on them meanwhile (<code>Apply</code>), <code>hold_timer</code> (the share and badge of a held row).</td>
+</tr>
+<tr>
+<td><code>gui/domain/mixer_levels.py</code></td>
+<td><code>level_targets()</code> per strip (post-fader: a stream's own node, an output's monitor scaled by its gain), <code>LevelBank</code> (a <code>Meter</code> of <code>audio/meter.py</code> per strip in view, falling one LED per reading).</td>
+</tr>
+<tr>
+<td><code>qml/XTouch/Mixer/</code></td>
+<td><code>MixerWindow</code>, <code>MixerToolbar</code> (the footer), <code>MixerList</code> (a vertical <code>ListView</code>: it builds only the rows in view, which are the ones metered), <code>MixerRow</code> with <code>LevelMeter</code>, <code>RouteBox</code>, <code>StripTag</code> and <code>RowDetails</code>; <code>SectionDivider</code> with <code>SectionHeading</code> (a button: it folds the section), <code>CardsPopover</code>. The volume bar is <code>XTouch.Controls/VolumeBar</code>.</td>
+</tr>
+<tr>
+<td><code>daemon/actions.py</code></td>
+<td>The <code>Act</code> actions <code>volume</code>, <code>mute</code>, <code>loudness</code>, <code>loudness_profile</code>, and <code>ChannelView</code> with kind, label, color, volume, Mute, devices, streams and even loudness (see <a href="../actions/">Actions from outside</a>).</td>
+</tr>
+</tbody>
+</table>
+<p>Decisions taken while building it:</p>
+<ul>
+<li><strong>The meters are the mixer's own captures</strong>, not a <code>WatchLevels</code> of the daemon: the same passive <code>pw-record</code> as the
+  strips of the device, only for the strips in view, 0.3 s after they change (a delay that a change doesn't start again:
+  the daemon tells its state many times a second). With the daemon, a strip the device shows is captured twice. The
+  levels go to QML 20 times a second while any LED is lit, then stop. The captures say <code>application.name =
+  "xtouch-mixer"</code> (<code>mixer_levels.APPLICATION</code>), so pactl and pwvucontrol tell them from the daemon's; passive, they
+  are no rows of the mixer, as the daemon's meters and pavucontrol's "Peak detect" aren't.</li>
+<li><strong>The toolbar is a footer</strong>: the rows come first, at the top. It is calm: the color of the window with a line over
+  it, the status and icon buttons for the view; its popovers open upwards. A section folds by a click on its heading
+  (a chevron, Space or Enter with the focus), not by check boxes in the footer: the heading stays with its count and a
+  line of what it holds (the names of its rows, or "Default: …" of outputs and inputs), so nothing vanishes unseen.</li>
+<li><strong>No picture of the control surface</strong>: its own LCDs show what its strips show; the tag of a row (the number of the
+  strip, in the color of its LCD) is the link. A section of tiles over the rows took room and said it twice.</li>
+<li><strong>The volume in percent and dB</strong> beside the meter, the dB in caption size (<code>decibel_text</code>, 60 dB per decade, −∞ at
+  0 %), in a column of a fixed width (<code>mixerPercentWidth</code>) for <code>150 %</code> / <code>+10.6 dB</code>; compact rows leave the dB to the
+  tooltip, as two lines don't fit 34 px.</li>
+<li><strong>Plain strips write to the sound server, channels through the daemon.</strong> A stream that a channel takes still has its
+  own strip in Playback that sets its own volume; the channel's strip in Channels sets the channel's.</li>
+<li><strong>Notification sounds are no strips</strong> (<code>Stream.event</code>: <code>media.role</code> event or notification, or an <code>event.id</code>).</li>
+<li><strong>Unplugged ports are no choice</strong>, unless in use; ports that can't tell stay.</li>
+<li><strong>A dense list</strong> (after three prototypes: a dense list, cards, and a list with inline details): a row of 48 px per
+  stream, device or channel, like pavucontrol and pwvucontrol, and not the look of the device (its LCDs, knobs and
+  keys were too big for a desktop window). A click on the name or the arrow opens the details inline (<code>Reveal</code>): dB,
+  balance, port, card profile, even loudness. Under <code>mixerNarrow</code> (640 px) a row takes two lines and the dropdown goes
+  into the details; the content keeps <code>mixerContentMaximum</code> in the middle of a wide window.</li>
+<li><strong>Our own volume bar</strong> (<code>VolumeBar</code>), not Qt's slider: a slim track filled in the color of the row, a slim cap (a
+  fader cap from the side), small ticks every 25 % and a line across the track at 100 % (<code>Size.VOLUME_UNITY</code>), the
+  fill above 100 % brighter (<code>Wash.FILL_ABOVE</code>). The bars of a group share one scale (<code>scale_groups</code>: a channel with
+  its rows, else a section), from 0 to the furthest <code>maxVolume</code> in it (<code>Range.start</code>/<code>end</code>, <code>shown</code>), so 100 % lines
+  up; a bar takes only its own <code>minVolume</code>..<code>maxVolume</code> and is thin beyond (<code>Size.VOLUME_TRACK_OUTSIDE</code>). Not one
+  scale for the window: one choice up to 200 % would halve every bar. A bar keeps its scale during a drag and glides
+  to a new one after (<code>Theme.resize</code>). A drag moves relative
+  to where it started, so a click doesn't jump (an accidental click doesn't blast the sound); near 100 % it snaps (2 %),
+  Shift is five times finer without the snap. The wheel over the bar steps 5 % (Shift 1 %), as in GNOME's mixers;
+  elsewhere it scrolls. Keys: arrows, Page Up/Down, Home 0 %, End 100 % (not 150 %). A change from outside follows in
+  <code>Theme.follow</code> (<code>Motion.FOLLOW</code>, 70 ms, OutCubic): a fader of the control surface sends about 10 updates a second,
+  100 ms apart, so each glide ends before the next value comes and the bar never trails behind (<code>Theme.fade</code>, 150 ms,
+  did). A drag never animates, and the LEDs of the meter step without a fade. The balance uses the same bar from -100 to 100 with its notch in the middle. The
+  numbers are pure functions (<code>gui/domain/volume.py</code>).</li>
+<li><strong>A calm fill</strong>: the fill is the hue of the row at <code>Theme.wash.fill</code> (65 %) over the grey track, a muted bar at
+  <code>Theme.wash.fillMuted</code> (30 %), a disabled one grey; the color bar at the left keeps the full hue and the cap is bright.
+  Of four variants (toned down, translucent with a bright top edge, LED segments, a gradient to the cap) the plain
+  toned-down fill stayed: on a 4 px track it is the only one that stays sharp at every zoom.</li>
+<li><strong>The tree, while the daemon has channels</strong> (after five mockups: a tree, lanes of a graph, dots, chips, and focus
+  on hover; the user picked the tree with the focus): <code>mixer_strips</code> puts the rows a channel holds under it (<code>tree</code>:
+  <code>parent</code>, <code>child</code>, <code>last</code>), playback, recording, output, input in that order, and the rest into "Other ..."
+  sections with a grey bar (the accent looked like the blue of a channel). The daemon tells a channel's playback
+  streams (<code>ChannelView.streams</code>) and devices (<code>devices</code>), not its recordings: a recording goes with the playback of
+  its application. A device of two channels stands under the first only (<code>DaemonView.device_channel</code>: the channel
+  that controls it now first).</li>
+<li><strong>A row per choice</strong> (the user's decision): under a channel with choices, one full row per choice, whatever it is
+  underneath (a device, a profile of a card; a wildcard choice is one choice per device it found, one without a match
+  isn't there), keyed by the choice (<code>x:&lt;channel&gt;:&lt;choice&gt;</code>) so it stays in place when the channel switches: the row
+  of a choice changes from "Not active" to "Active" where it is, instead of leaving and coming back. Its changes go to
+  its device (<code>device</code>, the backend's <code>_target</code>). A choice whose device is there shows that device live, chosen or
+  not (something may play there directly). One a profile switch away shows the volume its device had last
+  (<code>KnownDevice.volume</code>, which the daemon keeps when the device goes and every hour while it stays, instead of the
+  mixer reading WirePlumber's own state files); a change waits in the mixer (<code>_wanted</code>) and is set once when the
+  device comes, as for a held application. The mixer does it, not the daemon: the daemon doesn't keep wanted
+  volumes, and WirePlumber restores the sink's own volume when it comes, before the mixer sees it, so the one change
+  after it doesn't fight either. One not connected has its bar off. The Default check of a choice that isn't active
+  sends <code>choose</code> (the switch that keeps a browser playing), not a click on the row: the bar must stay draggable. Outside channels (Other outputs, without a daemon) a
+  row is an output, its ports and the profile of its card stay in its details: no rows per port.</li>
+<li><strong>What the live view adds for it</strong>: <code>ChannelView.name</code> (the channel's <code>label</code> in the configuration, else its id:
+  <code>label</code> names the choice), <code>choice_devices</code> (the node name of each choice's device, empty while it isn't there,
+  from <code>ChoiceStrip.choice_devices</code>) and <code>choice_patterns</code> (each choice's <code>device</code> in the configuration, to find it
+  among the devices the daemon remembers). New fields with defaults: an older daemon or mixer reads the other's
+  snapshots; the volumes of <code>KnownDevices</code> go in a list of their own for the same reason. A held
+  application stays under the channel it had (<code>stream_homes</code>). Without channels the sections stand flat, not as
+  "Other ..." everywhere. A channel folds its rows (its chevron, remembered per channel id).</li>
+<li><strong>Rows move, they don't jump</strong>: <code>KeyedListModel.show</code> moves a row that changes its place (<code>beginMoveRows</code>, the
+  fewest: those out of the longest run in order), so when Main switches its output the output glides to its new
+  place (the <code>move</code> transition of the list). <code>SlideTransition</code> (every list's <code>displaced</code> and <code>move</code>) also brings
+  opacity and scale to 1: Qt leaves an <code>add</code> transition where it was when a move cuts it short, and a row that came
+  back (a profile switch removes and adds a sink) and moved at once stayed faded out, an empty gap.</li>
+<li><strong>How a row looks</strong> (<code>look</code>): <code>active</code> (something plays, the chosen choice) with its name bright and the fill at
+  <code>Theme.wash.fill</code>; <code>inactive</code> (nothing plays, a choice not chosen) with a grey name and the fill at
+  <code>wash.fillInactive</code> (22 %), its color bar at <code>disabledOpacity</code>, all of it working; <code>unavailable</code> (a choice not
+  connected) with a faint name and color bar (<code>faintOpacity</code>) and the bar off (the track alone). Muted keeps its red
+  icon and <code>wash.fillMuted</code>, a held row its badge.</li>
+<li><strong>Updates settle</strong> for <code>SETTLE_MS</code> (30 ms) before the rows change: a switch of a channel comes as several changes
+  of the sound server and the daemon within a few ms, which moved the rows twice.</li>
+<li><strong>Focus on hover</strong>: only on the color bar of a row (wider under the mouse) or its strip tag, not on the whole row,
+  which was distracting. Each row names the rows related to it (<code>links</code>, pure: its channel with the channel's rows, the
+  output it plays to and the streams that play to it). After the mouse rests <code>Theme.focusDelay</code> (150 ms) on a row, the
+  rows not related to it fade to <code>Theme.focusDim</code> (38 %) and the related ones are tinted in their color; it ends the
+  same delay after the mouse leaves, so crossing the rows doesn't flicker. No dimming while a name or a volume is
+  dragged, nor for a row without relations.</li>
+<li><strong>Applications that went stay a while</strong>, as the daemon holds them (<code>StreamHolds</code> reuses <code>Lingering</code> and
+  <code>app_matches</code> of <code>slots/inputs.py</code>, and the MPRIS players of <code>audio/media.py</code>): a browser ends the stream of a
+  paused video a few seconds after the pause. The mixer has its own times, not the daemon's configuration:
+  <code>PAUSED_HOLD</code> (300 s) while a media player of the application is paused, then (or right away) <code>ENDED_HOLD</code> (10 s).
+  A held row is dim and has a badge beside its name ("Ended · 8 s", <code>HoldBadge</code>), whose fill in the row's color
+  drains until the row goes; its tooltip says the rest. A badge, not the subtitle: a compact row has no subtitle, and
+  a line along the bottom edge of the row read as a separator. Its volume and Mute still work: the mixer keeps them per application and sets them
+  on its next stream, once. WirePlumber restores the volume an application had on its new stream itself; the mixer sets
+  only what changed while the row was held, so the two never fight. A change on a held row starts its time again.
+  Tests don't reach the session bus: <code>MixerDeps.players</code> is None there, so no player is paused.</li>
+<li><strong>The meter beside the bar, upright</strong>, never on its track: the level and the volume are different scales (a meter
+  can be high at 50 %, and the red clip LED should never light by intent at 100 %). Unlit LEDs keep a trace of their
+  color; the loudest stays lit for <code>Theme.meterHold</code> (1 s). The levels are mono, so one column.</li>
+<li><strong>Compact stays</strong>: low rows (34 px) on one line, no subtitles, no decibels, its own window size: a small mixer
+  in a corner, on top.</li>
+<li><strong>The meter is the device's</strong>: the 8 LEDs of <code>looks.METER_TONES</code> (4 green, 3 orange, the red clip LED on top), lit
+  by <code>looks.meter_leds</code> from the levels 0..14 of <code>audio.meter</code>, as the device lights them.</li>
+<li><strong>The zoom is the GUI's</strong> (<code>settings.load_zoom</code>, one value in <code>xtouch-daemon-gui.conf</code>): a new zoom closes the window
+  and <code>run_mixer</code> starts the next one, as <code>run_quick</code> does.</li>
+<li><strong>An older daemon</strong> (without the feature <code>mix</code>) tells only the choices of its channels: the mixer shows its channels
+  with choices and those on a strip, with the lower line of the LCD of that strip, a disabled volume bar with a
+  tooltip of why, and refuses <code>volume</code>, <code>mute</code> and <code>loudness</code> before sending them.</li>
+<li><strong>"Default" in the dropdown of a stream</strong> (and of a recording): the stream follows the default output, or is
+  pinned to one. The pin is PipeWire's: the keys <code>target.object</code> (the <code>object.serial</code> of the target) and <code>target.node</code>
+  (its node id), type <code>Spa:Id</code>, in the <code>default</code> metadata, with the stream's node id (<code>object.id</code>) as subject; -1 or no
+  key follows the default. <code>pactl move-sink-input</code> pins too, but a move to the current default output unpins (sets
+  -1): before, picking the current default silently unpinned, and nothing could pin to it. So the mixer writes the
+  metadata itself with <code>pw-metadata</code> (WirePlumber moves the stream when its keys change, as pwvucontrol does it) and
+  reads it with a long-running <code>pw-metadata -m -n default</code>. Picking an output, or dropping a stream on it, pins,
+  also to the current default; "Default" unpins (both keys -1). A pinned stream shows a pin before the name of its
+  output. Everywhere but the streams in a loudness filter, which keep "Even loudness" without a list. Without
+  <code>pw-metadata</code> (or while it doesn't run) the pins are unknown (<code>pinned</code> None): no "Default", a move is a plain move.
+  The recording of an output's monitor has no "Default": what an output plays is no input.</li>
+<li><strong>The format</strong> in the details (<code>format_text</code>: "Stereo · 48 kHz · 32-bit float", the tooltip <code>2ch 48000Hz F32LE</code>), from
+  pulsectl's <code>sample_spec</code>. pulsectl keeps that field as the ctypes struct of libpulse, which points into memory
+  libpulse frees after its callback: <code>audio/pulse.py</code> copies it while the struct is there (<code>_keep_sample_spec</code>, set as
+  <code>_init_from_struct</code> of the four info classes). Not on channel rows (several streams); a choice row shows its device's.</li>
+<li><strong>Volumes per channel</strong>: the line Channels in the details has a lock. Locked (at first): the balance, as before.
+  Unlocked: a bar per channel named by its position ("Front left", <code>position_name</code>), with its percent; the volume bar
+  of the row still moves them together and keeps their ratios (<code>scaled_volume</code>). The lock is remembered per
+  application and per device (<code>lockKey</code>), not per row, so a new stream of Firefox comes unlocked. Not on channel rows
+  (several streams) nor held ones; a choice row acts on its device. <code>channel_volumes</code> caps a channel at the end of the
+  row's bar.</li>
+<li><strong>Volume above 100 %</strong> is a switch, on at first (open question 9): on, the bars of streams and devices end at 150 %;
+  off, at 100 %, and a volume above that stretches its bar to the next tick over it (<code>volume_maximum</code>), so it doesn't
+  jump down and the bar doesn't change with every percent. A channel's bar ends where its fader does
+  (<code>ChannelView.max_volume</code>, its <code>max_volume</code> else <code>behavior.max_volume</code>; 150 from an older daemon), whatever the
+  switch says: the daemon caps it there anyway. Each end has its <code>BarScale</code> (<code>Mixer.scaleFor</code>).</li>
+<li><strong>Settings and keys in one popover</strong> (a <code>Popover</code> from the button before the gear, F1): the switch and the list of
+  keys. One table, <code>backend.KEYS</code>, gives both the <code>Shortcut</code>s of the window (<code>shortcuts</code>, through an <code>Instantiator</code>)
+  and the list (<code>keyGroups</code>), so they can't drift.</li>
+<li><strong>A warning of QML only logs</strong> in the real window (<code>load_mixer_window(strict=False)</code>), and fails the tests: a
+  desktop's key bound twice once kept the window from starting.</li>
+</ul>
+<p>Later: a row of "Other playback" dropped onto a channel adds the application to that channel. That edits the
+configuration: the application's name goes into the channel's <code>match</code> (the editor already saves the file the way it
+keeps comments), and the daemon reloads its configuration by itself, so the stream moves under the channel. The drop
+would need a confirmation of what changes in the file.</p>
+<p>Not built yet: the 300 ms delay for short streams, the default output through a choice (<code>output:&lt;node&gt;</code> targets), pins
+to a slot, known devices that are off, the volume of the monitor of an output, the style of the meters, a beep on a
+change of the volume.</p>
+<p>The GUI should become the everyday mixer of the machine, like pavucontrol or pwvucontrol: on a laptop without a
+control surface, and on the desktop next to the X-Touch Extender. This page compares what such a mixer needs with
+what the project has, proposes where the mixer lives and how it reaches the sound server, sketches the page, and
+estimates the work per phase.</p>
+<p>It builds on <a href="../actions/">Actions from outside</a>: what only the daemon can do (a choice, a loudness filter, a pin to a
+slot) goes through its <code>Act</code> request. This page adds target kinds to that request, it changes nothing of it.</p>
+<h2 id="why-not-just-pavucontrol">Why not just pavucontrol<a class="headerlink" href="#why-not-just-pavucontrol" title="Permanent link">&para;</a></h2>
+<p>pavucontrol works next to the daemon today: the daemon follows every change of the sound server. But it shows the
+sound server, not the daemon:</p>
+<ul>
+<li>A default output chosen in pavucontrol is a default the daemon "follows": the choice of <code>main_output</code> is not
+  remembered for <code>switch_on_connect</code>, and Home Assistant learns it late (see <a href="../actions/#why-through-the-daemon">Actions from outside</a>).</li>
+<li>A profile switch in pavucontrol pauses the media of browsers. The daemon switches through its null output
+  (<code>PulseBackend.set_card_profile()</code>, <code>_hold_default()</code>), so they keep playing.</li>
+<li>pavucontrol lists the streams of the loudness filters (<code>xtouch-loudness-*</code>) as if they were applications, and lets
+  you move a stream out of a filter, which the daemon then moves back.</li>
+<li>It knows nothing of channels, choices, slots, states and modes: which channel takes Firefox, what slot 3 shows, why.</li>
+</ul>
+<p>The mixer shows all of that, and works without a daemon, too.</p>
+<h2 id="1-gap-analysis">1. Gap analysis<a class="headerlink" href="#1-gap-analysis" title="Permanent link">&para;</a></h2>
+<p>"Model" is <code>audio/model.py</code> (<code>AudioState</code>) and <code>audio/backend.py</code> (<code>AudioBackend</code>), "daemon" the daemon and its
+socket, "GUI" the window. "Has" means it exists and works today.</p>
+<table>
+<thead>
+<tr>
+<th>Feature of pavucontrol / pwvucontrol</th>
+<th>Model</th>
+<th>Daemon</th>
+<th>GUI</th>
+<th>Work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Playback streams: list, application name</td>
+<td>has (<code>Stream</code>, <code>app</code>, <code>binary</code>, <code>pid</code>)</td>
+<td>uses them for <code>apps</code>/<code>auto</code></td>
+<td>names only (suggestions in forms)</td>
+<td>list rows: S</td>
+</tr>
+<tr>
+<td>Stream: media name ("YouTube – …"), icon</td>
+<td>missing (<code>media.name</code>, <code>application.icon_name</code> are in the proplist)</td>
+<td>–</td>
+<td>–</td>
+<td>two fields: S</td>
+</tr>
+<tr>
+<td>Stream: volume, mute</td>
+<td>has (<code>set_stream_volume</code>, <code>set_stream_mute</code>)</td>
+<td>through a strip</td>
+<td>the virtual device only</td>
+<td>slider and button: S</td>
+</tr>
+<tr>
+<td>Stream: balance</td>
+<td>has (<code>balance</code>, <code>set_stream_balance</code>)</td>
+<td>encoder <code>balance</code></td>
+<td>–</td>
+<td>S</td>
+</tr>
+<tr>
+<td>Stream: volume per channel (unlocked)</td>
+<td>has (<code>channels</code>, <code>positions</code>, <code>set_*_channels</code>)</td>
+<td>–</td>
+<td>the details, unlocked</td>
+<td>built</td>
+</tr>
+<tr>
+<td>Stream: move to output</td>
+<td>has (<code>sink</code>, <code>move_stream</code>)</td>
+<td><code>apps</code> with <code>device</code></td>
+<td>–</td>
+<td>combo box: S</td>
+</tr>
+<tr>
+<td>Recording streams: list</td>
+<td>has (<code>Capture</code>: app, device, corked)</td>
+<td>presence (<code>records_matching</code>)</td>
+<td>–</td>
+<td>S</td>
+</tr>
+<tr>
+<td>Recording stream: volume, mute, move to input</td>
+<td>missing (no volume, mute, setters)</td>
+<td>–</td>
+<td>–</td>
+<td>fields and three setters: S</td>
+</tr>
+<tr>
+<td>Outputs/inputs: volume, mute, balance</td>
+<td>has</td>
+<td><code>output</code>/<code>input</code> channels</td>
+<td>–</td>
+<td>S</td>
+</tr>
+<tr>
+<td>Outputs/inputs: set default</td>
+<td>has (<code>set_default</code>)</td>
+<td><code>Select</code>, choices</td>
+<td>–</td>
+<td>through <code>Act</code> when a choice covers it: M</td>
+</tr>
+<tr>
+<td>Outputs/inputs: ports (headphones jack, line out)</td>
+<td>missing (<code>port_list</code>, <code>port_active</code>, <code>available</code>)</td>
+<td>–</td>
+<td>–</td>
+<td>model, setter, combo: S</td>
+</tr>
+<tr>
+<td>Cards: profiles</td>
+<td>has (<code>Card.profiles</code>, <code>set_card_profile</code> with the null-output hold)</td>
+<td><code>profile</code> button, choices</td>
+<td>–</td>
+<td>combo: S</td>
+</tr>
+<tr>
+<td>Cards: profile available or not, Bluetooth codecs</td>
+<td>missing (<code>available</code> of a profile; codecs are profiles under pipewire-pulse)</td>
+<td>–</td>
+<td>–</td>
+<td>S</td>
+</tr>
+<tr>
+<td>Peak meters per row</td>
+<td><code>audio/meter.py</code> (<code>pw-record</code>, passive, per stream serial or node)</td>
+<td>for bound strips only (<code>Desk</code>)</td>
+<td>LEDs of the virtual device</td>
+<td>new watch of levels: M</td>
+</tr>
+<tr>
+<td>Monitor sources</td>
+<td>filtered out (<code>_is_monitor</code>)</td>
+<td>the monitor is captured for meters</td>
+<td>–</td>
+<td>only as capture targets: S (rows not planned)</td>
+</tr>
+<tr>
+<td>Virtual devices, filters, links (pwvucontrol, Helvum)</td>
+<td>not in the pulse API</td>
+<td>loudness filters (<code>audio/loudness.py</code>)</td>
+<td>–</td>
+<td>native PipeWire: L, not planned</td>
+</tr>
+<tr>
+<td>Applications that went away (pavucontrol forgets them)</td>
+<td>–</td>
+<td>the daemon remembers devices (<code>devices.json</code>)</td>
+<td>known devices in forms</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<p>What the daemon has and pavucontrol hasn't, which the mixer shows:</p>
+<table>
+<thead>
+<tr>
+<th>Daemon feature</th>
+<th>Where</th>
+<th>In the mixer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Channels: which application belongs to which channel</td>
+<td><code>config/</code>, <code>SlotMixer.channels</code></td>
+<td>a colored chip on a row ("browser")</td>
+</tr>
+<tr>
+<td>Choices: switch an output by a label, remembered, without pausing browsers</td>
+<td><code>ChoiceStrip</code></td>
+<td>the output column of a channel; default via <code>Act</code></td>
+</tr>
+<tr>
+<td>Even loudness per channel, its profile</td>
+<td><code>audio/loudness.py</code>, <code>loudness</code>, <code>loudness_profile</code></td>
+<td>a switch and a profile choice per channel; the filter's own stream is no row</td>
+</tr>
+<tr>
+<td>Slots: what each strip shows, and why</td>
+<td><code>SlotsState</code>, <code>HoldView</code></td>
+<td>"slot 3" badge; "not shown" with why</td>
+</tr>
+<tr>
+<td>Pin to a slot, pick an application of <code>auto</code></td>
+<td><code>SlotEngine.pin()</code>, <code>pick()</code></td>
+<td>"Show on slot …" in the row's menu (<code>slot N pick</code>)</td>
+</tr>
+<tr>
+<td>Modes and states</td>
+<td><code>Rig.request_mode()</code>, <code>request_override()</code></td>
+<td>the header of the page, as in the page Slots</td>
+</tr>
+<tr>
+<td>Devices it saw (Bluetooth that is off)</td>
+<td><code>daemon/device_memory.py</code></td>
+<td>greyed rows in Outputs, "last seen …"</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-architecture">2. Architecture<a class="headerlink" href="#2-architecture" title="Permanent link">&para;</a></h2>
+<h3 id="where-the-mixer-lives">Where the mixer lives<a class="headerlink" href="#where-the-mixer-lives" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Shape</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>A page "Mixer" in the window, first in the rail</td>
+<td>one window, shares the live view, the theme, the footer; no new process</td>
+<td>the window is a configuration editor: it loads the document, the forms, the schema</td>
+</tr>
+<tr>
+<td>B</td>
+<td>A separate small app (<code>xtouch-daemon mixer</code>, its own QML root)</td>
+<td>starts fast, small</td>
+<td>a second window type, second set of tests, duplicated plumbing</td>
+</tr>
+<tr>
+<td>C</td>
+<td>A tray icon with a mixer in a popup</td>
+<td>always one click away</td>
+<td>a popup window is forbidden (AGENTS.md: it grabs the display); <code>QSystemTrayIcon</code> needs QtWidgets</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommendation: A, with a compact start.</strong> The mixer is a page of the window. <code>xtouch-daemon gui --page mixer</code>
+(alias <code>xtouch-daemon mixer</code>) opens the window on it, small, without building the other pages: they are
+<code>KeptLoader</code>s and cost nothing until shown (<a href="../../qt-quick/#build-only-what-shows">Writing QML</a>). The document is still
+read, but not built into forms. The window remembers its geometry per start page, so the laptop's mixer window stays
+small while the editor stays big. A tray icon is out (open question 3).</p>
+<h3 id="reading-the-gui-follows-the-sound-server-itself">Reading: the GUI follows the sound server itself<a class="headerlink" href="#reading-the-gui-follows-the-sound-server-itself" title="Permanent link">&para;</a></h3>
+<p>The GUI already follows pipewire-pulse in a thread (<code>window/audio_loader.py</code>, <code>AudioLoader.follow()</code>,
+<code>deps.follow_audio</code> with <code>audio/pulse.py</code> <code>follow_state()</code>), for the footer's pill and the suggestions of the forms. The
+mixer reads the same <code>AudioState</code>. It does not get the audio state from the daemon:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The daemon puts its <code>AudioState</code> into <code>Snapshot</code></td>
+<td>one source</td>
+<td>the snapshot goes out on every strip change; a stream list makes every line 2-5 KB bigger; no mixer without a daemon</td>
+</tr>
+<tr>
+<td>A separate line <code>Audio</code>, sent to clients that ask</td>
+<td>small snapshots</td>
+<td>still no mixer without a daemon; a second copy of what pulse tells anyway</td>
+</tr>
+<tr>
+<td><strong>The GUI follows pulse itself</strong> (chosen)</td>
+<td>works with and without a daemon; nothing new on the socket; exists</td>
+<td>two pulse clients (as with pavucontrol today)</td>
+</tr>
+</tbody>
+</table>
+<p>The daemon adds only what pulse can't tell, all of which the snapshot has or <a href="../actions/">Actions from outside</a> adds:
+<code>slots</code> (what each slot shows), <code>channels</code> (<code>ChannelView</code>: choice, volume, shown where; actions.md phase 1),
+<code>sounding</code>, <code>KnownDevices</code>. The mixer joins the two by node name and stream index in <code>gui/domain/mixer.py</code>.</p>
+<h3 id="writing-who-changes-what">Writing: who changes what<a class="headerlink" href="#writing-who-changes-what" title="Permanent link">&para;</a></h3>
+<p>"The daemon is the single writer" means: what the daemon manages, only it changes. The sound server stays the truth
+for plain levels, as today with pavucontrol (the daemon keeps no volumes, see <a href="../../architecture/#decisions">Architecture</a>,
+"No volume restore").</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Daemon runs, has <code>act</code></th>
+<th>No daemon (or an old one)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Volume, mute, balance of a stream, an output, an input, a recording</td>
+<td>the GUI's own pulse connection</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Move a stream or a recording</td>
+<td>the GUI's pulse connection; refused for a stream in a loudness filter ("Even loudness of browser routes it")</td>
+<td>direct</td>
+</tr>
+<tr>
+<td>Port of an output or input</td>
+<td>direct</td>
+<td>direct</td>
+</tr>
+<tr>
+<td>Default output/input</td>
+<td><code>Act("output:&lt;node&gt;", "default")</code>: the daemon makes the choice of the channel that has that output, else <code>set_default</code></td>
+<td>direct <code>set_default</code></td>
+</tr>
+<tr>
+<td>Card profile</td>
+<td><code>Act("card:&lt;name&gt;", "profile", {"profile": ...})</code>: the daemon's backend, null-output hold, choices updated</td>
+<td>the GUI's own <code>PulseBackend.set_card_profile()</code>: the same hold, no choices</td>
+</tr>
+<tr>
+<td>Choice, loudness, loudness profile, volume of a channel</td>
+<td><code>Act("channel:&lt;id&gt;", ...)</code> (actions.md)</td>
+<td>not shown: no daemon, no channels</td>
+</tr>
+<tr>
+<td>Pin to a slot, pick</td>
+<td><code>Act("slot:&lt;n&gt;", "pick", ...)</code> (actions.md phase 2)</td>
+<td>not shown</td>
+</tr>
+</tbody>
+</table>
+<p>Direct writes use a <code>PulseBackend</code> of the GUI, run in an asyncio loop in the thread of the <code>AudioLoader</code>. So the
+mixer and the daemon share one implementation of every command, including the profile switch that keeps browsers
+playing. A slider writes like a fader: only the latest value, once the previous command finished
+("Coalesced volume commands" in <a href="../../architecture/#decisions">Architecture</a>).</p>
+<p>A level change by the GUI moves the motor fader of the strip that shows it, as a change in pavucontrol does today. A
+fader in the hand stays where it is (<code>Strip</code>: the motor holds still while touched).</p>
+<h3 id="levels-a-watch-over-the-socket">Levels: a watch over the socket<a class="headerlink" href="#levels-a-watch-over-the-socket" title="Permanent link">&para;</a></h3>
+<p>The meters of the daemon capture only what the strips show (<code>Desk</code>, <code>Meter</code>). The mixer needs a level for every row in
+view.</p>
+<pre class="mermaid"><code>graph LR
+    GUI -- "WatchLevels(targets in view)" --&gt; Live[LiveServer]
+    Live --&gt; Levels[daemon/levels.py&lt;br/&gt;LevelWatch]
+    Levels -- "one capture per target, shared with Desk" --&gt; PwRecord[pw-record, passive]
+    PwRecord -- "peaks, 50 a second" --&gt; Levels
+    Levels -- "Levels line, 10 a second" --&gt; GUI</code></pre>
+<ul>
+<li><strong>Its own line, only to clients that ask</strong>, like the log (<code>WatchLog</code>, <code>LogLines</code>): a snapshot never carries levels.
+  <code>WatchLevels</code> names the targets of the rows in view; a new one replaces it; an empty one or a hidden window ends it.</li>
+<li><strong>Peaks, and the fall drawn by the GUI.</strong> A <code>Levels</code> line has the peak of each target since the last line and when
+  (<code>time.monotonic()</code>, as <code>meter_at</code>). The GUI draws the fall at the rate of the screen. 10 lines a second, like
+  <code>METER_INTERVAL</code>: 20 targets cost about 600 bytes a line, 6 KB/s per client. The socket is not the cost.</li>
+<li><strong>The captures are the cost.</strong> One <code>pw-record</code> per target. A capture the <code>Desk</code> runs already is shared, by
+  <code>CaptureTarget</code> (both use <code>audio/meter.py</code>). Rows that scroll out of view stop their capture after a grace period
+  (2 s), so scrolling doesn't start and end processes.</li>
+<li><strong>Without a daemon</strong> the GUI runs the same <code>Meter</code> captures in its asyncio thread. With a daemon it never captures
+  itself: the daemon owns the processes (<code>conftest.no_leaks</code> and the shutdown order know them there).</li>
+<li><strong>Passive, as the strips.</strong> A level shows only while something plays, and never keeps an output awake or lights the
+  microphone indicator. pavucontrol's peak streams do both; this is better and stays.</li>
+</ul>
+<h3 id="the-twin-and-previews">The twin and previews<a class="headerlink" href="#the-twin-and-previews" title="Permanent link">&para;</a></h3>
+<p>The mixer acts on reality only. While a preview of the GUI runs on the device, <code>Act</code> on a channel goes to the
+previewed rig, as actions.md decides (its open question 9). The mixer's own direct writes don't care.</p>
+<h2 id="3-ux-sketch">3. UX sketch<a class="headerlink" href="#3-ux-sketch" title="Permanent link">&para;</a></h2>
+<h3 id="the-page">The page<a class="headerlink" href="#the-page" title="Permanent link">&para;</a></h3>
+<p>Five tabs, as pavucontrol, plus Channels in front when a daemon runs. A segmented control (<code>SegmentGroup</code>), not a
+<code>TabBar</code>: our controls only.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>┌ Mixer ───────────────────────────────────────────────────────────── mode: gaming ▾ ┐
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>│ [Channels] [Playback] [Recording] [Outputs] [Inputs] [Cards]       ○ Show all      │
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├────────────────────────────────────────────────────────────────────────────────────┤
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│ ◉ Firefox · YouTube – lofi beats            browser  slot 3   Phones ▾   🔇        │
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━○──────────────  72 %    L ─────●───── R        │
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯                             │
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│ ◉ Spotify · Daft Punk – Veridis Quo         music    not shown ⓘ  Speaker ▾ 🔇     │
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━○───  95 %                       │
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯                             │
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>│ ◉ Discord                                   people   slot 5   via even loudness 🔇 │
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>│   ━━━━━━━━━━━━━━━━━━━━━━━━━━○───────────────────────  55 %                         │
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>└────────────────────────────────────────────────────────────────────────────────────┘
+</span></code></pre></div>
+<ul>
+<li>The chip (<code>browser</code>) is the channel that takes the stream, in the channel's color; none for a stream no channel
+  takes. "slot 3" says which strip shows it; "not shown ⓘ" opens a <code>Popover</code> with the why of the slot
+  (<code>HoldView</code>, as the page Slots has it). Without a daemon both are absent.</li>
+<li>"Phones ▾" is the output: a <code>ComboBox</code> (its list an item, <code>popupType: Popup.Item</code>). "via even loudness" replaces it
+  for a stream in a filter, with a tip that names the channel.</li>
+<li>"Show all" also lists the streams of the daemon's meters and loudness filters, and monitors. Off by default.</li>
+</ul>
+<p>The tab Channels is the daemon's mixer: all channels, not only the 8 on the strips.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>│ Channels                                                                           │
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>│ ■ main_output  [Phones] [Speaker] [Buds –]   ━━━━━━━━━━○──── 64 %  🔇   slot 1     │
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>│ ■ browser      Even loudness [on]  Night ▾   ━━━━━━━━━━━━━○─ 80 %  🔇   slot 3     │
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>│ ■ music                                      ━━━━━━━━━━━━━━○ 95 %  🔇   ⋯ Show on… │
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>│ ■ mic          [Rode] [Headset]              ━━━━━━━━○────── 50 %  🔇   slot 8     │
+</span></code></pre></div>
+<p>The choices are a <code>Segmented</code> row: one click is <code>Act("channel:main_output", "choose", {"choice": "Speaker"})</code>; an
+unavailable choice is greyed ("Buds –"), with "Buds is not there" as tip. "Show on…" lists the slots that can show
+the channel (<code>slot N pick</code>).</p>
+<p>Outputs and Inputs add the default, the port and the card's profile in one row:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>│ ★ Phones (Family 17h HD Audio)   Port: Headphones ▾   Profile: Analog Stereo ▾  🔇 │
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>│   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━○─────────  64 %   L ─────●───── R             │
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>│ ☆ Buds (WH-1000XM4)              not there · seen 2 days ago                      │
+</span></code></pre></div>
+<p>★ is the default; a click on ☆ makes it the default (through <code>Act</code> when a daemon runs). Cards repeats the profiles
+of all cards, also of cards without a device in the current profile (S/PDIF while analog is active).</p>
+<h3 id="compact">Compact<a class="headerlink" href="#compact" title="Permanent link">&para;</a></h3>
+<p>Below <code>Theme.compactWidth</code> (about 480 px) a row is one line: name, slider, mute; the output, the balance and the chips
+go into a <code>Popover</code> behind a row's <code>⋯</code>. The tabs become a <code>ComboBox</code>. The meter is a 3 px line under the slider. This
+is the laptop's mixer window (<code>xtouch-daemon mixer</code>, 420×560 by default).</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>┌ Mixer ─────────────── Playback ▾ ┐
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>│ Firefox   ━━━━━━━━━━○──── 72 🔇 ⋯│
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>│ Spotify   ━━━━━━━━━━━━━○─ 95 🔇 ⋯│
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>│ Discord   ━━━━━━○──────── 55 🔇 ⋯│
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>└──────────────────────────────────┘
+</span></code></pre></div>
+<p>The width decides the layout in QML (a layout fact); what a row shows stays the backend's.</p>
+<h2 id="4-implementation-draft">4. Implementation draft<a class="headerlink" href="#4-implementation-draft" title="Permanent link">&para;</a></h2>
+<h3 id="model-and-backend-audio">Model and backend (<code>audio/</code>)<a class="headerlink" href="#model-and-backend-audio" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># audio/model.py</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">class</span><span class="w"> </span><span class="nc">Port</span><span class="p">:</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># "analog-output-headphones"</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># "Headphones"</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">available</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span>  <span class="c1"># None: the card can't tell (PA_PORT_AVAILABLE_UNKNOWN)</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="k">class</span><span class="w"> </span><span class="nc">Device</span><span class="p">:</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="o">...</span>  <span class="c1"># unchanged fields</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">ports</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Port</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="n">port</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># the active port</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="n">channels</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>  <span class="c1"># the fraction of each channel, in the order of `channel_names`</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="n">channel_names</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>  <span class="c1"># "front-left", ...</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="k">class</span><span class="w"> </span><span class="nc">Stream</span><span class="p">:</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>    <span class="o">...</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>    <span class="n">media</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>  <span class="c1"># media.name: "YouTube – lofi beats"</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>    <span class="n">icon</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># application.icon_name</span>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>    <span class="n">channels</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>    <span class="n">channel_names</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="k">class</span><span class="w"> </span><span class="nc">Capture</span><span class="p">:</span>
+</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>    <span class="o">...</span>
+</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>    <span class="n">volume</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span>
+</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>    <span class="n">muted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>    <span class="n">fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>    <span class="n">media</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>
+</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>
+</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="k">class</span><span class="w"> </span><span class="nc">Profile</span><span class="p">:</span>
+</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>    <span class="o">...</span>
+</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>    <span class="n">available</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+</span></code></pre></div>
+<p>New fields have defaults, so the fakes and every <code>AudioState(...)</code> in the tests stay valid. <code>AudioBackend</code> grows:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">set_device_port</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">direction</span><span class="p">:</span> <span class="n">Direction</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">set_capture_volume</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">percent</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">set_capture_mute</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">muted</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">move_capture</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">set_channel_volumes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="n">VolumeTarget</span><span class="p">,</span> <span class="n">fractions</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># phase 5</span>
+</span></code></pre></div>
+<p>Every fake <code>AudioBackend</code> in <code>tests/support/</code> gets the methods (recording them, as for the existing ones).</p>
+<h3 id="the-live-protocol-livemessagespy">The live protocol (<code>live/messages.py</code>)<a class="headerlink" href="#the-live-protocol-livemessagespy" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">class</span><span class="w"> </span><span class="nc">LevelTarget</span><span class="p">:</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="n">node</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>  <span class="c1"># a node name, or a stream serial; None for the default output (as CaptureTarget)</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">monitor</span><span class="p">:</span> <span class="nb">bool</span>  <span class="c1"># an output: its monitor</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="nd">@property</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">key</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># "o:alsa_output.pci…", "s:412": the key in Levels.peaks</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="k">class</span><span class="w"> </span><span class="nc">WatchLevels</span><span class="p">:</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">    </span><span class="sd">"""Send the levels of these targets, 10 times a second, until another WatchLevels, an empty one, or the end."""</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    <span class="n">targets</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">LevelTarget</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="k">class</span><span class="w"> </span><span class="nc">Levels</span><span class="p">:</span>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    <span class="n">at</span><span class="p">:</span> <span class="nb">float</span>  <span class="c1"># time.monotonic() of the peaks</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>    <span class="n">peaks</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>  <span class="c1"># LevelTarget.key -&gt; amplitude since the last line, post-fader, 1.0 full scale</span>
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a><span class="nb">type</span> <span class="n">LevelRequest</span> <span class="o">=</span> <span class="n">WatchLevels</span>  <span class="c1"># handled by the LiveServer with the daemon's LevelWatch, like LogRequest</span>
+</span></code></pre></div>
+<p><code>FEATURES += ("levels",)</code>. <code>VERSION</code> stays 2 (new line type; an older GUI skips lines it can't decode).</p>
+<h3 id="the-action-targets-act-from-actionsmd">The action targets (<code>Act</code>, from actions.md)<a class="headerlink" href="#the-action-targets-act-from-actionsmd" title="Permanent link">&para;</a></h3>
+<p>actions.md addresses <code>channel:</code>, <code>slot:</code>, <code>mode</code>, <code>state:</code>. The mixer adds three kinds to the same registry, with the
+same <code>Reply</code> codes:</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Action</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output:&lt;node&gt;</code>, <code>input:&lt;node&gt;</code></td>
+<td><code>default</code></td>
+<td>the <code>ChoiceStrip.choose()</code> of the first channel whose choices contain the device, else <code>backend.set_default()</code></td>
+</tr>
+<tr>
+<td><code>card:&lt;name&gt;</code></td>
+<td><code>profile</code> <code>{"profile": name}</code></td>
+<td>the <code>ChoiceStrip</code> whose choice is that profile, else <code>backend.set_card_profile()</code></td>
+</tr>
+<tr>
+<td><code>channel:&lt;id&gt;</code></td>
+<td><code>choose</code>, <code>volume</code>, <code>mute</code>, <code>loudness</code>, <code>loudness-profile</code></td>
+<td>as actions.md, phases 1 and 2</td>
+</tr>
+<tr>
+<td><code>slot:&lt;n&gt;</code></td>
+<td><code>pick</code></td>
+<td>as actions.md, phase 2</td>
+</tr>
+</tbody>
+</table>
+<p>The first two matter for the "follows a default it did not set" problem: a mixer click is an explicit choice, so
+<code>_back</code> is forgotten and Home Assistant hears it at once. The CLI gets them for free (<code>xtouch-daemon output
+alsa_output.… default</code>), but they need no CLI group in this work.</p>
+<h3 id="daemon-daemon">Daemon (<code>daemon/</code>)<a class="headerlink" href="#daemon-daemon" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>daemon/levels.py</code> (new)</td>
+<td><code>LevelWatch</code>: the targets per client, their union, one capture per target via the <code>Capturer</code> of <code>audio/meter.py</code>; shares captures with the <code>Desk</code> by <code>CaptureTarget</code>; emits <code>Levels</code> through the <code>LiveServer</code> every <code>METER_INTERVAL</code>.</td>
+</tr>
+<tr>
+<td><code>daemon/desk.py</code></td>
+<td>expose its running captures for sharing (<code>captures() -&gt; Mapping[CaptureTarget, ...]</code>), or move the pool of captures out of <code>Meter</code> into a <code>CapturePool</code> both use.</td>
+</tr>
+<tr>
+<td><code>live/server.py</code></td>
+<td>route <code>WatchLevels</code> to the <code>LevelWatch</code>, end a client's watch when it goes.</td>
+</tr>
+<tr>
+<td>registry (actions.md)</td>
+<td>the entries <code>output.default</code>, <code>input.default</code>, <code>card.profile</code>.</td>
+</tr>
+</tbody>
+</table>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">LevelWatch</span><span class="p">:</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pool</span><span class="p">:</span> <span class="n">CapturePool</span><span class="p">,</span> <span class="n">send</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">ClientId</span><span class="p">,</span> <span class="n">Levels</span><span class="p">],</span> <span class="kc">None</span><span class="p">],</span> <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">float</span><span class="p">]):</span> <span class="o">...</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">watch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client</span><span class="p">:</span> <span class="n">ClientId</span><span class="p">,</span> <span class="n">targets</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="n">LevelTarget</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># replaces; empty ends</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">drop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client</span><span class="p">:</span> <span class="n">ClientId</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># every METER_INTERVAL: take the peaks, send one Levels per client</span>
+</span></code></pre></div>
+<h3 id="gui-gui">GUI (<code>gui/</code>)<a class="headerlink" href="#gui-gui" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gui/domain/mixer.py</code> (new)</td>
+<td>Pure: <code>mixer_rows(audio, channels, slots, tab, show_all) -&gt; tuple[MixerRow, ...]</code>, joining pulse and the daemon; what a row shows, its chips, whether its output can move, which writer a change takes. Most tests are here.</td>
+</tr>
+<tr>
+<td><code>gui/domain/mixer_writes.py</code> (new)</td>
+<td><code>MixerWrite</code> (a closed set of changes) and <code>route(write, daemon_features) -&gt; Act | Direct</code>.</td>
+</tr>
+<tr>
+<td><code>gui/quick/pages/mixer.py</code> (new)</td>
+<td><code>MixerPage(QObject)</code>: a <code>KeyedListModel</code> per tab (key: <code>s:&lt;index&gt;</code>, <code>o:&lt;node&gt;</code>, <code>c:&lt;channel&gt;</code>), slots for QML, the coalescing of slider writes, <code>WatchLevels</code> for the rows in view.</td>
+</tr>
+<tr>
+<td><code>gui/quick/window/audio_loader.py</code></td>
+<td>runs an asyncio loop in its thread; owns the GUI's <code>PulseBackend</code> for direct writes (<code>submit(coroutine)</code>).</td>
+</tr>
+<tr>
+<td><code>gui/quick/window/levels.py</code> (new)</td>
+<td><code>LevelFeed</code>: from the daemon's <code>Levels</code> lines, or from local <code>Meter</code> captures without a daemon. Exposes <code>levelOf(key) -&gt; (peak, at)</code>.</td>
+</tr>
+<tr>
+<td><code>gui/quick/window/shell.py</code></td>
+<td><code>RAIL</code> gets <code>("mixer", "Mixer")</code> first; the start page and compact geometry.</td>
+</tr>
+<tr>
+<td><code>cli/editor.py</code></td>
+<td><code>gui --page mixer</code>, and <code>mixer</code> as its alias.</td>
+</tr>
+<tr>
+<td><code>qml/XTouch/Pages/MixerPage.qml</code>, <code>MixerRow.qml</code>, <code>MixerChannelRow.qml</code>, <code>MixerDeviceRow.qml</code> (new)</td>
+<td>the page and its delegates.</td>
+</tr>
+<tr>
+<td><code>qml/XTouch/Controls/VolumeSlider.qml</code>, <code>LevelBar.qml</code> (new)</td>
+<td>the slider (percent, a mark at 100 %, up to <code>behavior.max_volume</code>) and the meter drawn at the rate of the screen.</td>
+</tr>
+</tbody>
+</table>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="k">class</span><span class="w"> </span><span class="nc">MixerRow</span><span class="p">:</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="n">key</span><span class="p">:</span> <span class="nb">str</span>                         <span class="c1"># "s:412", "o:alsa_output.…", "c:browser"</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span>                       <span class="c1"># "Firefox"</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="n">detail</span><span class="p">:</span> <span class="nb">str</span>                      <span class="c1"># "YouTube – lofi beats"</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    <span class="n">icon</span><span class="p">:</span> <span class="nb">str</span>                        <span class="c1"># an icon name, a fallback by kind</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    <span class="n">volume</span><span class="p">:</span> <span class="nb">int</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="n">muted</span><span class="p">:</span> <span class="nb">bool</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">balance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">channel</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>              <span class="c1"># the chip: the channel that takes it</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">slot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>                 <span class="c1"># shown on this slot (from 1); None: not shown</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="n">why</span><span class="p">:</span> <span class="nb">str</span>                         <span class="c1"># why not shown, for the popover; "" when shown</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>               <span class="c1"># the output or input it plays to or records</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>    <span class="n">targets</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span>   <span class="c1"># what it can move to: (node, description)</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>    <span class="n">movable</span><span class="p">:</span> <span class="nb">bool</span>                    <span class="c1"># False in a loudness filter</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>    <span class="n">movable_tip</span><span class="p">:</span> <span class="nb">str</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>    <span class="n">default</span><span class="p">:</span> <span class="nb">bool</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>    <span class="n">level</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>                <span class="c1"># LevelTarget.key; None: no meter</span>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="k">class</span><span class="w"> </span><span class="nc">MixerWrite</span><span class="p">:</span>   <span class="c1"># one of</span>
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>    <span class="n">SetVolume</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">percent</span><span class="p">:</span> <span class="nb">int</span><span class="p">);</span> <span class="n">SetMute</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">muted</span><span class="p">:</span> <span class="nb">bool</span><span class="p">);</span> <span class="n">SetBalance</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">balance</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span>
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>    <span class="n">Move</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">to</span><span class="p">:</span> <span class="nb">str</span><span class="p">);</span> <span class="n">MakeDefault</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">);</span> <span class="n">SetProfile</span><span class="p">(</span><span class="n">card</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">profile</span><span class="p">:</span> <span class="nb">str</span><span class="p">);</span> <span class="n">SetPort</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span>
+</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>    <span class="n">Choose</span><span class="p">(</span><span class="n">channel</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">choice</span><span class="p">:</span> <span class="nb">str</span><span class="p">);</span> <span class="n">Loudness</span><span class="p">(</span><span class="n">channel</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">on</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span>
+</span></code></pre></div>
+<div class="language-qml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1">// MixerRow.qml: shows and moves; the backend decides</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nx">Item</span> <span class="p">{</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="kd">id: row</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="nx">required</span> <span class="nx">property</span> <span class="nx">string</span> <span class="nx">key</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="nx">required</span> <span class="nx">property</span> <span class="kd">var</span> <span class="nx">row</span>            <span class="c1">// MixerRow, complete: no `?? ""`</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="k">objectName:</span> <span class="s2">"mixerRow-"</span> <span class="o">+</span> <span class="nx">key</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="k">implicitHeight:</span> <span class="nx">compact</span> <span class="o">?</span> <span class="k">Theme.rowHeight :</span> <span class="nx">column</span><span class="p">.</span><span class="nx">implicitHeight</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="nx">ColumnLayout</span> <span class="p">{</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>        <span class="kd">id: column</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>        <span class="nx">RowLayout</span> <span class="p">{</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>            <span class="nx">Icon</span> <span class="p">{</span> <span class="k">name:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">icon</span> <span class="p">}</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>            <span class="nx">FadeText</span> <span class="p">{</span> <span class="k">text:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">title</span><span class="p">;</span> <span class="k">font:</span> <span class="nx">Theme</span><span class="p">.</span><span class="nx">titleFont</span> <span class="p">}</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>            <span class="nx">FadeText</span> <span class="p">{</span> <span class="k">text:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">detail</span><span class="p">;</span> <span class="k">color:</span> <span class="nx">Theme</span><span class="p">.</span><span class="nx">dimText</span><span class="p">;</span> <span class="k">elide:</span> <span class="nx">Text</span><span class="p">.</span><span class="nx">ElideRight</span><span class="p">;</span> <span class="k">Layout.fillWidth:</span> <span class="kc">true</span> <span class="p">}</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>            <span class="nx">Chip</span> <span class="p">{</span> <span class="k">visible:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">channel</span> <span class="o">!==</span> <span class="kc">null</span><span class="p">;</span> <span class="k">text:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">channel</span><span class="p">;</span> <span class="k">color:</span> <span class="nx">Theme</span><span class="p">.</span><span class="nx">channelColor</span> <span class="p">}</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>            <span class="nx">Pill</span> <span class="p">{</span> <span class="k">text:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">slot</span> <span class="o">?</span> <span class="s2">"slot "</span> <span class="o">+</span> <span class="k">row.row.slot :</span> <span class="s2">"not shown"</span><span class="p">;</span> <span class="k">onClicked:</span> <span class="nx">whyPopover</span><span class="p">.</span><span class="nx">open</span><span class="p">()</span> <span class="p">}</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>            <span class="nx">ComboBox</span> <span class="p">{</span> <span class="k">visible:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">movable</span><span class="p">;</span> <span class="k">model:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">targets</span><span class="p">;</span> <span class="k">onActivated:</span> <span class="nx">page</span><span class="p">.</span><span class="nx">move</span><span class="p">(</span><span class="nx">row</span><span class="p">.</span><span class="nx">key</span><span class="p">,</span> <span class="nx">index</span><span class="p">)</span> <span class="p">}</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>            <span class="nx">IconButton</span> <span class="p">{</span> <span class="k">icon:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">muted</span> <span class="o">?</span> <span class="s2">"muted"</span> <span class="o">:</span> <span class="s2">"volume"</span><span class="p">;</span> <span class="k">onClicked:</span> <span class="nx">page</span><span class="p">.</span><span class="nx">toggleMute</span><span class="p">(</span><span class="nx">row</span><span class="p">.</span><span class="nx">key</span><span class="p">)</span> <span class="p">}</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>        <span class="p">}</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>        <span class="nx">VolumeSlider</span> <span class="p">{</span>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>            <span class="k">value:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">volume</span>
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>            <span class="k">onMoved:</span> <span class="nx">page</span><span class="p">.</span><span class="nx">setVolume</span><span class="p">(</span><span class="nx">row</span><span class="p">.</span><span class="nx">key</span><span class="p">,</span> <span class="nx">value</span><span class="p">)</span>       <span class="c1">// coalesced in Python</span>
+</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>            <span class="nx">Behavior</span> <span class="nx">on</span> <span class="nx">value</span> <span class="p">{</span> <span class="nx">NumberAnimation</span> <span class="p">{</span> <span class="k">duration:</span> <span class="nx">Theme</span><span class="p">.</span><span class="nx">fade</span> <span class="p">}</span> <span class="p">}</span>
+</span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a>        <span class="p">}</span>
+</span><span id="__span-9-25"><a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>        <span class="nx">LevelBar</span> <span class="p">{</span> <span class="k">key:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">level</span> <span class="o">??</span> <span class="s2">""</span><span class="p">;</span> <span class="k">feed:</span> <span class="nx">levels</span><span class="p">;</span> <span class="k">visible:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">row</span><span class="p">.</span><span class="nx">level</span> <span class="o">!==</span> <span class="kc">null</span> <span class="p">}</span>
+</span><span id="__span-9-26"><a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a>    <span class="p">}</span>
+</span><span id="__span-9-27"><a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a>    <span class="nx">Popover</span> <span class="p">{</span> <span class="kd">id: whyPopover</span><span class="p">;</span> <span class="k">title:</span> <span class="s2">"Slot"</span><span class="p">;</span> <span class="cm">/* the why, as on the page Slots */</span> <span class="p">}</span>
+</span><span id="__span-9-28"><a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The rows come and go as <code>Reveal</code>s through <code>KeyedListModel</code> with a stable key, so a new stream slides in and one that
+ends fades out (<a href="../motion/">motion</a>). The page is a <code>KeptLoader</code> with a <code>Skeleton</code>.</p>
+<h2 id="5-plan">5. Plan<a class="headerlink" href="#5-plan" title="Permanent link">&para;</a></h2>
+<p>Estimates are in days at the pace of this repository (about 900 commits and 52,000 lines of Python in 20 days of
+work, with agents): code, lean tests, docs and screenshots included. A careful hand alone takes three to five times
+as long. S is up to a day, M two to four, L a week or more.</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Delivers</th>
+<th>Size</th>
+<th>Days</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Plain mixer, direct</td>
+<td>The page Mixer with Playback, Recording, Outputs, Inputs, Cards: volume, mute, balance, move, default, port, profile (with the null-output hold, so browsers keep playing). The GUI's own pulse connection, with or without a daemon. Model fields: ports, <code>media</code>, <code>icon</code>, capture volume and mute, profile <code>available</code>. <code>xtouch-daemon mixer</code> with the compact layout. No meters, no channels.</td>
+<td>M</td>
+<td>4-5</td>
+</tr>
+<tr>
+<td>2. Levels</td>
+<td><code>WatchLevels</code>/<code>Levels</code>, <code>daemon/levels.py</code> with captures shared with the <code>Desk</code>; local captures without a daemon; <code>LevelBar</code>. Measure the cost of 20 captures first (risk 1).</td>
+<td>M</td>
+<td>2-3</td>
+</tr>
+<tr>
+<td>3. The daemon in the mixer</td>
+<td>Chips (channel), slot badges and the why, the tab Channels: choices, loudness and its profile, volume, Show on slot. Default and profile through <code>Act</code> (<code>output:</code>, <code>input:</code>, <code>card:</code> targets). Filter streams hidden, not movable. Known devices as greyed rows.</td>
+<td>M</td>
+<td>3-4</td>
+</tr>
+<tr>
+<td>4. Polish</td>
+<td>Per-channel volume (unlocked), the volume above 100 % up to <code>behavior.max_volume</code>, icons by <code>application.icon_name</code>, keyboard (arrows step 5 %, M mutes), a filter field, docs guide "Use it as your mixer", screenshots.</td>
+<td>S-M</td>
+<td>2-3</td>
+</tr>
+<tr>
+<td>5. Native PipeWire (optional)</td>
+<td>Links, virtual devices, filter chains, as pwvucontrol and Helvum: a native PipeWire client (<code>pw-dump</code> / <code>pw-cli</code> or a C helper).</td>
+<td>L</td>
+<td>7-10</td>
+</tr>
+</tbody>
+</table>
+<p>Phase 3 needs <a href="../actions/">Actions from outside</a> phase 1 (<code>Act</code>, the registry, <code>channels</code> in <code>Snapshot</code>, about 3-4
+days on its own) and its <code>volume</code>, <code>loudness</code> and <code>slot N pick</code> from phase 2 (2-3 days). Those are not counted here.</p>
+<p><strong>Total:</strong> phases 1-4 take 11-15 days, plus 5-7 days for actions.md phases 1-2 if they are not built by then: about
+three to four weeks at this pace. Phase 5 is a project of its own.</p>
+<p><strong>The cheapest useful path is phase 1 alone (4-5 days).</strong> It replaces pavucontrol on the laptop on day one: every
+control pavucontrol has but meters, the profile switch that doesn't pause browsers, a small window, no daemon needed.
+It needs nothing of actions.md. The one thing it does worse than phase 3: a default set in the mixer is a default the
+daemon follows, exactly as with pavucontrol today. Phase 2 (meters) comes next, because a mixer without meters feels
+dead; phase 3 is where it becomes better than pavucontrol.</p>
+<h3 id="tests-per-agentsmd-lean">Tests (per AGENTS.md, lean)<a class="headerlink" href="#tests-per-agentsmd-lean" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Test</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mixer_rows()</code>: the join of pulse and daemon, chips, slot and why, filter streams, show-all, known devices</td>
+<td>pure, many cases, no Qt</td>
+<td><code>tests/gui/domain/test_mixer.py</code></td>
+</tr>
+<tr>
+<td><code>route()</code>: which write goes through <code>Act</code> and which direct, for each daemon feature set</td>
+<td>pure</td>
+<td><code>tests/gui/domain/test_mixer_writes.py</code></td>
+</tr>
+<tr>
+<td><code>PulseBackend</code>: ports, capture volume, mute, move; the new fields of the snapshot</td>
+<td>fake pulsectl connection</td>
+<td><code>tests/audio/test_pulse.py</code></td>
+</tr>
+<tr>
+<td><code>LevelWatch</code>: union of clients, sharing with the <code>Desk</code>, stop after the grace period, a client that goes</td>
+<td>fake <code>Capturer</code>, looptime, exact intervals</td>
+<td><code>tests/daemon/test_levels.py</code></td>
+</tr>
+<tr>
+<td><code>Act</code> targets <code>output:</code>, <code>input:</code>, <code>card:</code>: delegate to the <code>ChoiceStrip</code>, else the backend</td>
+<td>fake backend, a <code>ChoiceStrip</code> with choices</td>
+<td><code>tests/daemon/test_actions.py</code></td>
+</tr>
+<tr>
+<td>Codec of <code>WatchLevels</code>, <code>Levels</code></td>
+<td>round trip</td>
+<td><code>tests/live/test_codec.py</code></td>
+</tr>
+<tr>
+<td>The page: one happy path (a stream shows, a slider move reaches the fake backend once, coalesced)</td>
+<td>one <code>Ui</code> test, <code>no_motion</code></td>
+<td><code>tests/gui/quick/pages/test_mixer.py</code></td>
+</tr>
+</tbody>
+</table>
+<p>No tests for the look of rows, compact geometry or the meter's drawing. No host audio: the GUI's backend comes from
+<code>deps</code> (a fake there), the captures from a fake <code>Capturer</code>; <code>conftest.no_host</code> and <code>no_leaks</code> guard it.</p>
+<h2 id="6-risks">6. Risks<a class="headerlink" href="#6-risks" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>What could happen</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Cost of meters</td>
+<td>20 rows in view are 20 <code>pw-record</code> processes: memory (a few MB each) and wakeups (unmeasured)</td>
+<td>capture only the rows in view, share with the <code>Desk</code>, stop when the window hides; measure in phase 2 before building the page part. If too costly: a small C helper (the project builds C with CMake already) with one PipeWire stream per target in one process.</td>
+</tr>
+<tr>
+<td>2. pulsectl limits</td>
+<td>No links, no filter chains, no node params; WirePlumber restores PulseAudio peak streams at 0 % (why the meters use <code>pw-record</code>)</td>
+<td>phases 1-4 need nothing beyond the pulse API; phase 5 needs native PipeWire.</td>
+</tr>
+<tr>
+<td>3. Two writers</td>
+<td>The GUI writes levels directly while the daemon manages defaults and profiles</td>
+<td>the table under "Writing": daemon features only through <code>Act</code>; direct only for what the daemon keeps no state of. Filter streams are not movable.</td>
+</tr>
+<tr>
+<td>4. Fighting the fader</td>
+<td>A slider in the GUI and a hand on the fader at once</td>
+<td>the motor holds still while touched; the last write wins, as with pavucontrol today.</td>
+</tr>
+<tr>
+<td>5. Startup time</td>
+<td>The mixer window loads the editor's document and schema</td>
+<td>the other pages are not built (<code>KeptLoader</code>); measure with <code>just probe</code> and add the start of <code>xtouch-daemon mixer</code> to it. The goal: on screen in under 0.5 s.</td>
+</tr>
+<tr>
+<td>6. The GUI's asyncio thread</td>
+<td><code>AudioLoader</code> is a plain thread today; a <code>PulseBackend</code> in it adds a loop and lifecycle</td>
+<td>one loop in one thread, stopped and awaited on quit (<code>no_leaks</code> checks it in tests).</td>
+</tr>
+<tr>
+<td>7. Fast changing lists</td>
+<td>A browser opens and closes streams per tab and sound</td>
+<td><code>KeyedListModel</code> by stream index; a row appears only after it existed 300 ms (open question 5).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-open-questions">7. Open questions<a class="headerlink" href="#7-open-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Start page and name.</strong> Is "Mixer" the first page of the rail, and does <code>xtouch-daemon gui</code> open on it when no
+   configuration exists yet (the laptop)? Or keep Slots first?</li>
+<li><strong>A separate command.</strong> <code>xtouch-daemon mixer</code> as an alias of <code>gui --page mixer</code>, or only the option?</li>
+<li><strong>Tray.</strong> A tray icon needs QtWidgets and a native menu; a mixer in a popup is forbidden. Leave it out, or a tray
+   icon whose click only raises the mixer window?</li>
+<li><strong>Without a daemon on the laptop.</strong> Should the laptop run the daemon with the virtual device (then channels, choices
+   and loudness work there too), or should the mixer work fully without one? Phase 1 works without; phases 3+ need it.</li>
+<li><strong>Short streams.</strong> Show a stream that lives less than 300 ms (notification sounds), or hide it as noise?</li>
+<li><strong>The tab Channels.</strong> Is it the place for choices and loudness, or should those be inline in Outputs and Playback
+   (a choice is an output, a loudness filter belongs to the streams of its channel)?</li>
+<li><strong>Monitor sources and filter streams.</strong> Behind "Show all", or never?</li>
+<li><strong>Phase 5.</strong> Is native routing (links, virtual devices) wanted at all, or is phases 1-4 the mixer?</li>
+<li><strong>Volume above 100 %.</strong> Decided: a switch in the settings, on at first (150 %); channels end at their
+   <code>max_volume</code>.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../actions/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Actions from outside">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Actions from outside
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../launch/" class="md-footer__link md-footer__link--next" aria-label="Next: Launching applications">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Launching applications
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; Markus Ressel, AGPL-3.0-or-later
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.action.edit","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../../../javascripts/entities.js"></script>
+      
+    
+  </body>
+</html>
