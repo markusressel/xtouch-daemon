@@ -28,6 +28,7 @@ from xtouch_daemon.audio.model import (
     Profile,
     Stream,
 )
+from xtouch_daemon.config.values import HideStreams
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -246,6 +247,21 @@ def _is_filter(info: Any) -> bool:
     return bool(getattr(info, "proplist", {}).get(LOUDNESS_PROPERTY))
 
 
+FILTER_CHAIN_GROUP = "filter-chain-"
+"""The start of the `node.link-group` of the nodes of a filter chain (`libpipewire-module-filter-chain`)."""
+
+
+def _is_hidden(info: Any, hide: HideStreams) -> bool:
+    """
+    Whether a stream is half of a filter chain (`filters`) or of any virtual device (`virtual`): it plays (records)
+    what the other half made, it is no application. The halves of a virtual device share a `node.link-group`.
+    """
+    group = getattr(info, "proplist", {}).get("node.link-group", "")
+    if hide == "virtual":
+        return bool(group)
+    return hide == "filters" and group.startswith(FILTER_CHAIN_GROUP)
+
+
 def _app(properties: Any, binary: str, info: Any) -> str:
     """
     The name of a stream's application: its `application.name`, else its binary. Some native PipeWire programs set
@@ -311,9 +327,18 @@ type PulseFactory = Callable[[str], Any]
 
 
 class PulseBackend:
-    def __init__(self, pulse_factory: PulseFactory = pulsectl_asyncio.PulseAsync, client_name: str = CLIENT_NAME):
+    def __init__(
+        self,
+        pulse_factory: PulseFactory = pulsectl_asyncio.PulseAsync,
+        client_name: str = CLIENT_NAME,
+        hide_streams: HideStreams = "filters",
+    ):
         self._factory = pulse_factory
         self._client_name = client_name
+        self._hide_streams: HideStreams = hide_streams
+        """The streams that are no applications (`behavior.hide_streams`)."""
+        self._wake: Callable[[], None] | None = None
+        """Takes a new snapshot, while connected; from any thread."""
         self._pulse: Any = None
         self._switching = asyncio.Lock()
         self._profiles: dict[str, str] = {}
@@ -337,8 +362,23 @@ class PulseBackend:
             on_state(DISCONNECTED)
             await asyncio.sleep(RECONNECT_DELAY)
 
+    def set_hide_streams(self, hide: HideStreams) -> None:
+        """
+        Hides other streams from now on: a new state follows at once. Safe from another thread (the mixer's window
+        calls it from its own).
+        """
+        if hide != self._hide_streams:
+            self._hide_streams = hide
+            if (wake := self._wake) is not None:
+                wake()
+
     async def _follow(self, pulse: Any, on_state: Callable[[AudioState], None]) -> None:
         changed = asyncio.Event()
+        loop = asyncio.get_running_loop()
+
+        def wake() -> None:
+            with contextlib.suppress(RuntimeError):  # the loop ended meanwhile
+                loop.call_soon_threadsafe(changed.set)
 
         async def listen() -> None:
             try:
@@ -349,8 +389,9 @@ class PulseBackend:
                 changed.set()
 
         listener = asyncio.create_task(listen())
+        self._wake = wake
         try:
-            on_state(await self.snapshot(pulse))
+            on_state(await self.snapshot(pulse, self._hide_streams))
             while True:
                 await changed.wait()
                 if listener.done():
@@ -358,14 +399,19 @@ class PulseBackend:
                     raise pulsectl.PulseDisconnected("the event subscription ended")
                 await asyncio.sleep(SETTLE_DELAY)
                 changed.clear()
-                on_state(await self.snapshot(pulse))
+                on_state(await self.snapshot(pulse, self._hide_streams))
         finally:
+            self._wake = None
             listener.cancel()
             with contextlib.suppress(asyncio.CancelledError, *PULSE_ERRORS):
                 await listener
 
     @staticmethod
-    async def snapshot(pulse: Any) -> AudioState:
+    async def snapshot(pulse: Any, hide_streams: HideStreams = "filters") -> AudioState:
+        """
+        The state of the sound server. The streams of the loudness filters are its `filters`, whatever `hide_streams`
+        says; the others it names are in no list (their sinks and sources stay outputs and inputs).
+        """
         server = await pulse.server_info()
         sinks = await pulse.sink_list()
         sources = await pulse.source_list()
@@ -382,7 +428,12 @@ class PulseBackend:
             for source in sources
             if not _is_monitor(source) or source.monitor_of_sink in sink_names
         }
-        streams = tuple(_stream(sink_input, sink_names) for sink_input in sink_inputs)
+        streams = tuple(
+            _stream(sink_input, sink_names)
+            for sink_input in sink_inputs
+            # the loudness filters are filter chains too: they stay apart, as `filters`
+            if _is_filter(sink_input) or not _is_hidden(sink_input, hide_streams)
+        )
         return AudioState(
             # the sinks of the loudness filters are no outputs of yours
             outputs=tuple(
@@ -394,7 +445,11 @@ class PulseBackend:
             inputs=tuple(_device(source, Direction.INPUT, card_names) for source in sources if not _is_monitor(source)),
             streams=tuple(stream for stream in streams if stream.loudness is None),
             filters=tuple(stream for stream in streams if stream.loudness is not None),
-            captures=tuple(_capture(output, targets) for output in source_outputs if not _is_passive(output)),
+            captures=tuple(
+                _capture(output, targets)
+                for output in source_outputs
+                if not _is_passive(output) and not _is_hidden(output, hide_streams)
+            ),
             cards=tuple(_card(card) for card in cards),
             default_output=server.default_sink_name or None,
             default_input=server.default_source_name or None,
@@ -649,24 +704,28 @@ class SoundServerError(Exception):
     """The sound server could not be reached, with a message for the user."""
 
 
-async def _read_state(client_name: str) -> AudioState:
+async def _read_state(client_name: str, hide_streams: HideStreams) -> AudioState:
     async with pulsectl_asyncio.PulseAsync(client_name) as pulse:
-        return await PulseBackend.snapshot(pulse)
+        return await PulseBackend.snapshot(pulse, hide_streams)
 
 
 def follow_state(
-    client_name: str, on_state: Callable[[AudioState], None], pulse_factory: PulseFactory = pulsectl_asyncio.PulseAsync
+    client_name: str,
+    on_state: Callable[[AudioState], None],
+    pulse_factory: PulseFactory = pulsectl_asyncio.PulseAsync,
+    *,
+    hide_streams: HideStreams = "filters",
 ) -> None:
     """
     Calls `on_state` with the state of the sound server, then after each change of it, with `DISCONNECTED` while it
     can't be reached (for the tools around the daemon, in a thread of their own). Returns when `on_state` raises.
     """
-    asyncio.run(PulseBackend(pulse_factory, client_name).run(on_state))
+    asyncio.run(PulseBackend(pulse_factory, client_name, hide_streams).run(on_state))
 
 
-def read_state(client_name: str) -> AudioState:
+def read_state(client_name: str, *, hide_streams: HideStreams = "filters") -> AudioState:
     """The state of the sound server right now, from a connection of its own (for the tools around the daemon)."""
     try:
-        return asyncio.run(_read_state(client_name))
+        return asyncio.run(_read_state(client_name, hide_streams))
     except Exception as e:
         raise SoundServerError(f"can't reach the sound server (is pipewire-pulse running?): {e}") from e

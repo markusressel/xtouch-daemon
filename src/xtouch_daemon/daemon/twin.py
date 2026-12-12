@@ -17,6 +17,7 @@ from collections.abc import Callable
 from xtouch_daemon.audio.meter import CaptureTarget
 from xtouch_daemon.audio.model import AudioState, Device, Direction, Stream
 from xtouch_daemon.config.model import Config
+from xtouch_daemon.config.values import HideStreams
 from xtouch_daemon.daemon.binder import SlotMixer
 from xtouch_daemon.daemon.rig import Rig
 from xtouch_daemon.hardware import protocol
@@ -77,6 +78,9 @@ class TwinBackend:
 
     async def run(self, on_state: Callable[[AudioState], None]) -> None:
         raise NotImplementedError("a twin is told by `set_state()`, it has no sound server to follow")
+
+    def set_hide_streams(self, hide: HideStreams) -> None:
+        """Nothing: the state the twin is told is the daemon's, without the streams the daemon hides."""
 
     def _device(self, direction: Direction, name: str, **changes: object) -> None:
         def change(device: Device) -> Device:

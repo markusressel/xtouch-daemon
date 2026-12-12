@@ -2,6 +2,17 @@
 
 How the daemon reads the sound server and measures the meters (`audio/`).
 
+## Streams that are no applications
+
+A virtual device of PipeWire (a filter chain, a loopback, echo cancellation) is a sink or source and a stream, which
+share a `node.link-group`: `filter-chain-<pid>-<n>` for `libpipewire-module-filter-chain`, `loopback-...`,
+`echo-cancel-...` or `combine-...` for the others. pipewire-pulse shows it in the proplist. `PulseBackend.snapshot()`
+sorts each stream in this order: one with `xtouch.loudness` (the daemon's own loudness filters, also filter chains)
+goes to `AudioState.filters`; one that `behavior.hide_streams` names by its link group is left out of `streams` and
+`captures`; the rest are applications. The sinks and sources stay outputs and inputs. A change of the setting
+(`set_hide_streams()`, on a reload) takes a new snapshot at once. The mixer has its own connection and doesn't read
+the file: it takes the setting from the daemon's `Snapshot.hide_streams`, `"filters"` without a daemon.
+
 ## The meters
 
 - **Passive, native captures.** The meters use `pw-record` with `node.passive = true`: a capture never wakes a

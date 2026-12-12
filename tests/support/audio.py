@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.model import AudioState, Device, Direction, Stream
+from xtouch_daemon.config.values import HideStreams
 
 
 class FakeBackend:
@@ -17,6 +18,7 @@ class FakeBackend:
         self.failing: set[str] = set()
         self.gate: asyncio.Event | None = None
         self.on_state: Callable[[AudioState], None] | None = None
+        self.hide_streams: HideStreams = "filters"
         self._states = states
 
     async def run(self, on_state: Callable[[AudioState], None]) -> None:
@@ -24,6 +26,9 @@ class FakeBackend:
         for state in self._states:
             on_state(state)
         await asyncio.Event().wait()
+
+    def set_hide_streams(self, hide: HideStreams) -> None:
+        self.hide_streams = hide
 
     async def _command(self, name: str, *args: object) -> None:
         self.calls.append((name, *args))

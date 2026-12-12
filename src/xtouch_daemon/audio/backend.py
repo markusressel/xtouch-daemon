@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from xtouch_daemon.audio.model import AudioState, Direction
+from xtouch_daemon.config.values import HideStreams
 
 
 class AudioBackend(Protocol):
@@ -12,6 +13,10 @@ class AudioBackend(Protocol):
         Calls `on_state` with the current state, and again after every change, for as long as it runs (forever). A
         lost connection to the sound server is reported as `DISCONNECTED` and made again.
         """
+        ...
+
+    def set_hide_streams(self, hide: HideStreams) -> None:
+        """The streams that are no applications from now on (`behavior.hide_streams`); a new state follows."""
         ...
 
     async def set_device_volume(self, direction: Direction, name: str, percent: int) -> None: ...

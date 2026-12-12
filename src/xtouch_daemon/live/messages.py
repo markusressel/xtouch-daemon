@@ -11,6 +11,7 @@ from typing import Any, Literal
 from pydantic import SecretStr
 
 from xtouch_daemon.config.model import Config
+from xtouch_daemon.config.values import HideStreams
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import StripEvent
 from xtouch_daemon.hardware.strip import glided, smooth_time
@@ -443,6 +444,8 @@ class Snapshot:
     """
     channels: tuple[ChannelView, ...] = ()
     """The channels of the configuration, in the order of the file; empty from an older daemon."""
+    hide_streams: HideStreams = "filters"
+    """The streams that are no applications (`behavior.hide_streams`): the mixer hides them too."""
 
 
 @dataclass(frozen=True)

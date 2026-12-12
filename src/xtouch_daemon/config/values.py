@@ -72,6 +72,16 @@ MUTE_LEDS = Meanings(
     }
 )
 
+HideStreams = Literal["filters", "virtual", "none"]
+"""Which streams are no applications, see `HIDE_STREAMS`."""
+HIDE_STREAMS = Meanings(
+    {
+        "filters": "The output of filter chains, e.g. an equalizer or a boost.",
+        "virtual": "Also loopbacks, echo cancellation and other virtual devices.",
+        "none": "Every stream is an application, except the daemon's own loudness filters.",
+    }
+)
+
 METER_POINTS = Meanings(
     {
         "pre_fader": "The level before the volume, like on a hardware mixer: the meter stays up while the fader is "

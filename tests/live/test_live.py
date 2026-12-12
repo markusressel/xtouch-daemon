@@ -240,6 +240,12 @@ def test_a_snapshot_goes_through_a_line(surface: RecordingSurface):
     )
     with_custom = Snapshot("abc", True, False, None, snapshot.strips, channels=(screen,))
     assert decode(encode(with_custom)) == with_custom
+    # the streams the daemon hides, for the mixer; an older daemon tells none: the filter chains
+    virtual = Snapshot("abc", True, False, None, snapshot.strips, hide_streams="virtual")
+    assert decode(encode(virtual)) == virtual
+    assert decode(encode(virtual).replace(b',"hide_streams":"virtual"', b"")) == dataclasses.replace(
+        virtual, hide_streams="filters"
+    )
     with pytest.raises(ValueError, match="Expecting value"):
         decode(b"garbage")
 

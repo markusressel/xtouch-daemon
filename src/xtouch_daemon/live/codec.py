@@ -135,6 +135,8 @@ def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | 
         data.get("file_taken"),
         # a daemon before 0.8.0 tells no channels
         tuple(_channel(channel) for channel in data.get("channels", ())),
+        # an older daemon tells none: the mixer hides the filter chains
+        data.get("hide_streams", "filters"),
     )
 
 
