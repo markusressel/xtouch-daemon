@@ -787,6 +787,7 @@ class Scene:
         """
         What functions of the scene and a name worked out, by function and name (e.g. the channel of an application,
         `slots.inputs.owner_of()`): the scene does not change, and they run for each application at every step.
+        At most `slots.inputs.MEMO_SIZE` answers (see `slots.inputs.remembered()`).
         """
         return {}
 

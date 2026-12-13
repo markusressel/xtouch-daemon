@@ -188,6 +188,10 @@ def test_the_channel_of_an_application_is_matched_once_per_scene(monkeypatch: py
     matched = len(calls)
     assert [(owner_of(read, app), excluded(read, app)) for app in ("firefox", "discord", "spotify")] == answers
     assert len(calls) == matched
+    # it keeps a bounded number of answers
+    monkeypatch.setattr(inputs_module, "MEMO_SIZE", 2)
+    assert [owner_of(read, app) for app in ("discord", "vlc", "firefox")] == ["voip", None, "browser"]
+    assert len(read.memo) <= 2
     # another scene (a reload) matches anew
     assert owner_of(scene(SCENE.replace('match = ["firefox"]', 'match = ["chromium"]')), "firefox") == "voip"
 

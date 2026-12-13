@@ -126,6 +126,8 @@ class SlotEngine:
         Assistant. See `docs/development/design/previews.md`.
         """
         self.situation = situation
+        # what the slots show next is of the simulation before: not kept alive until the next view
+        self._thens = None
         if situation is None:
             self.what_if = None
             return
@@ -143,6 +145,7 @@ class SlotEngine:
         self.scene = config.slots.scene
         self.simulation = Simulation(self.scene)
         self.simulation.carry(before)
+        self._thens = None
         if self.what_if is not None:
             what_if, self.what_if = self.what_if, Simulation(self.scene)
             self.what_if.carry(what_if)
