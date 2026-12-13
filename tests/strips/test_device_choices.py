@@ -440,3 +440,42 @@ async def test_a_switch_that_the_sound_server_never_reports_gives_up_after_the_t
     assert not strip.choosing
     assert strip.choice == 2
     assert "did not become the default" in caplog.text
+
+
+async def test_a_button_chooses_between_two_choices_and_its_led_shows_one(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    look = Look(
+        None,
+        "cyan",
+        buttons={
+            Button.SOLO: ButtonSetup("choose:phones,Speaker", led="press"),
+            Button.REC: ButtonSetup("choose:Buds", led="choice:Speaker"),
+        },
+    )
+    strip = ChoiceStrip(surface.strips[0], env, ID, Direction.OUTPUT, CHOICES, look)
+    s = surface.strips[0]
+    strip.update(sound(default=BUDS))
+    # from Buds, outside the two: the first of them, as none of them was chosen yet
+    strip.on_button(Button.SOLO, True)
+    await settle()
+    # the card is in the profile of Phones already: only the default
+    assert backend.calls == [("set_default", Direction.OUTPUT, PHONES)]
+    strip.update(sound(default=PHONES))
+    # lit for each of the choices but the first: Phones is the first
+    assert (s.leds[Button.SOLO], s.leds[Button.REC]) == (Led.OFF, Led.OFF)
+    strip.on_button(Button.SOLO, True)
+    await settle()
+    assert backend.calls[-1] == ("set_card_profile", CARD, SPEAKER_PROFILE.name)
+    strip.update(sound(SPEAKER_PROFILE, default=SPEAKER))
+    await settle()
+    assert (s.leds[Button.SOLO], s.leds[Button.REC]) == (Led.ON, Led.ON)
+    # one choice: switches to it; again changes nothing
+    strip.on_button(Button.REC, True)
+    await settle()
+    assert backend.calls[-1] == ("set_default", Direction.OUTPUT, BUDS)
+    strip.update(sound(SPEAKER_PROFILE, default=BUDS))
+    calls = len(backend.calls)
+    strip.on_button(Button.REC, True)
+    await settle()
+    assert len(backend.calls) == calls

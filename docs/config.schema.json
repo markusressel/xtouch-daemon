@@ -1453,6 +1453,27 @@
             {
               "oneOf": [
                 {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "next",
+                        "profile",
+                        "launch",
+                        "talk",
+                        "mute_others",
+                        "homeassistant",
+                        "cycle_modes",
+                        "loudness",
+                        "loudness_profile",
+                        "off"
+                      ]
+                    },
+                    {
+                      "description": "mode:<id>, toggle:<state> or choose:<choices>",
+                      "pattern": "^((mode|toggle):[a-z0-9_]+|choose:[^,]+(,[^,]+)*)$"
+                    }
+                  ],
                   "type": "string"
                 },
                 {
@@ -1482,6 +1503,27 @@
             {
               "oneOf": [
                 {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "next",
+                        "profile",
+                        "launch",
+                        "talk",
+                        "mute_others",
+                        "homeassistant",
+                        "cycle_modes",
+                        "loudness",
+                        "loudness_profile",
+                        "off"
+                      ]
+                    },
+                    {
+                      "description": "mode:<id>, toggle:<state> or choose:<choices>",
+                      "pattern": "^((mode|toggle):[a-z0-9_]+|choose:[^,]+(,[^,]+)*)$"
+                    }
+                  ],
                   "type": "string"
                 },
                 {
@@ -1511,17 +1553,25 @@
             {
               "oneOf": [
                 {
-                  "enum": [
-                    "off",
-                    "recording",
-                    "playing",
-                    "default",
-                    "muted",
-                    "press",
-                    "shown",
-                    "homeassistant"
-                  ],
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "off",
+                        "recording",
+                        "playing",
+                        "default",
+                        "muted",
+                        "press",
+                        "shown",
+                        "homeassistant"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "pattern": "^choice:[^,]+(,[^,]+)*$",
+                      "type": "string"
+                    }
+                  ]
                 },
                 {
                   "$ref": "#/$defs/WatchBinding"

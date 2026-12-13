@@ -85,6 +85,23 @@ is no state on and every channel present. `--playing` and `--person` fill the po
 pools of the file, e.g. `--playing Cyberpunk2077.exe` for a pool with `@games`); they don't make a channel present
 or absent.
 
+## Shortcuts and scripts
+
+The running daemon takes commands from a keyboard shortcut, a bar or a script, also for a channel that is on no
+strip:
+
+- `xtouch-daemon channel mic mute toggle` mutes and unmutes the channel `mic`, as its Mute button does.
+- `xtouch-daemon channel main choose --toggle Phones,Speaker` switches between two choices of an output.
+- `xtouch-daemon channel main volume +5` raises the volume by 5 points; `xtouch-daemon mode gaming` picks a mode.
+
+`xtouch-daemon channel` lists the channels; `xtouch-daemon channel NAME` shows one, with its choices. Exit codes
+tell a script what went wrong (`xtouch-daemon channel --help`). Give the user the command and where to put it
+(e.g. KDE: System Settings, Keyboard, Shortcuts, "Add New", "Command or Script"); don't set up their desktop.
+
+On the control surface, a button does the same with an action: `choose:Phones,Speaker` switches between those
+choices, and an LED with `choice:Speaker` is lit while the strip shows that one. Prefer an action over a button
+that runs `xtouch-daemon` with `{ run = [...] }`.
+
 ## Traps
 
 - Labels are at most 7 characters: that is all the LCD of a strip has room for.
@@ -103,6 +120,8 @@ or absent.
   headphones: use a wildcard like `bluez_output.*`.
 - The file may hold the `password` of `[mqtt]` or the `token` of `[homeassistant]`. Never repeat them in your answers;
   `password_file` and `token_file` keep them out of the file.
+- A program that a button or an LED runs (`run`, `watch`, `poll`) starts with the `PATH` of the daemon's service,
+  not with the user's shell. Name programs that aren't in `/usr/bin` by their full path.
 - A change of `[mqtt]` needs a restart of the daemon (`systemctl --user restart xtouch-daemon`); a reload doesn't
   take it.
 - For flicker ("the strip keeps changing"), record with `xtouch-daemon observe LOG` while it happens, then replay
@@ -110,6 +129,16 @@ or absent.
 
 ## Learn more
 
-The documentation of this version: https://markusressel.github.io/xtouch-daemon/latest/. The pages
-`configuration/slots/` (channels, states and slots), `configuration/channels/` and `reference/commands/` (every
-command and its `--json`) answer most questions.
+The documentation of this version: https://markusressel.github.io/xtouch-daemon/latest/. These pages (append them
+to that address) answer most questions:
+
+- `configuration/slots/`: channels, slots, pools, states, modes, conditions and `[controls]`.
+- `configuration/channels/devices/`: outputs and inputs, `choices`, `profiles`.
+- `configuration/channels/applications/`: `apps` channels and even loudness.
+- `configuration/channels/people/`: the voice chat and the people in it.
+- `configuration/channels/custom/`: channels whose parts run programs of the user's.
+- `configuration/strip/leds/`: what the buttons do (every action) and what their LEDs show.
+- `configuration/strip/encoders/` and `configuration/strip/bindings/`: the encoder, and binding parts to programs
+  or Home Assistant.
+- `configuration/presets/`, `configuration/behavior/`: the presets, and the general settings.
+- `reference/commands/`: every command and its `--json`.

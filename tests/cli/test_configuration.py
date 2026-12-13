@@ -162,9 +162,9 @@ def test_check_config_live_tells_what_is_not_there_and_what_has_no_channel(tmp_p
         # Digital: its device comes when Select switches the card to the profile off
         ("no_profile", "out: choice 'Optical': alsa_card.pci has no profile iec958"),
         ("no_card", "out: choice 'Usb': card usb_card matches no sound card now"),
-        ("device_without_channel", "output speaker (speaker description) has no channel; no slot shows it"),
-        ("device_without_channel", "output buds (buds description) has no channel; no slot shows it"),
-        ("device_without_channel", "input mic (mic description) has no channel; no slot shows it"),
+        ("device_without_channel", "output speaker (speaker description) has no channel of its own; no slot shows it"),
+        ("device_without_channel", "output buds (buds description) has no channel of its own; no slot shows it"),
+        ("device_without_channel", "input mic (mic description) has no channel of its own; no slot shows it"),
         ("app_without_channel", "WEBRTC VoiceEngine (part of @voip) plays and has no channel; goes to an auto slot"),
     ]
     assert "This machine:\n  out: choice 'Speaker'" in invoke("check-config", "-c", str(path), "--live").output
@@ -175,18 +175,26 @@ def test_check_config_diff_tells_what_changes(tmp_path: Path) -> None:
     before.write_text(LIVE)
     after = tmp_path / "config.toml"
     after.write_text(
-        LIVE.replace('2 = ["browser", "auto"]', '2 = ["auto"]\n3 = ["browser if gaming", "-"]')
+        LIVE.replace('2 = ["browser", "auto"]', '2 = ["auto"]\n3 = ["browser if gaming", "-"]').replace(
+            '{ label = "Speaker", device = "speakr" }', '{ label = "Speaker", device = "speakr", max_volume = 150 }'
+        )
         + '[channel.mic]\ntype = "input"\n[state.gaming]\nmode = true\n'
     )
     lines = invoke("check-config", "-c", str(after), "--diff", str(before)).output.splitlines()
     assert lines[lines.index(f"Changes against {before}:") :] == [
         f"Changes against {before}:",
         "  channel mic added",
+        "  channel out changed: choices[Speaker].max_volume",
         "  slot 2 browser -> auto, slot 3 auto -> -: when default",
         "  new, shows out, auto, browser, auto, auto, auto, auto, auto: when gaming",
     ]
     diff = json.loads(invoke("check-config", "-c", str(after), "--diff", str(before), "--json").output)["diff"]
-    assert diff["channels"] == {"added": ["mic"], "removed": [], "changed": []}
+    assert diff["channels"] == {
+        "added": ["mic"],
+        "removed": [],
+        "changed": ["out"],
+        "options": {"out": ["choices[Speaker].max_volume"]},
+    }
     assert diff["outcomes"][0] | {"before": None, "after": None} == {
         "label": "default",
         "mode": "default",
@@ -205,7 +213,7 @@ def test_the_agent_guide_names_only_commands_and_options_there_are() -> None:
     for name, args in used:
         command = cli.main.get_command(click.Context(cli.main), name)
         assert command is not None, name
-        options = {option for param in command.params for option in getattr(param, "opts", ())}
+        options = _options(command)
         for option in re.findall(r"(?<!\S)--?[a-z][a-z-]*", args):
             assert option in options, f"{name} {option}"
 
@@ -217,3 +225,11 @@ def test_presets_finds_the_presets_that_take_an_application() -> None:
     result = CliRunner().invoke(cli.main, ["presets", "my-own-app"])
     assert result.exit_code == 1
     assert 'match = ["my-own-app"]' in result.output
+
+
+def _options(command: click.Command) -> set[str]:
+    """The options of a command and of its subcommands (`channel NAME choose --toggle`)."""
+    found = {"-h", "--help", *(option for param in command.params for option in getattr(param, "opts", ()))}
+    for sub in getattr(command, "commands", {}).values():
+        found |= _options(sub)
+    return found

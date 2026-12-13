@@ -192,3 +192,17 @@ def test_the_loudness_profile_of_a_channel_is_one_rec_switches_through() -> None
         apps + day_night + 'loudness_profile = "music"\n'
     )
     assert "loudness_profiles: each profile once" in errors_of(apps + 'loudness_profiles = ["movies", "movies"]\n')
+
+
+def test_choose_and_choice_name_choices_of_the_channel() -> None:
+    choices = '[channel.out]\ntype = "output"\nchoices = [{ label = "Phones", device = "a" }, { device = "b" }]\n'
+    config = parse_config(choices + 'solo = { press = "choose:phones,b", led = "choice:Phones" }\n', "config.toml")
+    out = config.slots.channels["out"]
+    assert isinstance(out, DeviceStripConfig)
+    assert out.button("solo") == ButtonSetup("choose:phones,b", led="choice:Phones")
+    assert "solo.press: choose:Phones,Speaker names no choice: Speaker (the choices: Phones, b)" in errors_of(
+        choices + 'solo = { press = "choose:Phones,Speaker" }\n'
+    )
+    assert "rec.led: choice:Phones needs choices" in errors_of(
+        '[channel.out]\ntype = "output"\nrec = { led = "choice:Phones" }\n'
+    )

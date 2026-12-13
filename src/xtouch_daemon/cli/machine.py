@@ -44,25 +44,27 @@ def findings(config: Config, state: AudioState) -> list[Finding]:
             result.extend(_device_findings(name, strip, state, named))
     pooled = any(candidate.show == DEVICES for stack in config.slots.scene.stacks.values() for candidate in stack)
     follows_default = {
-        strip.type
-        for strip in config.slots.channels.values()
+        strip.type: name
+        for name, strip in config.slots.channels.items()
         if isinstance(strip, DeviceStripConfig) and not strip.device and not strip.choices
     }
     for direction in (Direction.OUTPUT, Direction.INPUT):
+        follower = follows_default.get(direction.value)
         for device in state.devices(direction):
-            if device.name in named:
+            if device.name in named or (follower is not None and state.is_default(device)):
+                # the default: the channel that follows the default controls it
                 continue
             where = (
                 "the pool devices takes it"
                 if pooled
-                else f"the {direction.value} channel without device shows it while it is the default"
-                if direction.value in follows_default
+                else f"channel {follower} shows it while it is the default"
+                if follower is not None
                 else "no slot shows it"
             )
             result.append(
                 Finding(
                     "device_without_channel",
-                    f"{direction.value} {device.name} ({device.description}) has no channel; {where}",
+                    f"{direction.value} {device.name} ({device.description}) has no channel of its own; {where}",
                 )
             )
     seen: set[str] = set()

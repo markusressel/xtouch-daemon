@@ -8,7 +8,7 @@ import re
 import shlex
 from importlib import resources
 from pathlib import Path
-from typing import TYPE_CHECKING, assert_never
+from typing import TYPE_CHECKING, Any, assert_never, cast
 
 import click
 
@@ -43,7 +43,7 @@ def describe_strip(config: StripConfig, name: str, meter_point: MeterPoint = "pr
     """
     match config:
         case DeviceStripConfig(choices=choices) if choices:
-            titles = [choice.title for choice in choices]
+            titles = [choice.title + _range_text(choice.min_volume, choice.max_volume) for choice in choices]
             either = f"{', '.join(titles[:-1])} or {titles[-1]}" if len(titles) > 1 else titles[0]
             what = f"{config.type}: {either} (Select switches)"
         case DeviceStripConfig(device=()):
@@ -245,15 +245,64 @@ def _load_before(before_path: Path) -> Config:
         raise click.ClickException(f"--diff: {e}") from e
 
 
-def channel_changes(before: Config, after: Config) -> dict[str, list[str]]:
-    """The channels `after` adds, removes and changes (by what `check-config` tells of them) against `before`."""
-    old = {name: _describe(before, name, strip) for name, strip in before.slots.channels.items()}
-    new = {name: _describe(after, name, strip) for name, strip in after.slots.channels.items()}
+def _range_text(bottom: int | None, top: int | None) -> str:
+    """` (up to 200 %)`, ` (from 20 %)`, ` (20-200 %)` for a choice with a range of its own, else nothing."""
+    if bottom is None and top is None:
+        return ""
+    if bottom is None:
+        return f" (up to {top} %)"
+    return f" (from {bottom} %)" if top is None else f" ({bottom}-{top} %)"
+
+
+def channel_changes(before: Config, after: Config) -> dict[str, Any]:
+    """
+    The channels `after` adds, removes and changes against `before`, and per changed channel the options that
+    changed, e.g. `solo.press`, `choices[Phones].max_volume`.
+    """
+    old = {name: strip.model_dump(mode="json") for name, strip in before.slots.channels.items()}
+    new = {name: strip.model_dump(mode="json") for name, strip in after.slots.channels.items()}
+    options = {name: changed_options(old[name], new[name]) for name in new if name in old}
     return {
         "added": [name for name in new if name not in old],
         "removed": [name for name in old if name not in new],
-        "changed": [name for name in new if name in old and old[name] != new[name]],
+        "changed": [name for name, changed in options.items() if changed],
+        "options": {name: changed for name, changed in options.items() if changed},
     }
+
+
+def changed_options(old: object, new: object, path: str = "") -> list[str]:
+    """
+    Where two values of the file differ, by their path: `solo.press`; an entry of a list of tables by its `label`
+    (`choices[Phones].max_volume`), else by its place (`choices[2]`).
+    """
+    if old == new:
+        return []
+    if isinstance(old, dict) and isinstance(new, dict):
+        old_table, new_table = cast("dict[str, object]", old), cast("dict[str, object]", new)
+        keys = [*old_table, *(key for key in new_table if key not in old_table)]
+        return [
+            found
+            for key in keys
+            for found in changed_options(old_table.get(key), new_table.get(key), f"{path}.{key}" if path else key)
+        ]
+    if isinstance(old, list) and isinstance(new, list):
+        old_rows, new_rows = _rows(cast("list[object]", old)), _rows(cast("list[object]", new))
+        if old_rows is not None and new_rows is not None:
+            keys = [*old_rows, *(key for key in new_rows if key not in old_rows)]
+            return [
+                found
+                for key in keys
+                for found in changed_options(old_rows.get(key), new_rows.get(key), f"{path}[{key}]")
+            ]
+    return [path]
+
+
+def _rows(values: list[object]) -> dict[str, object] | None:
+    """The tables of a list by their `label` (else by their place, from 1); None for a list of other values."""
+    if not all(isinstance(value, dict) for value in values):
+        return None
+    rows = cast("list[dict[str, object]]", values)
+    return {str(row.get("label") or index): row for index, row in enumerate(rows, start=1)}
 
 
 def _echo_diff(before_path: Path, config: Config, every_row: bool) -> None:
@@ -273,11 +322,13 @@ def _echo_diff(before_path: Path, config: Config, every_row: bool) -> None:
         else:
             what = ", ".join(f"slot {n} {row.before[n - 1]} -> {row.after[n - 1]}" for n in row.slots)
         grouped.setdefault(what, []).append(row.label)
-    if not any(channels.values()) and not grouped:
+    if not any(channels[kind] for kind in ("added", "removed", "changed")) and not grouped:
         click.echo("  none")
-    for kind, names in channels.items():
-        for name in names:
+    for kind in ("added", "removed"):
+        for name in channels[kind]:
             click.echo(f"  channel {name} {kind}")
+    for name, changed in channels["options"].items():
+        click.echo(f"  channel {name} changed: {', '.join(changed)}")
     for what, labels in grouped.items():
         shown = labels if every_row or len(labels) <= DIFF_LABELS else labels[:DIFF_LABELS]
         more = f" and {len(labels) - len(shown)} more" if len(shown) < len(labels) else ""

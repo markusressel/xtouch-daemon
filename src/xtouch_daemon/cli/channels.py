@@ -166,7 +166,10 @@ def channel(ctx: click.Context, name: str | None, as_json: bool) -> None:
             echo_json(asdict(view))
             return
         if view.volume is not None:
-            click.echo(f"Volume: {_level(view)}")
+            click.echo(f"Volume: {view.volume}%")
+            click.echo(f"Muted: {'yes' if view.muted else 'no'}")
+        if view.devices:
+            click.echo(f"Device: {', '.join(view.devices)}")
         if view.loudness is not None:
             click.echo(f"Even loudness: {'on, ' + str(view.loudness_profile) if view.loudness else 'off'}")
         if view.boost is not None:

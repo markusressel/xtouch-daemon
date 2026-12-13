@@ -224,6 +224,10 @@ class ButtonLogic:
                 if shown.startswith("mode:")
                 else "Turns the state or mode on and back."
                 if shown.startswith("toggle:")
+                else "Switches to the choice, or steps through the choices."
+                if shown.startswith("choose:")
+                else "Lit while the strip shows one of the choices."
+                if shown.startswith("choice:")
                 else ""
             )
             if meaning and shown != "off":

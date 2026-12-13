@@ -84,6 +84,7 @@ press it.
 | `cycle_modes` | all | The next mode, as the chord picks it. |
 | `loudness` | apps with `loudness` | Switches the [even loudness](../channels/applications.md#even-loudness) of the channel off and on. When it turns on, the LCD shows the name of its profile for a moment. |
 | `loudness_profile` | apps with `loudness` | Switches the even loudness of the channel to its next [profile](../channels/applications.md#profiles) of `loudness_profiles`, by default `music`, `movies`, `speech`, `night`. The LCD shows its name. |
+| `choose:<choices>` | output, input with `choices` | Switches to a choice, named by its label: `choose:Speaker`. With several, each press goes to the next of them: `choose:Phones,Speaker` switches between your headphones and your speakers and leaves out the other choices. From another choice, it goes back to the one of them chosen last. It works like [`xtouch-daemon channel ... choose`](../../reference/commands.md#channel). |
 | `mode:<id>` | all | Picks the mode. |
 | `toggle:<id>` | all | Picks the mode, or sets the state to the opposite of what it is now. The next press gives control back to the sources. See [States and modes](../slots.md#states-and-modes). |
 | `{ launch = [...] }` | all | Starts the program, like a launch of [`[controls]`](../slots.md#controls-and-the-chord). `launch_when_running = true` starts it also while it runs. |
@@ -100,8 +101,9 @@ press it.
 
 | Value | Lit while |
 |---|---|
-| `press` | Lit while the result of the `press` action is true: for `default`, the output or input is the default; for `profile`, the card is in another profile than the first; for `launch`, the application runs; for `mode:` and `toggle:`, the mode or state is on; for `talk` and `mute_others`, the button is held; for `loudness`, the even loudness is on; for `loudness_profile`, for a moment after a press, while the LCD names the new profile; for `{ easyeffects = "..." }`, what it switches is on. |
+| `press` | Lit while the result of the `press` action is true: for `default`, the output or input is the default; for `profile`, the card is in another profile than the first; for `launch`, the application runs; for `mode:` and `toggle:`, the mode or state is on; for `choose:` with several choices, the strip shows one of them but the first, and with one choice, it shows that one; for `talk` and `mute_others`, the button is held; for `loudness`, the even loudness is on; for `loudness_profile`, for a moment after a press, while the LCD names the new profile; for `{ easyeffects = "..." }`, what it switches is on. |
 | `shown` | The strip shows another output or input than the default one (after `next`). |
+| `choice:<choices>` | The strip shows one of the choices, named by their labels, e.g. `choice:Speaker`. For output and input strips with `choices`. |
 | `homeassistant` | Home Assistant says so: the LED is a select entity (`off`, `on`, `flash`) of its own. Needs [`[mqtt]`](../../guides/home-assistant.md#entities). |
 | `{ easyeffects = "..." }` | What it names in EasyEffects is on. Dark while EasyEffects does not run. See [EasyEffects](#easyeffects). |
 | `{ watch = [...] }`, `{ poll = [...], every = 10 }` | A program prints lines ([Watch or poll](bindings.md#watch-or-poll)): the newest line is `on`, `1`, `true` or `yes`; `flash` flashes the LED, any other line turns it off. Until the first line, the LED is off. |
