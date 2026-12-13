@@ -106,7 +106,7 @@ class Change:
     on: tuple[str, ...]
     flipped: tuple[str, ...]
     before: tuple[str, ...] | None
-    """What each slot showed; None where the combination names a mode, state or channel the old one doesn't have."""
+    """What each slot showed; None where the combination names a mode or state the old one doesn't have."""
     after: tuple[str, ...] | None
     """What each slot shows now; None where the new configuration doesn't have one of its names any more."""
 
@@ -128,20 +128,21 @@ def changes(before: Scene, after: Scene) -> list[Change]:
         rows.setdefault((row.mode, row.on, row.flipped), row.label)
     result: list[Change] = []
     for (mode, on, flipped), label in rows.items():
-        old = _outcome(before, mode, set(on), set(flipped)) if _knows(before, mode, on, flipped) else None
-        new = _outcome(after, mode, set(on), set(flipped)) if _knows(after, mode, on, flipped) else None
+        old, new = _shown(before, mode, on, flipped), _shown(after, mode, on, flipped)
         if old != new:
             result.append(Change(label, mode, on, flipped, old, new))
     return result
 
 
-def _knows(scene: Scene, mode: str, on: tuple[str, ...], flipped: tuple[str, ...]) -> bool:
-    """Whether the scene has the mode, the states and the channels or pools of a combination."""
-    return (
-        (mode == DEFAULT or mode in scene.modes)
-        and all(name in scene.states for name in on)
-        and all(name in scene.channels or name in scene.pools for name in flipped)
-    )
+def _shown(scene: Scene, mode: str, on: tuple[str, ...], flipped: tuple[str, ...]) -> tuple[str, ...] | None:
+    """
+    What the slots of `scene` show in a combination; None where it names a mode or state the scene doesn't have. A
+    channel or pool it doesn't have is left out: absent is all a channel can be in a file without it.
+    """
+    if not (mode == DEFAULT or mode in scene.modes) or not all(name in scene.states for name in on):
+        return None
+    known = {name for name in flipped if name in scene.channels or name in scene.pools}
+    return _outcome(scene, mode, set(on), known)
 
 
 def notes(scene: Scene) -> list[str]:

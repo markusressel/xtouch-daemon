@@ -33,8 +33,12 @@ from xtouch_daemon.system.processes import running_processes
 @click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--mode", "mode", default=DEFAULT, show_default=True, help="The mode that is on.")
 @click.option("--state", "states", multiple=True, help="A state that is on (repeat for more).")
-@click.option("--absent", multiple=True, help="A channel that is not present (repeat for more).")
-@click.option("--playing", multiple=True, help="An application that plays, in the order they started.")
+@click.option("--absent", multiple=True, help="A channel that is not present (repeat for more); the others are.")
+@click.option(
+    "--playing",
+    multiple=True,
+    help="An application that plays, for the pools auto and apps (in the order they started).",
+)
 @click.option("--person", "people", multiple=True, help="A person in the voice chat.")
 @click.option("--table", "as_table", is_flag=True, help="Print the distinct outcomes of every combination instead.")
 @click.option(

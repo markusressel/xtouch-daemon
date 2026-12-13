@@ -32,6 +32,8 @@ version of xtouch-daemon; `xtouch-daemon --version` prints it.
   **mode**: one mode at a time, else `default`. Conditions in slots name states and modes, with `and`, `or`, `not`
   and `present`.
 - **Presets** like `@browsers`, `@voip` or `@games` stand for lists of application names in `match` and `apps`.
+  The page `configuration/presets/` of the documentation (below) lists them with their names; `list-apps` shows the
+  presets of each application that plays.
 
 ## Before you edit: find out what is there
 
@@ -46,7 +48,10 @@ Run these first; all of them take `--json`:
 | `xtouch-daemon why SLOT` | Why a slot (1 to 8) shows what it shows; `why CHANNEL` tells where a channel is and why. |
 
 An output or input that isn't connected now (Bluetooth headphones that are off) is no mistake: tell the user, and
-ask whether it should stay.
+ask whether it should stay. `list-apps` shows only what plays now: to learn the name of an application, ask the user
+to start it and play something, then run `list-apps` again.
+
+If the file does what the user asks for already, don't change it: show them with `simulate` (below) that it does.
 
 ## Ask the user
 
@@ -72,14 +77,19 @@ Ask about what they do, not about options. A newcomer doesn't know the words abo
    before.
 5. Verify with `xtouch-daemon status` or `xtouch-daemon why SLOT` that the strips show what the user wanted.
 
-To test a situation without waiting for it, `xtouch-daemon simulate FILE --state call --playing firefox` shows
-what the 8 slots show then, and `--table` shows every combination.
+To test a situation without waiting for it, `xtouch-daemon simulate FILE --state call --person Ann` shows what the 8
+slots show then, and `--table` shows every combination. In `simulate`, and in the table of `check-config`, every
+channel is present unless it is named absent (`--absent spotify`, or `spotify absent` in a row): the row `default`
+is no state on and every channel present. `--playing` and `--person` fill the pools (`auto`, `apps`, `people`); they
+don't make a channel present or absent.
 
 ## Traps
 
 - Labels are at most 7 characters: that is all the LCD of a strip has room for.
 - A pool without a condition (`auto`, `apps`) always has a member for its slot, so a candidate below it never
   shows. `check-config` lists such candidates under `Notes:`.
+- A channel without a condition holds its slot also while it is absent: the strip stays dark then, e.g. while
+  Spotify doesn't play. Write `"spotify if present"` to let the candidates below it show meanwhile.
 - A channel shows on one strip at a time. When several slots offer it, the slot that lists it higher gets it (on a
   tie, the left one).
 - Name outputs and inputs by the node names of `list-devices`. A Bluetooth address changes with each pair of
@@ -93,6 +103,6 @@ what the 8 slots show then, and `--table` shows every combination.
 
 ## Learn more
 
-The documentation: https://markusressel.github.io/xtouch-daemon/latest/. The pages
+The documentation of this version: https://markusressel.github.io/xtouch-daemon/latest/. The pages
 `configuration/slots/` (channels, states and slots), `configuration/channels/` and `reference/commands/` (every
 command and its `--json`) answer most questions.

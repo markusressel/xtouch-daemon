@@ -4,6 +4,7 @@ The configuration file: writing the example (`init-config`), checking it and tel
 """
 
 import dataclasses
+import re
 import shlex
 from importlib import resources
 from pathlib import Path
@@ -11,6 +12,7 @@ from typing import TYPE_CHECKING, assert_never
 
 import click
 
+from xtouch_daemon import __version__
 from xtouch_daemon.cli.options import CONFIG_OPTION, JSON_OPTION, echo_json, load_or_fail
 from xtouch_daemon.config import presets
 from xtouch_daemon.config.audio_strips import AppsStripConfig, AutoStripConfig, DeviceStripConfig
@@ -346,4 +348,8 @@ def agent_guide() -> None:
     Print a guide for coding agents (Claude Code, Codex, ...) that edit the configuration for you: the words, the
     commands to run before and after an edit, and the traps. Tell your agent to read it first.
     """
-    click.echo(resources.files("xtouch_daemon").joinpath("agent_guide.md").read_text(encoding="utf-8"), nl=False)
+    text = resources.files("xtouch_daemon").joinpath("agent_guide.md").read_text(encoding="utf-8")
+    if re.fullmatch(r"\d+\.\d+\.\d+", __version__):
+        # the pages of this version: `latest` is a redirect, which an agent's web tool doesn't follow
+        text = text.replace("/xtouch-daemon/latest/", f"/xtouch-daemon/{__version__}/")
+    click.echo(text, nl=False)
