@@ -165,6 +165,8 @@ typeCheckingMode = "standard"
 # the layers of docs/development/architecture: `lint-imports` checks them
 root_package = "xtouch_daemon"
 include_external_packages = true
+# what runs: an import for the type checker only (`if TYPE_CHECKING:`) crosses no layer
+exclude_type_checking_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Only the CLI starts the daemon"
@@ -227,8 +229,6 @@ forbidden_modules = [
 ignore_imports = [
     # the recorder writes the media players it sees into a recording
     "xtouch_daemon.slots.recording -> xtouch_daemon.audio.media",
-    # BASELINE: the live view's messages take two pure functions from the device's strip
-    "xtouch_daemon.live.messages -> xtouch_daemon.hardware.strip",
 ]
 
 [tool.deptry]
