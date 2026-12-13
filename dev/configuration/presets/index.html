@@ -3306,9 +3306,13 @@ name <code>signal</code> would also match <code>signal-desktop</code>.</p>
 process of its presets runs, so Select does not start a second voice chat that is open but silent.</p>
 <p>An unknown preset is an error, and the message lists the known ones. A preset in a list where it makes no sense is
 an error too, and the message says which lists accept it.</p>
-<p>To see what presets do (see <a href="../../reference/commands/">Commands</a>): <code>xtouch-daemon check-config</code> shows what each preset
-in your file stands for, <code>xtouch-daemon list-apps</code> names the presets that match each application that plays, and the
-<a href="../../guides/gui/">GUI</a> suggests the presets that fit each list.</p>
+<p>To see what presets do (see <a href="../../reference/commands/">Commands</a>):</p>
+<ul>
+<li><code>xtouch-daemon presets spotify</code> lists the presets that take Spotify, with every name they stand for.</li>
+<li><code>xtouch-daemon check-config</code> shows what each preset in your file stands for.</li>
+<li><code>xtouch-daemon list-apps</code> names the presets that match each application that plays.</li>
+<li>The <a href="../../guides/gui/">GUI</a> suggests the presets that fit each list.</li>
+</ul>
 <h2 id="surprises-to-know-about">Surprises to know about<a class="headerlink" href="#surprises-to-know-about" title="Permanent link">&para;</a></h2>
 <p>The notes under the table say why. In short, for what you will see:</p>
 <ul>
