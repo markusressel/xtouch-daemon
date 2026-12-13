@@ -237,7 +237,7 @@ def simulate(
         people=tuple(Attendee(name, name) for name in (*listed, *names)),
         sound_devices=tuple(SoundDevice(f"device_{n}", f"Device {n}", "output") for n in range(1, devices + 1)),
     )
-    return resolve(scene, Inputs(values, present, _with_pools(scene, observation), order=(*listed, *names)))
+    return resolve(scene, Inputs(values, present, with_pools(scene, observation), order=(*listed, *names)))
 
 
 @dataclass(frozen=True)
@@ -322,7 +322,7 @@ class Situation:
         made_up_devices = (SoundDevice(f"device_{n}", f"Device {n}", "output") for n in itertools.count(1))
         sound_devices = list(itertools.islice(itertools.chain(real_devices, made_up_devices), sounds))
         people += stand_ins
-        return _with_pools(
+        return with_pools(
             scene,
             Observation(
                 playing=tuple(playing),
@@ -348,7 +348,7 @@ def _label(scene: Scene, mode: str, on: tuple[str, ...], flipped: tuple[str, ...
     return ", ".join(([states] if states else []) + changes) or DEFAULT
 
 
-def _with_pools(scene: Scene, observation: Observation) -> Observation:
+def with_pools(scene: Scene, observation: Observation) -> Observation:
     """The observation with what each pool of applications of your own takes that plays."""
     return replace(
         observation,

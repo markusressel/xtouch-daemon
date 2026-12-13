@@ -4,7 +4,7 @@ of the reviews of the design are here by name.
 """
 
 from tests.support.slots import attendees, older, scene, shows, states
-from xtouch_daemon.slots.inputs import App, Channel, Observation, Person
+from xtouch_daemon.slots.inputs import App, Channel, Observation, Person, SoundDevice
 from xtouch_daemon.slots.model import PEOPLE
 from xtouch_daemon.slots.resolver import Inputs, Result, Shown, resolve
 
@@ -345,3 +345,12 @@ def test_people_share_the_auto_slots_as_a_block_from_the_right_in_their_order():
     ]
     many = step(None, (), tuple("ABCDEFG"))
     assert many.waiting == {PEOPLE: (Person("id-G", "G"),)}
+
+
+def test_sound_devices_without_a_channel_wait_only_for_a_slot_of_devices():
+    webcam = Observation(
+        sound_devices=(SoundDevice("webcam", "Webcam", "input"), SoundDevice("hdmi", "HDMI", "output"))
+    )
+    assert "devices" not in run("", observation=webcam).waiting
+    one_slot = run('[slots]\n1 = "devices"', observation=webcam)
+    assert [str(member) for member in one_slot.waiting["devices"]] == ["HDMI"]

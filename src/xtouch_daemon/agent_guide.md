@@ -78,10 +78,12 @@ Ask about what they do, not about options. A newcomer doesn't know the words abo
 5. Verify with `xtouch-daemon status` or `xtouch-daemon why SLOT` that the strips show what the user wanted.
 
 To test a situation without waiting for it, `xtouch-daemon simulate FILE --state call --person Ann` shows what the 8
-slots show then, and `--table` shows every combination. In `simulate`, and in the table of `check-config`, every
+slots show then, and `--table` shows every combination. A mode goes to `--mode` (`--mode gaming`), the other states
+to `--state`. In `simulate`, and in the table of `check-config`, every
 channel is present unless it is named absent (`--absent spotify`, or `spotify absent` in a row): the row `default`
-is no state on and every channel present. `--playing` and `--person` fill the pools (`auto`, `apps`, `people`); they
-don't make a channel present or absent.
+is no state on and every channel present. `--playing` and `--person` fill the pools (`auto`, `apps`, `people` and the
+pools of the file, e.g. `--playing Cyberpunk2077.exe` for a pool with `@games`); they don't make a channel present
+or absent.
 
 ## Traps
 
@@ -90,6 +92,11 @@ don't make a channel present or absent.
   shows. `check-config` lists such candidates under `Notes:`.
 - A channel without a condition holds its slot also while it is absent: the strip stays dark then, e.g. while
   Spotify doesn't play. Write `"spotify if present"` to let the candidates below it show meanwhile.
+- There is no way to hide a channel during a mode or state. While it has no slot (its candidates don't hold), it
+  comes onto a slot of `apps` or `auto` as a whole while it plays. Only `exclude` of `[pool.apps]` keeps an
+  application off those slots, and always. Tell the user so instead of promising a hide.
+- An application belongs to the first `apps` channel in the file whose `match` takes it, e.g. Telegram to a
+  `telegram` channel above a channel with `@voip`. `list-apps` shows which channel takes each application.
 - A channel shows on one strip at a time. When several slots offer it, the slot that lists it higher gets it (on a
   tie, the left one).
 - Name outputs and inputs by the node names of `list-devices`. A Bluetooth address changes with each pair of

@@ -107,11 +107,11 @@ def member_name(member: str) -> str:
 
 def waiting_text(pool: str, members: Iterable[str]) -> str:
     """
-    What `status` and `simulate` say about the members of a pool that have no slot: every slot that names the pool
-    shows something already (e.g. three inputs without a channel and one slot of `devices`). Nothing is wrong then.
+    What `status` and `simulate` say about the members of a pool that have no slot: each slot that names the pool shows
+    something else, or no slot names it (`apps` and `people` count with `auto`).
     """
     names = ", ".join(member_name(member) for member in members)
-    return f"No free slot of the pool {pool} for: {names} (each slot that names {pool} shows something else)"
+    return f"No strip for: {names} (pool {pool}: its slots show others, or no slot names it)"
 
 
 def why(slots: SlotsState, target: str) -> str:

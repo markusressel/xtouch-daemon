@@ -26,8 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- `status` and `simulate` explain the members of a pool that wait for a slot: `No free slot of the pool devices
-  for: ... (each slot that names devices shows something else)`, instead of `Waiting for a slot of devices: ...`.
+- `status` and `simulate` explain the members of a pool that have no strip: `No strip for: mpv (pool apps: its
+  slots show others, or no slot names it)`, instead of `Waiting for a slot of apps: app:mpv`.
 - A `custom` channel with a fader and an encoder of its own shows the encoder's value on the second line of the LCD
   for a moment when you turn or push the encoder, e.g. the gamma of a screen next to its brightness, as the balance
   shows on audio channels. Before, only a channel with `lcd` did.
@@ -36,6 +36,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `simulate --playing` filled `auto` and `apps` only: a pool of applications of your own (e.g. `[pool.games]` with
+  `@games`) stayed empty, as if no game played.
+- `status` said that outputs and inputs without a channel wait for a slot of `devices` while no slot names
+  `devices`, so they never get one.
 - An application of an `apps` channel with even loudness could stay out of its loudness filter after a restart of
   the daemon: louder than the fader said, and with the meter of its output. At the start, the repair of a boosted
   output moved it to the boost right after the channel had moved it into its filter, and the channel didn't try

@@ -14,7 +14,7 @@ from xtouch_daemon.cli.options import JSON_OPTION, echo_json
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.slots.inputs import Attendee, Observation
 from xtouch_daemon.slots.model import BUILT_IN, DEFAULT, Scene
-from xtouch_daemon.slots.outcomes import outcomes, states_for, table
+from xtouch_daemon.slots.outcomes import outcomes, states_for, table, with_pools
 from xtouch_daemon.slots.recording import (
     only_watched,
     read_log,
@@ -83,7 +83,7 @@ def simulate(  # noqa: PLR0913  # a click command: one argument per option
         Inputs(
             values,
             present,
-            Observation(playing=playing, people=tuple(Attendee(name, name) for name in people)),
+            with_pools(scene, Observation(playing=playing, people=tuple(Attendee(name, name) for name in people))),
             order=people,
         ),
     )

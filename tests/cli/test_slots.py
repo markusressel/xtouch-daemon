@@ -91,3 +91,11 @@ def test_check_config_shows_the_table_of_slots():
     assert result.exit_code == 0
     assert "What the slots show:" in result.output
     assert "gaming and call" in result.output
+
+
+def test_simulate_fills_the_pools_of_applications_of_the_file(tmp_path: Path):
+    path = tmp_path / "games.toml"
+    path.write_text('[pool.games]\nkind = "apps"\nmatch = ["@games"]\n[slots]\n1 = ["games", "-"]\n')
+    assert invoke("simulate", str(path), "--playing", "Cyberpunk2077.exe").output.startswith(
+        "1  games:Cyberpunk2077.exe"
+    )
