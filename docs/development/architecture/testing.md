@@ -31,16 +31,31 @@ with the file.
 - Fixtures are in the `conftest.py` files: `tests/conftest.py` has the guards every test gets (no processes left
   behind, nothing of the machine touched, no programs started) and the common fakes; the packages have their own
   (e.g. the window in `tests/gui/quick/conftest.py`).
-- What tests import, fakes and helpers, is in `tests/support/`, never in a `conftest.py` or another test module.
+- What tests import, fakes and helpers, is in `tests/support/`, never in a `conftest.py` or another test module
+  (e.g. the fake hosts of the voice chat plugins in `tests/support/plugins.py`).
+
+## Independent of each other
+
+The tests run in parallel, each worker a process of its own, so a test can't rely on another one running before it.
+State that lives in a module (a cache, a counter, `sys.modules`) stays for the next test in the same worker: a test
+that changes it puts it back (`monkeypatch`), and a test of a counter checks how much it grew, not its value.
+
+`just test-shuffled` runs the tests in a random order (with pytest-randomly) and finds a test that depends on the
+order. It prints the seed in its header; `just test-shuffled -n0 --randomly-seed=<seed>` runs that order again in one
+process.
 
 ## Keeping them fast
 
 Almost all the time of the tests goes into the window (`tests/gui/quick/`): the QML is loaded for most of them.
 
+- A test that only calls the backends of the window and reads what they hold (a form, a page, the controls of a
+  slot) takes `app`, the `App` without the window, instead of `ui`: it takes about 10 ms instead of about half a
+  second. A test that clicks, types or looks at an item takes `ui`.
 - The window builds what does not show yet (the form of a channel type, see [the GUI](gui.md)) the first time it
   shows, so a test pays only for the pages it opens.
 - A test about colors sets the mode of `Theme` and reads the result from the item; one test switches the theme for real. A test about a layout resizes the window instead.
 - `no_leaks` collects the garbage after every test. The objects of the imports are frozen after the collection
   (`gc.freeze()` in `tests/conftest.py`), so it looks only at what the test made: about 1 ms instead of 25 ms.
 - `just test` and CI hand out the tests with `--dist worksteal`: a worker that is done takes tests from the others, so
-  a slow test at the end does not keep the rest waiting.
+  a slow test at the end does not keep the rest waiting. CI runs the static checks (ruff, codespell, pyright) in a job
+  beside the one of the tests.

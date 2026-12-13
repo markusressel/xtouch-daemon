@@ -6,11 +6,13 @@ over the network), the options of a table of an entity, and the page of `[homeas
 from typing import Any
 
 import pytest
+from pytestqt.qtbot import QtBot
 
-from tests.gui.quick.conftest import MakeUi
+from tests.gui.quick.conftest import MakeApp, MakeUi
 from tests.gui.quick.forms_host import settings
 from tests.support.quick import Ui
 from xtouch_daemon.config.sections import HomeAssistantConfig
+from xtouch_daemon.gui.quick.app import App
 from xtouch_daemon.gui.quick.forms import entity_table
 from xtouch_daemon.gui.quick.forms.context import forms_of
 from xtouch_daemon.gui.quick.forms.form import Form
@@ -46,19 +48,30 @@ def home() -> FakeHome:
     return FakeHome()
 
 
+def with_home_assistant(app: App) -> None:
+    app.editor.add_section("homeassistant")
+    for key, value in SECTION.items():
+        app.editor.document.set(("homeassistant", key), value)
+    app.editor.edited()
+
+
+@pytest.fixture
+def app(make_app: MakeApp, home: FakeHome) -> App:
+    result = make_app(read_entities=home.read)
+    with_home_assistant(result)
+    return result
+
+
 @pytest.fixture
 def ui(make_ui: MakeUi, home: FakeHome) -> Ui:
     ui = make_ui(read_entities=home.read)
-    ui.app.editor.add_section("homeassistant")
-    for key, value in SECTION.items():
-        ui.app.editor.document.set(("homeassistant", key), value)
-    ui.app.editor.edited()
+    with_home_assistant(ui.app)
     return ui
 
 
 @pytest.fixture
-def form(ui: Ui) -> Form:
-    result = channel_form(forms_of(ui.app), "output")
+def form(app: App) -> Form:
+    result = channel_form(forms_of(app), "output")
     result.retarget(("channel", "out"))
     result.active = True
     return result
@@ -68,36 +81,36 @@ def suggested(form: Form, key: str, line: dict[str, Any] | None = None, text: st
     return form.suggestions(key, line or {}, text, "dark")
 
 
-def test_the_entities_are_suggested_once_home_assistant_is_read(ui: Ui, form: Form, home: FakeHome):
-    forms_of(ui.app).wantEntities()
-    ui.wait_until(lambda: len(suggested(form, "@entity")["rows"]) == len(ENTITIES))
+def test_the_entities_are_suggested_once_home_assistant_is_read(qtbot: QtBot, app: App, form: Form, home: FakeHome):
+    forms_of(app).wantEntities()
+    qtbot.waitUntil(lambda: len(suggested(form, "@entity")["rows"]) == len(ENTITIES))
     values = [row["value"] for row in suggested(form, "@entity")["rows"]]
     assert values == [entity.entity_id for entity in ENTITIES]
     assert [config.url for config in home.reads] == [SECTION["url"]]
     assert [row["value"] for row in suggested(form, "@entity", text="kitchen")["rows"]] == ["light.kitchen"]
 
 
-def test_without_a_connection_the_list_says_why(ui: Ui, form: Form, home: FakeHome):
+def test_without_a_connection_the_list_says_why(qtbot: QtBot, app: App, form: Form, home: FakeHome):
     home.error = "can't connect to ws://ha.test: Connection refused"
-    forms_of(ui.app).wantEntities()
-    ui.wait_until(lambda: "Nothing answers" in forms_of(ui.app).entityHint())
+    forms_of(app).wantEntities()
+    qtbot.waitUntil(lambda: "Nothing answers" in forms_of(app).entityHint())
     result = suggested(form, "@entity")
     assert result["rows"] == []
     assert "check the address" in result["empty"]
 
 
-def test_the_attributes_of_an_entity_are_suggested(ui: Ui, form: Form):
-    forms_of(ui.app).wantEntities()
-    ui.wait_until(lambda: len(suggested(form, "@entity")["rows"]) > 0)
+def test_the_attributes_of_an_entity_are_suggested(qtbot: QtBot, app: App, form: Form):
+    forms_of(app).wantEntities()
+    qtbot.waitUntil(lambda: len(suggested(form, "@entity")["rows"]) > 0)
     assert suggested(form, "@attribute", {})["empty"] == "Pick the entity first"
     values = [row["value"] for row in suggested(form, "@attribute", {"entity": "light.desk"})["rows"]]
     assert "brightness" in values
     assert "unknown" in suggested(form, "@attribute", {"entity": "light.nowhere"})["empty"].lower()
 
 
-def test_an_unset_number_takes_its_range_from_the_entity(ui: Ui, form: Form):
-    forms_of(ui.app).wantEntities()
-    ui.wait_until(lambda: len(suggested(form, "@entity")["rows"]) > 0)
+def test_an_unset_number_takes_its_range_from_the_entity(qtbot: QtBot, app: App, form: Form):
+    forms_of(app).wantEntities()
+    qtbot.waitUntil(lambda: len(suggested(form, "@entity")["rows"]) > 0)
     table = {"entity": "number.amp", "service": "number.set_value"}
     assert form.entityStart("encoder", True, {**table, "min": 20, "max": 40}) == 20
     assert form.entityPlaceholder("entity", None, "entity", False, {}) == "e.g. light.desk"

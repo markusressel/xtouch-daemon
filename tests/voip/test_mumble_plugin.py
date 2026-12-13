@@ -5,22 +5,20 @@ calls its callbacks like Mumble does, against the daemon's `BridgeProvider`. Ski
 
 import asyncio
 import json
-import os
 import subprocess
 import tempfile
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
-from typing import Any
 
 import jsonschema
 import pytest
 
 from tests.support.leveling import CAN_LEVEL, leveled, peak
+from tests.support.plugins import PluginHost, RecordingBridge, bridged
 from tests.support.waiting import until
 from xtouch_daemon.audio.loudness import leveling
 from xtouch_daemon.config.loudness import SpeechConfig
 from xtouch_daemon.voip import mumble
-from xtouch_daemon.voip.bridge import BridgeProvider
 from xtouch_daemon.voip.protocol import bridge_schema
 from xtouch_daemon.voip.provider import Capability, Participant
 
@@ -46,77 +44,20 @@ def built() -> Iterator[Path]:
         yield build
 
 
-class FakeMumble:
-    """The fake Mumble with the plugin, driven line by line."""
-
-    def __init__(self, process: asyncio.subprocess.Process):
-        self.process = process
-
-    async def line(self) -> str:
-        assert self.process.stdout is not None
-        return (await asyncio.wait_for(self.process.stdout.readline(), 5)).decode().strip()
-
-    async def do(self, command: str) -> list[str]:
-        """Runs a command of the script, returns what it printed."""
-        assert self.process.stdin is not None
-        self.process.stdin.write(command.encode() + b"\n")
-        await self.process.stdin.drain()
-        output: list[str] = []
-        while (line := await self.line()) != "ok":
-            output.append(line)
-        return output
-
-    async def collect(self, command: str, expected: list[str], seconds: float = 5) -> None:
-        """Runs a command until all it printed together is `expected`."""
-        output: list[str] = []
-        for _ in range(int(seconds / 0.01)):
-            output += await self.do(command)
-            if output == expected:
-                return
-            if command != "record":
-                output = []
-            await asyncio.sleep(0.01)
-        raise AssertionError(f"{command}: {output}")
-
-
-class RecordingBridge(BridgeProvider):
-    """The bridge, keeping the lines of the plugin."""
-
-    def __init__(self, path: Path):
-        super().__init__(path)
-        self.lines: list[bytes] = []
-
-    def _receive(self, plugin: Any, line: bytes) -> bool:
-        self.lines.append(line)
-        return super()._receive(plugin, line)
+async def start(built: Path, socket: Path) -> PluginHost:
+    host = await PluginHost.start(built / "fake_mumble", built / mumble.LIBRARY_NAME, socket)
+    assert await host.line() == "plugin xtouch-daemon api 1.0.0 features 2"
+    assert await host.line() == "ready"
+    return host
 
 
 @pytest.fixture
-async def setup(built: Path) -> AsyncIterator[tuple[RecordingBridge, FakeMumble]]:
-    with tempfile.TemporaryDirectory(prefix="xtd-") as directory:
-        path = Path(directory) / "voip.sock"
-        provider = RecordingBridge(path)
-        task = asyncio.create_task(provider.run())
-        await until(path.exists, seconds=5)
-        process = await asyncio.create_subprocess_exec(
-            str(built / "fake_mumble"),
-            str(built / mumble.LIBRARY_NAME),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            env={**os.environ, "XTOUCH_DAEMON_VOIP_SOCKET": str(path)},
-        )
-        host = FakeMumble(process)
-        assert await host.line() == "plugin xtouch-daemon api 1.0.0 features 2"
-        assert await host.line() == "ready"
-        yield provider, host
-        if process.returncode is None:
-            assert await host.do("quit") == []
-            assert await process.wait() == 0
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+async def setup(built: Path) -> AsyncIterator[tuple[RecordingBridge, PluginHost]]:
+    async with bridged(lambda socket: start(built, socket)) as result:
+        yield result
 
 
-async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[RecordingBridge, FakeMumble]):
+async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[RecordingBridge, PluginHost]):
     provider, host = setup
     seen: list[Participant | None] = []
     provider.subscribe(lambda: seen.append(provider.participant("mumble:2")))
@@ -162,7 +103,7 @@ async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[
     # Mute is Mumble's local mute: Mumble fetches no audio of Alice then
     await provider.set_muted("mumble:2", True)
     await until(lambda: getattr(provider.participant("mumble:2"), "muted", False))
-    await host.collect("record", ["requestLocalMute 2 1 0"])
+    await host.collect(["requestLocalMute 2 1 0"])
     assert await host.do("audio 2 0.8") == ["audio muted"]
     # she talks, muted
     await host.do("talk 2 4")
@@ -197,7 +138,7 @@ async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[
         assert all(set(each) <= participant_keys for each in state["participants"]), line
 
 
-async def test_a_mute_set_in_mumble_lights_the_button(setup: tuple[RecordingBridge, FakeMumble]):
+async def test_a_mute_set_in_mumble_lights_the_button(setup: tuple[RecordingBridge, PluginHost]):
     provider, host = setup
     await host.do("connect 1 5")
     await host.do("user 2 5 Alice")
@@ -223,7 +164,7 @@ async def test_a_mute_set_in_mumble_lights_the_button(setup: tuple[RecordingBrid
     assert await host.do("record") == []
 
 
-async def test_a_mute_mumble_refuses_goes_back(setup: tuple[RecordingBridge, FakeMumble]):
+async def test_a_mute_mumble_refuses_goes_back(setup: tuple[RecordingBridge, PluginHost]):
     provider, host = setup
     await host.do("connect 1 5")
     await host.do("user 2 5 Alice")
@@ -231,9 +172,7 @@ async def test_a_mute_mumble_refuses_goes_back(setup: tuple[RecordingBridge, Fak
     await host.do("refuse 2")
     await provider.set_muted("mumble:2", True)
 
-    await host.collect(
-        "record", ["requestLocalMute 2 1 -1", "log xtouch-daemon: can't mute Alice in Mumble: Generic error"]
-    )
+    await host.collect(["requestLocalMute 2 1 -1", "log xtouch-daemon: can't mute Alice in Mumble: Generic error"])
     await until(
         lambda: provider.participant("mumble:2") == Participant("mumble:2", "Alice", level=0.0, pre_fader_level=0.0)
     )
@@ -241,7 +180,7 @@ async def test_a_mute_mumble_refuses_goes_back(setup: tuple[RecordingBridge, Fak
 
 
 @pytest.mark.skipif(not CAN_LEVEL, reason="needs lilv and lsp-plugins-lv2")
-async def test_the_plugin_levels_each_participant(setup: tuple[RecordingBridge, FakeMumble]):
+async def test_the_plugin_levels_each_participant(setup: tuple[RecordingBridge, PluginHost]):
     provider, host = setup
     provider.set_leveling(leveling(SpeechConfig()))
     await host.do("connect 1 5")

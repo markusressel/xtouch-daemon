@@ -2,8 +2,10 @@
 
 from typing import Any
 
+from pytestqt.qtbot import QtBot
+
 from tests.gui.quick.test_forms import out, rows  # noqa: F401  (the fixture)
-from tests.support.quick import Ui
+from xtouch_daemon.gui.quick.app import App
 from xtouch_daemon.gui.quick.forms.context import forms_of
 from xtouch_daemon.gui.quick.forms.form import Form
 
@@ -12,16 +14,16 @@ def suggested(form: Form, key: str, text: str = "", line: dict[str, Any] | None 
     return [row["value"] for row in form.suggestions(key, line or {}, text, "dark")["rows"]]
 
 
-def test_the_devices_are_suggested_from_the_sound_server(ui: Ui, out: Form):  # noqa: F811
-    ui.wait_until(lambda: bool(forms_of(ui.app).audio().outputs))
+def test_the_devices_are_suggested_from_the_sound_server(qtbot: QtBot, app: App, out: Form):  # noqa: F811
+    qtbot.waitUntil(lambda: bool(forms_of(app).audio().outputs))
     values = suggested(out, "device.device")
     assert "speaker" in values
     assert "buds" in values
     assert suggested(out, "device.device", "bud") == ["buds"]
 
 
-def test_the_context_edits_tables(ui: Ui):
-    context = forms_of(ui.app)
+def test_the_context_edits_tables(app: App):
+    context = forms_of(app)
     added = context.tableAdd([{"device": "a"}], -1)
     assert added == {"entries": [{"device": "a"}, {}], "written": [{"device": "a"}], "opened": 1}
     put = context.tablePut([], -1, 1, "device", "a")
@@ -36,9 +38,9 @@ def test_the_context_edits_tables(ui: Ui):
     assert context.tableRemove(put["entries"], 1, 1) == {"entries": [{}], "written": None, "opened": -1}
 
 
-def test_a_blank_entry_in_the_middle_stays_where_it_is(ui: Ui):
+def test_a_blank_entry_in_the_middle_stays_where_it_is(app: App):
     """A new entry that is still empty is not written, and the ones after it keep their places (and the open one)."""
-    context = forms_of(ui.app)
+    context = forms_of(app)
     entries = [{"device": "a"}, {}, {"device": "b"}]
     put = context.tablePut(entries, 2, 2, "label", "B")
     assert put["entries"] == [{"device": "a"}, {}, {"device": "b", "label": "B"}]
@@ -50,8 +52,8 @@ def test_a_blank_entry_in_the_middle_stays_where_it_is(ui: Ui):
     assert context.tableSynced(entries, [{"device": "c"}]) == [{"device": "c"}]
 
 
-def test_a_pick_of_another_profile_brings_its_card(ui: Ui):
-    context = forms_of(ui.app)
+def test_a_pick_of_another_profile_brings_its_card(app: App):
+    context = forms_of(app)
     picked = context.tablePick([{"device": "hdmi"}], -1, 0, {"card": "alsa_card.pci", "profile": "hdmi-stereo"})
     assert picked["entries"] == [{"device": "hdmi", "card": "alsa_card.pci", "profile": "hdmi-stereo"}]
     assert picked["brought"] is True
@@ -59,10 +61,10 @@ def test_a_pick_of_another_profile_brings_its_card(ui: Ui):
     assert (nothing["entries"], nothing["brought"]) == ([{"device": "x"}], False)
 
 
-def test_a_new_sound_server_state_reaches_the_forms(ui: Ui, out: Form):  # noqa: F811
+def test_a_new_sound_server_state_reaches_the_forms(app: App, out: Form):  # noqa: F811
     from xtouch_daemon.audio.model import AudioState
 
-    context = forms_of(ui.app)
+    context = forms_of(app)
     changes: list[int] = []
     context.audioChanged.connect(lambda: changes.append(1))
     context.set_audio(AudioState())

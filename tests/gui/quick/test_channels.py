@@ -8,6 +8,7 @@ from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickItem
 
 from tests.support.quick import Ui
+from xtouch_daemon.gui.quick.app import App
 from xtouch_daemon.gui.quick.forms.form import Form
 from xtouch_daemon.gui.quick.pages.channels import ChannelsPage
 
@@ -17,6 +18,14 @@ def page(ui: Ui) -> ChannelsPage:
     ui.app.showPage("channels")
     ui.settle()
     channels = ui.app.channels
+    assert isinstance(channels, ChannelsPage)
+    return channels
+
+
+def backend(app: App) -> ChannelsPage:
+    """The backend of the page Channels, without the window."""
+    app.showPage("channels")
+    channels = app.channels
     assert isinstance(channels, ChannelsPage)
     return channels
 
@@ -139,8 +148,8 @@ def test_channels_are_added_duplicated_renamed_and_removed(ui: Ui):
     assert "mic" in document.get(("channel",))
 
 
-def test_a_pool_is_added_renamed_and_removed(ui: Ui):
-    channels = page(ui)
+def test_a_pool_is_added_renamed_and_removed(app: App):
+    channels = backend(app)
     channels.add("pool:")
     assert channels.selection == ("pool", "pool")
     assert channels.inspector["title"] == "Pool of channels"
@@ -170,9 +179,9 @@ def test_the_edit_menu_works_while_the_list_has_the_focus(ui: Ui):
     assert channels.editable == []
 
 
-def test_copy_cut_paste_and_duplicate_take_tables_as_text(ui: Ui):
-    channels = page(ui)
-    document = ui.app.editor.document
+def test_copy_cut_paste_and_duplicate_take_tables_as_text(app: App):
+    channels = backend(app)
+    document = app.editor.document
     channels.edit("copy")
     assert clipboard().startswith('[channel.out]\ntype = "output"')
     channels.edit("paste")
@@ -192,8 +201,8 @@ def test_copy_cut_paste_and_duplicate_take_tables_as_text(ui: Ui):
     assert list(document.get(("channel",))) == ["out", "browser", "out_2"]
 
 
-def test_another_channel_of_the_same_type_changes_the_form_in_place(ui: Ui):
-    channels = page(ui)
+def test_another_channel_of_the_same_type_changes_the_form_in_place(app: App):
+    channels = backend(app)
     channels.add("type:output")
     assert channels.selection == ("channel", "output")
     assert list(channels.forms.forms) == ["output"]
@@ -205,11 +214,11 @@ def test_another_channel_of_the_same_type_changes_the_form_in_place(ui: Ui):
     assert rows(form)["color"]["info"]["value"] == "cyan"
 
 
-def test_a_problem_marks_its_entry_and_shows_in_its_form(ui: Ui):
-    channels = page(ui)
-    document = ui.app.editor.document
+def test_a_problem_marks_its_entry_and_shows_in_its_form(app: App):
+    channels = backend(app)
+    document = app.editor.document
     document.set(("channel", "out", "max_volume"), 500)
-    ui.app.editor.edited()
+    app.editor.edited()
     assert entries(channels)[0]["problem"] is True
     assert entries(channels)[1]["problem"] is False
     assert " ".join(rows(channels.forms.forms["output"])["max_volume"]["info"]["problems"]).startswith(
@@ -238,27 +247,27 @@ def test_a_problem_leads_to_its_place(ui: Ui):
     assert channels.selection == ("pool", "auto")
 
 
-def test_edits_are_undone_and_redone(ui: Ui):
-    channels = page(ui)
+def test_edits_are_undone_and_redone(app: App):
+    channels = backend(app)
     form = channels.formOf("output")
     form.setValue("label", "Boxes")
     assert entries(channels)[0]["title"] == "Boxes  ·  out"
-    ui.app.editor.undo()
+    app.editor.undo()
     assert entries(channels)[0]["title"] == "Speaker  ·  out"
     assert rows(form)["label"]["info"]["value"] == "Speaker"
-    ui.app.editor.redo()
+    app.editor.redo()
     assert entries(channels)[0]["title"] == "Boxes  ·  out"
 
 
-def test_a_revert_can_be_undone(ui: Ui):
-    channels = page(ui)
-    ui.app.editor.document.unset(("channel", "browser"))
-    ui.app.editor.edited()
+def test_a_revert_can_be_undone(app: App):
+    channels = backend(app)
+    app.editor.document.unset(("channel", "browser"))
+    app.editor.edited()
     assert [row["name"] for row in entries(channels)][:2] == ["out", "apps"]
-    ui.app.editor.revert()
+    app.editor.revert()
     assert [row["name"] for row in entries(channels)][:2] == ["out", "browser"]
-    ui.app.editor.undo()
-    assert "browser" not in ui.app.editor.document.get(("channel",))
+    app.editor.undo()
+    assert "browser" not in app.editor.document.get(("channel",))
 
 
 def test_the_channels_with_sound_move_in_the_list(ui: Ui):
@@ -280,8 +289,8 @@ def test_the_channels_with_sound_move_in_the_list(ui: Ui):
     assert not sounding().sounds("out")
 
 
-def test_the_show_functions_open_a_channel_or_a_pool(ui: Ui):
-    channels = page(ui)
+def test_the_show_functions_open_a_channel_or_a_pool(app: App):
+    channels = backend(app)
     channels.show_channel("browser")
     assert channels.selection == ("channel", "browser")
     channels.show_channel("nope")

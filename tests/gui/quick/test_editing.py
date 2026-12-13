@@ -1,16 +1,14 @@
 """The Edit protocol of the pages Channels and States: `reveal` picks the entry and shows the option."""
 
-from tests.support.quick import Ui
+from xtouch_daemon.gui.quick.app import App
 from xtouch_daemon.gui.quick.pages.states import StatesPage
 
 
-def test_reveal_picks_the_state_of_the_path(ui: Ui):
-    ui.app.showPage("states")
-    ui.settle()
-    states = ui.app.states
+def test_reveal_picks_the_state_of_the_path(app: App):
+    app.showPage("states")
+    states = app.states
     assert isinstance(states, StatesPage)
     states.add("kind:state")
     assert states.selection != "call"
     states.reveal(["state", "call", "delay_on"])
-    ui.settle()
     assert states.selection == "call"

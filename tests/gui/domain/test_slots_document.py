@@ -9,7 +9,6 @@ import pytest
 
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import Problem
-from xtouch_daemon.gui.domain.history import History
 from xtouch_daemon.gui.domain.slots_document import SlotsDocument, path_of, problems_of
 
 TEXT = """# my desk
@@ -153,24 +152,6 @@ def test_unreadable_files(tmp_path: Path) -> None:
         document(tmp_path, "[nope")
     with pytest.raises(ConfigError, match="can't read"):
         SlotsDocument.open(tmp_path)
-
-
-def test_undo(tmp_path: Path) -> None:
-    doc = document(tmp_path)
-    history = History(doc)
-    doc.set(("channel", "out", "label"), "Box")
-    history.record()
-    doc.set(("channel", "out", "label"), "Boxes")
-    history.record()
-    doc.set(("slots", "1"), "-")
-    history.record()
-    history.undo()
-    assert doc.get(("slots", "1")) == "out"
-    history.undo()
-    # typing into one option is one step
-    assert doc.get(("channel", "out", "label")) == "Speaker"
-    history.redo()
-    assert doc.get(("channel", "out", "label")) == "Boxes"
 
 
 REFERENCES = """

@@ -1,6 +1,7 @@
 """
 The window in Qt Quick, offscreen with Qt's software renderer, with a fake systemctl, a fake sound server and a
-configuration in a temporary directory. `ui` is the window of a test.
+configuration in a temporary directory. `ui` is the window of a test; `app` its backends without the window, for a test
+that only calls them.
 """
 
 import os
@@ -10,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QSettings, Qt
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickWindow, QSGRendererInterface
@@ -37,6 +39,7 @@ from xtouch_daemon.gui.quick.theme import Theme
 from xtouch_daemon.system.systemd import Service
 
 MakeUi = Callable[..., Ui]
+MakeApp = Callable[..., App]
 
 # The style of the controls is chosen once per process, by the first QML that imports them. A worker that ran the
 # widgets first would have Qt's own style: set ours for the whole process.
@@ -107,15 +110,16 @@ def dialogs() -> FakeDialogs:
 
 
 @pytest.fixture
-def make_ui(
-    qtbot: QtBot, path: Path, systemctl: FakeSystemctl, daemon: RecordingInstance, dialogs: FakeDialogs
-) -> Iterator[MakeUi]:
-    made: list[Ui] = []
-    # a mistake in a binding or a handler (a name that is not there, a property of undefined) is only a warning to
-    # QML: the item shows nothing and the test may still pass, so every such warning fails the test
-    mistakes: list[str] = []
+def make_app(
+    path: Path, systemctl: FakeSystemctl, daemon: RecordingInstance, dialogs: FakeDialogs
+) -> Iterator[MakeApp]:
+    """
+    Makes the backends of the window (`App`) without the window: for a test that only calls them and reads what they
+    hold, a window would cost most of its time. `make_ui` makes its `App` with this, `deps` replace the fakes.
+    """
+    made: list[App] = []
 
-    def make(file: Path = path, mode: ThemeMode = ThemeMode.DARK, **deps: Any) -> Ui:
+    def make(file: Path | None = None, **deps: Any) -> App:
         options: dict[str, Any] = {
             "read_audio": lambda: STATE,
             "find_daemon": lambda: daemon,
@@ -125,8 +129,35 @@ def make_ui(
             "dialogs": dialogs,
             **deps,
         }
-        document = options.pop("document", None) or SlotsDocument.open(file)
+        document = options.pop("document", None) or SlotsDocument.open(file or path)
         app = App(Dependencies(document, Service(systemctl, wait=False), **options))
+        made.append(app)
+        return app
+
+    yield make
+    for app in made:
+        # once the window of `make_ui` is gone; `close_window` deleted it already then
+        if not sip.isdeleted(app):
+            sip.delete(app)
+    QGuiApplication.processEvents()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture
+def app(make_app: MakeApp) -> App:
+    """The backends of a window, without the window (see `make_app`)."""
+    return make_app()
+
+
+@pytest.fixture
+def make_ui(qtbot: QtBot, make_app: MakeApp) -> Iterator[MakeUi]:
+    made: list[Ui] = []
+    # a mistake in a binding or a handler (a name that is not there, a property of undefined) is only a warning to
+    # QML: the item shows nothing and the test may still pass, so every such warning fails the test
+    mistakes: list[str] = []
+
+    def make(file: Path | None = None, mode: ThemeMode = ThemeMode.DARK, **deps: Any) -> Ui:
+        app = make_app(file, **deps)
         engine = make_engine(Theme(mode))
         window = load_window(app, engine)
         engine.warnings.connect(
