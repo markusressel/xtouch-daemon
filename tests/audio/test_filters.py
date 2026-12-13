@@ -4,16 +4,21 @@ the supervisor's, a new sound server starts it again at once, and its end gives 
 """
 
 import asyncio
+import os
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from tests.support.audio import FakeBackend
+from tests.support.audio import FakeBackend, output
 from xtouch_daemon.audio import filters as filters_module
-from xtouch_daemon.audio.boost import Boosts
-from xtouch_daemon.audio.filters import ChildLauncher, Filters
+from xtouch_daemon.audio.boost import Boosts, node_name
+from xtouch_daemon.audio.boost import Wanted as BoostWanted
+from xtouch_daemon.audio.boost import filter_config as boost_config
+from xtouch_daemon.audio.filters import ChildLauncher, Filters, SystemdLauncher
 from xtouch_daemon.audio.loudness import LoudnessFilters
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.audio.loudness import Wanted as LoudnessWanted
+from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Boost, Direction, NodeKind, OwnNode
 from xtouch_daemon.system.tasks import Backoff, Health, Supervisor
 
 
@@ -65,6 +70,9 @@ class FakeLauncher:
     def config_of(self, pid: int) -> Path | None:
         return None
 
+    def adopt(self, pid: int, config: Path) -> FakeProcess | None:
+        return None
+
 
 class Echo(Filters[str]):
     """A kind of filter for the tests: its configuration is its key, its end tells the log."""
@@ -89,6 +97,9 @@ class Echo(Filters[str]):
 
     def _is_file(self, name: str) -> bool:
         return name.endswith(".conf")
+
+    def _node_name(self, key: str) -> str:
+        return f"echo_{key}"
 
     def _config(self, key: str) -> str:
         return key
@@ -223,3 +234,255 @@ def test_a_filter_of_this_daemon_is_known_by_its_command_line(tmp_path: Path) ->
     assert [loudness.owns(pid) for pid in (1, 2, 3, 4)] == [True, False, False, False]
     # another kind's file
     assert not boosts.owns(1)
+
+
+def script(path: Path, body: str) -> Path:
+    path.write_text(f"#!/bin/sh\n{body}\n")
+    path.chmod(0o755)
+    return path
+
+
+def test_the_launcher_is_a_scope_unit_with_a_user_manager_of_systemd_else_a_process(tmp_path: Path) -> None:
+    runtime = tmp_path / "user"
+    environ = {"XDG_RUNTIME_DIR": str(runtime)}
+    assert type(filters_module.launcher(environ=environ, which=lambda _: "/usr/bin/systemd-run")) is ChildLauncher
+    (runtime / "systemd").mkdir(parents=True)
+    (runtime / "systemd" / "private").touch()
+    assert isinstance(filters_module.launcher(environ=environ, which=lambda _: "/usr/bin/systemd-run"), SystemdLauncher)
+    assert type(filters_module.launcher(environ=environ, which=lambda _: None)) is ChildLauncher
+
+
+@pytest.mark.looptime(False)
+async def test_a_scope_unit_runs_the_filter_and_each_start_has_a_unit_of_its_own(tmp_path: Path) -> None:
+    log = tmp_path / "log"
+    # `systemd-run` becomes the program: everything after `--`
+    systemd_run = script(
+        tmp_path / "systemd-run",
+        f'echo "systemd-run $*" >> {log}; while [ "$1" != -- ]; do shift; done; shift; exec "$@"',
+    )
+    pipewire = script(tmp_path / "pipewire", "exec sleep 60")
+    config = tmp_path / "run" / "loudness-browser.conf"
+    launcher = SystemdLauncher(str(pipewire), systemd_run=str(systemd_run))
+
+    first = await launcher.start("loudness filter of browser", config)
+    second = await launcher.start("loudness filter of browser", config)
+    await first.end()
+    await second.end()
+    units = [line.split("--unit=")[1].split()[0] for line in log.read_text().splitlines()]
+    # never the name of one that still runs, of a daemon before or one going away
+    assert len(set(units)) == 2
+    assert all(unit.startswith(f"xtouch-filter-loudness-browser-{os.getpid()}-") for unit in units)
+    assert log.read_text().splitlines()[0] == (
+        f"systemd-run --user --scope --quiet --collect --unit={units[0]} --description=xtouch-daemon: loudness filter "
+        f"of browser --property=PartOf=pipewire.service --property=After=pipewire.service -- {pipewire} -c {config}"
+    )
+
+
+@pytest.mark.looptime(False)
+async def test_a_start_whose_systemd_run_fails_runs_the_program_itself(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # e.g. the user manager is gone, its socket left behind
+    systemd_run = script(tmp_path / "systemd-run", 'echo "Failed to connect to bus: No medium found" >&2; exit 1')
+    pipewire = script(tmp_path / "pipewire", f'echo "$@" > {tmp_path}/pipewire.log; exec sleep 60')
+    config = tmp_path / "run" / "loudness-browser.conf"
+    launcher = SystemdLauncher(str(pipewire), systemd_run=str(systemd_run))
+
+    process = await launcher.start("loudness filter of browser", config)
+    try:
+        for _ in range(500):
+            if (tmp_path / "pipewire.log").exists():
+                break
+            await asyncio.sleep(0.01)
+        assert (tmp_path / "pipewire.log").read_text().split() == ["-c", str(config)]
+    finally:
+        await process.end()
+    assert "systemd-run failed (1): Failed to connect to bus: No medium found" in caplog.text
+
+
+@pytest.mark.looptime(False)
+async def test_the_next_daemon_adopts_a_filter_that_ran_before_and_ends_it(tmp_path: Path) -> None:
+    proc, config = tmp_path / "proc", tmp_path / "run" / "loudness-browser.conf"
+    pipewire = script(tmp_path / "pipewire", "exec sleep 60")
+    before = await ChildLauncher(str(pipewire)).start("loudness filter of browser", config)
+    try:
+        # in a session of its own: a Ctrl+C in the terminal of the daemon doesn't reach it
+        assert os.getsid(before.pid) == before.pid
+        (proc / str(before.pid)).mkdir(parents=True)
+        (proc / str(before.pid) / "cmdline").write_bytes(b"\0".join([b"pipewire", b"-c", str(config).encode(), b""]))
+        launcher = ChildLauncher(proc=proc)
+        assert launcher.adopt(before.pid, tmp_path / "run" / "other.conf") is None
+        adopted = launcher.adopt(before.pid, config)
+        assert adopted is not None
+        await adopted.end()
+        assert await adopted.wait() is None
+    finally:
+        await before.end()
+    assert await before.wait() == -9
+
+
+class AdoptingLauncher(FakeLauncher):
+    """Adopts the processes of `ran` (their pid and configuration file)."""
+
+    def __init__(self, ran: dict[int, Path]) -> None:
+        super().__init__()
+        self.ran = ran
+
+    def adopt(self, pid: int, config: Path) -> FakeProcess | None:
+        return FakeProcess(pid, self.log) if self.ran.get(pid) == config else None
+
+
+SPEAKER = "speaker"
+OUT = (Direction.OUTPUT, SPEAKER)
+
+
+def boosted_before(volume: int, pid: int = 42) -> AudioState:
+    """The speaker with the boost of a daemon before: the speaker itself at `volume`."""
+    device = replace(output(SPEAKER, volume=50), boost=10.0, boost_node=node_name(SPEAKER), fraction=0.5)
+    boost = Boost(Direction.OUTPUT, SPEAKER, node_name(SPEAKER), volume, False, False, (), ())
+    node = OwnNode(NodeKind.BOOST, node_name(SPEAKER), pid, index=3, device=SPEAKER)
+    return AudioState(outputs=(device,), boosts=(boost,), default_output=SPEAKER, nodes=(node,))
+
+
+async def test_a_boost_of_a_daemon_before_is_adopted_with_its_configuration_and_not_handed_over_again(
+    tmp_path: Path,
+) -> None:
+    wanted = BoostWanted(10.0, "Speaker")
+    config = tmp_path / f"{node_name(SPEAKER)}.conf"
+    config.write_text(boost_config(*OUT, wanted))
+    backend = FakeBackend()
+    launcher = AdoptingLauncher({42: config})
+    boosts = Boosts(tmp_path, backend, installed=lambda: True, launcher=launcher)
+    settled: list[bool] = []
+    boosts.on_settled = lambda: settled.append(True)
+    boosts.want({OUT: wanted})
+    await settle()
+    # it waits for the sound server, then adopts the boost that plays: no new one, and the volume isn't divided again
+    boosts.update(boosted_before(volume=150))
+    await settle()
+    assert launcher.started == []
+    assert boosts.pids() == {42}
+    assert boosts.settled() == {OUT}
+    assert settled
+    assert backend.calls == []
+    await boosts.close(keep=True)
+    assert launcher.log == []
+
+
+async def test_a_filter_of_a_daemon_before_with_another_configuration_or_of_a_stranger_is_not_adopted(
+    tmp_path: Path,
+) -> None:
+    config = tmp_path / f"{node_name(SPEAKER)}.conf"
+    for ran, written in (({42: config}, BoostWanted(6.0, "Speaker")), ({}, BoostWanted(10.0, "Speaker"))):
+        # another configuration (a new one starts, `audio.reconcile` moves the streams to it and ends the old one),
+        # or the same of a stranger (another program, another daemon's directory)
+        config.write_text(boost_config(*OUT, written))
+        launcher = AdoptingLauncher(ran)
+        boosts = Boosts(tmp_path, FakeBackend(), installed=lambda: True, launcher=launcher)
+        boosts.update(boosted_before(volume=100))
+        boosts.want({OUT: BoostWanted(10.0, "Speaker")})
+        await settle()
+        assert len(launcher.started) == 1
+        assert boosts.pids() == {100}
+        await boosts.close()
+
+
+async def test_a_filter_whose_nodes_are_gone_starts_again_at_once_after_the_grace(
+    tmp_path: Path, launcher: FakeLauncher, backoff: None
+) -> None:
+    echo = Echo(tmp_path, launcher, Supervisor())
+    echo.update(AudioState())
+    echo.want("a")
+    await settle()
+    # its plugins load slowly at login: its first nodes may take up to FIRST_NODE_GRACE
+    await asyncio.sleep(20)
+    echo.update(AudioState(nodes=(OwnNode(NodeKind.LOUDNESS, "echo_a", 100),)))
+    await asyncio.sleep(10)
+    assert len(launcher.started) == 1
+    # e.g. its filter-chain unloaded itself: the program runs on without nodes, and starts again after NODE_GRACE,
+    # without the backoff of a failure
+    echo.update(AudioState())
+    await asyncio.sleep(10)
+    assert [round(at) for at, _, _ in launcher.started] == [0, 35]
+    # one that never gets its nodes starts again after FIRST_NODE_GRACE
+    await asyncio.sleep(30)
+    assert [round(at) for at, _, _ in launcher.started] == [0, 35, 65]
+    await echo.close()
+
+
+async def test_a_filter_that_ends_while_the_sound_server_is_lost_starts_with_it(
+    tmp_path: Path, launcher: FakeLauncher, backoff: None
+) -> None:
+    supervisor = Supervisor()
+    echo = Echo(tmp_path, launcher, supervisor)
+    echo.update(AudioState())
+    echo.want("a")
+    await settle()
+    # PipeWire stops, and its scope unit with it
+    echo.update(DISCONNECTED)
+    launcher.processes[0].exit(0)
+    await asyncio.sleep(5)
+    assert len(launcher.started) == 1
+    echo.update(AudioState())
+    await settle()
+    assert [round(at) for at, _, _ in launcher.started] == [0, 5]
+    assert supervisor.health()[0].restarts == 0
+    await echo.close()
+
+
+async def test_a_stop_after_a_failure_leaves_the_wanted_filters_running(tmp_path: Path, launcher: FakeLauncher) -> None:
+    echo = Echo(tmp_path, launcher, Supervisor())
+    echo.streams = True
+    echo.release_time = 1.0
+    echo.want("a")
+    echo.want("b")
+    await settle()
+    # b is switched off right before: it ends, its file goes
+    echo._stop("b")  # pyright: ignore[reportPrivateUsage]
+    await echo.close(keep=True)
+    # a: nothing given back, nothing ended, the next daemon adopts it by its file
+    assert launcher.log == ["release b", "end 101", "ended b"]
+    assert (tmp_path / "a.conf").exists()
+    assert not (tmp_path / "b.conf").exists()
+
+
+async def test_a_boost_hands_over_only_once_its_own_node_is_there(tmp_path: Path, launcher: FakeLauncher) -> None:
+    backend = FakeBackend()
+    boosts = Boosts(tmp_path, backend, installed=lambda: True, launcher=launcher)
+    boosts.want({OUT: BoostWanted(10.0, "Speaker")})
+    await settle()
+    # the boost of a daemon before, with another configuration, still plays: its volume is not the new one's
+    boosts.update(boosted_before(volume=150))
+    await settle()
+    assert backend.calls == []
+    assert boosts.settled() == frozenset()
+    boosts.update(boosted_before(volume=150, pid=100))
+    await settle()
+    assert backend.calls == [("set_device_volume", Direction.OUTPUT, SPEAKER, 102)]
+    await boosts.close(keep=True)
+
+
+@pytest.mark.looptime(False)
+async def test_the_file_of_a_filter_holds_a_change_only_once_it_was_set(tmp_path: Path) -> None:
+    # the next daemon adopts by it: it must hold what the filter plays
+    launcher = FakeLauncher()
+    loudness = LoudnessFilters(tmp_path, FakeBackend(), pw_cli="false", installed=lambda: True, launcher=launcher)
+    loudness.want({"browser": LoudnessWanted("Browser", True, "music")})
+    for _ in range(100):
+        if launcher.started:
+            break
+        await asyncio.sleep(0.01)
+    config = tmp_path / "loudness-browser.conf"
+    started = config.read_text()
+    loudness.toggle("browser")
+    await asyncio.sleep(0.2)
+    assert config.read_text() == started
+    loudness.pw_cli = "true"
+    loudness.toggle("browser")
+    loudness.toggle("browser")
+    for _ in range(100):
+        if config.read_text() != started:
+            break
+        await asyncio.sleep(0.01)
+    assert '"enabled": 0' in config.read_text()
+    await loudness.close(keep=True)

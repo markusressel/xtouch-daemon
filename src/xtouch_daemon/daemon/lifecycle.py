@@ -13,6 +13,7 @@ import collections
 import contextlib
 import dataclasses
 import logging
+import os
 import signal
 import threading
 import time
@@ -24,7 +25,7 @@ from typing import assert_never
 from haad_mqtt_autodiscovery.entity import MQTTEntity
 
 from xtouch_daemon import __version__
-from xtouch_daemon.audio import boost, reconcile
+from xtouch_daemon.audio import boost, filters, reconcile
 from xtouch_daemon.audio.backend import AudioBackend
 from xtouch_daemon.audio.boost import Boosts
 from xtouch_daemon.audio.loudness import LOUDNESS_FILE_NAME, LoudnessFilters, Wanted, leveling
@@ -322,6 +323,8 @@ class Daemon(Rig):
         """Whether the status line said Home Assistant was connected."""
         self.easyeffects = easyeffects if easyeffects is not None else EasyEffects()
         """The connection to EasyEffects, shared by the strips, the controls and the twins."""
+        # a scope unit of systemd per filter, or a process of its own: either outlives a crash (see `audio.filters`)
+        launcher = filters.launcher() if loudness is None or boosts is None else None
         self.loudness = (
             loudness
             if loudness is not None
@@ -330,13 +333,14 @@ class Daemon(Rig):
                 backend,
                 memory=state_dir / LOUDNESS_FILE_NAME if state_dir is not None else None,
                 supervisor=self.supervisor,
+                launcher=launcher,
             )
         )
         """The loudness filters of the channels with `loudness` (only the device's strips play through them)."""
         self.boosts = (
             boosts
             if boosts is not None
-            else Boosts(instance.runtime_file().parent, backend, supervisor=self.supervisor)
+            else Boosts(instance.runtime_file().parent, backend, supervisor=self.supervisor, launcher=launcher)
         )
         """The boosts of the outputs and inputs of `[boost]`."""
         self.reconciler = Reconciler(backend, self._owned, lambda pid: self.loudness.owns(pid) or self.boosts.owns(pid))
@@ -1078,11 +1082,14 @@ class Daemon(Rig):
             f"Running with {channels} channel{'s' if channels != 1 else ''}, waiting for {self.config.device.name}"
         )
         stopped = asyncio.create_task(self._stop.wait())
+        keep_filters = False
         try:
             done, _ = await asyncio.wait([stopped, *essential], return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 if task is not stopped:
-                    # an essential component failed too often (ComponentFailed): systemd starts the daemon again
+                    # an essential component failed too often (ComponentFailed): systemd starts the daemon again, so
+                    # the filters play on for the next daemon; in a terminal nothing starts it, they end as at a stop
+                    keep_filters = "INVOCATION_ID" in os.environ
                     task.result()
         finally:
             systemd.notify("STOPPING=1")
@@ -1094,7 +1101,7 @@ class Daemon(Rig):
             for signum in handlers:
                 loop.add_signal_handler(signum, self._stopping_already)
             try:
-                await self._shutdown()
+                await self._shutdown(keep_filters=keep_filters)
             finally:
                 for signum in handlers:
                     loop.remove_signal_handler(signum)
@@ -1103,11 +1110,12 @@ class Daemon(Rig):
     def _stopping_already(self) -> None:
         _LOGGER.info("Stopping already, the faders are on their way down")
 
-    async def _shutdown(self) -> None:
+    async def _shutdown(self, keep_filters: bool = False) -> None:
         """
         Leaves the surface dark: first everything stops that could show something on it (the sound server, Home
         Assistant, the mixer, the device's own events), then the shutdown sequence puts the strips away, and only then
-        the surface closes.
+        the surface closes. `keep_filters` leaves the loudness filters and boosts running for the next daemon, which
+        adopts them (a stop after a failure, which systemd follows with a start): the sound doesn't drop out.
         """
         _LOGGER.info("Stopping")
         self._stopping = True
@@ -1122,9 +1130,9 @@ class Daemon(Rig):
         # nothing holds the boosted devices at 100 % any more: they get their volume back
         await steps.step("stopping the repairs", self.reconciler.close(), STEP_TIMEOUT)
         # first, while the sound server is there: the streams go back to the output before their filter ends
-        await steps.step("ending the loudness filters", self.loudness.close(), AUDIO_STEP_TIMEOUT)
+        await steps.step("ending the loudness filters", self.loudness.close(keep_filters), AUDIO_STEP_TIMEOUT)
         # after the loudness filters: their streams went to the boosts
-        await steps.step("ending the boosts", self.boosts.close(), AUDIO_STEP_TIMEOUT)
+        await steps.step("ending the boosts", self.boosts.close(keep_filters), AUDIO_STEP_TIMEOUT)
         if self.bridge is not None:
             # while it is still connected: Home Assistant sees the entities unavailable right away
             await steps.step("closing MQTT", self.bridge.close(), STEP_TIMEOUT)

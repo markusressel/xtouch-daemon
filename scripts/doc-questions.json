@@ -663,5 +663,21 @@
       "src/xtouch_daemon/gui/domain/boost_file.py",
       "src/xtouch_daemon/gui/quick/mixer/boost.py"
     ]
+  },
+  {
+    "id": "q38",
+    "topic": "audio",
+    "question": "My speakers run through a boost. After the daemon crashed, a `pipewire -c` process was still running. Is that a leftover I should kill, and how do I see these programs?",
+    "answer": "No: the loudness filters and boosts outlive a crash on purpose, so the sound doesn't drop out, and the next daemon adopts them (or replaces them if their configuration changed). A stop of the daemon ends them, a crash leaves them. With systemd each one is a scope unit: `systemctl --user list-units 'xtouch-filter-*'`; `systemctl --user stop 'xtouch-filter-*'` ends them.",
+    "facts": [
+      "with a user manager of systemd each filter runs in a scope unit xtouch-filter-<file>-<pid>-<n>.scope (PartOf=pipewire.service)",
+      "without systemd it runs in a session of its own",
+      "the next daemon adopts a filter whose file holds the configuration it wants now; else a new one starts and the old one ends after its streams moved",
+      "an orderly stop, also systemctl --user restart, ends the filters; a stop under systemd after the surface or the slots failed too often leaves them"
+    ],
+    "code": [
+      "src/xtouch_daemon/audio/filters.py",
+      "src/xtouch_daemon/daemon/lifecycle.py"
+    ]
   }
 ]
