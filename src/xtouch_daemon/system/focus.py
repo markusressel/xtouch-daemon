@@ -64,11 +64,13 @@ def _keep_running(display: int, data: int) -> None:  # pragma: no cover - needs 
 
 def open_display(x: ctypes.CDLL) -> int | None:  # pragma: no cover - needs an X server
     """A connection to the X server of `DISPLAY` that survives the server: errors and its end don't end the daemon."""
-    x.XSetIOErrorExitHandler.argtypes = (ctypes.c_void_p, _IO_ERROR_EXIT_HANDLER, ctypes.c_void_p)
+    survives = hasattr(x, "XSetIOErrorExitHandler")  # libX11 1.7 and later; before, the end of the server ends us
     x.XSetErrorHandler(_ignore_error)
-    x.XSetIOErrorHandler(_connection_lost)
+    if survives:
+        x.XSetIOErrorExitHandler.argtypes = (ctypes.c_void_p, _IO_ERROR_EXIT_HANDLER, ctypes.c_void_p)
+        x.XSetIOErrorHandler(_connection_lost)
     display: int | None = x.XOpenDisplay(None)
-    if display:
+    if display and survives:
         x.XSetIOErrorExitHandler(display, _keep_running, None)
     return display
 
