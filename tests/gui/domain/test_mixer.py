@@ -8,8 +8,8 @@ from xtouch_daemon.gui.domain.mixer import (
     OLD_CUSTOM_NOTE,
     DaemonView,
     Section,
-    card_rows,
     channel_volumes,
+    custom_text,
     daemon_view,
     decibel_text,
     format_text,
@@ -94,6 +94,7 @@ def test_without_a_daemon_the_sound_server_shows_in_its_sections_and_notificatio
         f"o:{PHONES}",
         f"o:{BUDS}",
         "h:inputs",
+        "h:cards",
     ]
     assert shown["h:recording"]["empty"] == "Nothing records"
     assert (shown["s:8"]["color"], shown["s:8"]["channel"], shown["s:8"]["strip"]) == ("cyan", "", 0)
@@ -177,6 +178,7 @@ def test_with_channels_their_rows_stand_under_them_and_the_rest_under_other():
         "h:outputs",
         f"o:{BUDS}",
         "h:inputs",
+        "h:cards",  # the sound cards last, after the channels too
     ]
     assert [shown[key]["tree"] for key in ("c:browser", "s:7", "a:Brave", "r:3")] == [
         "parent",
@@ -308,6 +310,10 @@ def test_a_custom_channel_is_a_channel_without_rows_that_says_why_it_cant_be_set
 
     assert (old["hasVolume"], old["note"], old["children"], old["level"]) == (False, OLD_CUSTOM_NOTE, 0, -1.0)
     assert (absent["note"], absent["look"]) == (IDLE_NOTE, "inactive")
+    # an older daemon tells no format: its bar writes the value it tells, never decibels
+    told = replace(screen, value=0.5, value_min=0.3, value_max=1.0, value_text="50%")
+    row = dict(mixer_strips(AUDIO, replace(DAEMON, channels=(told,), customs=True)))["c:screen"]
+    assert custom_text(80.0, row) == "50%"
 
 
 def test_a_row_names_its_channel_with_its_rows_and_where_it_plays():
@@ -396,8 +402,29 @@ def test_a_recording_records_an_input_or_what_an_output_plays():
     assert shown["r:4"]["targetText"] == "What Phones plays"
     assert shown["i:mic"]["defaultTip"] == "The default: new sound goes here"
     assert [profile["text"] for profile in shown["i:mic"]["profiles"]] == ["Duplex", "HDMI (unavailable)"]
-    ((key, card),) = card_rows(audio)
-    assert (key, card["profile"]) == ("k:onboard", 0)
+
+
+def test_the_sound_cards_are_the_last_section_set_apart_a_row_per_card_with_its_profiles():
+    audio = AudioState(
+        inputs=(Device("mic", "Microphone", Direction.INPUT, 100, False, True, card="onboard"),),
+        cards=(
+            Card("onboard", "duplex", (Profile("duplex", "Duplex"), Profile("hdmi", "HDMI", available=False))),
+            Card("gpu", "off", (Profile("off", "Off"),), description="Graphics card"),
+        ),
+    )
+
+    rows = mixer_strips(audio, DaemonView(), frozenset({Section.PLAYBACK}))
+    shown = dict(rows)
+
+    assert [key for key, _ in rows][-3:] == ["h:cards", "k:onboard", "k:gpu"]
+    assert (shown["h:cards"]["apart"], shown["h:cards"]["count"], shown["h:inputs"]["apart"]) == (True, 2, False)
+    onboard, gpu = shown["k:onboard"], shown["k:gpu"]
+    assert (onboard["card"], onboard["subtitle"], onboard["profile"]) == (True, "Microphone", 0)
+    assert [profile["text"] for profile in onboard["profiles"]] == ["Duplex", "HDMI (unavailable)"]
+    assert (gpu["title"], gpu["subtitle"]) == ("Graphics card", "No output or input in this profile")
+    folded = dict(mixer_strips(audio, None, frozenset({Section.CARDS})))
+    assert "k:onboard" not in folded
+    assert folded["h:cards"]["summary"] == "onboard, Graphics card"
 
 
 def test_with_pins_known_a_stream_follows_the_default_or_shows_its_pin():

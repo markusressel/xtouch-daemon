@@ -93,12 +93,23 @@ ListView {
             id: loader
             x: bank.columnX
             width: bank.column
-            sourceComponent: holder.row?.header ? divider : strip  // row is undefined while the row goes
+            // row is undefined while the row goes
+            sourceComponent: holder.row?.header ? divider : holder.row?.card ? card : strip
         }
 
         Component {
             id: divider
             SectionDivider { key: holder.key; row: holder.row; mixer: bank.mixer; first: holder.index === 0 }
+        }
+        Component {
+            id: card
+            CardRow {
+                key: holder.key
+                row: holder.row
+                mixer: bank.mixer
+                compact: bank.compact
+                narrow: bank.narrow
+            }
         }
         Component {
             id: strip
