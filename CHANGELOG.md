@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The mixer: a click on the icon of an application plays or pauses its media player (MPRIS), also on a row that
+  stays because its player is paused ("Paused · 4:12").
+
+### Added
+
 - `description` of a `custom` channel: the line under its name in the mixer (and its tooltip), e.g. "Brightness of
   the left screen", instead of "Custom · no sound".
 

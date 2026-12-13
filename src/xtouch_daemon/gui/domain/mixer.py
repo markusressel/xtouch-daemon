@@ -301,6 +301,7 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "routePinned": False,
         "card": False,
         "apart": False,
+        "playPause": False,
     }
     strip.update(values)
     return strip
@@ -490,6 +491,8 @@ def _stream_strip(
         drag="" if filtered else "stream",
         route=f"o:{stream.sink}" if stream.sink and not filtered else "",
         tip=f"{stream.app}: {stream.media}" if stream.media else stream.app,
+        # its icon plays or pauses its media player (MPRIS), if it has one
+        playPause=True,
         **_channels(stream.channels, stream.positions, f"app:{stream.app}", unlocked),
         **_format(stream.format),
         **_taken_by(channel),
@@ -819,6 +822,8 @@ def _held_strip(audio: AudioState, held: Held, daemon: DaemonView | None, home: 
     strip.update(_taken_by(channel))
     strip.update(
         icon="pause-circle-outline" if held.paused else "stop-circle-outline",
+        # a paused player plays on; a stream that ended has none to ask
+        playPause=held.paused,
         lit=False,
         targets=[],
         targetText="",

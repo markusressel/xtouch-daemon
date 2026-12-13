@@ -67,6 +67,9 @@ A row has, from the left:
   channel instead: if your configuration has a blue channel `browser` for Firefox (see [Application
   channels](../configuration/channels/applications.md)), the bar of Firefox is blue. A dim bar and name mean that no
   sound flows: the application paused, or the output sleeps.
+- **The icon** of an application: a click plays or pauses its media player, as the play and pause button of the
+  player does, e.g. a video in your browser. A paused row, whose badge says "Paused", plays again. An application
+  without a media player (most games) says so over the rows.
 - **The name**, and under it what plays ("Daft Punk – Veridis Quo"), or "Default" and the port of an output.
 - **The volume bar**, filled in a softer shade of the color of the row up to the volume, with small ticks every 25 %
   and a line across it at 100 %. Above 100 % PipeWire amplifies the sound, up to 150 %, and the fill is brighter

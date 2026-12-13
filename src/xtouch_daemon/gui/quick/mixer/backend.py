@@ -242,6 +242,11 @@ class Mixer(QObject):
         """The strips of the sections shown, with a header per section (see `mixer_strips`): `key` and `row`."""
         return self._strips
 
+    @pyqtProperty(bool, constant=True)
+    def hasPlayers(self) -> bool:  # pyright: ignore[reportRedeclaration]
+        """Whether the mixer reaches the media players of the session: the icons of streams play and pause them."""
+        return self.connection is not None and self.deps.players is not None
+
     @pyqtProperty("QVariantMap", notify=levelsChanged)
     def levels(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
         """The LEDs lit of the meter of each strip, as the device lights them (`looks.meter_leds`); 0: not metered."""
@@ -450,6 +455,17 @@ class Mixer(QObject):
     def press(self, key: str, button: str) -> None:
         """A button of a custom channel (`buttons` of its row): does what its press on the strip does."""
         self._change(Change(key, Control.PRESS, button))
+
+    @pyqtSlot(str)
+    def playPause(self, key: str) -> None:
+        """
+        The icon of a stream's row (`s:<index>`) or of a held application's (`a:<app>`): its media player plays or
+        pauses.
+        """
+        streams = tuple(stream for stream in self.audio.streams if f"s:{stream.index}" == key)
+        streams += tuple(held.stream for held in self._holds.held if f"a:{held.app}" == key)
+        if self.connection is not None:
+            self.connection.play_pause(streams)
 
     @pyqtSlot(str)
     def toggleMute(self, key: str) -> None:
