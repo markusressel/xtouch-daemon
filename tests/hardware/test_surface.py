@@ -7,7 +7,6 @@ import asyncio
 import contextlib
 import logging
 import os
-import time
 import tty
 from collections.abc import Iterator
 from pathlib import Path
@@ -20,9 +19,9 @@ from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware import strip as strip_module
 from xtouch_daemon.hardware import surface as surface_module
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
-from xtouch_daemon.hardware.strip import VirtualStrip
+from xtouch_daemon.hardware.strip import VirtualStrip, glided
 from xtouch_daemon.hardware.surface import Surface
-from xtouch_daemon.live.messages import StripState, steady
+from xtouch_daemon.live.messages import StripState
 from xtouch_daemon.live.server import strip_states
 
 
@@ -844,7 +843,7 @@ async def test_the_live_view_hears_of_a_glide_but_not_of_each_tick(
     told: list[tuple[StripState, ...]] = []
 
     def shown() -> tuple[StripState, ...]:
-        return steady(strip_states(surface, time.monotonic()))
+        return strip_states(surface, surface.now())
 
     send = surface.send
 
@@ -862,8 +861,74 @@ async def test_the_live_view_hears_of_a_glide_but_not_of_each_tick(
     await surface.settled()
 
     assert len(surface.faders(0)) > 20
-    # the start, the arrival and the target sent again after it (FADER_CONFIRM_DELAYS)
-    assert len(told) == 2 + len(strip_module.FADER_CONFIRM_DELAYS)
+    # the first tick and the arrival; the target sent again after it (FADER_CONFIRM_DELAYS) repeats what it knows
+    assert len(told) == 2
     assert told[0][0].glide is not None
     assert told[-1] == shown()
     assert told[-1][0].fader == 1.0
+
+
+class Glider:
+    """Drives the glide of strip 0 by hand, at the times a test picks, and counts what the live view hears of."""
+
+    def __init__(self, surface: RecordingSurface, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.surface, self.strip = surface, surface.strips[0]
+        monkeypatch.setattr(surface, "glide", lambda strip: None)
+        self.told = 0
+        surface.on_change = self.count
+        # known, at the bottom, at rest
+        self.strip.set_fader(0.0)
+        self.strip.moved_by_hand(protocol.fader_value(0.0))
+        surface.send(protocol.fader(0, protocol.fader_value(0.0)))
+        self.told = 0
+
+    def count(self) -> None:
+        self.told += 1
+
+    def told_glide(self) -> tuple[float, float, int, float, float, float, float | None]:
+        glide = self.strip.glide
+        assert glide is not None
+        return glide
+
+
+def test_a_late_tick_catches_up_with_where_the_gui_draws_the_fader(
+    surface: RecordingSurface, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    glider = Glider(surface, monkeypatch)
+    glider.strip.set_fader(1.0)
+    glider.strip.step(10.0)
+    position, velocity, target, smooth, ease, ramp, _at = glider.told_glide()
+
+    # the event loop was busy: the ticks come late, the fader is where the GUI draws it all the same
+    for late in (10.0351, 10.0512, 10.0899):
+        glider.strip.step(late)
+        assert surface.faders(0)[-1] == round(glided(position, velocity, target, smooth, late - 10.0, ease, ramp))
+    assert glider.told == 1
+
+
+def test_the_live_view_hears_of_a_glide_that_changes_its_course_or_starts_over(
+    surface: RecordingSurface, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    glider = Glider(surface, monkeypatch)
+    glider.strip.set_fader(1.0)
+    glider.strip.step(10.0)
+    glider.strip.step(10.01)
+    assert glider.told == 1
+    first = glider.told_glide()
+
+    # slower, toward the same target
+    surface.motion = FaderMotion(0.3, 0.6)
+    glider.strip.step(10.02)
+    assert glider.told == 2
+    slower = glider.told_glide()
+    assert slower[3] == 0.3
+    glider.strip.step(10.03)
+    assert glider.told == 2
+
+    # from elsewhere (a hand, the wave of `show`), toward the same target: the GUI draws it from there
+    glider.strip.moved_by_hand(4000)
+    glider.strip.step(10.04)
+    assert glider.told == 3
+    again = glider.told_glide()
+    assert again[0] != slower[0]
+    assert again != first

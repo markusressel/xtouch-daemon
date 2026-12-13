@@ -204,6 +204,16 @@ class Strip:
         """How far the fader came up to speed, 0..1 (see `glide_step()`)."""
         self._slow = False
         """Whether the fader moves slowly (see FADER_SLOW_SMOOTH_TIME) until it arrives."""
+        self._anchor: tuple[float, float, float, float, float] | None = None
+        """
+        The tick of the glide that the live view was told last: its time (of the event loop, and of `Surface.now()`),
+        and the position, velocity and ramp of the fader then. The GUI draws the glide on from there, tick by tick
+        (see `live.messages.Glide`), and the ticks follow that clock (see `step()`). None while there is none.
+        """
+        self._ticks = 0
+        """The ticks since `_anchor`."""
+        self._told: tuple[int, float, float] | None = None
+        """The course of the glide at `_anchor` (see `_course()`)."""
         self._confirm_at: list[float] = []
         """When to send the target again (see FADER_CONFIRM_DELAYS)."""
         self._left_at: int | None = None
@@ -327,6 +337,7 @@ class Strip:
             self._surface.send(message)
         if at is not None:
             self._position = float(at)
+            self._anchor = None
         self._surface.send_colors()
         if self.fader is not None:
             self._surface.glide(self)
@@ -339,6 +350,7 @@ class Strip:
         self._position = float(at)
         self._velocity = 0.0
         self._slow = False
+        self._anchor = None
         now = asyncio.get_running_loop().time()
         self._confirm_at = [now + delay for delay in FADER_CONFIRM_DELAYS]
         if self.fader is not None and not (self.touched or self.held):
@@ -427,18 +439,23 @@ class Strip:
         return self.index in self._surface.touchless
 
     @property
-    def glide(self) -> tuple[float, float, int, float, float, float] | None:
+    def glide(self) -> tuple[float, float, int, float, float, float, float | None] | None:
         """
-        How the fader glides now: its position and velocity (fader steps, per second), its target, its smooth time and
-        ease-in (seconds) and how far it came up to speed (0..1); None while it doesn't (a finger holds it, it is at
-        its target, or it is not known yet), and while the wave of `show` drives it.
+        How the fader glides: its position and velocity (fader steps, per second), its target, its smooth time and
+        ease-in (seconds), how far it came up to speed (0..1), and when it was there (`Surface.now()`). That is the
+        tick the live view was told last, the same for every tick after it; None for now, before the first tick of a
+        new course. None while it doesn't glide (a finger holds it, it is at its target, or it is not known yet), and
+        while the wave of `show` drives it.
         """
         if self.touched or self.held or self.fader is None or self._position is None or self._surface.in_wave(self):
             return None
         if self._position == self.fader and self._velocity == 0.0:
             return None
-        motion = self._surface.motion
-        return self._position, self._velocity, self.fader, smooth_time(self._slow, motion), ease_in(motion), self._ramp
+        course = self._course()
+        if self._anchor is not None and course == self._told:
+            _loop_at, at, position, velocity, ramp = self._anchor
+            return position, velocity, *course, ramp, at
+        return self._position, self._velocity, *course, self._ramp, None
 
     def follow(self, value: int) -> None:
         """A hand elsewhere moved the fader to a motor position (the GUI's, see `Surface.play()`): it glides there."""
@@ -448,17 +465,18 @@ class Strip:
         self._position = value
         self._velocity = 0.0
         self._slow = False
+        self._anchor = None
 
     def step(self, now: float) -> bool:
         """
-        Moves the fader one tick closer to its target, or sends the target again once it is there (see
-        FADER_CONFIRM_DELAYS). False once there is nothing left to do. `now` is the time of the event loop.
+        Moves the fader closer to its target, by the ticks since the last one (see `_due()`), or sends the target
+        again once it is there (see FADER_CONFIRM_DELAYS). False once there is nothing left to do. `now` is the time of
+        the event loop.
         """
         if self.touched or self.held or self.fader is None:
             self._confirm_at.clear()
+            self._anchor = None
             return False
-        course = self._course()
-        known = self._surface.mirror.strips[self.index].known
         if self._position is None:
             # the first move after a connect: from where the fader probably is, slowly
             self._position = FADER_REST
@@ -470,28 +488,59 @@ class Strip:
                 self._confirm_at = [now + delay for delay in FADER_CONFIRM_DELAYS]
                 return True
         if self._position == self.fader and self._velocity == 0.0:
+            self._anchor = None
             if self._confirm_at and now >= self._confirm_at[0]:
                 self._confirm_at.pop(0)
-                self._surface.send(protocol.fader(self.index, self.fader))
+                # the same target again tells the live view nothing; after a touch it is where the fader goes back to
+                self._surface.send(protocol.fader(self.index, self.fader), not self._mirrored(self.fader))
             return bool(self._confirm_at)
-        motion = self._surface.motion
-        self._position, self._velocity, self._ramp, arrived = glide_step(
-            self._position, self._velocity, self.fader, smooth_time(self._slow, motion), ease_in(motion), self._ramp
-        )
+        known = self._surface.mirror.strips[self.index].known
+        course = self._course()
+        due = self._due(now, course)
+        if due <= 0:
+            # woke before the next tick
+            return True
+        arrived = False
+        for _ in range(due):
+            self._position, self._velocity, self._ramp, arrived = glide_step(
+                self._position, self._velocity, self.fader, course[1], course[2], self._ramp
+            )
+            self._ticks += 1
+            if arrived:
+                break
         if arrived:
             self._slow = False
             # each target engages the motor again: of a fader without a touch sensor against a hand that grips it
             self._confirm_at = [] if self._touchless() else [now + delay for delay in FADER_CONFIRM_DELAYS]
-        # a tick on a way the live view told already: the GUI draws it (see `live.messages.Glide`). Its start, a new
-        # target or speed, and the arrival it tells
-        tell = arrived or not known or self._course() != course
+        # a tick on the course the live view was told: the GUI draws it (see `live.messages.Glide`). The first tick
+        # of a course (a start, a new target or speed, a move from elsewhere), and the arrival, it is told
+        tell = arrived or not known or self._anchor is None or course != self._told
+        if tell:
+            self._told, self._ticks = course, 0
+            self._anchor = None if arrived else (now, self._surface.now(), self._position, self._velocity, self._ramp)
         self._surface.send(protocol.fader(self.index, round(self._position)), tell)
         return True
 
-    def _course(self) -> tuple[int, float, float] | None:
-        """Where the fader glides and how (its target, smooth time and ease-in), None while it doesn't."""
-        glide = self.glide
-        return None if glide is None else glide[2:5]
+    def _due(self, now: float, course: tuple[int, float, float]) -> int:
+        """
+        The ticks of the glide due at `now`: one for a new course; else as many FADER_TICKs as passed since the tick
+        the live view was told, less those done. A late tick catches up, so the fader is where the GUI draws it.
+        """
+        if self._anchor is None or course != self._told:
+            return 1
+        ticks = int((now - self._anchor[0]) / FADER_TICK + 1e-6)
+        return min(ticks, GLIDE_TICKS_MAX) - self._ticks
+
+    def _mirrored(self, value: int) -> bool:
+        """Whether the mirror of the device shows the fader at `value` already: sending it again changes nothing."""
+        mirrored = self._surface.mirror.strips[self.index]
+        return mirrored.known and (mirrored.target if mirrored.moving else mirrored.fader) == value
+
+    def _course(self) -> tuple[int, float, float]:
+        """Where the fader glides and how: its target, smooth time and ease-in."""
+        assert self.fader is not None, "only for a fader that is known"
+        motion = self._surface.motion
+        return self.fader, smooth_time(self._slow, motion), ease_in(motion)
 
     def connected(self) -> list[bytes]:
         """
@@ -502,6 +551,7 @@ class Strip:
         self.touched = self.steered = False
         self._position = None
         self._velocity = 0.0
+        self._anchor = None
         return [
             *(protocol.led(self.index, button, state) for button, state in self.leds.items()),
             *(self._lcd(line, text) for line, text in enumerate(self.shown_text)),

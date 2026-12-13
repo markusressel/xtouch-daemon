@@ -16,7 +16,6 @@ import statistics
 import time
 from collections.abc import Callable, Coroutine, Iterator
 from contextlib import contextmanager
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +42,6 @@ from xtouch_daemon.live.messages import (
     Snapshot,
     StreamSnapshot,
     StripChanged,
-    steady,
 )
 from xtouch_daemon.live.stream import Follower
 from xtouch_daemon.slots import holds as holds_module
@@ -353,7 +351,9 @@ async def test_events(tmp_path: Path, socket_dir: Path, monkeypatch: pytest.Monk
         report_counts("reload", counts.since(mark))
 
         draining.cancel()
+        await asyncio.gather(draining, return_exceptions=True)
         writer.close()
+        await writer.wait_closed()
         daemon.stop()
         await task
 
@@ -419,9 +419,7 @@ async def live_scenario(
     # the client sees what the daemon shows
     assert watcher.snapshot is not None
     shown = counts.daemon.snapshot()
-    assert replace(watcher.snapshot, strips=steady(watcher.snapshot.strips)) == replace(
-        shown, strips=steady(shown.strips)
-    )
+    assert watcher.snapshot == shown
 
 
 @pytest.mark.parametrize("stream", [None, False, True], ids=["no client", "snapshots", "stream"])
@@ -465,7 +463,9 @@ async def test_live_view(
 
         if watcher is not None and reading is not None:
             reading.cancel()
+            await asyncio.gather(reading, return_exceptions=True)
             watcher.writer.close()
+            await watcher.writer.wait_closed()
         daemon.stop()
         await task
 

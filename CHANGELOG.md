@@ -58,9 +58,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   a part of its state, instead of the whole state at every change. While sound plays, that is about 250 bytes 10
   times a second instead of 8 KB, and half the CPU time of the live view. A GUI or daemon from before keeps working
   with whole states. A level of a meter builds only the strips anew, also for a GUI from before.
-- A fader that glides costs the live view a snapshot when it starts, gets a new target and arrives, no longer one
-  per tick of its motor (100 a second): a volume change builds 5 snapshots instead of 52 and sends the GUI 2 lines
-  instead of 7. The GUI draws the glide as before.
+- A fader that glides costs the live view a snapshot when it starts, changes its course and arrives, no longer one
+  per tick of its motor (100 a second): a volume change builds 3 snapshots instead of 52 and sends the GUI 2 lines
+  instead of 7. A tick that comes late catches up, so the fader in the GUI no longer runs ahead of the real one on a
+  busy machine.
 - The two LEDs at the ends of the ring of a `balance` encoder light while the balance is exactly centered, its
   default, instead of all the way to one side (the outermost position still means all the way over). The two LEDs
   mean "at the default" now, as on a `custom` encoder at `push`.

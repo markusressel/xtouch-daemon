@@ -45,7 +45,6 @@ from xtouch_daemon.live.messages import (
     VoipState,
     WatchLog,
 )
-from xtouch_daemon.live.messages import steady as steady_strips
 from xtouch_daemon.live.stream import StreamSource
 from xtouch_daemon.system.tasks import contained, spawn
 from xtouch_daemon.voip.provider import VoipProvider
@@ -103,11 +102,16 @@ def strip_states(surface: Surface, now: float) -> tuple[StripState, ...]:
         motion = surface.front[index].glide
         glide: Glide | None = None
         if motion is not None and strip.known:
-            # from where the daemon has it, which the motor follows: the GUI draws the rest of the way
-            at, velocity, target, smooth, ease, ramp = motion
-            fader: float | None = at / protocol.FADER_MAX
+            # from the tick the live view was told last, which the motor follows: the GUI draws the rest of the way
+            told, velocity, target, smooth, ease, ramp, at = motion
+            fader: float | None = told / protocol.FADER_MAX
             glide = Glide(
-                now, velocity / protocol.FADER_MAX, target / protocol.FADER_MAX, smooth=smooth, ease=ease, ramp=ramp
+                now if at is None else at,
+                velocity / protocol.FADER_MAX,
+                target / protocol.FADER_MAX,
+                smooth=smooth,
+                ease=ease,
+                ramp=ramp,
             )
         elif strip.known:
             # where the motor goes: it gets there in a moment, without anything else to tell
@@ -196,7 +200,7 @@ class LiveServer:
         self._known = known
         self.clients: set[asyncio.StreamWriter] = set()
         self._last: Snapshot | None = None
-        """What the clients were sent last, `steady()`: a snapshot that tells nothing else is not sent."""
+        """What the clients were sent last: the same snapshot again is not sent (a glide is told from its tick)."""
         self._due = False
         """Whether a snapshot goes out once the event loop is through with what it does now."""
         self._whole = True
@@ -292,10 +296,9 @@ class LiveServer:
             # a client that comes gets the whole snapshot, and the next one after it
             self._last = None
             return
-        steady = dataclasses.replace(snapshot, strips=steady_strips(snapshot.strips))
-        if steady == self._last:
+        if snapshot == self._last:
             return
-        self._last = steady
+        self._last = snapshot
         line = encode(snapshot)
         for client in plain:
             self._send(client, line)

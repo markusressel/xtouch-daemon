@@ -18,7 +18,6 @@ from xtouch_daemon.live.messages import (
     StreamSnapshot,
     StripChanged,
     StripState,
-    steady_glide,
 )
 
 type Meters = tuple[tuple[int, float | None], ...]
@@ -29,20 +28,17 @@ def meters(strips: tuple[StripState, ...]) -> Meters:
     return tuple((strip.meter, strip.meter_at) for strip in strips)
 
 
-_KEPT = tuple(
-    field.name for field in dataclasses.fields(StripState) if field.name not in ("fader", "glide", "meter", "meter_at")
-)
+_KEPT = tuple(field.name for field in dataclasses.fields(StripState) if field.name not in ("meter", "meter_at"))
 """The fields of a strip that `_strip_key()` takes as they are."""
 
 
 def _strip_key(state: StripState) -> tuple[object, ...]:
     """
-    What a `StripChanged` tells of a strip that `steady()` keeps: not where its glide is, not its meter (a
-    `MetersChanged` tells that). A tuple, not a copy of the strip: the meters change it 80 times a second.
+    What a `StripChanged` tells of a strip: all but its meter (a `MetersChanged` tells that). A glide is told from a
+    tick of the motor, the same until its course changes (see `hardware.strip.Strip.glide`). A tuple, not a copy of
+    the strip: the meters change it 80 times a second.
     """
-    glide = state.glide
-    motion = (state.fader, None) if glide is None else (None, steady_glide(glide))
-    return (*motion, *(getattr(state, name) for name in _KEPT))
+    return tuple(getattr(state, name) for name in _KEPT)
 
 
 class StreamSource:

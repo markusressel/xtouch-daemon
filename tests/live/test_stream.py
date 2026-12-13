@@ -26,7 +26,6 @@ from xtouch_daemon.live.messages import (
     StreamSnapshot,
     StripChanged,
     VoipState,
-    steady,
 )
 from xtouch_daemon.live.server import StreamQueue, strip_states
 from xtouch_daemon.live.stream import Follower, StreamSource
@@ -48,8 +47,8 @@ def snapshot_of(surface: RecordingSurface, **changes: object) -> Snapshot:
 
 
 def shown(snapshot: Snapshot | None) -> Snapshot | None:
-    """What a snapshot tells apart from where its glides are now."""
-    return None if snapshot is None else dataclasses.replace(snapshot, strips=steady(snapshot.strips))
+    """The snapshot as the GUI has it."""
+    return snapshot
 
 
 def through(event: StreamEvent) -> StreamEvent:
@@ -86,11 +85,10 @@ def test_a_client_of_the_stream_sees_every_change_from_the_events_alone(surface:
         voip=None,
     )
     step(gliding)
-    # a glide that only moves on: nothing to send
+    # a glide starts, then the same glide again (from the tick it was told): nothing more to send
     strips = list(gliding.strips)
     strips[1] = dataclasses.replace(strips[1], fader=0.2, glide=Glide(1.0, 0.5, 0.8))
     step(dataclasses.replace(gliding, strips=tuple(strips)))
-    strips[1] = dataclasses.replace(strips[1], fader=0.4, glide=Glide(1.2, 0.6, 0.8))
     step(dataclasses.replace(gliding, strips=tuple(strips)))
     # another configuration: the whole snapshot again
     step(snapshot_of(surface, config="def"))
