@@ -29,6 +29,7 @@ from xtouch_daemon.live.messages import (
     Request,
     Snapshot,
     StartPreview,
+    StartStream,
     fingerprint,
 )
 
@@ -59,6 +60,9 @@ class PreviewingDaemon(FakeLiveDaemon):
     def _read(self, client: QLocalSocket) -> None:
         while client.canReadLine():
             request = decode_request(bytes(client.readLine().data()))
+            if isinstance(request, StartStream):
+                # whole snapshots only
+                continue
             self.requests.append(request)
             reply = self.answer(request)
             if reply is not None:

@@ -22,7 +22,24 @@ VERSION = 2
 """Changes when a line means something else; a client ignores lines of another version."""
 
 
-FEATURES = ("preview", "mode", "override", "play", "situation", "on_device", "test", "log", "act", "mix", "custom")
+STREAM_VERSION = 3
+"""The version of the stream (`StartStream`): the lines of a stream carry it, a client from before skips them."""
+
+
+FEATURES = (
+    "preview",
+    "mode",
+    "override",
+    "play",
+    "situation",
+    "on_device",
+    "test",
+    "log",
+    "act",
+    "mix",
+    "custom",
+    "stream",
+)
 """The requests this daemon takes. An older daemon tells none, so the GUI knows that it can't preview."""
 
 
@@ -117,13 +134,14 @@ def steady(states: tuple[StripState, ...]) -> tuple[StripState, ...]:
     differ only in that need not be sent, as the GUI draws the glide.
     """
     return tuple(
-        state
-        if state.glide is None
-        else dataclasses.replace(
-            state, fader=None, glide=dataclasses.replace(state.glide, at=0.0, velocity=0.0, ramp=0.0)
-        )
+        state if state.glide is None else dataclasses.replace(state, fader=None, glide=steady_glide(state.glide))
         for state in states
     )
+
+
+def steady_glide(glide: Glide) -> Glide:
+    """What a glide tells apart from where the fader is on it now: its target and how it moves (see `steady()`)."""
+    return dataclasses.replace(glide, at=0.0, velocity=0.0, ramp=0.0)
 
 
 def moving(state: StripState, now: float) -> bool:
@@ -602,6 +620,18 @@ class EndLog:
     """The log is not needed any more (its window was closed)."""
 
 
+@dataclass(frozen=True)
+class StartStream:
+    """
+    Send changes instead of whole snapshots (see `live.stream`): a `StreamSnapshot` at once, then a `StripChanged`,
+    `MetersChanged` or `PartChanged` for each part that changed. Sent again, it starts over with a snapshot. The
+    `LiveServer` answers it, for every client (it tells nothing a snapshot doesn't).
+    """
+
+    version: int = STREAM_VERSION
+    """The newest version of the stream the client reads."""
+
+
 type DaemonRequest = (
     StartPreview
     | KeepPreview
@@ -619,10 +649,84 @@ type DaemonRequest = (
 
 
 type LogRequest = WatchLog | EndLog
-"""The requests the `LiveServer` handles itself."""
+"""The requests of the log, which the `LiveServer` handles itself."""
 
 
-type Request = DaemonRequest | LogRequest
+type Request = DaemonRequest | LogRequest | StartStream
+
+
+PARTS: dict[str, tuple[str, ...]] = {
+    "slots": ("slots", "simulated"),
+    "channels": ("channels", "hide_streams"),
+    "sounding": ("sounding",),
+    "voip": ("voip",),
+    "daemon": (
+        "config",
+        "device",
+        "sound_server",
+        "mqtt",
+        "mqtt_state",
+        "daemon_version",
+        "preview",
+        "features",
+        "virtual",
+        "test",
+        "device_plugged",
+        "homeassistant",
+        "broken_touch",
+        "daemon_code",
+        "file_taken",
+        "last_good",
+        "failing",
+    ),
+}
+"""
+The parts of a `Snapshot` besides its strips, by the fields they have: a stream sends a part whole when one of its
+fields changed. A field a newer daemon adds goes into a part; one that no part has is sent with the snapshot only.
+"""
+
+
+@dataclass(frozen=True)
+class StreamSnapshot:
+    """The whole state, the first line of a stream and after every new `generation`."""
+
+    generation: str
+    """Changes with the configuration (a reload, a preview): the events of another generation don't apply."""
+    seq: int
+    """The number of the latest event; each event of the stream has a higher one (the queue skips replaced ones)."""
+    snapshot: Snapshot
+
+
+@dataclass(frozen=True)
+class StripChanged:
+    """What one strip shows (`index`, from 0) changed: its whole state."""
+
+    generation: str
+    seq: int
+    index: int
+    strip: StripState
+
+
+@dataclass(frozen=True)
+class MetersChanged:
+    """The meters changed: the level of each strip and when it was set (see `StripState.meter`, `meter_at`)."""
+
+    generation: str
+    seq: int
+    meters: tuple[tuple[int, float | None], ...]
+
+
+@dataclass(frozen=True)
+class PartChanged:
+    """A part of the snapshot changed (see `PARTS`): the values of its fields, by name."""
+
+    generation: str
+    seq: int
+    part: str
+    fields: dict[str, Any]
+
+
+type StreamEvent = StreamSnapshot | StripChanged | MetersChanged | PartChanged
 
 
 @dataclass(frozen=True)

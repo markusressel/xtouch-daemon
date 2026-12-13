@@ -10,12 +10,14 @@ from PyQt6.QtNetwork import QLocalSocket
 from xtouch_daemon.live.codec import decode_message, encode_request
 from xtouch_daemon.live.messages import KnownDevice, KnownDevices, LogLines, Reply, Request, Snapshot, TwinView
 from xtouch_daemon.live.server import peer_uid
+from xtouch_daemon.live.stream import Follower
 
 
 class LiveView(QObject):
     """
     The latest state of the daemon at `path`. `changed` tells every new one, and None when the connection ended (or
-    could not be made); `replied` every `Reply` of the daemon. Without a thread: Qt reads the socket when there is
+    could not be made); `replied` every `Reply` of the daemon. A daemon that offers the stream sends only what
+    changed (`Follower`), which makes whole snapshots again here. Without a thread: Qt reads the socket when there is
     something to read.
     """
 
@@ -34,6 +36,7 @@ class LiveView(QObject):
         super().__init__(parent)  # pyright: ignore[reportArgumentType]
         self.path = path
         self.snapshot: Snapshot | None = None
+        self.follower = Follower()
         self.twin: TwinView | None = None
         """The latest view of the virtual twin of this window, None without one."""
         self.known: tuple[KnownDevice, ...] = ()
@@ -72,8 +75,7 @@ class LiveView(QObject):
             self.owned = peer_uid(sock) == os.getuid()
 
     def _read(self) -> None:
-        # only the latest complete snapshot counts, each is the whole state; every reply counts
-        latest: Snapshot | None = None
+        # only the latest snapshot counts, each is the whole state; every reply counts
         view: TwinView | None = None
         while self.socket.canReadLine():
             message = decode_message(bytes(self.socket.readLine().data()))
@@ -86,12 +88,15 @@ class LiveView(QObject):
                 self.known_changed.emit(message.devices)
             elif isinstance(message, LogLines):
                 self.logged.emit(message)
-            elif message is not None:
-                latest = message
+            elif message is not None and (request := self.follower.take(message)) is not None:
+                # the stream: to a daemon of any user, it tells what every client gets
+                self.socket.write(encode_request(request))
+                self.socket.flush()
         if view is not None:
             self.twin = view
             self.twin_changed.emit(view)
-        if latest is not None:
+        latest = self.follower.snapshot
+        if latest is not None and latest is not self.snapshot:
             self.snapshot = latest
             self.changed.emit(latest)
 
@@ -103,6 +108,7 @@ class LiveView(QObject):
 
     def _lost(self) -> None:
         self.owned = False
+        self.follower.reset()
         self.forget_twin()
         if self.snapshot is None:
             return

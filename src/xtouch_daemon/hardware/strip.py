@@ -388,7 +388,8 @@ class Strip:
         Lights the meter up to 0..METER_MAX. Not shown again after a connect: the device lets it fall by itself, a
         level is held by sending it again.
         """
-        self._send(protocol.meter(self.index, level))
+        if self.shown:
+            self._surface.send_meter(protocol.meter(self.index, level))
 
     @property
     def position(self) -> int | None:

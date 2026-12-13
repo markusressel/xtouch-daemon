@@ -19,7 +19,7 @@ from xtouch_daemon.gui.quick.device.geometry import ENCODER, RING_RADII, ring_an
 from xtouch_daemon.gui.quick.pages.settings_support import PluginInstaller
 from xtouch_daemon.homeassistant.client import Fetched, HomeAssistantError
 from xtouch_daemon.live.codec import decode_request, encode, encode_log
-from xtouch_daemon.live.messages import LogLines, Request, Snapshot, StripState
+from xtouch_daemon.live.messages import LogLines, Request, Snapshot, StartStream, StripState
 from xtouch_daemon.voip import mumble
 
 CONFIG = """\
@@ -120,7 +120,10 @@ class FakeLiveDaemon:
 
     def _read(self, client: QLocalSocket) -> None:
         while client.canReadLine():
-            self.requests.append(decode_request(bytes(client.readLine().data())))
+            request = decode_request(bytes(client.readLine().data()))
+            # it sends whole snapshots only: the window follows them as before
+            if not isinstance(request, StartStream):
+                self.requests.append(request)
 
     def send_line(self, line: bytes) -> None:
         for client in self.clients:

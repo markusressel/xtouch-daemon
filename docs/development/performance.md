@@ -35,9 +35,11 @@ new state: resolver runs                    9.000  count     265.000  -97 %
       switch and a reload: their time, and how often each ran the slot resolver, built a snapshot for the GUI, sent a
       MIDI message, sent a command to the sound server or started a meter capture;
     - building and encoding one snapshot of the live view;
-    - the live view with one client connected, in virtual time (so the counts are exact): a volume change that makes
-      a fader glide, a mode switch, and 10 s of sound on every strip. For each: the snapshots built, the lines and
-      bytes the client got, and the CPU time of the process (the daemon and the client that reads);
+    - the live view in virtual time (so the counts are exact), with a client of whole snapshots, one of the stream,
+      and none: a volume change that makes a fader glide, a mode switch, and 10 s of sound on every strip. For each:
+      the snapshots built (whole, and of the strips only), the lines and bytes the client got, and the CPU time of
+      the process (the daemon and the client that reads and decodes). `BENCH_PROFILE=live-stream` (or
+      `live-snapshots`, `live-no client`) prints where their time goes;
     - a snapshot of the sound server with 40 streams: its time and its pulsectl calls.
 
 The counts are exact and the same on every machine. The times depend on the machine and on what else runs on it
@@ -46,20 +48,30 @@ one. A count that is not a whole number is an average, e.g. a step of the slots 
 
 ## The live view
 
-Every change of what the GUI shows builds a snapshot of the whole daemon and sends it, if it tells something new
-([Live view](architecture/live-view.md)). The scenarios of the live view, before and after a glide stopped building
-a snapshot at every tick of its motor (one run; the CPU times vary by a few ms between runs, the bytes by a few with the digits of the times in the
-lines):
+Every change of what the GUI shows builds a snapshot of the daemon and sends it, if it tells something new
+([Live view](architecture/live-view.md)): whole to a client from before the stream, as changes to a client of the
+stream. The scenarios of the live view (one run each; the CPU times vary by a few ms between runs, the bytes by a few
+with the digits of the times in the lines):
 
-| Scenario | Snapshots built | Lines sent | Bytes sent | CPU time |
-|---|---|---|---|---|
-| A volume that glides a fader, before | 52 | 7 | 56 905 | 79 ms |
-| ... after | 5 | 2 | 16 190 | 11 ms |
-| A mode switch, before | 52 | 9 | 73 999 | 30 ms |
-| ... after | 6 | 4 | 32 406 | 14 ms |
-| 10 s of sound on every strip, before and after | 112 | 100 | 814 478 | 105 ms |
+| Scenario | Client | Snapshots built (whole / strips) | Lines sent | Bytes sent | CPU time |
+|---|---|---|---|---|---|
+| A volume that glides a fader | none | | | | 9 ms |
+| | snapshots | 5 / 0 | 2 | 16 209 | 12 ms |
+| | stream | 5 / 0 | 3 | 2 521 | 11 ms |
+| A mode switch | none | | | | 10 ms |
+| | snapshots | 6 / 0 | 4 | 32 442 | 15 ms |
+| | stream | 6 / 0 | 18 | 14 560 | 14 ms |
+| 10 s of sound on every strip | none | | | | 35 ms |
+| | snapshots | 12 / 100 | 100 | 815 409 | 96 ms |
+| | stream | 12 / 100 | 100 | 26 426 | 67 ms |
 
-While sound plays, every new level of a meter sends the whole snapshot, about 8 KB, 10 times a second.
+"none" is the rest of the daemon, without a client: what is above it is the live view's, with the client that reads
+and decodes. While sound plays, the live view costs a client of whole snapshots about 60 ms in 10 s, a client of the
+stream about 32 ms, with 3 % of the bytes. Before:
+
+- a glide built a snapshot at every tick of its motor: a volume change built 52 instead of 5, and sent 7 lines
+  instead of 2 (the ramp of its ease-in changed at each tick); a mode switch built 52 instead of 6;
+- every level of a meter built the whole snapshot (112 in the 10 s of sound), not only the strips.
 
 ## Comparing with a baseline
 

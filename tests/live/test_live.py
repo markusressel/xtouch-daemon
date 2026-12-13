@@ -38,6 +38,7 @@ from xtouch_daemon.live.messages import (
     KeepTest,
     KnownDevice,
     KnownDevices,
+    MetersChanged,
     MqttState,
     Pending,
     Play,
@@ -49,13 +50,17 @@ from xtouch_daemon.live.messages import (
     SlotView,
     Snapshot,
     StartPreview,
+    StartStream,
     StartTest,
     StateView,
+    StreamSnapshot,
+    StripChanged,
     StripState,
     TwinView,
     meter_now,
 )
 from xtouch_daemon.live.server import MAX_BUFFER, LiveServer, strip_states
+from xtouch_daemon.live.stream import Follower
 from xtouch_daemon.simulator.device import METER_FALL
 from xtouch_daemon.slots.outcomes import Situation
 
@@ -530,6 +535,90 @@ async def test_without_a_handler_requests_are_refused(surface: RecordingSurface,
     writer.write(encode_request(EndPreview()))
 
     assert (await replies(reader))[0].kind == "error"
+    writer.close()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+
+
+async def test_a_client_of_the_stream_gets_changes_and_one_from_before_whole_snapshots(
+    surface: RecordingSurface, socket_dir: Path
+) -> None:
+    built: list[str] = []
+
+    def snapshot() -> Snapshot:
+        built.append("whole")
+        return dataclasses.replace(snapshot_of(surface), features=FEATURES)
+
+    def strips() -> tuple[StripState, ...]:
+        built.append("strips")
+        return strip_states(surface, 0.0)
+
+    server = LiveServer(socket_dir / "live.sock", snapshot, strips=strips)
+    surface.on_change = server.changed
+    surface.on_meter = server.strips_changed
+    task = await serve(server)
+    old_reader, old_writer = await asyncio.open_unix_connection(server.path)
+    reader, writer = await asyncio.open_unix_connection(server.path)
+    follower = Follower()
+    for stream in (old_reader, reader):
+        first = decode_message(await stream.readline())
+        assert isinstance(first, Snapshot)
+    assert follower.take(first) == StartStream()
+    writer.write(encode_request(StartStream()))
+    start = decode_message(await reader.readline())
+    assert isinstance(start, StreamSnapshot)
+    follower.take(start)
+
+    surface.strips[0].set_text(0, "Mic")
+    change = decode_message(await asyncio.wait_for(reader.readline(), 1))
+    assert isinstance(change, StripChanged)
+    assert change.index == 0
+    follower.take(change)
+    old = decode_message(await asyncio.wait_for(old_reader.readline(), 1))
+    assert isinstance(old, Snapshot)
+    assert old.strips[0].text == ("Mic", "")
+    # a meter: only the strips are built
+    built.clear()
+    surface.strips[1].set_meter(7)
+    meters = decode_message(await asyncio.wait_for(reader.readline(), 1))
+    assert isinstance(meters, MetersChanged)
+    follower.take(meters)
+    assert built == ["strips"]
+    old = decode_message(await asyncio.wait_for(old_reader.readline(), 1))
+    assert isinstance(old, Snapshot)
+    assert follower.snapshot == old
+
+    for stream in (writer, old_writer):
+        stream.close()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+
+
+async def test_a_client_of_the_stream_that_does_not_read_is_dropped(
+    surface: RecordingSurface, socket_dir: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    server = LiveServer(socket_dir / "live.sock", lambda: snapshot_of(surface))
+    surface.on_change = server.changed
+    task = await serve(server)
+    reader, writer = await asyncio.open_unix_connection(server.path)
+    await reader.readline()
+    await until(lambda: bool(server.clients))
+    (client,) = server.clients
+
+    async def stuck() -> None:
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(client, "drain", stuck)
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+    writer.write(encode_request(StartStream()))
+    # the server closes the connection after STALL
+    await reader.readline()
+    assert await asyncio.wait_for(reader.read(), 10) == b""
+
+    assert loop.time() - start == server_module.STALL
+    assert server.clients == set()
+    assert "Dropping a live view client that does not keep up" in caplog.text
     writer.close()
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)

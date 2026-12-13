@@ -376,8 +376,17 @@ class Daemon(Rig):
         self._mixer_task: asyncio.Task[None] | None = None
         self.surface.on_connection = guarded(self._on_connection, "following the device")
         self.surface.on_change = self._changed
+        self.surface.on_meter = self._meters_changed
         self.live = (
-            LiveServer(live_socket, self.snapshot, self.on_request, self.on_client_closed, self.devices_seen.known, log)
+            LiveServer(
+                live_socket,
+                self.snapshot,
+                self.on_request,
+                self.on_client_closed,
+                self.devices_seen.known,
+                log,
+                strips=lambda: strip_states(self.surface, time.monotonic()),
+            )
             if live_socket is not None
             else None
         )
@@ -1207,6 +1216,11 @@ class Daemon(Rig):
         """Something the snapshot tells may have changed: the live view sends it (see `LiveServer.changed()`)."""
         if self.live is not None:
             self.live.changed()
+
+    def _meters_changed(self) -> None:
+        """Only a meter changed: the live view builds only the strips anew."""
+        if self.live is not None:
+            self.live.strips_changed()
 
     def _health_changed(self) -> None:
         """A component failed, or runs again: the status line and the snapshot tell it."""

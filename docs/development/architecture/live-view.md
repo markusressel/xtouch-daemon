@@ -9,7 +9,8 @@ that on the Unix socket `$XDG_RUNTIME_DIR/xtouch-daemon.sock` (mode 0600, next t
 - **Whole states, one JSON line each.** A client gets the whole state when it connects and again whenever something
   changed. A line is about 8 KB; a state rather than changes means a client that connects late or misses one needs
   nothing else. `version` changes when a line means something else; new fields are optional with a default, so they
-  keep it.
+  keep it. A client that asks for it gets [the stream](#the-stream) instead: the whole state once, then only what
+  changed.
 - **Pushed, not polled.** Nothing runs on a timer: what changes a snapshot calls `LiveServer.changed()` (the
   `Surface` for every message to and from the device and its connection, the sound server, the voice chat, each step
   of the slots, the MQTT bridge, the requests, a reload and the end of a preview). The snapshot goes out once the
@@ -22,8 +23,10 @@ that on the Unix socket `$XDG_RUNTIME_DIR/xtouch-daemon.sock` (mode 0600, next t
   `fader_now()`, the same steps as the daemon's motor drive, `hardware.strip.glide_step()`); a snapshot that differs
   only in where a glide is now (`steady()`: its position, speed and ramp) is not sent. The ticks of a glide don't
   even build one: `Strip.step()` sends them to the device with `Surface.send(..., tell=False)`, and only a glide that
-  starts, gets a new target or speed, or arrives calls `changed()`. So a moving fader costs a line when it starts and
-  one when it arrives, a meter a line per peak (10 a second while it plays), a dark meter none.
+  starts, gets a new target or speed, or arrives calls `changed()`. A level of a meter changes nothing but the
+  strips: `Surface.send_meter()` calls `on_meter`, the daemon `LiveServer.strips_changed()`, and the snapshot is the
+  last one with the strips built anew (`strip_states()`). So a moving fader costs a line when it starts and one when
+  it arrives, a meter a line per peak (10 a second while it plays), a dark meter none.
 - **What it has:**
   - the strips: the LCD lines and backlight, the LEDs, the ring, the fader and whether it is touched, the meter. They
     are the `Surface`'s mirror of the device (a `SimulatedDevice`): what reached it, with the motors and meters moving
@@ -50,6 +53,46 @@ that on the Unix socket `$XDG_RUNTIME_DIR/xtouch-daemon.sock` (mode 0600, next t
   with the one of the saved file, so it can say whether the daemon took the file instead of assuming a reload worked
   (it keeps the old configuration when the new one has errors or a changed `[mqtt]`).
 
+## The stream
+
+A whole snapshot for every level of a meter is 8 KB, 10 times a second while sound plays, which the GUI decodes
+whole. A client that asks for the stream gets only what changed (`live/stream.py`), after the push API of fan2go:
+
+- **Asked for, never assumed.** The daemon offers it in `features` (`stream`) of the first snapshot, which every
+  client gets. A client that knows the stream answers `{"request": "stream", "version": 3}` (`StartStream`); the
+  daemon takes it from any client, as it tells nothing a snapshot doesn't. A daemon from before offers nothing, so
+  a newer GUI gets whole snapshots from it; a GUI from before never asks, so it gets whole snapshots from a newer
+  daemon. The lines of the stream carry `"version": 3`, which a client from before skips like any line of another
+  version.
+- **The events.** One JSON line each, with `"stream"` for its kind, `generation` and `seq`:
+    - `snapshot`: the whole state (`StreamSnapshot`), first, and again with every new `generation`;
+    - `strip`: the whole state of one strip (`StripChanged`, `index` from 0), when it changed other than in its
+      meter or where its glide is now (`steady()`);
+    - `meters`: the level of each meter and when it was set, `[[level, meter_at], ...]` (`MetersChanged`), about
+      250 bytes;
+    - `part`: one part of the snapshot (`PartChanged`) with its fields by name: `slots` (the slots and `simulated`),
+      `channels` (with `hide_streams`), `sounding`, `voip`, and `daemon` (the rest: the connections, the
+      configuration, the preview, the test, Home Assistant, what failed). `PARTS` lists them; a test checks that
+      every field of `Snapshot` is in one, so a new field needs a place.
+- **Found by comparing.** The daemon builds the snapshot as for the others (or only its strips, for a meter) and
+  `StreamSource` compares it with what the clients have, part by part and strip by strip. Each event is encoded
+  once, and the same bytes go to every client of the stream.
+- **`generation` and `seq`.** `generation` changes with the fingerprint of the configuration (a reload, a preview);
+  the daemon sends the whole snapshot then, and the events of another generation don't apply. `seq` counts the
+  events up; a client may see gaps (see below). A `Follower` (the client's side) that gets an event of another
+  generation, or one whose `seq` isn't higher than the last, asks for the stream again and gets a new snapshot. On
+  one connection that doesn't happen, unless a daemon is wrong.
+- **A queue per client.** The events wait in a `StreamQueue` while the client reads what was sent before (the
+  socket's buffer is full). A newer event of the same key replaces the waiting one and goes to the end: the meters,
+  a strip by its index, a part by its name; a `snapshot` replaces everything. So the queue stays short however slow
+  the client is, and it gets the newest state of each part. Only a client that reads nothing for `STALL` (5 s) is
+  dropped.
+- **Put together again.** `LiveView` (the window and the mixer) hands every line to its `Follower`, which applies
+  the events to its last snapshot (`dataclasses.replace`) and hands on a whole `Snapshot`, as before: nothing
+  after `LiveView` knows the stream. The CLI reads whole snapshots.
+- **Not in the stream.** The views of the twins, the replies, the devices the daemon remembers and the log go as
+  before, also to a client of the stream.
+
 ## Requests
 
 A client may send requests, a line of JSON each. Otherwise the GUI changes the daemon through the file and a reload.
@@ -64,6 +107,7 @@ A client may send requests, a line of JSON each. Otherwise the GUI changes the d
 | `StartTest`, `KeepTest`, `EndTest` | The test of the device (`hardware/selftest.py`): the `Surface` lends the test its own strips (`Surface.lend()`), the strips of the slots keep what is drawn on them without showing it until `take_back()`. Answered with a `Reply` of kind `test`; `test_ended` tells why the daemon ended it (timeout `TEST_TIMEOUT`, device gone, a preview on the device, another client). The snapshot says `test`. |
 
 | `{"request": "watch_log"}`, `{"request": "end_log"}` | The [log](#log) of the daemon, for the window Log of the GUI. |
+| `{"request": "stream", "version": 3}` | [The stream](#the-stream): changes instead of whole snapshots. Of any client. |
 
 - **Of the user only.** The daemon takes requests only from processes of its own user (`SO_PEERCRED`: root can connect
   to a socket of mode 0600), in lines of at most `MAX_REQUEST` (1 MiB): a longer one ends the connection.

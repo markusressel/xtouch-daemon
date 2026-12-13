@@ -10,15 +10,26 @@ import logging
 import os
 import socket
 import struct
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Hashable
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led
 from xtouch_daemon.hardware.surface import Surface
-from xtouch_daemon.live.codec import decode_request, encode, encode_known, encode_log, encode_reply, encode_twin
+from xtouch_daemon.live.codec import (
+    decode_request,
+    encode,
+    encode_event,
+    encode_known,
+    encode_log,
+    encode_reply,
+    encode_twin,
+)
 from xtouch_daemon.live.log import LogBuffer
 from xtouch_daemon.live.messages import (
+    STREAM_VERSION,
     DaemonRequest,
     EndLog,
     Glide,
@@ -27,6 +38,7 @@ from xtouch_daemon.live.messages import (
     LogRequest,
     Reply,
     Snapshot,
+    StartStream,
     StripState,
     TwinView,
     VoipClient,
@@ -34,7 +46,8 @@ from xtouch_daemon.live.messages import (
     WatchLog,
 )
 from xtouch_daemon.live.messages import steady as steady_strips
-from xtouch_daemon.system.tasks import contained
+from xtouch_daemon.live.stream import StreamSource
+from xtouch_daemon.system.tasks import contained, spawn
 from xtouch_daemon.voip.provider import VoipProvider
 
 _LOGGER = logging.getLogger(__name__)
@@ -47,6 +60,31 @@ MAX_REQUEST = 1024 * 1024
 The longest line a client may send; a configuration has a few KB. A longer one ends the connection: the daemon reads
 nothing without a limit.
 """
+
+
+STALL = 5.0
+"""Seconds a client of the stream may take to read what was sent to it, before it is dropped."""
+
+
+@dataclass
+class StreamQueue:
+    """
+    What waits for a client of the stream while it reads what was sent before: a newer event of the same key replaces
+    the older one (it tells all of it), and goes to the end, after what it may change again. So the queue stays short
+    however slow the client is: a snapshot, a part each, a strip each, the meters.
+    """
+
+    pending: dict[Hashable, bytes] = field(default_factory=dict[Hashable, bytes])
+    wake: asyncio.Event = field(default_factory=asyncio.Event)
+    task: asyncio.Task[None] | None = None
+
+    def put(self, key: Hashable, line: bytes) -> None:
+        if key == "snapshot":
+            # the whole state: nothing before it matters any more
+            self.pending.clear()
+        self.pending.pop(key, None)
+        self.pending[key] = line
+        self.wake.set()
 
 
 def _color_name(color: Color) -> str:
@@ -132,7 +170,9 @@ class LiveServer:
     """
     Serves the snapshots of `snapshot` on the Unix socket at `path`, for as long as `run()` runs: a new one whenever
     something changed (see `changed()`), not on a timer. What moves by itself (a meter that falls, a fader that
-    glides) is told once, and the GUI draws it moving (see `StripState`). `on_request` handles
+    glides) is told once, and the GUI draws it moving (see `StripState`). A client that asks for the stream
+    (`StartStream`) gets only what changed (see `live.stream`); `strips` builds the strips alone, for a change of
+    them only (`strips_changed()`). `on_request` handles
     the requests of clients of the user the daemon runs as (without it, requests are refused), `on_close` learns of
     every client whose connection ended. `log` has the records a client gets with `WatchLog` (without it, the request
     is refused).
@@ -146,9 +186,11 @@ class LiveServer:
         on_close: Callable[[object], None] = lambda client: None,
         known: Callable[[], KnownDevices] = lambda: KnownDevices(()),
         log: LogBuffer | None = None,
+        strips: Callable[[], tuple[StripState, ...]] | None = None,
     ):
         self.path = path
         self._snapshot = snapshot
+        self._strips = strips
         self._on_request = on_request
         self._on_close = on_close
         self._known = known
@@ -157,6 +199,13 @@ class LiveServer:
         """What the clients were sent last, `steady()`: a snapshot that tells nothing else is not sent."""
         self._due = False
         """Whether a snapshot goes out once the event loop is through with what it does now."""
+        self._whole = True
+        """Whether more than the strips may have changed since `_latest`: the next snapshot is built whole."""
+        self._latest: Snapshot | None = None
+        """The snapshot built last, for a change of the strips only."""
+        self._streams: dict[asyncio.StreamWriter, StreamQueue] = {}
+        """The clients of the stream, with what waits for each."""
+        self._source = StreamSource(time.time_ns())
         self._log = log
         self._watchers: dict[asyncio.StreamWriter, int] = {}
         """The clients that watch the log, with the `seq` of the latest record each was sent."""
@@ -181,6 +230,7 @@ class LiveServer:
         finally:
             server.close()
             for client in list(self.clients):
+                self._end_stream(client)
                 client.close()
             self.clients.clear()
             self._watchers.clear()
@@ -210,6 +260,16 @@ class LiveServer:
         Something the snapshot tells may have changed: the clients get the new one once the event loop is through
         with what it does now, so that what changes together goes out together. As often as things change, no less.
         """
+        self._whole = True
+        self._schedule()
+
+    def strips_changed(self) -> None:
+        """Only what the strips show changed (a meter): like `changed()`, and only the strips are built anew."""
+        if self._strips is None:
+            self._whole = True
+        self._schedule()
+
+    def _schedule(self) -> None:
         if not self.clients or self._due:
             return
         self._due = True
@@ -219,30 +279,92 @@ class LiveServer:
         self._due = False
         if not self.clients:
             return
-        snapshot = self._snapshot()
+        if self._whole or self._latest is None or self._strips is None:
+            snapshot = self._snapshot()
+        else:
+            snapshot = dataclasses.replace(self._latest, strips=self._strips())
+        self._whole = False
+        self._latest = snapshot
+        if self._streams:
+            self._stream(snapshot)
+        plain = [client for client in self.clients if client not in self._streams]
+        if not plain:
+            # a client that comes gets the whole snapshot, and the next one after it
+            self._last = None
+            return
         steady = dataclasses.replace(snapshot, strips=steady_strips(snapshot.strips))
         if steady == self._last:
             return
         self._last = steady
         line = encode(snapshot)
-        for client in list(self.clients):
+        for client in plain:
             self._send(client, line)
+
+    def _stream(self, snapshot: Snapshot) -> None:
+        """What changed since the clients of the stream got the snapshot before: each event made once, for all."""
+        for key, event in self._source.update(snapshot):
+            line = encode_event(event)
+            for queue in self._streams.values():
+                queue.put(key, line)
+
+    def _start_stream(self, client: asyncio.StreamWriter, request: StartStream) -> Reply | None:
+        """The client gets the stream: the whole snapshot now, then the events (again from a snapshot if it streams)."""
+        if request.version < STREAM_VERSION:
+            return Reply("error", False, f"The daemon streams version {STREAM_VERSION}")
+        # the clients of the stream catch up first, so that the snapshot is where they all are
+        snapshot = self._snapshot()
+        self._latest = snapshot
+        self._stream(snapshot)
+        queue = self._streams.get(client)
+        if queue is None:
+            queue = self._streams[client] = StreamQueue()
+            queue.task = spawn(self._pump(client, queue), "a client of the live view stream")
+        queue.put("snapshot", encode_event(self._source.whole()))
+        return None
+
+    async def _pump(self, client: asyncio.StreamWriter, queue: StreamQueue) -> None:
+        """Writes what waits for the client, as fast as it reads; what comes meanwhile replaces what it changes."""
+        try:
+            while True:
+                await queue.wake.wait()
+                queue.wake.clear()
+                while queue.pending:
+                    lines = list(queue.pending.values())
+                    queue.pending.clear()
+                    client.writelines(lines)
+                    async with asyncio.timeout(STALL):
+                        await client.drain()
+        except TimeoutError:
+            self._drop(client)
+        except ConnectionError:
+            # it is gone: `_serve` ends it
+            pass
+
+    def _end_stream(self, client: asyncio.StreamWriter) -> None:
+        queue = self._streams.pop(client, None)
+        if queue is not None and queue.task is not None and queue.task is not asyncio.current_task():
+            queue.task.cancel()
 
     def _send(self, client: asyncio.StreamWriter, line: bytes) -> None:
         if client.transport.get_write_buffer_size() > MAX_BUFFER:
-            # it does not read: dropped rather than waited for (it can connect again)
-            self.clients.discard(client)
-            self._unwatch(client)
-            # at once: closing would wait for it to read what is still queued
-            client.transport.abort()
-            _LOGGER.warning("Dropping a live view client that does not keep up")
+            self._drop(client)
             return
         client.write(line)
+
+    def _drop(self, client: asyncio.StreamWriter) -> None:
+        """It does not read: dropped rather than waited for (it can connect again)."""
+        self.clients.discard(client)
+        self._unwatch(client)
+        self._end_stream(client)
+        # at once: closing would wait for it to read what is still queued
+        client.transport.abort()
+        _LOGGER.warning("Dropping a live view client that does not keep up")
 
     async def _serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         self.clients.add(writer)
         # the whole state right away, not only once something changes
-        self._send(writer, encode(self._snapshot()))
+        self._latest = self._snapshot()
+        self._send(writer, encode(self._latest))
         if (known := self._known()).devices:
             self._send(writer, encode_known(known))
         # the socket is 0600, but root can connect anyway
@@ -259,6 +381,7 @@ class LiveServer:
         finally:
             self.clients.discard(writer)
             self._unwatch(writer)
+            self._end_stream(writer)
             self._on_close(writer)
             if writer.transport.get_write_buffer_size():
                 # a client that does not read what is still queued would keep the connection, and the daemon from
@@ -271,22 +394,25 @@ class LiveServer:
 
     def _request(self, client: asyncio.StreamWriter, line: bytes, trusted: bool) -> None:
         refused = Reply("error", False, "The daemon takes requests only from the user it runs as")
-        if not trusted:
-            reply: Reply | None = refused
+        reply: Reply | None
+        try:
+            request = decode_request(line)
+        except ValueError as e:
+            reply = Reply("error", False, f"Can't read the request: {e}") if trusted else refused
         else:
-            try:
-                request = decode_request(line)
-            except ValueError as e:
-                reply = Reply("error", False, f"Can't read the request: {e}")
+            if isinstance(request, StartStream):
+                # of anyone: the stream tells what every client gets
+                reply = self._start_stream(client, request)
+            elif not trusted:
+                reply = refused
+            elif isinstance(request, WatchLog | EndLog):
+                reply = self._log_request(client, request)
+            elif self._on_request is None:
+                reply = refused
             else:
-                if isinstance(request, WatchLog | EndLog):
-                    reply = self._log_request(client, request)
-                elif self._on_request is None:
-                    reply = refused
-                else:
-                    reply = Reply("error", False, "The daemon failed on the request, see its log")
-                    with contained(f"the request {type(request).__name__} of the live view"):
-                        reply = self._on_request(client, request)
+                reply = Reply("error", False, "The daemon failed on the request, see its log")
+                with contained(f"the request {type(request).__name__} of the live view"):
+                    reply = self._on_request(client, request)
         if reply is not None:
             self._send(client, encode_reply(reply))
 
