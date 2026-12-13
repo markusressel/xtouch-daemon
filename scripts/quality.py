@@ -223,7 +223,7 @@ def cmd_report(args: argparse.Namespace) -> bool:
     measured = ruff_measured()
     by_code = collections.Counter(str(f["code"]) for f in measured)
     section(
-        f"ruff, measuring rules ({MEASURED}): {len(measured)} findings, with the baseline and the noqa",
+        f"ruff, measuring rules ({MEASURED}): {len(measured)} findings, also those a noqa or an ignore allows",
         [", ".join(f"{code} {count}" for code, count in by_code.most_common())]
         + [f"complexity {score:>3}  {where}" for score, where in complexity(top)],
     )

@@ -69,10 +69,10 @@ just probe           # the time to open each page and form of the GUI the first 
   runtime directory of the machine; a test that does so on purpose is marked `host`.
 - Type hints everywhere; `ruff` and `pyright` must pass.
 - Code quality is measured ([docs/development/quality.md](docs/development/quality.md)): the existing findings are a
-  baseline (entries marked `BASELINE` in `pyproject.toml`, `quality/`), CI fails on new ones. New code must not add
-  violations; fix a baseline entry when you touch its code, and remove it. A finding the code needs gets an
-  exception at its place with the reason (`# noqa: C901` and why). The layers are contracts of import-linter in
-  `pyproject.toml`: a new rule of the architecture becomes a contract.
+  baseline (`quality/*-baseline.json`; ruff, import-linter and vulture have none), CI fails on new ones. New code
+  must not add violations; fix a baseline entry when you touch its code, and remove it. A finding the code needs
+  gets an exception at its place with the reason (`# noqa: C901` and why). The layers are contracts of
+  import-linter in `pyproject.toml`: a new rule of the architecture becomes a contract.
 - GUI: never show a popup window (`Qt.WindowType.Popup`): it grabs the keyboard and the mouse, on X11 the whole
   display, so screenshot tools and the keys of the window manager stop working. Everything opens inside the window:
   `Popup`, `Menu`, `ComboBox` lists and `ToolTip` are items (`popupType: Popup.Item`, which our style in
