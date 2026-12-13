@@ -57,6 +57,25 @@ async def test_the_daemon_runs_until_it_is_stopped_and_leaves_the_surface_dark(
     assert daemon.mixer.desk.meters[0].targets == set()
 
 
+async def test_a_state_of_the_sound_server_that_changes_nothing_sends_nothing_to_the_device(
+    config_path: Path, surface: RecordingSurface, notifications: Notifications
+) -> None:
+    # the sound server sends a new state for every event, most change nothing the strips show
+    backend = FakeBackend((STATE,))
+    daemon = make(config_path, surface, backend)
+    task = asyncio.create_task(daemon.run())
+    await until(lambda: surface.strips[0].text == ["Speaker", "50%"])
+    await asyncio.sleep(1)
+    await surface.settled()
+    sent = len(surface.sent)
+    assert backend.on_state is not None
+    backend.on_state(STATE)
+    await asyncio.sleep(1)
+    assert surface.sent[sent:] == []
+    daemon.stop()
+    await task
+
+
 async def test_the_gui_gets_the_log_of_the_daemon_from_its_start_on(
     config_path: Path,
     surface: RecordingSurface,

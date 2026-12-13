@@ -145,15 +145,33 @@ def device_matches(device: str, pattern: str) -> bool:
     return fnmatch.fnmatchcase(device, pattern)
 
 
+MEMO_SIZE = 1024
+"""Answers a scene keeps at most (`remembered()`): application names come and go over the weeks a daemon runs."""
+
+
+def remembered[T](scene: Scene, key: tuple[str, str], work: Callable[[], T]) -> T:
+    """What `work` tells for `key` in the scene, worked out once (see `Scene.memo`). A full memo starts anew."""
+    memo = scene.memo
+    if key not in memo:
+        if len(memo) >= MEMO_SIZE:
+            memo.clear()
+        memo[key] = work()
+    return memo[key]
+
+
 def owner_of(scene: Scene, app: str) -> str | None:
     """The first `apps` channel (in the order of the file) whose `match` takes the application."""
-    return next(
-        (
-            name
-            for name, channel in scene.channels.items()
-            if channel.type == "apps" and app_matches(app, channel.streams)
+    return remembered(
+        scene,
+        ("owner_of", app),
+        lambda: next(
+            (
+                name
+                for name, channel in scene.channels.items()
+                if channel.type == "apps" and app_matches(app, channel.streams)
+            ),
+            None,
         ),
-        None,
     )
 
 
@@ -186,6 +204,10 @@ def excluded(scene: Scene, app: str) -> bool:
     Whether `apps` and `auto` never take it: `[pool.apps] exclude`, a pool of applications of your own takes it, or a
     channel with `in_pool = false` has it.
     """
+    return remembered(scene, ("excluded", app), lambda: _excluded(scene, app))
+
+
+def _excluded(scene: Scene, app: str) -> bool:
     if app_matches(app, expand(scene.apps.exclude, Kind.STREAMS)) or pool_of_app(scene, app) is not None:
         return True
     owner = owner_of(scene, app)

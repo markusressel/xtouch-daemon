@@ -60,6 +60,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The unit of `install-service` restarts a daemon that fails again and again after longer waits, up to a minute
   (`RestartSteps=5`, `RestartMaxDelaySec=60`), and gives its shutdown 30 s instead of 90 s (`TimeoutStopSec=30`). Run
   `install-service` again to get them.
+- Less work per event: with the GUI or the mixer connected, a tick of the meters cost the daemon about a third as much
+  as before (the live view no longer runs the slot resolver for each change it sends), a step of the slots about a
+  third less, and the scan of the processes every 2 s about a quarter less. `xtouch-daemon status`, `mode` and `ch`
+  start about 0.1 s sooner: a command imports only what it needs.
 - The desktop entry of the GUI says "Hardware configuration" and leaves the word mixer out, in the settings of the
   menu: a search for "mixer" in an app launcher finds only the mixer.
 - The mixer shows the sound cards and their profiles as its last section, Sound cards, a row per card with its

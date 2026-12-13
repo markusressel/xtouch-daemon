@@ -47,6 +47,10 @@ _.roleNames
 _.requestPixmap
 _.eventFilter
 
+# click calls them: overrides of click.Group (the commands of cli/__init__.py, imported when asked for)
+_.list_commands
+_.get_command
+
 # the protocol of an async context manager
 __aexit__
 exc

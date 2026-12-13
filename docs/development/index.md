@@ -11,6 +11,8 @@ How the daemon works inside and why. To set up the project and run the tests, se
   that hide others, layout traps, and how to measure (`just probe`).
 - **[Code quality](quality.md)**: the tools that measure the code (complexity, layers, dependencies, dead code,
   copied code, the QML), `just quality`, and the baselines that let CI fail only on new findings.
+- **[Performance](performance.md)**: what the daemon costs per start and per event (`just bench`), compared with a
+  saved baseline, and the tests that count what must not grow.
 - **Design documents**: why a feature works as it does, as it is now.
 - **History**: designs that were replaced, kept for their reasons and research.
 
