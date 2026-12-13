@@ -86,7 +86,7 @@ def close_display(x: ctypes.CDLL, display: int) -> None:  # pragma: no cover - n
     x.XCloseDisplay(display)
 
 
-class FocusWatch:
+class FocusWatch:  # pragma: no cover - needs an X server
     """Tells `on_focus` the process of the window in focus (None for none, or one that tells none) when it changes."""
 
     def __init__(self, on_focus: Callable[[int | None], None]):
