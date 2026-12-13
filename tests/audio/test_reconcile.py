@@ -78,6 +78,12 @@ def hold(pid: int | None, module: int | None = 7) -> OwnNode:
             [HoldFull(*OUT), Unmute(*OUT), BoostDefault(*OUT), ToBoost(*OUT, 5), ToBoost(*OUT, 6)],
             id="a boosted device drifted",
         ),
+        pytest.param(
+            AudioState(boosts=(replace(BOOST, streams=(5, 6)),)),
+            replace(OURS, filtered=frozenset({5})),
+            [ToBoost(*OUT, 6)],
+            id="a stream a channel moves into its loudness filter stays the channel's",
+        ),
         pytest.param(AudioState(boosts=(BOOST,)), OURS, [], id="a boosted device as it should be"),
         # its handover or its end runs: the device's volume is the boost's to set
         pytest.param(
@@ -122,7 +128,9 @@ async def test_the_reconciler_repairs_after_a_snapshot_and_backs_off_from_anothe
     backend = FakeBackend()
     killed: list[int] = []
     owned = {200}
-    reconciler = Reconciler(backend, lambda: OURS, owned.__contains__, alive=lambda pid: False, kill=killed.append)
+    reconciler = Reconciler(
+        backend, lambda state: OURS, owned.__contains__, alive=lambda pid: False, kill=killed.append
+    )
     drifted = AudioState(boosts=(replace(BOOST, volume=40),), nodes=(node(200), node(201), hold(300)))
     with caplog.at_level(logging.INFO, logger=reconcile.__name__):
         reconciler.update(drifted)
@@ -163,7 +171,7 @@ async def test_the_reconciler_repairs_after_a_snapshot_and_backs_off_from_anothe
 
 async def test_the_reconciler_ends_an_orphan_after_its_grace() -> None:
     killed: list[int] = []
-    reconciler = Reconciler(FakeBackend(), lambda: OURS, lambda pid: pid == 200, kill=killed.append)
+    reconciler = Reconciler(FakeBackend(), lambda state: OURS, lambda pid: pid == 200, kill=killed.append)
     reconciler.update(AudioState(nodes=(node(100), node(200, index=8))))
     await asyncio.sleep(reconcile.FOREIGN_GRACE - 0.1)
     assert killed == []
