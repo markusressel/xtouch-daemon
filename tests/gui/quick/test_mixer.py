@@ -211,6 +211,7 @@ def test_a_custom_channel_sets_its_value_and_presses_its_buttons_through_the_dae
         value_text="79%",
         value_format="{value:.0%}",
         level=0.5,
+        description="Brightness of the left screen",
         buttons=(ButtonView("mute", "Runs a program of your own.", "on", "Black"),),
     )
     live_daemon.send(Snapshot("x", True, True, None, (), features=("act", "mix", "custom"), channels=(screen,)))
@@ -218,6 +219,7 @@ def test_a_custom_channel_sets_its_value_and_presses_its_buttons_through_the_dae
     mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
     row = ui.item("strip_c:screen")
     assert ui.value(row, "row")["volume"] == 70  # of its range
+    assert ui.value(row, "row")["subtitle"] == "Brightness of the left screen"
     assert inside(row, "volume").property("text") == "79%"
     # its bar writes a place in its own units and format, not a volume in decibels: half of 0.3 to 1.0
     assert inside(row, "slider").property("scale").text(50.0) == "65%"

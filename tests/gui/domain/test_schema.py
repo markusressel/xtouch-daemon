@@ -296,7 +296,7 @@ def test_a_part_that_can_be_bound_has_its_words_and_the_options_of_its_program()
 
 def test_a_custom_channel_has_its_targets_and_buttons_that_do_what_it_can():
     names = [o.name for o in strip_options("custom")]
-    assert names[:3] == ["targets", "together", "present"]
+    assert names[:4] == ["description", "targets", "together", "present"]
     assert names.index("encoder") < names.index("lcd") < names.index("mute") < names.index("fader")
     targets = strip_option("custom", "targets")
     assert (targets.kind, [(column.name, column.kind) for column in targets.columns]) == (

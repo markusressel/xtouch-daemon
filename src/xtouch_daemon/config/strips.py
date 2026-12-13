@@ -81,6 +81,11 @@ class CustomStripConfig(Model):
     type: Annotated[Literal["custom"], STRIP_TYPE_MEANINGS]
     label: Label | None = None
     """The top line of the LCD. By default the name of the channel, or of the target with `targets`."""
+    description: str | None = None
+    """
+    The line under the name of the channel in the mixer, e.g. "Brightness of the left screen". By default "Custom ·
+    no sound".
+    """
     color: ColorPart = "white"
     """
     The backlight of the LCD. A `watch` or a `poll` sets it by color name. An entity sets its own color: a light that

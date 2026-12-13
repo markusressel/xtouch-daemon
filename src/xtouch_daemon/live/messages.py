@@ -402,6 +402,11 @@ class ChannelView:
     The `format` of the value of a custom channel, e.g. `{value:.0%}`: the mixer writes a value it is dragged to as the
     LCD would. Empty for another channel, and from a daemon that doesn't tell it.
     """
+    description: str = ""
+    """
+    The `description` of a custom channel: the mixer shows it under its name. Empty without one, for another channel,
+    and from a daemon that doesn't tell it.
+    """
 
 
 @dataclass(frozen=True)

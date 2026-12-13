@@ -31,6 +31,7 @@ The options of a `custom` channel:
 | Option | Default | Meaning |
 |---|---|---|
 | `label` | The id of the channel, or the name of the target | The top line of the LCD. |
+| `description` | "Custom · no sound" | The line under the name of the channel in the [mixer](../../guides/mixer.md), e.g. `"Brightness of the left screen"`. |
 | `color` | `"white"` | The backlight: a [color name](index.md#options-of-every-audio-channel), `"homeassistant"`, or `{ watch = "command" }` or `{ poll = "command", every = 5 }` (the newest line is the color name). |
 | `fader` | none: the fader stays down | A value (below), or `"homeassistant"`. |
 | `encoder` | a turn changes the fader's value by `step` | A value of its own (below), or `"homeassistant"`; see [Encoders](../strip/encoders.md). Without a fader and an encoder, the ring is dark. |

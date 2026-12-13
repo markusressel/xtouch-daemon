@@ -460,7 +460,8 @@ STRIP_OPTION_ORDER = (
     "loudness_profiles",
     "profiles",
     "person",
-    # what a custom channel controls
+    # what a custom channel controls, and what the mixer says it is
+    "description",
     "targets",
     "together",
     "present",
