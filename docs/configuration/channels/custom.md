@@ -35,7 +35,7 @@ The options of a `custom` channel:
 | `color` | `"white"` | The backlight: a [color name](index.md#options-of-every-audio-channel), `"homeassistant"`, or `{ watch = "command" }` or `{ poll = "command", every = 5 }` (the newest line is the color name). |
 | `fader` | none: the fader stays down | A value (below), or `"homeassistant"`. |
 | `encoder` | a turn changes the fader's value by `step` | A value of its own (below), or `"homeassistant"`; see [Encoders](../strip/encoders.md). Without a fader and an encoder, the ring is dark. |
-| `lcd` | The value of the fader, else of the encoder, as its `format` says | The second line: `"homeassistant"`, or `{ watch }` or `{ poll, every }` (the newest line is the text). |
+| `lcd` | The value of the fader, else of the encoder, as its `format` says | The second line: `"homeassistant"`, or `{ watch }` or `{ poll, every }` (the newest line is the text). A value you change on the strip that the second line doesn't show (with `lcd`, or the encoder's own value next to a fader, e.g. a gamma) shows there for 2 seconds. |
 | `meter` | none: dark | `"homeassistant"`, or `{ watch, min, max }` or `{ poll, every, min, max }` (each line is a number from `min` to `max`). |
 | `select`, `rec`, `solo`, `mute` | nothing | `press`, `hold`, `led` and `label` of the button (below). |
 | `present` | always present | `{ watch }`, `{ poll, every }` or `{ entity }`, see [Present](#present). |

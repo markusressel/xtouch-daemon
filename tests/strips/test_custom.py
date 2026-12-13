@@ -250,6 +250,27 @@ async def test_a_value_set_by_hand_shows_for_a_moment_over_the_lcd_of_a_watch(
     await commands.wait_closed()
 
 
+async def test_the_value_of_an_encoder_of_its_own_shows_for_a_moment_over_the_value_of_the_fader(
+    surface: RecordingSurface, env: StripEnv
+) -> None:
+    commands = ProgramCommands()
+    gamma = {"set": "gamma {value}", "min": 0.5, "max": 2.0, "step": 0.05, "format": "{value:.2f}", "push": 1.0}
+    strip = custom(env, surface, commands, fader=FADER | {"format": "{value:.0%}"}, encoder=gamma)
+    device = surface.strips[0]
+    strip.on_fader(0.5)
+    await settle()
+    # the second line shows the fader's value anyway: no notice
+    assert (device.text[1], strip.notice) == ("55%", None)
+    strip.on_encoder_press(True)
+    assert device.text[1] == "1.00"
+    strip.on_encoder(2)
+    assert device.text[1] == "1.10"
+    await asyncio.sleep(NOTICE_TIME)
+    assert device.text[1] == "55%"
+    strip.close()
+    await commands.wait_closed()
+
+
 async def test_buttons_run_programs_with_the_value_and_light_while_they_run(
     surface: RecordingSurface, env: StripEnv
 ) -> None:

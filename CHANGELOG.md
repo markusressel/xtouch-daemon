@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- A `custom` channel with a fader and an encoder of its own shows the encoder's value on the second line of the LCD
+  for a moment when you turn or push the encoder, e.g. the gamma of a screen next to its brightness, as the balance
+  shows on audio channels. Before, only a channel with `lcd` did.
+
 ### Added
 
 - `description` of a `custom` channel: the line under its name in the mixer (and its tooltip), e.g. "Brightness of
