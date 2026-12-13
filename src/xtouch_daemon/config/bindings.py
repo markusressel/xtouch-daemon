@@ -262,7 +262,10 @@ class ValueBinding(Model):
     step: float | None = None
     """How much one step of the encoder changes the value. By default `behavior.encoder_step` percent of the range."""
     push: float | None = None
-    """The value a push of the encoder sets. Without it, a push does nothing. E.g. the full brightness."""
+    """
+    The value a push of the encoder sets. Without it, a push does nothing. The two LEDs under the ring light while
+    the value is there. E.g. the full brightness.
+    """
     format: str = "{value:g}"
     """How the LCD shows the value, in the format of Python. E.g. `{value:.0%}` shows 0.55 as `55%`."""
 
@@ -441,7 +444,10 @@ class EntityValueBinding(EntityBinding):
     step: float | None = None
     """How much one step of the encoder changes the value. By default `behavior.encoder_step` percent of the range."""
     push: float | None = None
-    """The value a push of the encoder sets. Without it, a push does nothing."""
+    """
+    The value a push of the encoder sets. Without it, a push does nothing. The two LEDs under the ring light while
+    the value is there.
+    """
     format: str = "{value:g}"
     """How the LCD shows the value, in the format of Python. E.g. `{value:.0%}` shows 0.55 as `55%`."""
     service: ServiceName | None = None

@@ -111,6 +111,32 @@ async def test_an_encoder_of_its_own_sets_its_own_value(surface: RecordingSurfac
     await commands.wait_closed()
 
 
+async def test_the_ends_of_the_ring_light_while_the_encoder_is_at_push(
+    surface: RecordingSurface, env: StripEnv
+) -> None:
+    commands = FakeCommands()
+    env = dataclasses.replace(env, commands=commands)
+    encoder = {"set": SET, "watch": WATCH, "min": 0.5, "max": 2.0, "step": 0.05, "push": 1.0}
+    strip = build(config(encoder=encoder), surface.strips[0], env)
+    strip.update(AudioState())
+    device = surface.strips[0]
+    assert not device.ring_center
+    # the program tells it rounded: within half a step still counts
+    commands.print("1.02")
+    await settle()
+    assert device.ring_center
+    strip.on_encoder(2)
+    await settle()
+    assert not device.ring_center
+    assert device.ring[1] == RingMode.WRAP
+    strip.on_encoder_press(True)
+    await settle()
+    assert ran(commands)[-1] == "1"
+    assert device.ring_center
+    strip.close()
+    await commands.wait_closed()
+
+
 async def test_the_first_target_fills_the_programs(surface: RecordingSurface, env: StripEnv) -> None:
     commands = FakeCommands()
     targets = [{"name": "Left", "value": "DP-1"}, {"name": "Right", "value": "DP-2"}]

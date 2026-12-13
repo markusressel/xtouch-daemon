@@ -55,7 +55,7 @@ A value (`fader = { ... }`, `encoder = { ... }`) takes these options; only an en
 | `every` | `10` | Seconds between runs of `poll` ([Watch or poll](../strip/bindings.md#watch-or-poll)). |
 | `min`, `max` | `0`, `100` | The value with the fader at the bottom and at the top, the ring empty and full. |
 | `step` | `behavior.encoder_step` percent of `max - min` | How much one click of the encoder changes the value, in its unit. Put it in the `encoder` table: `encoder = { set = "...", step = 5 }`. With the default `behavior.encoder_step` of 1 ([`[behavior]`](../behavior.md#behavior)), `min = 0` and `max = 100`, one click is 1. |
-| `push` | none | The value that pushing the encoder sets. Without it, a push does nothing. |
+| `push` | none | The value that pushing the encoder sets. Without it, a push does nothing. While the value is at `push` (within half a `step`), the two LEDs at the ends of the ring light, e.g. a gamma back at `1.0`. |
 | `format` | `{value:g}` | How the LCD shows the value, in the [format of Python](https://docs.python.org/3/library/string.html#formatspec). |
 
 How `set` and `watch` run is in [Values and watches](../strip/bindings.md#values-and-watches). Two things are

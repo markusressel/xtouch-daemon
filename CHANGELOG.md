@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The encoder of a `custom` channel with `push` lights the two LEDs at the ends of its ring while its value is at
+  `push` (within half a `step`), e.g. a gamma back at 1.0. The virtual device shows them too.
 - `[behavior] hide_streams`: the stream that plays the output of a PipeWire filter chain (e.g. an equalizer or a
   speaker boost) is no application any more: no strip through `apps` or `auto`, no row in the mixer, and its capture
   half doesn't count for `recording`. `"virtual"` also leaves out loopbacks, echo cancellation and other virtual

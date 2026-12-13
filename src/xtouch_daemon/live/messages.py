@@ -75,7 +75,7 @@ class StripState:
     glide: Glide | None = None
     """How the fader glides from `fader`, None while it stays."""
     ring_center: bool = False
-    """Whether the center bit of the ring is set: the two LEDs at its ends light (only the test sets it)."""
+    """Whether the center bit of the ring is set: the two LEDs at its ends light."""
     controls: dict[str, str] | None = None
     """
     What each control does now, in a line, for its tooltip: "encoder", "fader", "rec", "solo", "mute" or "select" to
