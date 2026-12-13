@@ -71,6 +71,7 @@ nav = [
     ] },
     { "Writing QML" = "development/qt-quick.md" },
     { "Code quality" = "development/quality.md" },
+    { "Loudness lab" = "development/loudness-lab.md" },
     { "Performance" = "development/performance.md" },
     { "Mumble plugin" = "development/mumble-plugin.md" },
     { "TeamSpeak plugin" = "development/teamspeak-plugin.md" },

@@ -288,7 +288,7 @@ xtouch-daemon channel CHANNEL choose CHOICE | --next | --previous | --toggle A,B
 xtouch-daemon channel CHANNEL volume N | +N | -N
 xtouch-daemon channel CHANNEL mute [on | off | toggle]
 xtouch-daemon channel CHANNEL loudness [on | off | toggle]
-xtouch-daemon channel CHANNEL loudness-profile music | movies | speech | --next
+xtouch-daemon channel CHANNEL loudness-profile music | movies | speech | night | --next
 ```
 
 Tells the running daemon what to do with a channel, for a click in a bar, a hotkey or a script. `ch` is short for
@@ -347,8 +347,8 @@ The other commands change the channel as its strip would, also while the channel
 - `loudness on`, `loudness off` and `loudness` alone switch the
   [even loudness](../configuration/channels/applications.md#even-loudness) of an `apps` channel, as a button with
   `loudness` does. The LCD names the profile when it goes on.
-- `loudness-profile movies` gives the even loudness that profile, and `loudness-profile --next` the next one, as a
-  button with `loudness_profile` does. The LCD names the new profile.
+- `loudness-profile movies` gives the even loudness that profile, and `loudness-profile --next` the next one of the
+  channel's `loudness_profiles`, as a button with `loudness_profile` does. The LCD names the new profile.
 
 `volume` and `mute` fail while the channel is idle (an `apps` channel whose applications don't play, an output that
 is not there). `loudness` and `loudness-profile` fail for a channel without even loudness. Each command prints one

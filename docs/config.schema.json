@@ -143,6 +143,16 @@
           "peak_cap": 6.0,
           "rise": 6.0,
           "silence": -45.0
+        },
+        "night": {
+          "compress_above": -9.0,
+          "compress_ratio": 8.0,
+          "fall": 2.0,
+          "level": -10.0,
+          "max_lift": 9.0,
+          "peak_cap": 5.0,
+          "rise": 0.5,
+          "silence": -45.0
         }
       }
     },
@@ -281,6 +291,9 @@
           "loudness_profile": {
             "$ref": "#/$defs/strip.loudness_profile"
           },
+          "loudness_profiles": {
+            "$ref": "#/$defs/strip.loudness_profiles"
+          },
           "mute": {
             "$ref": "#/$defs/strip.mute"
           },
@@ -380,6 +393,9 @@
             "loudness_profile": {
               "$ref": "#/$defs/strip.loudness_profile"
             },
+            "loudness_profiles": {
+              "$ref": "#/$defs/strip.loudness_profiles"
+            },
             "mute": {
               "$ref": "#/$defs/strip.mute"
             },
@@ -467,6 +483,9 @@
             },
             "loudness_profile": {
               "$ref": "#/$defs/strip.loudness_profile"
+            },
+            "loudness_profiles": {
+              "$ref": "#/$defs/strip.loudness_profiles"
             },
             "mute": {
               "$ref": "#/$defs/strip.mute"
@@ -583,6 +602,9 @@
             "loudness_profile": {
               "$ref": "#/$defs/strip.loudness_profile"
             },
+            "loudness_profiles": {
+              "$ref": "#/$defs/strip.loudness_profiles"
+            },
             "mute": {
               "$ref": "#/$defs/strip.mute"
             },
@@ -689,6 +711,9 @@
             },
             "loudness_profile": {
               "$ref": "#/$defs/strip.loudness_profile"
+            },
+            "loudness_profiles": {
+              "$ref": "#/$defs/strip.loudness_profiles"
             },
             "mute": {
               "$ref": "#/$defs/strip.mute"
@@ -813,6 +838,9 @@
               "loudness_profile": {
                 "$ref": "#/$defs/strip.loudness_profile"
               },
+              "loudness_profiles": {
+                "$ref": "#/$defs/strip.loudness_profiles"
+              },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
               },
@@ -919,6 +947,9 @@
               },
               "loudness_profile": {
                 "$ref": "#/$defs/strip.loudness_profile"
+              },
+              "loudness_profiles": {
+                "$ref": "#/$defs/strip.loudness_profiles"
               },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
@@ -1050,6 +1081,9 @@
               },
               "loudness_profile": {
                 "$ref": "#/$defs/strip.loudness_profile"
+              },
+              "loudness_profiles": {
+                "$ref": "#/$defs/strip.loudness_profiles"
               },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
@@ -2504,6 +2538,19 @@
             "fall": 12.0,
             "silence": -45.0
           }
+        },
+        "night": {
+          "$ref": "#/$defs/NightConfig",
+          "default": {
+            "level": -10.0,
+            "max_lift": 9.0,
+            "peak_cap": 5.0,
+            "rise": 0.5,
+            "fall": 2.0,
+            "silence": -45.0,
+            "compress_above": -9.0,
+            "compress_ratio": 8.0
+          }
         }
       },
       "title": "LoudnessConfig",
@@ -2746,6 +2793,78 @@
         }
       },
       "title": "MusicConfig",
+      "type": "object"
+    },
+    "NightConfig": {
+      "additionalProperties": false,
+      "description": "As `movies`, and a short scream or bang is turned down at once, as in the night mode of a TV.",
+      "properties": {
+        "level": {
+          "default": -10.0,
+          "description": "The loudness, in LUFS, the filter aims at. What comes out is a few LUFS lower, by `peak_cap`. Higher is louder.",
+          "maximum": 0.0,
+          "minimum": -40.0,
+          "title": "Level",
+          "type": "number"
+        },
+        "max_lift": {
+          "default": 9.0,
+          "description": "Decibels a quiet part comes up by at most. 0 only turns loud parts down.",
+          "maximum": 36.0,
+          "minimum": 0.0,
+          "title": "Max Lift",
+          "type": "number"
+        },
+        "peak_cap": {
+          "default": 5.0,
+          "description": "Decibels a sudden loud part may stand over `level` before the filter turns it down at once. Smaller evens out more.",
+          "maximum": 24.0,
+          "minimum": 1.0,
+          "title": "Peak Cap",
+          "type": "number"
+        },
+        "rise": {
+          "default": 0.5,
+          "description": "Decibels a second the volume comes up by while it plays quieter than `level`. Slower is less audible.",
+          "maximum": 100.0,
+          "minimum": 0.1,
+          "title": "Rise",
+          "type": "number"
+        },
+        "fall": {
+          "default": 2.0,
+          "description": "Decibels a second the volume goes down by while it plays louder than `level`.",
+          "maximum": 100.0,
+          "minimum": 0.1,
+          "title": "Fall",
+          "type": "number"
+        },
+        "silence": {
+          "default": -45.0,
+          "description": "The loudness, in LUFS, below which the volume stays as it is: a pause, the noise of a room.",
+          "maximum": -36.0,
+          "minimum": -84.0,
+          "title": "Silence",
+          "type": "number"
+        },
+        "compress_above": {
+          "default": -9.0,
+          "description": "Decibels over `level` from which a scream or a bang is turned down. Below 0 is under `level`, where dialog often plays. Smaller turns down more.",
+          "maximum": 12.0,
+          "minimum": -24.0,
+          "title": "Compress Above",
+          "type": "number"
+        },
+        "compress_ratio": {
+          "default": 8.0,
+          "description": "How hard a scream or a bang over `compress_above` is turned down: 8 turns 8 dB over it into 1 dB. 1 turns nothing down.",
+          "maximum": 20.0,
+          "minimum": 1.0,
+          "title": "Compress Ratio",
+          "type": "number"
+        }
+      },
+      "title": "NightConfig",
       "type": "object"
     },
     "ProfileConfig": {
@@ -3664,13 +3783,34 @@
     },
     "strip.loudness_profile": {
       "default": "movies",
-      "description": "How `loudness` evens out the loudness, as `[loudness]` sets each profile. The action `loudness_profile` switches to\nthe next one.",
+      "description": "How `loudness` evens out the loudness, as `[loudness]` sets each profile. The action `loudness_profile` switches to\nthe next one of `loudness_profiles`.",
       "enum": [
         "music",
         "movies",
-        "speech"
+        "speech",
+        "night"
       ],
       "type": "string"
+    },
+    "strip.loudness_profiles": {
+      "default": [
+        "music",
+        "movies",
+        "speech",
+        "night"
+      ],
+      "description": "The profiles the action `loudness_profile` switches through, in this order, e.g. [\"movies\", \"night\"] for day and\nnight.",
+      "items": {
+        "enum": [
+          "music",
+          "movies",
+          "speech",
+          "night"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
     },
     "strip.match": {
       "description": "The applications, by a part of their name or program (any case), e.g. \"brave\", or presets like `@browsers`,\n`@voip`, `@games`. `xtouch-daemon list-apps` lists them.",

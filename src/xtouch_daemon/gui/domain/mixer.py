@@ -20,7 +20,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import Any
 
-from xtouch_daemon.audio.loudness import sink_name
+from xtouch_daemon.audio.loudness import PROFILES, sink_name
 from xtouch_daemon.audio.model import AudioFormat, AudioState, Card, Device, Direction, Stream
 from xtouch_daemon.config.bindings import format_value
 from xtouch_daemon.config.values import HideStreams
@@ -35,8 +35,8 @@ UNITY = 100
 """The end of a fader while the volume above 100 % is off (see `volume_maximum`)."""
 STRETCH = 25
 """A volume above the end of its bar stretches the bar to the next multiple of this (a tick of the bar)."""
-LOUDNESS_PROFILES = ("music", "movies", "speech")
-"""The profiles of even loudness (`config.loudness.Profile`), in the order the button steps through them."""
+LOUDNESS_PROFILES = PROFILES
+"""The profiles of even loudness (`config.loudness.Profile`), in the order the button steps through them by default."""
 FILTER_SINK = sink_name("")
 """The start of the node name of a loudness filter's sink."""
 

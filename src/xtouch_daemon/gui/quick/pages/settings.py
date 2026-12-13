@@ -49,6 +49,7 @@ SECTION_TITLES = {
     "loudness.music": "Music",
     "loudness.movies": "Movies",
     "loudness.speech": "Speech",
+    "loudness.night": "Night",
     "faders": "Fader motion",
 }
 """The headings of sections that share a page: the MQTT broker is how Home Assistant is reached, its API how the
@@ -68,7 +69,7 @@ SETTINGS_PAGES = (
 """The settings, the ones changed most often first: `[device]` is set once, if ever."""
 SETTINGS_GROUPS = {
     "mqtt": ("mqtt", "homeassistant"),
-    "loudness": ("loudness.music", "loudness.movies", "loudness.speech"),
+    "loudness": ("loudness.music", "loudness.movies", "loudness.speech", "loudness.night"),
     "device": ("device", "faders"),
 }
 """

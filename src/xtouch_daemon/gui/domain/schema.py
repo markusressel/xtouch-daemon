@@ -254,7 +254,7 @@ def _kind(annotation: Any) -> Kind:
         return Kind.COLOR
     if get_origin(annotation) is Literal:
         return Kind.CHOICE
-    if annotation == tuple[str, ...]:
+    if annotation == tuple[str, ...] or _listed_words(annotation):
         return Kind.LIST
     if annotation == ServiceData or get_origin(annotation) is dict:
         # a table typed as an inline table of TOML: the data of a service, the boosts by device
@@ -272,6 +272,13 @@ def _kind(annotation: Any) -> Kind:
     if annotation not in kinds:
         raise TypeError(f"the editor has no form field for options of type {annotation}")
     return kinds[annotation]
+
+
+def _listed_words(annotation: Any) -> tuple[str, ...]:
+    """The words of a list of them (`tuple[Literal[...], ...]`, e.g. `loudness_profiles`); none for another type."""
+    if get_origin(annotation) is tuple and get_origin(word := get_args(annotation)[0]) is Literal:
+        return get_args(word)
+    return ()
 
 
 def option(name: str, field: FieldInfo) -> Option:
@@ -294,7 +301,7 @@ def option(name: str, field: FieldInfo) -> Option:
         help=field.description or "",
         default=default,
         required=field.is_required(),
-        choices=get_args(annotation) if kind in (Kind.CHOICE, Kind.COLOR) else (),
+        choices=get_args(annotation) if kind in (Kind.CHOICE, Kind.COLOR) else _listed_words(annotation),
         columns=options(table) if (table := _table_model(annotation)) is not None else columns,
         **bounds,
     )
@@ -450,6 +457,7 @@ STRIP_OPTION_ORDER = (
     "match",
     "loudness",
     "loudness_profile",
+    "loudness_profiles",
     "profiles",
     "person",
     # what a custom channel controls

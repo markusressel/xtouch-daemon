@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The loudness profile `night` (`[loudness.night]`): as `movies`, with a compressor after the Autogain (the
+  Compressor of `lsp-plugins-lv2`) that turns a short scream or bang down at once, as the night mode of a TV does.
+  `compress_above` and `compress_ratio` tune it. In a film with screams 12 LU over the dialog, the loudest 3 % come
+  out about 7 LU over the dialog instead of 10 with `movies`, with the dialog as loud. Every loudness filter has the
+  compressor (a ratio of 1 in the other profiles, which passes the sound as it is), so a switch to and from `night`
+  stays a change of controls, without a gap.
+- `loudness_profiles` of an `apps` channel: the profiles Rec (`loudness_profile`) and `xtouch-daemon channel CHANNEL
+  loudness-profile --next` switch through, e.g. `["movies", "night"]` for day and night. By default all four.
+- `scripts/loudness_lab.py`, for development: plays an audio file through the real loudness filter in several
+  variants at once, into temporary null sinks, and prints the dialog level, the loudest moments and the longest quiet
+  stretch of each (docs/development/loudness-lab.md).
 - The encoder of a `custom` channel with `push` lights the two LEDs at the ends of its ring while its value is at
   `push` (within half a `step`), e.g. a gamma back at 1.0. The virtual device shows them too.
 - `[behavior] hide_streams`: the stream that plays the output of a PipeWire filter chain (e.g. an equalizer or a
@@ -159,6 +170,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A loudness filter that switched from `speech` to another profile kept the measuring window of `speech` (30 ms
+  instead of 20 ms) for a sudden loud part.
 - The AUR package `xtouch-daemon-bin` names `pipewire-audio` as an optional dependency: it has `pw-record`, which the
   LED meters and the meters of the mixer need.
 - GUI: a row of a list that came back and moved at once (e.g. an output whose card switched profile while its
