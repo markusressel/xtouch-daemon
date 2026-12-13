@@ -30,8 +30,10 @@ then, so no handover is due and the restored volume stays.
 A change of the decibels of a running boost sets its gain by `pw-cli`, without a restart: nothing drops out. Its sink
 or source keeps telling the decibels it started with (`DECIBELS`): a node's properties are its process's.
 
-A boost whose process outlived the daemon (killed without its end, not under systemd, which ends them with it) is ended
-by `audio.reconcile`, like such a loudness filter; until then the snapshot takes the newest boost of a device.
+A boost whose process outlived the daemon (a crash, see `audio.filters`) is adopted by the next daemon when its
+configuration is the same: it took the volume already, so no second handover divides it. One with another
+configuration is ended by `audio.reconcile` once the new one runs, like such a loudness filter; until then the
+snapshot takes the newest boost of a device.
 """
 
 import json
@@ -335,7 +337,8 @@ class Boosts(Filters[Key]):
         super().update(state)
         for boost in state.boosts:
             key = (boost.direction, boost.device)
-            if key in self._running and key not in self._busy and key not in self._seen:
+            # one that may be adopted (`_fresh`) took the volume already, with the daemon before
+            if key in self._running and key not in self._busy and key not in self._seen and key not in self._fresh:
                 self._busy.add(key)
                 self._start(self._hand_over(key, boost), f"hand over to the boost of {boost.device}")
 
@@ -376,6 +379,14 @@ class Boosts(Filters[Key]):
 
     def _is_file(self, name: str) -> bool:
         return name.startswith("xtouch_boost_") and name.endswith(".conf")
+
+    def _node_name(self, key: Key) -> str:
+        return node_name(key[1])
+
+    def _adopted(self, key: Key) -> None:
+        # settled: the daemon before handed the volume over, a second handover would divide it again
+        self._seen.add(key)
+        self.on_settled()
 
     def _config(self, key: Key) -> str:
         return filter_config(*key, self._wanted[key])

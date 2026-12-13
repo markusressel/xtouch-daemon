@@ -41,6 +41,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The loudness filters and the boosts outlive a crash of the daemon, so the sound plays on while it starts again, and
+  the next daemon adopts them if their configuration is the same (an adopted boost keeps its volume). With a user
+  manager of systemd each filter runs in a scope unit of its own, `xtouch-filter-<file>-<hash>.scope`, which stops
+  with PipeWire; without one in a process of its own. A stop of the daemon, also `systemctl --user restart`, still
+  ends them after their streams went back; a stop because the control surface or the slots failed too often leaves
+  them running. A filter whose program runs without its nodes starts again after 5 s.
 - A loudness filter or a boost that ends, or whose program can't start, starts again after 2 s, then up to 60 s
   between tries, instead of every 2 s forever, or never after a failed start. Each is in the status line and the
   metrics like the other parts of the daemon.

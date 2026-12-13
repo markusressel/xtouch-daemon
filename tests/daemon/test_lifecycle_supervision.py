@@ -146,10 +146,19 @@ async def test_a_surface_that_keeps_failing_ends_the_daemon(
 
     surface.run = broken  # type: ignore[method-assign]
     daemon = make(config_path, surface, FakeBackend((STATE,)))
+    kept: list[bool] = []
+
+    async def close(keep: bool = False) -> None:
+        kept.append(keep)
+
+    daemon.loudness.close = close  # type: ignore[method-assign]
+    daemon.boosts.close = close  # type: ignore[method-assign]
 
     with pytest.raises(ComponentFailed, match="surface failed 5 times"):
         await daemon.run()
 
+    # systemd starts it again: the next daemon adopts the filters, the sound plays on
+    assert kept == [True, True]
     assert ("STATUS=waiting for X-Touch-Ext, sound server connected, surface failed (5 restarts)",) in notifications
     assert notifications[-1] == ("STOPPING=1",)
 

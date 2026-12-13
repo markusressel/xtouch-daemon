@@ -82,6 +82,12 @@ running (on an `apps` channel, any process whose name contains a `match` entry).
 `journalctl --user -u 'xtouch-launch-*'`. A graphical application needs `WAYLAND_DISPLAY` or `DISPLAY` in `systemctl
 --user show-environment`; most desktops import them at login.
 
+**A boost or a loudness filter keeps playing after the daemon stopped.** Each runs as a program of its own,
+`pipewire -c <file>`, so the sound doesn't drop out when the daemon crashes; the next daemon takes it over. A stop of
+the daemon (`systemctl --user stop xtouch-daemon`) ends them, a crash leaves them. With systemd each one is a unit:
+`systemctl --user list-units 'xtouch-filter-*'` lists them, `systemctl --user stop 'xtouch-filter-*'` ends them
+(their streams then fall back to another output). Without systemd, `pgrep -af 'pipewire -c'` shows them.
+
 **An application lands on the wrong strip.** `xtouch-daemon list-apps` names the channel or slot that takes it. An
 `apps` channel takes every application whose name or binary contains one of its `match` entries, so a short entry can
 match more than you meant. `check-config` shows what the [presets](../configuration/presets.md) stand for.

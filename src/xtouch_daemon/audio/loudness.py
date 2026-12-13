@@ -319,6 +319,8 @@ class LoudnessFilters(Filters[str]):
         _LOGGER.info(f"loudness of {channel}: {'on' if on else 'off'}")
         self._remember(channel)
         if channel in self._running:
+            # for its next start, and for the next daemon to adopt it (`audio.filters`)
+            self._write(channel)
             self._start(self._set(channel, {ENABLED: 1.0 if on else 0.0}), f"switch the loudness filter of {channel}")
 
     def profile(self, channel: str) -> Profile:
@@ -372,6 +374,7 @@ class LoudnessFilters(Filters[str]):
         values = self._values(channel)
         if channel in self._running and values != self._applied.get(channel):
             self._applied[channel] = values
+            self._write(channel)
             self._start(self._set(channel, values), f"set the loudness profile of {channel}")
 
     def _name(self, key: str) -> str:
@@ -385,6 +388,9 @@ class LoudnessFilters(Filters[str]):
 
     def _is_file(self, name: str) -> bool:
         return name.startswith("loudness-") and name.endswith(".conf")
+
+    def _node_name(self, key: str) -> str:
+        return sink_name(key)
 
     def _config(self, key: str) -> str:
         """Its configuration, with the controls of its profile now (which it got last, see `_apply()`)."""

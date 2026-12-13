@@ -142,8 +142,8 @@ async def test_steps_of_the_stop_that_hang_are_logged_and_the_surface_still_goes
     loop = asyncio.get_running_loop()
     cancelled: dict[str, float] = {}
 
-    def hanging(what: str) -> Callable[[], Coroutine[None, None, None]]:
-        async def hang() -> None:
+    def hanging(what: str) -> Callable[..., Coroutine[None, None, None]]:
+        async def hang(*_: object) -> None:
             try:
                 await asyncio.Event().wait()
             finally:
