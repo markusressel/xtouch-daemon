@@ -421,7 +421,7 @@ def main(argv: list[str]) -> None:
     def load() -> None:
         try:
             shows.append(Show())
-        except Exception:
+        except Exception:  # noqa: BLE001  # a boundary: the splash screen stays without it
             # the picture stays as it is: still a splash screen
             shows.append(None)
 

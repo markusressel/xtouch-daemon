@@ -485,7 +485,7 @@ class Daemon(Rig):
         before, voip = self.config, self.voip
         try:
             self._apply(config)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001  # a boundary: the configuration before runs again
             report("running the configuration", e, BOUNDARY)
             if before is not config:
                 with contained("running the configuration before again"):
