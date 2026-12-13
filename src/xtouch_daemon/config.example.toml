@@ -30,10 +30,11 @@ type = "input"              # the default input
 # match = ["@browsers"]
 # label = "Browser"
 # loudness = "on"              # or "off": the filter starts switched off
-# loudness_profile = "movies"  # or "music", or "speech" for a voice chat
+# loudness_profile = "movies"  # or "music", "speech" for a voice chat, "night" for screams turned down
+# loudness_profiles = ["movies", "night"]   # what Rec switches through; by default all four
 # solo = { press = "loudness", led = "press" }
 #
-# [loudness.movies]          # how the profile movies evens out (also music and speech); defaults for what is left out
+# [loudness.movies]          # how the profile movies evens out (also music, speech, night); defaults for the rest
 # max_lift = 12              # decibels quiet dialog comes up by at most
 #
 # [voip]

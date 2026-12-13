@@ -3,7 +3,7 @@ The strips for sound: devices (`output`, `input`, with profiles or choices), gro
 the next application that plays (`auto`).
 """
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from pydantic import Field, field_validator, model_validator
 
@@ -178,6 +178,7 @@ LOUDNESS_PROFILES = Meanings(
         "music": "Each track as loud as the next one. Within a track, quiet and loud parts stay as they are.",
         "movies": "Quiet dialog comes up, explosions go down, as on a TV at night.",
         "speech": "Each voice in a voice chat as loud as the others. Quiet ones come up more.",
+        "night": "As `movies`, and a short scream or bang goes down at once, as in the night mode of a TV.",
     }
 )
 """How the even loudness of an `apps` channel evens it out."""
@@ -204,8 +205,24 @@ class AppsStripConfig(BaseStripConfig, WithPresets):
     loudness_profile: Annotated[Profile, LOUDNESS_PROFILES] = "movies"
     """
     How `loudness` evens out the loudness, as `[loudness]` sets each profile. The action `loudness_profile` switches to
-    the next one.
+    the next one of `loudness_profiles`.
     """
+    loudness_profiles: Annotated[tuple[Profile, ...], LOUDNESS_PROFILES, Field(min_length=1)] = get_args(Profile)
+    """
+    The profiles the action `loudness_profile` switches through, in this order, e.g. ["movies", "night"] for day and
+    night.
+    """
+
+    @model_validator(mode="after")
+    def _profile_in_profiles(self) -> AppsStripConfig:
+        if len(set(self.loudness_profiles)) < len(self.loudness_profiles):
+            raise ValueError("loudness_profiles: each profile once")
+        if self.loudness_profile not in self.loudness_profiles:
+            raise ValueError(
+                f"loudness_profile: {self.loudness_profile} is not in loudness_profiles "
+                f"({', '.join(self.loudness_profiles)})"
+            )
+        return self
 
     @property
     def process_names(self) -> tuple[str, ...]:

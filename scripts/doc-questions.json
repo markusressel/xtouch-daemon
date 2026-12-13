@@ -679,5 +679,23 @@
       "src/xtouch_daemon/audio/filters.py",
       "src/xtouch_daemon/daemon/lifecycle.py"
     ]
+  },
+  {
+    "id": "q39",
+    "topic": "configuration",
+    "question": "I watch films in the browser with even loudness at night, but short screams and bangs are still much too loud. Can the daemon turn them down, and switch it with a button?",
+    "answer": "Yes: the profile `night` of even loudness is `movies` plus a compressor that turns a short scream or bang down at once, as the night mode of a TV. Set `loudness_profile = \"night\"` on the `apps` channel (with `loudness = \"on\"`), or give it `loudness_profiles = [\"movies\", \"night\"]` and Rec `{ press = \"loudness_profile\" }`, so Rec switches between day and night. `[loudness.night]` tunes it: `compress_above` (dB over `level` where it starts, -9 by default) and `compress_ratio` (8). It needs `lsp-plugins-lv2`.",
+    "facts": [
+      "the profiles are music, movies, speech and night",
+      "night has the Autogain of movies and a compressor after it; compress_above (default -9) and compress_ratio (default 8) only in [loudness.night]",
+      "loudness_profiles lists the profiles the action loudness_profile switches through, by default all four; loudness_profile must be one of them",
+      "a switch between profiles changes controls of the running filter, without a gap",
+      "night turns everything up by 2 dB after the compressor (at ratio 8; scaled by 1 - 1/ratio, none at 1), so the dialog is as loud as with movies"
+    ],
+    "code": [
+      "src/xtouch_daemon/config/loudness.py",
+      "src/xtouch_daemon/config/audio_strips.py",
+      "src/xtouch_daemon/audio/loudness.py"
+    ]
   }
 ]

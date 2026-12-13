@@ -49,8 +49,8 @@ ACTIONS = Meanings(
         "cycle_modes": "The next mode, as the chord picks it.",
         "loudness": "Switches the even loudness of the channel off and on. Turned on, the LCD shows its profile. Needs "
         "`loudness`.",
-        "loudness_profile": "Switches the even loudness of the channel to its next profile: `music`, `movies`, "
-        "`speech`. Needs `loudness`.",
+        "loudness_profile": "Switches the even loudness of the channel to its next profile of `loudness_profiles`. "
+        "Needs `loudness`.",
         "off": "Nothing.",
     }
 )
