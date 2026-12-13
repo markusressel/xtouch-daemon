@@ -6,7 +6,16 @@ from PyQt6.QtCore import Qt
 
 from tests.gui.quick.conftest import MakeUi
 from tests.support.quick import Ui
+from xtouch_daemon.gui.quick.app import App
 from xtouch_daemon.gui.quick.pages.states import StatesPage
+
+
+def backend(app: App) -> StatesPage:
+    """The backend of the page States, without the window."""
+    app.showPage("states")
+    states = app.states
+    assert isinstance(states, StatesPage)
+    return states
 
 
 def page(ui: Ui) -> StatesPage:
@@ -51,8 +60,8 @@ def test_duplicate_and_remove(ui: Ui):
     assert [row["name"] for row in listed(states)] == ["call"]
 
 
-def test_an_id_that_is_taken_is_a_problem_and_a_new_one_renames(ui: Ui):
-    states = page(ui)
+def test_an_id_that_is_taken_is_a_problem_and_a_new_one_renames(app: App):
+    states = backend(app)
     states.add("kind:state")
     other = states.selection
     assert other is not None
@@ -128,11 +137,10 @@ def test_the_empty_file_has_no_state_to_pick(make_ui: MakeUi, path: Any):
     assert ui.app.editor.document.get(("state",)) in (None, {})
 
 
-def test_the_inspector_has_all_its_keys_without_a_state(ui: Ui):
-    states = page(ui)
+def test_the_inspector_has_all_its_keys_without_a_state(app: App):
+    states = backend(app)
     keys = set(states.inspector)
-    ui.app.editor.remove_state("call")
-    ui.settle()
+    app.editor.remove_state("call")
     assert states.selection is None
     assert set(states.inspector) == keys
     assert states.inspector["empty"] is True

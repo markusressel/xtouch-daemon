@@ -8,8 +8,16 @@ from PyQt6.QtGui import QGuiApplication, QWheelEvent
 from tests.gui.quick.slots_helpers import click_row, page, polish, snapshot, tell, texts
 from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.slot_stacks import Row
+from xtouch_daemon.gui.quick.app import App
+from xtouch_daemon.gui.quick.pages.slots import SlotsPage
 from xtouch_daemon.gui.quick.pages.slots_cards import MovableRows, added, inserted, moved, removed
 from xtouch_daemon.slots.model import AUTO
+
+
+def backend(app: App) -> SlotsPage:
+    slots = app.slots
+    assert isinstance(slots, SlotsPage)
+    return slots
 
 
 def keys(model: MovableRows) -> list[str]:
@@ -120,8 +128,8 @@ def test_the_operations_on_a_stack_give_the_new_stack_and_what_to_pick():
     assert inserted(stack, [Row("x")], None) == ([*stack, Row("x")], 3)
 
 
-def test_up_and_down_pick_the_row_above_and_under_within_the_card(ui: Ui):
-    slots = page(ui)
+def test_up_and_down_pick_the_row_above_and_under_within_the_card(app: App):
+    slots = backend(app)
     slots.pickRow(2, 0)
     slots.pickStep(2, -1)
     assert slots.candidate == 0
