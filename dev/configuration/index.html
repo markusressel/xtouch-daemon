@@ -503,6 +503,8 @@
       
         
       
+        
+      
     
     
     
@@ -562,6 +564,33 @@
     
   
   GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/coding-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coding agents
 
     
   </span>
@@ -3251,7 +3280,8 @@ point to that:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">#:schema ./config.schema.json</span>
 </span></code></pre></div>
 <p>An AI assistant that edits the file finds the options and their help there too. The schema checks each option on its
-own; <code>check-config</code> checks the rest, e.g. that a slot names a channel that exists.</p>
+own; <code>check-config</code> checks the rest, e.g. that a slot names a channel that exists. To let a coding agent set up the
+configuration for you, see <a href="../guides/coding-agents/">Coding agents</a>.</p>
 <h2 id="sections">Sections<a class="headerlink" href="#sections" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3382,6 +3412,8 @@ the configuration it has. To check a file first and load it by hand (a reload, S
 the file):</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>xtouch-daemon<span class="w"> </span>check-config<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>systemctl<span class="w"> </span>--user<span class="w"> </span>reload<span class="w"> </span>xtouch-daemon
 </span></code></pre></div>
+<p><a href="../reference/commands/#reload"><code>xtouch-daemon reload</code></a> does the same and says whether the daemon runs the file,
+or prints its errors. <a href="../reference/commands/#status"><code>xtouch-daemon status</code></a> tells it too.</p>
 <p>One section needs a restart (<code>systemctl --user restart xtouch-daemon</code>): a changed <code>[mqtt]</code>. It blocks the whole
 reload: until the restart, the daemon ignores every change in the file, not only the ones in <code>[mqtt]</code>. The log says
 so. A changed <code>[device] name</code> or <code>virtual</code> needs no restart: the daemon connects to the other control surface.</p>
