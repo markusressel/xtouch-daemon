@@ -75,10 +75,17 @@ of the daemon left behind; a hold sink of another process that still runs (the m
 stays. A media player that doesn't answer within 2 s is skipped until it answers again. The log has the
 first timeout of a streak, and the [metrics](metrics.md) count each one (`xtouch_timeouts_total`).
 
-The stop takes at most 20 s, below systemd's 30 s (`TimeoutStopSec`), after which systemd would kill the daemon.
-The loudness filters and the boosts end first (at most 8 s each), so that the streams go back to their output before
-the filters end and no browser pauses. Every other step has 5 s. A step that takes longer is logged by its name, e.g.
-`Stopping: closing EasyEffects took longer than 5 s, the stop goes on`, and the next step starts.
+The stop takes at most 28 s, below systemd's 30 s (`TimeoutStopSec`), after which systemd would kill the daemon. It
+has three parts:
+
+- The steps before the shutdown sequence take at most 16 s together. The loudness filters and the boosts end first
+  (at most 8 s each), so that the streams go back to their output before the filters end and no browser pauses.
+  Stopping the parts of the daemon may take 6 s, every other step 5 s. A step that takes longer is logged by its
+  name, e.g. `Stopping: closing EasyEffects took longer than 5 s, the stop goes on`, and the next step starts. Once
+  the 16 s are used up, the steps left are skipped, and the log names them.
+- The shutdown sequence (at most 4 s) and closing the control surface (at most 6 s) have 10 s of their own, so the
+  strips go dark and the faders go down however long the steps before took.
+- What still runs then gets 2 s to end, then the daemon exits with code 1 and the log names it.
 
 Signals:
 

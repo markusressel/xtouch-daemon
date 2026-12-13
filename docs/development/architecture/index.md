@@ -113,11 +113,13 @@ every 100 ms), buttons publish events, which are not retained.
   device's events), then the strips go dark and the faders down (`SHUTDOWN_TIMEOUT`), and only then the surface
   closes. A snapshot arriving during the reset would otherwise paint the strips again. A dark surface shows that
   nothing drives it. Each step is one of `system.tasks.Steps`: its own deadline (`STEP_TIMEOUT`, `AUDIO_STEP_TIMEOUT`)
-  and all within `STOP_DEADLINE` (20 s, below the unit's `TimeoutStopSec=30`); a step that hangs is logged by name and
-  the stop goes on.
+  and all within `STOP_DEADLINE` (16 s); a step that hangs is logged by name and the stop goes on. The shutdown
+  sequence and closing the surface have `SURFACE_DEADLINE` (10 s) of their own, and `cli/daemon.py` gives the tasks
+  left `EXIT_GRACE` (2 s, `tasks.end_others()`) before `os._exit(1)`: 28 s, below the unit's `TimeoutStopSec=30`.
+  Loudness filters and boosts start nothing once their `close()` began (a command of Home Assistant meanwhile).
 - **Deadlines:** every call to another program has one, kept by its adapter, not by the callers. `audio/pulse.py`
-  wraps the pulsectl connection in `Deadlines` (`PULSE_TIMEOUT`, `DEADLINES` for the profile switch and the hold
-  sink's unload, `CONNECT_TIMEOUT`); a call that misses it raises `PulseTimeout`, every later call on that connection
+  wraps the pulsectl connection in `Deadlines` (`PULSE_TIMEOUT`, `DEADLINES` for the profile switch,
+  `CONNECT_TIMEOUT`); a call that misses it raises `PulseTimeout`, every later call on that connection
   fails at once, and `run()` connects again, which also unloads a hold sink left behind: one whose `xtouch.hold.pid` is this process or one that
   ended (one without it, of an older version, only the daemon's backend, `clears_unmarked_holds`). `MprisPlayers._call()` has
   `CALL_TIMEOUT`. Home Assistant has `REQUEST_TIMEOUT`, aiomqtt its own 10 s, the programs of `system/commands.py`,

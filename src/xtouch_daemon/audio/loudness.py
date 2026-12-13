@@ -276,6 +276,8 @@ class LoudnessFilters:
         """The filters ended to start again at once, with the sound server that came back."""
         self._lost = False
         """Whether the sound server was lost since the daemon was connected to it."""
+        self._closing = False
+        """Whether `close()` began: nothing starts any more (a command of Home Assistant, a new state)."""
 
     def want(self, channels: Mapping[str, Wanted], settings: LoudnessConfig | None = None) -> None:
         """
@@ -283,6 +285,8 @@ class LoudnessFilters:
         the configuration changed, and changed `settings` of its profile. Without the plugin, none: a warning says so
         once.
         """
+        if self._closing:
+            return
         if settings is not None:
             self.settings = settings
         if channels and not self._installed():
@@ -400,10 +404,15 @@ class LoudnessFilters:
 
     async def close(self) -> None:
         """Ends every filter, each after its streams went back to the output it played to."""
+        self._closing = True
         await asyncio.gather(*(self._end(channel) for channel in list(self._running)), return_exceptions=True)
         await self._tasks.wait_closed()
 
     def _start(self, coroutine: Coroutine[Any, Any, None], name: str) -> None:
+        if self._closing:
+            # it would run past `close()`, unwaited
+            coroutine.close()
+            return
         self._tasks.spawn(coroutine, name)
 
     async def _run(self, channel: str, description: str) -> None:

@@ -68,8 +68,6 @@ HOLD_PID = "xtouch.hold.pid"
 The property of the hold sink with the process that loaded it: a connection clears only the hold sink of a process
 that ended, or its own, never one that another process (the daemon, the mixer) switches with right now.
 """
-HOLD_UNLOAD_TIMEOUT = 2.0
-"""Seconds the sound server may take to unload the hold sink: a switch that failed still cleans up quickly."""
 
 SOUND_SERVER = "sound server"
 """Its name in the log and in the metrics of timeouts (`system.tasks.timed_out()`)."""
@@ -86,8 +84,8 @@ PROFILE_TIMEOUT = 10.0
 Seconds a card may take to switch its profile: a Bluetooth headset that goes to its headset profile takes a second or
 two, more on a busy radio.
 """
-DEADLINES = {"card_profile_set": PROFILE_TIMEOUT, "module_unload": HOLD_UNLOAD_TIMEOUT}
-"""The calls that may take longer or shorter than `PULSE_TIMEOUT`, by their name in pulsectl."""
+DEADLINES = {"card_profile_set": PROFILE_TIMEOUT}
+"""The calls that may take longer than `PULSE_TIMEOUT`, by their name in pulsectl."""
 
 
 class PulseTimeout(pulsectl.PulseDisconnected):
@@ -584,6 +582,9 @@ class PulseBackend:
                 ):
                     _LOGGER.info("Unloading the hold sink of a profile switch before")
                     await pulse.module_unload(module)
+        except PulseTimeout:
+            # the connection is lost before it was announced: no "Connected"
+            raise
         except PULSE_ERRORS as e:
             _LOGGER.warning(f"the hold sink of a profile switch before stays: {describe(e)}")
 

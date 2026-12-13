@@ -145,6 +145,26 @@ class Steps:
             report(f"stopping: {what}", error, BOUNDARY)
 
 
+async def end_others(grace: float) -> bool:
+    """
+    Cancels every task but the current one, and waits at most `grace` seconds for their end: `asyncio.run()` does so
+    at its end too, but without a deadline, so a task that ignores its cancellation would hold the exit. False if some
+    did not end in time; they are logged by name.
+    """
+    current = asyncio.current_task()
+    others = [task for task in asyncio.all_tasks() if task is not current]
+    for task in others:
+        task.cancel()
+    if not others:
+        return True
+    _, pending = await asyncio.wait(others, timeout=grace)
+    if pending:
+        names = ", ".join(sorted(task.get_name() for task in pending))
+        _LOGGER.error(f"Stopping: {names} did not end within {grace:g} s of their cancellation")
+        return False
+    return True
+
+
 # -- fire and forget ------------------------------------------------------------------------------------------------
 
 

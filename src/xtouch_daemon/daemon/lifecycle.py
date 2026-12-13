@@ -129,11 +129,19 @@ LIVE_VIEW = "live view"
 """The component of the live view: it stops last, after the shutdown sequence, which the GUI shows too."""
 STOP_TIMEOUT = 5.0
 """Seconds the components of the daemon may take to end once they were cancelled at its stop."""
-STOP_DEADLINE = 20.0
+STOP_DEADLINE = 16.0
 """
-Seconds the stop may take in all, below the 30 s after which systemd kills the daemon (`TimeoutStopSec`): a step that
-hangs is logged by its name, and the daemon ends anyway.
+Seconds the steps of the stop before the shutdown sequence may take in all: a step that hangs is logged by its name,
+and the stop goes on. With `SURFACE_DEADLINE` and `EXIT_GRACE` below the 30 s after which systemd kills the daemon
+(`TimeoutStopSec`).
 """
+SURFACE_DEADLINE = 10.0
+"""
+Seconds the shutdown sequence and closing the control surface (then the live view and the metrics) may take, apart
+from `STOP_DEADLINE`: however long the steps before took, the strips go dark and the faders down.
+"""
+EXIT_GRACE = 2.0
+"""Seconds the tasks still left after the stop may take to end on their cancellation, then the process exits."""
 STEP_TIMEOUT = 5.0
 """Seconds one step of the stop may take, e.g. closing the connection to Home Assistant."""
 AUDIO_STEP_TIMEOUT = 8.0
@@ -1121,6 +1129,8 @@ class Daemon(Rig):
         await steps.step("ending the strips", self.desk.wait_closed(), STEP_TIMEOUT)
         await steps.step("ending the programs", self.commands.wait_closed(), STEP_TIMEOUT)
 
+        # time of their own: the surface goes dark however long the steps before took
+        steps = Steps(SURFACE_DEADLINE)
         await steps.step("the shutdown sequence", self.surface.put_away(), SHUTDOWN_TIMEOUT)
 
         # its end sends what is still queued and closes the device

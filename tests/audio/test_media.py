@@ -190,7 +190,7 @@ async def test_a_player_that_does_not_answer_is_skipped() -> None:
     start = loop.time()
     with pytest.raises(MediaCommandError, match="no answer within 2 s"):
         await players.play_pause(Player(FrozenBus.FROZEN, None))
-    assert loop.time() - start == pytest.approx(CALL_TIMEOUT)
+    assert round(loop.time() - start, 6) == CALL_TIMEOUT
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task

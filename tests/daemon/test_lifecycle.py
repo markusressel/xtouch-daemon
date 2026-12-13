@@ -6,7 +6,7 @@ import asyncio
 import logging
 import os
 import signal
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from pathlib import Path
 
 import pytest
@@ -131,7 +131,7 @@ async def test_more_signals_while_stopping_do_not_cut_the_shutdown_short(
     assert surface.strips[0].text == ["", ""]
 
 
-async def test_a_step_of_the_stop_that_hangs_is_logged_and_the_stop_goes_on(
+async def test_steps_of_the_stop_that_hang_are_logged_and_the_surface_still_goes_dark(
     config_path: Path,
     surface: RecordingSurface,
     notifications: Notifications,
@@ -139,22 +139,38 @@ async def test_a_step_of_the_stop_that_hangs_is_logged_and_the_stop_goes_on(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     daemon = make(config_path, surface, FakeBackend((STATE,)))
+    loop = asyncio.get_running_loop()
+    cancelled: dict[str, float] = {}
 
-    async def hang() -> None:
-        await asyncio.Event().wait()
+    def hanging(what: str) -> Callable[[], Coroutine[None, None, None]]:
+        async def hang() -> None:
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled[what] = loop.time()
 
-    monkeypatch.setattr(daemon.hass, "close", hang)
+        return hang
+
+    # a sound server that hangs: the loudness filters and the boosts take all the time they have
+    monkeypatch.setattr(daemon.loudness, "close", hanging("loudness"))
+    monkeypatch.setattr(daemon.boosts, "close", hanging("boosts"))
+    monkeypatch.setattr(daemon.hass, "close", hanging("hass"))
     task = asyncio.create_task(daemon.run())
     await until(lambda: surface.strips[0].text == ["Speaker", "50%"])
 
-    loop = asyncio.get_running_loop()
     start = loop.time()
     daemon.stop()
     await task
 
-    assert loop.time() - start < daemon_module.STOP_DEADLINE
-    assert "Stopping: closing Home Assistant took longer than 5 s, the stop goes on" in caplog.text
-    # the steps after it still ran
+    audio = daemon_module.AUDIO_STEP_TIMEOUT
+    assert {what: round(time - start, 6) for what, time in cancelled.items()} == {
+        "loudness": audio,
+        "boosts": 2 * audio,
+    }
+    assert "Stopping: ending the loudness filters took longer than 8 s, the stop goes on" in caplog.text
+    # no time left for Home Assistant
+    assert "Stopping: skipped closing Home Assistant, the stop took 16 s already" in caplog.text
+    # the shutdown sequence has time of its own
     assert surface.strips[0].text == ["", ""]
 
 

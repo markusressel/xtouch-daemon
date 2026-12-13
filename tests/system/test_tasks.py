@@ -151,3 +151,25 @@ async def test_a_component_that_returns_has_done_its_work() -> None:
 
     assert runs == 1
     assert supervisor.health() == ()
+
+
+async def test_the_tasks_left_at_the_exit_get_a_grace_and_no_more(caplog: pytest.LogCaptureFixture) -> None:
+    release = asyncio.Event()
+
+    async def stubborn() -> None:
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            # ignores its cancellation
+            await release.wait()
+
+    task = asyncio.create_task(stubborn(), name="stubborn")
+    await asyncio.sleep(0)
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+
+    assert not await tasks.end_others(2.0)
+    assert loop.time() - start == 2.0
+    assert "Stopping: stubborn did not end within 2 s of their cancellation" in caplog.text
+    release.set()
+    await task

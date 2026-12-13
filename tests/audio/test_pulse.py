@@ -784,7 +784,7 @@ async def test_a_switch_without_an_answer_lets_go_and_the_hold_sink_goes():
     with pytest.raises(AudioCommandError, match="no answer within 10 s"):
         await backend.set_card_profile("onboard", "digital")
     # the hold sink and its settling before the switch
-    assert loop.time() - start == pytest.approx(PROFILE_TIMEOUT + pulse_module.HOLD_SETTLE)
+    assert round(loop.time() - start, 6) == PROFILE_TIMEOUT + pulse_module.HOLD_SETTLE
     assert not backend._switching.locked()  # pyright: ignore[reportPrivateUsage]
 
     # the connection that hung can't unload the hold sink: the next one does
