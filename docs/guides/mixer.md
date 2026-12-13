@@ -49,7 +49,7 @@ folded.
 
 When an application stops playing, its row stays a while, so it doesn't jump out of the list. A browser, for example,
 ends the sound of a paused video a few seconds after the pause. The row of such an application is dim. A badge
-beside its name says why it stays and how long, e.g. "Paused · 4:12". The badge is filled in the color of the row,
+beside its name says why it stays and how long, e.g. "Paused · 4:12". The badge is a bar filled in the color of the row,
 and the fill shrinks until the row goes:
 
 - While the application has a paused media player (you paused a video or a song), its row stays up to 5 minutes.

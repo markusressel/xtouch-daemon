@@ -1,5 +1,5 @@
-// The badge of a held row (its sound went, the row stays a while): why and how long ("Paused · 4:12"), on a pill
-// whose fill in the row's color drains until the row goes. It drains over the time left (real time, not a `Theme`
+// The badge of a held row (its sound went, the row stays a while): why and how long ("Paused · 4:12"), on a bar with
+// rounded corners whose fill in the row's color drains from the right until the row goes. It drains over the time left (real time, not a `Theme`
 // duration) and starts anew when the time does (a touch on the row). Its tooltip says what the row still does. The
 // backend (`mixer.holdTimer`) gives the share, the time and the texts.
 import QtQuick
@@ -23,9 +23,8 @@ Rectangle {
     visible: row.held
     implicitWidth: label.implicitWidth + 2 * Theme.space.s
     implicitHeight: label.implicitHeight + 2 * Theme.space.xxs
-    radius: height / 2
+    radius: Theme.radius.small
     color: Theme.tint(Theme.colors.text, Theme.layer.press)
-    clip: true
 
     function restart() {
         drain.stop()
@@ -55,9 +54,14 @@ Rectangle {
 
     Rectangle {
         objectName: "hold_fill"
+        // how far its end is from the end of the badge: its right corners round only as they reach the badge's
+        readonly property real gap: badge.width - width
         width: parent.width * badge.share
         height: parent.height
-        radius: parent.radius
+        topLeftRadius: badge.radius
+        bottomLeftRadius: badge.radius
+        topRightRadius: Math.max(0, badge.radius - gap)
+        bottomRightRadius: Math.max(0, badge.radius - gap)
         color: Theme.tint(badge.hue, Theme.wash.press)
     }
     Label {
