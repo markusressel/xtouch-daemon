@@ -94,6 +94,7 @@ from xtouch_daemon.system.processes import names_of, running_processes
 from xtouch_daemon.system.tasks import (
     BOUNDARY,
     Fatal,
+    Steps,
     Supervisor,
     Tasks,
     contained,
@@ -128,6 +129,18 @@ LIVE_VIEW = "live view"
 """The component of the live view: it stops last, after the shutdown sequence, which the GUI shows too."""
 STOP_TIMEOUT = 5.0
 """Seconds the components of the daemon may take to end once they were cancelled at its stop."""
+STOP_DEADLINE = 20.0
+"""
+Seconds the stop may take in all, below the 30 s after which systemd kills the daemon (`TimeoutStopSec`): a step that
+hangs is logged by its name, and the daemon ends anyway.
+"""
+STEP_TIMEOUT = 5.0
+"""Seconds one step of the stop may take, e.g. closing the connection to Home Assistant."""
+AUDIO_STEP_TIMEOUT = 8.0
+"""
+Seconds the loudness filters, and then the boosts, may take to end at the stop. They move their streams back to the
+output first, so that no browser pauses: they come first, and get the longest.
+"""
 FILE_CHECK = 1.0
 """
 How often the daemon looks at the configuration file (its time and size). A change is loaded once the file looked the
@@ -1083,34 +1096,37 @@ class Daemon(Rig):
             # not news: the window loses its connection and asks the next daemon
             self._end_twin(client, None)
         self.close()
+        # each step within its deadline, all within STOP_DEADLINE
+        steps = Steps(STOP_DEADLINE)
+        # first, while the sound server is there: the streams go back to the output before their filter ends
+        await steps.step("ending the loudness filters", self.loudness.close(), AUDIO_STEP_TIMEOUT)
+        # after the loudness filters: their streams went to the boosts
+        await steps.step("ending the boosts", self.boosts.close(), AUDIO_STEP_TIMEOUT)
         if self.bridge is not None:
             # while it is still connected: Home Assistant sees the entities unavailable right away
-            await self.bridge.close()
-        await self.hass.close()
-        await self.easyeffects.close()
-        # while the sound server is there: the streams go back to the output before their filter ends
-        await self.loudness.close()
-        # after the loudness filters: their streams went to the boosts
-        await self.boosts.close()
+            await steps.step("closing MQTT", self.bridge.close(), STEP_TIMEOUT)
+        await steps.step("closing Home Assistant", self.hass.close(), STEP_TIMEOUT)
+        await steps.step("closing EasyEffects", self.easyeffects.close(), STEP_TIMEOUT)
         last = (SURFACE, LIVE_VIEW)
-        await self.supervisor.stop([name for name in self.supervisor.names() if name not in last], STOP_TIMEOUT)
+        others = [name for name in self.supervisor.names() if name not in last]
+        # the supervisor gives up on a component after STOP_TIMEOUT itself
+        await steps.step("stopping the components", self.supervisor.stop(others, STOP_TIMEOUT), STOP_TIMEOUT + 1)
         if self._watchdog is not None:
             self._watchdog.cancel()
-            await asyncio.gather(self._watchdog, return_exceptions=True)
+            await steps.step("stopping the watchdog", asyncio.wait([self._watchdog]), STEP_TIMEOUT)
         self._tasks.cancel()
-        await self._tasks.wait_closed()
+        await steps.step("ending the tasks", self._tasks.wait_closed(), STEP_TIMEOUT)
         # their meters' processes end on their own: a cancel would leave them unwaited
-        await self._closing.wait_closed()
-        await self.desk.wait_closed()
-        await self.commands.wait_closed()
+        await steps.step("ending the meters", self._closing.wait_closed(), STEP_TIMEOUT)
+        await steps.step("ending the strips", self.desk.wait_closed(), STEP_TIMEOUT)
+        await steps.step("ending the programs", self.commands.wait_closed(), STEP_TIMEOUT)
 
-        with contextlib.suppress(TimeoutError):
-            await asyncio.wait_for(self.surface.put_away(), SHUTDOWN_TIMEOUT)
+        await steps.step("the shutdown sequence", self.surface.put_away(), SHUTDOWN_TIMEOUT)
 
         # its end sends what is still queued and closes the device
-        await self.supervisor.stop([SURFACE], STOP_TIMEOUT)
-        await self.supervisor.stop([LIVE_VIEW], STOP_TIMEOUT)
-        await self.metrics.close()
+        await steps.step("closing the control surface", self.supervisor.stop([SURFACE], STOP_TIMEOUT), STOP_TIMEOUT + 1)
+        await steps.step("closing the live view", self.supervisor.stop([LIVE_VIEW], STOP_TIMEOUT), STOP_TIMEOUT + 1)
+        await steps.step("closing the metrics", self.metrics.close(), STEP_TIMEOUT)
 
     def _start_mixer(self) -> None:
         # it replaces the mixer before

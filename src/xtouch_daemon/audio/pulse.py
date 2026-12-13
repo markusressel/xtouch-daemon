@@ -5,8 +5,9 @@ change by events, and carries out the commands of the strips.
 
 import asyncio
 import contextlib
+import inspect
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
@@ -33,6 +34,7 @@ from xtouch_daemon.audio.model import (
     Stream,
 )
 from xtouch_daemon.config.values import HideStreams
+from xtouch_daemon.system.tasks import answered, describe, timed_out
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -59,8 +61,76 @@ Seconds the streams stay on the hold sink before the switch, and the hold sink s
 output: a browser whose streams lose their sink right after a move pauses (0.2 s was enough where it was tried).
 """
 
+HOLD_UNLOAD_TIMEOUT = 2.0
+"""Seconds the sound server may take to unload the hold sink: a switch that failed still cleans up quickly."""
+
+SOUND_SERVER = "sound server"
+"""Its name in the log and in the metrics of timeouts (`system.tasks.timed_out()`)."""
+PULSE_TIMEOUT = 5.0
+"""
+Seconds a call to the sound server may take. PipeWire answers in milliseconds, a whole snapshot takes a few hundred
+at most: one that takes longer hangs (a bug of PipeWire, a Bluetooth device in trouble). It counts as a lost
+connection, and the backend connects again.
+"""
+CONNECT_TIMEOUT = 5.0
+"""Seconds connecting to the sound server may take."""
+PROFILE_TIMEOUT = 10.0
+"""
+Seconds a card may take to switch its profile: a Bluetooth headset that goes to its headset profile takes a second or
+two, more on a busy radio.
+"""
+DEADLINES = {"card_profile_set": PROFILE_TIMEOUT, "module_unload": HOLD_UNLOAD_TIMEOUT}
+"""The calls that may take longer or shorter than `PULSE_TIMEOUT`, by their name in pulsectl."""
+
+
+class PulseTimeout(pulsectl.PulseDisconnected):
+    """A call to the sound server got no answer within its deadline: the connection counts as lost."""
+
+
 PULSE_ERRORS = (pulsectl.PulseError, pulsectl.PulseDisconnected)
-"""What pulsectl raises: `PulseDisconnected` (a lost connection) is not a `PulseError`."""
+"""What pulsectl raises: `PulseDisconnected` (a lost connection) is not a `PulseError`. `PulseTimeout` is one too."""
+
+
+class Deadlines:
+    """
+    A connection to the sound server (pulsectl's) whose calls each end within their deadline (`PULSE_TIMEOUT`,
+    `DEADLINES`): pulsectl has none. A call that misses it raises PulseTimeout, and the connection counts as lost
+    (`lost`): every later call fails at once, and `on_lost()` tells the backend to connect again.
+    """
+
+    def __init__(self, pulse: Any) -> None:
+        self.pulse = pulse
+        self.lost = False
+        self.on_lost: Callable[[], None] = lambda: None
+
+    def __getattr__(self, name: str) -> Any:
+        method = getattr(self.pulse, name)
+        if not callable(method):
+            return method
+
+        def call(*args: Any, **kwargs: Any) -> Any:
+            result = method(*args, **kwargs)
+            # the event subscription (an async iterator) ends with the connection
+            return self._within(name, result) if inspect.isawaitable(result) else result
+
+        return call
+
+    async def _within(self, name: str, call: Awaitable[Any]) -> Any:
+        if self.lost:
+            if inspect.iscoroutine(call):
+                call.close()
+            raise PulseTimeout(f"{name}: the connection hangs")
+        seconds = DEADLINES.get(name, PULSE_TIMEOUT)
+        try:
+            async with asyncio.timeout(seconds):
+                result = await call
+        except TimeoutError:
+            self.lost = True
+            timed_out(SOUND_SERVER, name, seconds)
+            self.on_lost()
+            raise PulseTimeout(f"{name} got no answer within {seconds:g} s") from None
+        answered(SOUND_SERVER)
+        return result
 
 
 SAMPLE_FORMATS = (
@@ -446,19 +516,51 @@ class PulseBackend:
         was_connected = True
         while True:
             try:
-                async with self._factory(self._client_name) as pulse:
+                async with contextlib.AsyncExitStack() as stack:
+                    connection = self._factory(self._client_name)
+                    # closed also after a connect that timed out
+                    stack.push_async_exit(connection)
+                    pulse = Deadlines(await self._connect(connection))
+                    await self._clear_hold(pulse)
                     self._pulse = pulse
                     _LOGGER.info("Connected to the sound server")
                     was_connected = True
                     await self._follow(pulse, on_state)
             except (*PULSE_ERRORS, OSError) as e:
-                if was_connected:
-                    _LOGGER.warning(f"Lost the sound server ({e}), connecting again every {RECONNECT_DELAY:.0f}s")
+                # a timeout is logged already (`timed_out()`)
+                if was_connected and not isinstance(e, PulseTimeout):
+                    _LOGGER.warning(
+                        f"Lost the sound server ({describe(e)}), connecting again every {RECONNECT_DELAY:.0f}s"
+                    )
                 was_connected = False
             finally:
                 self._pulse = None
             on_state(DISCONNECTED)
             await asyncio.sleep(RECONNECT_DELAY)
+
+    @staticmethod
+    async def _connect(connection: Any) -> Any:
+        try:
+            async with asyncio.timeout(CONNECT_TIMEOUT):
+                return await connection.__aenter__()
+        except TimeoutError:
+            timed_out(SOUND_SERVER, "connecting", CONNECT_TIMEOUT)
+            raise PulseTimeout(f"connecting got no answer within {CONNECT_TIMEOUT:g} s") from None
+
+    @staticmethod
+    async def _clear_hold(pulse: Any) -> None:
+        """
+        Unloads a hold sink that an earlier connection left: its profile switch got no answer, or the daemon ended
+        in it. A module stays loaded when the client that loaded it goes.
+        """
+        try:
+            for sink in await pulse.sink_list():
+                module = getattr(sink, "owner_module", None)
+                if sink.name == HOLD_SINK and isinstance(module, int) and module != PA_INVALID_INDEX:
+                    _LOGGER.info("Unloading the hold sink of a profile switch before")
+                    await pulse.module_unload(module)
+        except PULSE_ERRORS as e:
+            _LOGGER.warning(f"the hold sink of a profile switch before stays: {describe(e)}")
 
     def set_hide_streams(self, hide: HideStreams) -> None:
         """
@@ -470,9 +572,11 @@ class PulseBackend:
             if (wake := self._wake) is not None:
                 wake()
 
-    async def _follow(self, pulse: Any, on_state: Callable[[AudioState], None]) -> None:
+    async def _follow(self, pulse: Deadlines, on_state: Callable[[AudioState], None]) -> None:
         changed = asyncio.Event()
         loop = asyncio.get_running_loop()
+        # a call that got no answer (a command too) wakes the loop below: it connects again
+        pulse.on_lost = changed.set
 
         def wake() -> None:
             with contextlib.suppress(RuntimeError):  # the loop ended meanwhile
@@ -492,6 +596,8 @@ class PulseBackend:
             on_state(await self._snapshot(pulse))
             while True:
                 await changed.wait()
+                if pulse.lost:
+                    raise PulseTimeout("a call got no answer")
                 if listener.done():
                     listener.result()
                     raise pulsectl.PulseDisconnected("the event subscription ended")
@@ -603,19 +709,19 @@ class PulseBackend:
                 return await pulse.get_sink_by_name(name)
             return await pulse.get_source_by_name(name)
         except PULSE_ERRORS as e:
-            raise AudioCommandError(f"no {direction} {name!r}: {e}") from e
+            raise AudioCommandError(f"no {direction} {name!r}: {describe(e)}") from e
 
     async def _stream_info(self, index: int) -> Any:
         try:
             return await self._connected().sink_input_info(index)
         except PULSE_ERRORS as e:
-            raise AudioCommandError(f"no stream #{index}: {e}") from e
+            raise AudioCommandError(f"no stream #{index}: {describe(e)}") from e
 
     async def _call(self, what: str, call: Any) -> None:
         try:
             await call
         except PULSE_ERRORS as e:
-            raise AudioCommandError(f"{what} failed: {e}") from e
+            raise AudioCommandError(f"{what} failed: {describe(e)}") from e
 
     async def set_device_volume(self, direction: Direction, name: str, percent: int, *, raw: bool = False) -> None:
         info = await self._device_info(direction, self._target(direction, name, raw))
@@ -644,27 +750,30 @@ class PulseBackend:
         await self._call(f"setting the balance of stream #{index}", self._connected().volume_set(info, volume))
 
     async def set_card_profile(self, card: str, profile: str) -> None:
-        pulse = self._connected()
         self._profiles[card] = profile
+        # every call has its deadline (`Deadlines`), so no switch holds the lock for long; an exception or a
+        # cancellation anywhere releases it
         async with self._switching:
             if self._profiles.get(card) != profile:
                 _LOGGER.debug(f"{card} to {profile}: skipped, another profile was asked for since")
                 return
+            # the connection now: it may have been made again while this switch waited
+            pulse = self._connected()
             # inside the lock: a switch before this one may have changed the card
             try:
                 info = await pulse.get_card_by_name(card)
                 before = {s.index for s in await pulse.sink_list() if s.card == info.index}
             except PULSE_ERRORS as e:
-                raise AudioCommandError(f"no card {card!r}: {e}") from e
+                raise AudioCommandError(f"no card {card!r}: {describe(e)}") from e
             if info.profile_active.name == profile:
                 _LOGGER.debug(f"{card} to {profile}: skipped, it is in it")
                 return
             hold = await self._hold_default(pulse, info)
             _LOGGER.debug(f"{card} to {profile}, hold: {hold is not None}, sinks before: {sorted(before)}")
-            if hold is not None:
-                await asyncio.sleep(HOLD_SETTLE)
             switched = False
             try:
+                if hold is not None:
+                    await asyncio.sleep(HOLD_SETTLE)
                 await self._call(f"switching {card} to {profile}", pulse.card_profile_set(info, profile))
                 switched = True
             finally:
@@ -672,7 +781,9 @@ class PulseBackend:
                     # a real output is the default before the hold sink goes, also after a failed switch
                     try:
                         await self._leave_hold(pulse, info, before if switched else set())
-                        await asyncio.sleep(HOLD_SETTLE)
+                        if not pulse.lost:
+                            # a connection that hangs moved no stream
+                            await asyncio.sleep(HOLD_SETTLE)
                     finally:
                         await self._unload_hold(pulse, hold)
 
@@ -697,16 +808,21 @@ class PulseBackend:
                 "module-null-sink", f"sink_name={HOLD_SINK} sink_properties=device.description={HOLD_SINK}"
             )
         except PULSE_ERRORS as e:
-            _LOGGER.warning(f"no hold sink for the switch of {card.name}: {e}")
+            _LOGGER.warning(f"no hold sink for the switch of {card.name}: {describe(e)}")
             return None
         try:
             hold = await pulse.get_sink_by_name(HOLD_SINK)
             await pulse.default_set(hold)
         except PULSE_ERRORS as e:
-            _LOGGER.warning(f"the hold sink can't be the default: {e}")
+            _LOGGER.warning(f"the hold sink can't be the default: {describe(e)}")
             await self._unload_hold(pulse, module)
             return None
-        await self._move_streams(pulse, {s.index for s in of_card}, hold)
+        try:
+            await self._move_streams(pulse, {s.index for s in of_card}, hold)
+        except BaseException:
+            # cancelled: the switch never gets the module to unload
+            await self._unload_hold(pulse, module)
+            raise
         return module
 
     @staticmethod
@@ -718,13 +834,13 @@ class PulseBackend:
         try:
             streams = [s for s in await pulse.sink_input_list() if s.sink in sinks and not _stays(s)]
         except PULSE_ERRORS as e:
-            _LOGGER.warning(f"no streams to move to {target.name}: {e}")
+            _LOGGER.warning(f"no streams to move to {target.name}: {describe(e)}")
             return
         for stream in streams:
             try:
                 await pulse.sink_input_move(stream.index, target.index)
             except PULSE_ERRORS as e:
-                _LOGGER.warning(f"stream #{stream.index} stays where it is: {e}")
+                _LOGGER.warning(f"stream #{stream.index} stays where it is: {describe(e)}")
 
     async def _leave_hold(self, pulse: Any, card: Any, old: set[int]) -> None:
         """
@@ -741,7 +857,7 @@ class PulseBackend:
             try:
                 every = await pulse.sink_list()
             except PULSE_ERRORS as e:
-                _LOGGER.warning(f"no sinks to leave the hold sink for: {e}")
+                _LOGGER.warning(f"no sinks to leave the hold sink for: {describe(e)}")
                 return
             boosts = {device: s for s in every if (device := _boost_of(s)) is not None}
             sinks = [s for s in every if s.name != HOLD_SINK and not _is_filter(s) and not _boost_of(s)]
@@ -758,11 +874,11 @@ class PulseBackend:
         try:
             await pulse.default_set(target)
         except PULSE_ERRORS as e:
-            _LOGGER.warning(f"{target.name} can't be the default: {e}")
+            _LOGGER.warning(f"{target.name} can't be the default: {describe(e)}")
         try:
             hold = await pulse.get_sink_by_name(HOLD_SINK)
         except PULSE_ERRORS as e:
-            _LOGGER.warning(f"the hold sink is gone: {e}")
+            _LOGGER.warning(f"the hold sink is gone: {describe(e)}")
             return
         await self._move_streams(pulse, {hold.index}, target)
 
@@ -771,7 +887,7 @@ class PulseBackend:
         try:
             await pulse.module_unload(module)
         except PULSE_ERRORS as e:
-            _LOGGER.warning(f"the hold sink stays: {e}")
+            _LOGGER.warning(f"the hold sink stays: {describe(e)}")
 
     async def set_stream_volume(self, index: int, percent: int) -> None:
         info = await self._stream_info(index)
@@ -787,7 +903,7 @@ class PulseBackend:
         try:
             target = await pulse.get_sink_by_name(self._target(Direction.OUTPUT, sink, raw))
         except PULSE_ERRORS as e:
-            raise AudioCommandError(f"no output {sink!r}: {e}") from e
+            raise AudioCommandError(f"no output {sink!r}: {describe(e)}") from e
         await self._call(f"moving stream #{index} to {sink}", pulse.sink_input_move(index, target.index))
 
     # -- commands of the mixer (the GUI) --------------------------------------------------------------------------
@@ -800,7 +916,7 @@ class PulseBackend:
         try:
             return await self._connected().source_output_info(index)
         except PULSE_ERRORS as e:
-            raise AudioCommandError(f"no recording #{index}: {e}") from e
+            raise AudioCommandError(f"no recording #{index}: {describe(e)}") from e
 
     async def set_capture_volume(self, index: int, percent: int) -> None:
         info = await self._capture_info(index)
@@ -817,7 +933,7 @@ class PulseBackend:
         try:
             target = await pulse.get_source_by_name(self._target(Direction.INPUT, source, raw))
         except PULSE_ERRORS as e:
-            raise AudioCommandError(f"no input {source!r}: {e}") from e
+            raise AudioCommandError(f"no input {source!r}: {describe(e)}") from e
         await self._call(f"moving recording #{index} to {source}", pulse.source_output_move(index, target.index))
 
     # -- volumes per channel (the mixer, unlocked) -----------------------------------------------------------------
@@ -876,4 +992,4 @@ def read_state(client_name: str, *, hide_streams: HideStreams = "filters") -> Au
     try:
         return asyncio.run(_read_state(client_name, hide_streams))
     except Exception as e:
-        raise SoundServerError(f"can't reach the sound server (is pipewire-pulse running?): {e}") from e
+        raise SoundServerError(f"can't reach the sound server (is pipewire-pulse running?): {describe(e)}") from e

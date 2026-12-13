@@ -68,6 +68,17 @@ Only the connection to the control surface and the loop of the slots end the dae
 with exit code 1; under systemd the unit starts it again. A bug in one strip is logged, and the other strips go on. A
 reload whose configuration can't be run keeps the configuration before, like a file with errors.
 
+No other program can make the daemon hang: each call to one has a deadline. When the sound server doesn't answer a
+call within 5 s (10 s for a card's profile switch), the daemon counts the connection as lost and connects again, as
+after a restart of PipeWire; the strips show `off` meanwhile, and a hold sink that a switch left behind goes at the
+next connection. A media player that doesn't answer within 2 s is skipped until it answers again. The log has the
+first timeout of a streak, and the [metrics](metrics.md) count each one (`xtouch_timeouts_total`).
+
+The stop takes at most 20 s, below systemd's 30 s (`TimeoutStopSec`), after which systemd would kill the daemon.
+The loudness filters and the boosts end first (at most 8 s each), so that the streams go back to their output before
+the filters end and no browser pauses. Every other step has 5 s. A step that takes longer is logged by its name, e.g.
+`Stopping: closing EasyEffects took longer than 5 s, the stop goes on`, and the next step starts.
+
 Signals:
 
 | Signal | Effect |

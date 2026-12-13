@@ -131,6 +131,33 @@ async def test_more_signals_while_stopping_do_not_cut_the_shutdown_short(
     assert surface.strips[0].text == ["", ""]
 
 
+async def test_a_step_of_the_stop_that_hangs_is_logged_and_the_stop_goes_on(
+    config_path: Path,
+    surface: RecordingSurface,
+    notifications: Notifications,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    daemon = make(config_path, surface, FakeBackend((STATE,)))
+
+    async def hang() -> None:
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(daemon.hass, "close", hang)
+    task = asyncio.create_task(daemon.run())
+    await until(lambda: surface.strips[0].text == ["Speaker", "50%"])
+
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+    daemon.stop()
+    await task
+
+    assert loop.time() - start < daemon_module.STOP_DEADLINE
+    assert "Stopping: closing Home Assistant took longer than 5 s, the stop goes on" in caplog.text
+    # the steps after it still ran
+    assert surface.strips[0].text == ["", ""]
+
+
 async def test_sighup_loads_the_configuration_again(
     config_path: Path, surface: RecordingSurface, notifications: Notifications, monkeypatch: pytest.MonkeyPatch
 ) -> None:

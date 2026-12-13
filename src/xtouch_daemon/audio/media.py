@@ -16,6 +16,7 @@ from dbus_fast.aio import MessageBus
 from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.model import Stream
 from xtouch_daemon.system.processes import names_of
+from xtouch_daemon.system.tasks import answered, timed_out
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -26,6 +27,13 @@ DBUS = {"destination": "org.freedesktop.DBus", "path": "/org/freedesktop/DBus", 
 LIST_INTERVAL = 2.0
 """How often the list of players is read again (they come and go with their applications)."""
 RECONNECT_DELAY = 5.0
+CALL_TIMEOUT = 2.0
+"""
+Seconds a call on the session bus may take (a player answers in milliseconds). A player that doesn't (a frozen
+browser) is skipped until it answers again; dbus_fast's calls have no deadline of their own.
+"""
+MEDIA_PLAYERS = "media players"
+"""Their name in the log and in the metrics of timeouts (`system.tasks.timed_out()`)."""
 
 
 class MediaCommandError(AudioCommandError):
@@ -178,7 +186,8 @@ class MprisPlayers:
                     players = await self._list()
                     self._show(players, *await self._statuses(players))
                     await asyncio.sleep(self._interval)
-            except (DBusError, OSError, EOFError) as e:
+            # a bus that does not answer the list (`MediaCommandError`) is connected to again
+            except (DBusError, OSError, EOFError, MediaCommandError) as e:
                 if not reported:
                     _LOGGER.warning(f"No media players: the session bus is not reachable ({e})")
                     reported = True
@@ -192,7 +201,14 @@ class MprisPlayers:
     async def _call(self, **message: Any) -> list[Any]:
         if self._bus is None:
             raise MediaCommandError("not connected to the session bus")
-        reply = await self._bus.call(Message(**message))
+        try:
+            async with asyncio.timeout(CALL_TIMEOUT):
+                reply = await self._bus.call(Message(**message))
+        except TimeoutError:
+            what = f"{message['member']} of {message['destination']}"
+            timed_out(MEDIA_PLAYERS, what, CALL_TIMEOUT)
+            raise MediaCommandError(f"{what}: no answer within {CALL_TIMEOUT:g} s") from None
+        answered(MEDIA_PLAYERS)
         if reply.message_type == MessageType.ERROR:
             raise MediaCommandError(f"{message['member']}: {reply.error_name} {' '.join(map(str, reply.body))}")
         return reply.body
