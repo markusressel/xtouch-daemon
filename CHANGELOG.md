@@ -23,6 +23,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- An application of an `apps` channel with even loudness could stay out of its loudness filter after a restart of
+  the daemon: louder than the fader said, and with the meter of its output. At the start, the repair of a boosted
+  output moved it to the boost right after the channel had moved it into its filter, and the channel didn't try
+  again. Now the channel moves it back whenever a stream it moved shows up elsewhere.
 - At a shutdown or logout the control surface shows its shutdown sequence again. The X server ended before the
   daemon, and libX11 ended the daemon with it (`XIO: fatal IO error`), before systemd stopped it. The daemon now
   stops following the window in focus and the visible windows when the X server goes away, and runs on until it is

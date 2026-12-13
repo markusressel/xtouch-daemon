@@ -727,6 +727,13 @@ async def test_through_the_loudness_filter_the_fader_sets_the_volume_after_it(
     assert strip.meter_targets(first) == {CaptureTarget("50", monitor=False)}
     strip.look = replace(strip.look, meter_point="pre_fader")
 
+    # something else moved it away before a state showed it in the filter (the daemon's repair of a boost, with a
+    # state from before the move): it goes back in
+    backend.calls.clear()
+    strip.update(replace(state(replace(stream(1, volume=100), sink="boost")), filters=(replace(output, volume=40),)))
+    await settle()
+    assert backend.calls == [("move_stream", 1, sink), ("set_stream_volume", 1, 100)]
+
     backend.calls.clear()
     through = replace(state(replace(stream(1, volume=100), sink=sink)), filters=(replace(output, volume=40),))
     strip.update(through)
