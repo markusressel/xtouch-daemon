@@ -1597,6 +1597,8 @@
       
         
       
+        
+      
     
     
     
@@ -1899,6 +1901,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/loudness-lab/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Loudness lab
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/performance/" class="md-nav__link">
         
   
@@ -2057,10 +2086,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_10" >
         
           
-          <label class="md-nav__link" for="__nav_7_9" id="__nav_7_9_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_10" id="__nav_7_10_label" tabindex="0">
             
   
   
@@ -2078,8 +2107,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_9_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_7_9">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_10_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_10">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -2123,7 +2152,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_9_1" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_10_1" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2144,15 +2173,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_7_9_1" id="__nav_7_9_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_7_10_1" id="__nav_7_10_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_9_1_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_7_9_1">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_10_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_10_1">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -2862,10 +2891,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_11" >
         
           
-          <label class="md-nav__link" for="__nav_7_10" id="__nav_7_10_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_11" id="__nav_7_11_label" tabindex="0">
             
   
   
@@ -2883,8 +2912,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_10_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_7_10">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_11_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_11">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -3451,7 +3480,12 @@ There are two ways:</p>
 <tr>
 <td><code>loudness_profile</code></td>
 <td><code>"movies"</code></td>
-<td><code>"music"</code>, <code>"movies"</code> or <code>"speech"</code>: how <code>loudness</code> evens out the loudness, see <a href="#profiles">Profiles</a>.</td>
+<td><code>"music"</code>, <code>"movies"</code>, <code>"speech"</code> or <code>"night"</code>: how <code>loudness</code> evens out the loudness, see <a href="#profiles">Profiles</a>.</td>
+</tr>
+<tr>
+<td><code>loudness_profiles</code></td>
+<td>all four</td>
+<td>The profiles the action <code>loudness_profile</code> switches through, in this order, e.g. <code>["movies", "night"]</code>. <code>loudness_profile</code> must be one of them. See <a href="#profiles">Profiles</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -3526,7 +3560,7 @@ daemon evens that out for the channel:</p>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">led</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"press"</span><span class="w">            </span><span class="c1"># lit while it is on</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">[channel.browser.rec]</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="n">press</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"loudness_profile"</span><span class="w">  </span><span class="c1"># Rec switches to the next profile: music, movies, speech</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="n">press</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"loudness_profile"</span><span class="w">  </span><span class="c1"># Rec switches to the next profile: music, movies, speech, night</span>
 </span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="n">led</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"press"</span><span class="w">               </span><span class="c1"># lit for a moment, while the LCD names the new profile</span>
 </span></code></pre></div>
 <p>The daemon runs a filter for the channel: the Autogain of LSP Plugins, which measures how loud the sound is and turns
@@ -3568,21 +3602,42 @@ restart, they play without it, at their own loudness.</p>
 <td>15 dB</td>
 <td>Each person sounds about as loud as the others. A quiet one comes up more, and quicker.</td>
 </tr>
+<tr>
+<td><code>night</code></td>
+<td>Films at night, at a low volume</td>
+<td>9 dB</td>
+<td>As <code>movies</code>, and a short scream or bang goes down at once, as in the night mode of a TV.</td>
+</tr>
 </tbody>
 </table>
+<p>The filter of <code>movies</code> follows the loudness over a few seconds, so a scream of half a second gets through nearly as
+loud as it is. <code>night</code> adds a compressor after it: a quick volume control that turns down whatever is louder than a
+threshold, within a few milliseconds. In a film with screams 12 LU (loudness units, as dB) over the dialog, the
+loudest moments come out about 10 LU over the dialog with <code>movies</code>, and about 7 LU with <code>night</code>, with the dialog as
+loud.</p>
 <p>For a voice chat, the plugin of Mumble or TeamSpeak can even out each person on their own, with the profile <code>speech</code>:
 see <a href="../people/#even-volume-of-people">Even volume of people</a>.</p>
 <p>A video on YouTube comes out of the filter about as loud as it goes in, with each profile: switching the filter on
 or off doesn't change the volume, it only evens it out. The action <code>loudness_profile</code> switches to the next
-profile, and the second line of the LCD shows its name for a moment.</p>
+profile, and the second line of the LCD shows its name for a moment. <code>loudness_profiles</code> says which profiles it
+switches through. With two, Rec switches between day and night:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[channel.browser]</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"apps"</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"@browsers"</span><span class="p">]</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">loudness</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"on"</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">loudness_profile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"movies"</span><span class="w">              </span><span class="c1"># starts with movies</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">loudness_profiles</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"movies"</span><span class="p">,</span><span class="w"> </span><span class="s2">"night"</span><span class="p">]</span><span class="w">  </span><span class="c1"># Rec switches between movies and night</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">rec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">press</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"loudness_profile"</span><span class="p">,</span><span class="w"> </span><span class="n">led</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"press"</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div>
 <p>What you switch with the buttons (<code>loudness</code> off or on, and the profile) stays after a restart of the daemon. When you
 change <code>loudness</code> or <code>loudness_profile</code> of the channel in the configuration, the configuration counts again.</p>
 <h4 id="tuning-a-profile">Tuning a profile<a class="headerlink" href="#tuning-a-profile" title="Permanent link">&para;</a></h4>
 <p>The section <code>[loudness]</code> changes how a profile evens out, for every channel that uses it. In the GUI, it is the page
 "Loudness" of the settings. Each profile has a table of its own, and an option you leave out keeps its default:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[loudness.movies]</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">max_lift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">12</span><span class="w">      </span><span class="c1"># quiet dialog comes up by up to 12 dB, not 9</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">peak_cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">       </span><span class="c1"># explosions go down sooner</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[loudness.movies]</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">max_lift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">12</span><span class="w">      </span><span class="c1"># quiet dialog comes up by up to 12 dB, not 9</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">peak_cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">       </span><span class="c1"># explosions go down sooner</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -3591,6 +3646,7 @@ change <code>loudness</code> or <code>loudness_profile</code> of the channel in 
 <th><code>music</code></th>
 <th><code>movies</code></th>
 <th><code>speech</code></th>
+<th><code>night</code></th>
 <th>What it does</th>
 </tr>
 </thead>
@@ -3600,6 +3656,7 @@ change <code>loudness</code> or <code>loudness_profile</code> of the channel in 
 <td>-10</td>
 <td>-10</td>
 <td>-13</td>
+<td>-10</td>
 <td>The loudness, in LUFS, the filter aims at. Higher is louder. What comes out is a few LUFS lower: the defaults bring a YouTube video out as loud as it goes in.</td>
 </tr>
 <tr>
@@ -3607,6 +3664,7 @@ change <code>loudness</code> or <code>loudness_profile</code> of the channel in 
 <td>4</td>
 <td>9</td>
 <td>15</td>
+<td>9</td>
 <td>Decibels a quiet part comes up by at most. 0 only turns loud parts down.</td>
 </tr>
 <tr>
@@ -3614,6 +3672,7 @@ change <code>loudness</code> or <code>loudness_profile</code> of the channel in 
 <td>6</td>
 <td>5</td>
 <td>6</td>
+<td>5</td>
 <td>Decibels a sudden loud part may stand over <code>level</code> before the filter turns it down at once. Smaller evens out more, and makes it quieter.</td>
 </tr>
 <tr>
@@ -3621,6 +3680,7 @@ change <code>loudness</code> or <code>loudness_profile</code> of the channel in 
 <td>0.5</td>
 <td>0.5</td>
 <td>6</td>
+<td>0.5</td>
 <td>Decibels a second the volume comes up by while it plays quieter than <code>level</code>. Slower is less audible.</td>
 </tr>
 <tr>
@@ -3628,6 +3688,7 @@ change <code>loudness</code> or <code>loudness_profile</code> of the channel in 
 <td>1</td>
 <td>2</td>
 <td>12</td>
+<td>2</td>
 <td>Decibels a second the volume goes down by while it plays louder than <code>level</code>.</td>
 </tr>
 <tr>
@@ -3635,10 +3696,30 @@ change <code>loudness</code> or <code>loudness_profile</code> of the channel in 
 <td>-45</td>
 <td>-50</td>
 <td>-45</td>
-<td>The loudness, in LUFS, below which the volume stays as it is: a pause, the noise of a room.</td>
+<td>-45</td>
+<td>The loudness, in LUFS, below which the volume stays as it is: a pause, the noise of a room. Higher leaves more of the rumble of a quiet scene as quiet as it is.</td>
+</tr>
+<tr>
+<td><code>compress_above</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td>-9</td>
+<td>Only <code>night</code>: decibels over <code>level</code> from which the compressor turns a scream or a bang down. Below 0 is under <code>level</code>, where the dialog of a film often plays. Smaller turns down more, also of the dialog.</td>
+</tr>
+<tr>
+<td><code>compress_ratio</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td>8</td>
+<td>Only <code>night</code>: how hard the compressor turns down what is over <code>compress_above</code>. 8 turns 8 dB over it into 1 dB, 1 turns nothing down.</td>
 </tr>
 </tbody>
 </table>
+<p><code>night</code> turns everything up by 2 dB after its compressor, as much as the compressor turns the dialog down, so the
+dialog plays as loud as with <code>movies</code>. With another <code>compress_ratio</code> it turns up less or more, along with the
+compressor: with a ratio of 1, it turns nothing down and nothing up.</p>
 <p>A reload of the configuration sets the new values on the running filters, without a gap in the sound.</p>
 <p>The applications of the channel play into the filter at 100 %. The fader sets the volume of what comes out of the
 filter, so it works as without <code>loudness</code>: down is quieter, also while only one video plays. Mute and the balance act
@@ -3655,18 +3736,18 @@ When the daemon stops, the applications go back to your output, at the volume of
 <code>apps</code> hands out the applications that play, one per slot. <code>auto</code> hands out the same applications and the people of
 the voice chat: the people fill its slots from the right, the applications from the left (see
 <a href="../people/#where-people-sit">People</a>). A slot without an entry shows <code>auto</code>.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[pool.apps]</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">from</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"left"</span><span class="w">                 </span><span class="c1"># the side the applications fill their slots from (also in auto)</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">hold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="w">                      </span><span class="c1"># seconds an application keeps its slot after it stopped playing</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"notification"</span><span class="p">]</span><span class="w">    </span><span class="c1"># never these, in apps and auto (replaces the default, speech-dispatcher)</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cyan"</span><span class="w">                </span><span class="c1"># the look of every apps slot</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">[pool.auto]</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cyan"</span><span class="w">                </span><span class="c1"># the look of the applications on every auto slot</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="k">[slots]</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">show</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="p">,</span><span class="w"> </span><span class="n">encoder</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"media"</span><span class="p">,</span><span class="w"> </span><span class="n">max_volume</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">}]</span><span class="w">   </span><span class="c1"># the options of one place</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">6</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"people"</span><span class="p">,</span><span class="w"> </span><span class="s2">"apps"</span><span class="p">]</span><span class="w">        </span><span class="c1"># a person, else an application</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[pool.apps]</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">from</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"left"</span><span class="w">                 </span><span class="c1"># the side the applications fill their slots from (also in auto)</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">hold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="w">                      </span><span class="c1"># seconds an application keeps its slot after it stopped playing</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"notification"</span><span class="p">]</span><span class="w">    </span><span class="c1"># never these, in apps and auto (replaces the default, speech-dispatcher)</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cyan"</span><span class="w">                </span><span class="c1"># the look of every apps slot</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="k">[pool.auto]</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cyan"</span><span class="w">                </span><span class="c1"># the look of the applications on every auto slot</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="k">[slots]</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">show</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="p">,</span><span class="w"> </span><span class="n">encoder</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"media"</span><span class="p">,</span><span class="w"> </span><span class="n">max_volume</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">}]</span><span class="w">   </span><span class="c1"># the options of one place</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="n">6</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"people"</span><span class="p">,</span><span class="w"> </span><span class="s2">"apps"</span><span class="p">]</span><span class="w">        </span><span class="c1"># a person, else an application</span>
 </span></code></pre></div>
 <p>What a pool can set:</p>
 <ul>
@@ -3679,8 +3760,8 @@ the voice chat: the people fill its slots from the right, the applications from 
 <li>To give the encoder or fader of such a slot to <a href="../../../guides/home-assistant/">Home Assistant</a>, use
   <a href="../../slots/#controls-and-the-chord"><code>[controls]</code></a>, not the place:</li>
 </ul>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[controls]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">encoder</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"homeassistant"</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># the encoder of slot 5 is an entity in Home Assistant</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[controls]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">encoder</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"homeassistant"</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># the encoder of slot 5 is an entity in Home Assistant</span>
 </span></code></pre></div>
 <p>How <code>apps</code> and <code>auto</code> get their applications:</p>
 <ul>
@@ -3712,17 +3793,17 @@ is dark and does nothing.</p>
 or your music player. Any slot can do it with <a href="../../slots/#controls-and-the-chord"><code>[controls]</code></a>, whatever it
 shows. Here Select on strip 7 starts Mumble while the <a href="../../slots/#states-and-modes">state</a> <code>call</code> is off (in
 <code>[controls]</code> a condition is <code>when = "..."</code>):</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[controls]</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">7</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">select</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">launch</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mumble"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">when</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"not call"</span><span class="w"> </span><span class="p">}</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[controls]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">7</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">select</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">launch</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mumble"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">when</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"not call"</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 <p>On a channel, Select of its strip starts Mumble and connects it to a server:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[channel.voip]</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"apps"</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"@voip"</span><span class="p">]</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"VoIP"</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"yellow"</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">lit_when_idle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">launch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mumble"</span><span class="p">,</span><span class="w"> </span><span class="s2">"mumble://markus@voice.example.org/Gaming"</span><span class="p">]</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[channel.voip]</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"apps"</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"@voip"</span><span class="p">]</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"VoIP"</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"yellow"</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">lit_when_idle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">launch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mumble"</span><span class="p">,</span><span class="w"> </span><span class="s2">"mumble://markus@voice.example.org/Gaming"</span><span class="p">]</span>
 </span></code></pre></div>
 <ul>
 <li><code>launch</code> is the program and its arguments, as a list. A single string works too and is split like a shell
@@ -3748,7 +3829,7 @@ shows. Here Select on strip 7 starts Mumble while the <a href="../../slots/#stat
 <h3 id="mumble">Mumble<a class="headerlink" href="#mumble" title="Permanent link">&para;</a></h3>
 <p><a href="../../../guides/mumble/">Mumble</a> connects to a server and joins a channel when it gets a <code>mumble://</code> URL
 (<a href="https://www.mumble.info/documentation/user/mumble-url/">Mumble's documentation</a>):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mumble://[username[:password]@]&lt;address&gt;[:port]/[channel[/subchannel...]]
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>mumble://[username[:password]@]&lt;address&gt;[:port]/[channel[/subchannel...]]
 </span></code></pre></div>
 <ul>
 <li>The port is 64738 by default. Encode special characters of channel names (<code>Gaming%20Night</code>). If the channel can't
