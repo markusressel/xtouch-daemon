@@ -10,7 +10,7 @@ from tests.support.cli import invoke
 from xtouch_daemon import cli
 from xtouch_daemon.cli.root import ALLOWED_AS_ROOT, REFUSED
 
-GUARDED = sorted(set(cli.main.commands) - ALLOWED_AS_ROOT)
+GUARDED = sorted(set(cli.COMMANDS) - ALLOWED_AS_ROOT)
 
 
 @pytest.fixture
@@ -20,7 +20,7 @@ def root(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_the_commands_that_start_the_daemon_or_run_commands_are_guarded() -> None:
     assert {"run", "gui", "test", "check-config", "init-config", "install-service", "virtual-device"} <= set(GUARDED)
-    assert set(cli.main.commands) >= ALLOWED_AS_ROOT
+    assert set(cli.COMMANDS) >= ALLOWED_AS_ROOT
 
 
 @pytest.mark.usefixtures("root")
