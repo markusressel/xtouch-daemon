@@ -13,6 +13,8 @@ How the daemon works inside and why. To set up the project and run the tests, se
   copied code, the QML), `just quality`, and the baselines that let CI fail only on new findings.
 - **[Loudness lab](loudness-lab.md)**: plays a film through the real loudness filter in several variants at once and
   measures the dialog, the screams and the quiet stretches, to choose the defaults of the profiles.
+- **[Performance](performance.md)**: what the daemon costs per start and per event (`just bench`), compared with a
+  saved baseline, and the tests that count what must not grow.
 - **Design documents**: why a feature works as it does, as it is now.
 - **History**: designs that were replaced, kept for their reasons and research.
 

@@ -37,6 +37,8 @@ of its rows:
 - **Recording**: the applications that record, e.g. a voice chat that hears your microphone.
 - **Outputs**: your headphones, speakers and other outputs.
 - **Inputs**: your microphones and other inputs.
+- **Sound cards**: each sound card with its profile, which decides the outputs and inputs it has (see
+  [Sound cards](#sound-cards)).
 
 Click the heading of a section to fold it: its rows go, and the heading keeps the number of its rows and says in one
 line what it holds, e.g. "Firefox, Spotify" for Playback, or "Default: Headphones" for Outputs. Click it again to show
@@ -131,9 +133,13 @@ key. If a key with a wildcard, e.g. `"bluez_output.*"`, names this sound device 
 mixer changes that key instead. Without the daemon, the mixer still saves the boost, and the details say that it
 applies while the daemon runs.
 
-**The sound cards** button in the bar at the bottom lists every sound card with its profile. The list also has the
-cards that have no output in the rows at the moment, e.g. the HDMI card of your graphics card while its profile is
-"Off".
+### Sound cards
+
+The last section, Sound cards, stands apart from the volumes, under a line across the list. It has a row per sound card:
+its name, the outputs and inputs it has now, and its profile in a dropdown, e.g. "Analog Stereo Duplex" or "Digital
+Stereo (HDMI) Output". Choose another profile to switch the card: its outputs and inputs in the sections above change
+with it. The section also has the cards that have no output or input at the moment, e.g. the HDMI card of your graphics
+card while its profile is "Off".
 
 ## Channels from the daemon
 
@@ -174,7 +180,8 @@ While the daemon runs, the mixer shows more:
 - **Custom channels** (see [Custom channels](../configuration/channels/custom.md)), e.g. a channel `screen_left` that
   sets the brightness of your left screen, have a cog for an icon and no rows under them: they play no sound. Their
   volume bar sets their value as their fader does, from its `min` (empty bar) to its `max` (full bar), and the value
-  beside it is written as its `format` says, e.g. `72%`. The meter shows the level of its `meter`, if it has one. Its
+  beside it and in the tooltip of the bar is written as its `format` says, e.g. `72%`, also while you drag. A custom
+  channel shows no decibels: it plays no sound. The meter shows the level of its `meter`, if it has one. Its
   Mute, Solo, Rec and Select are buttons of the row, but only those with a `press`, named by their `label` if they
   have one. A click does what a press on the control surface does, and a button lights while its LED does.
 

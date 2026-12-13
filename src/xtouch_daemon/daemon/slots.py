@@ -29,7 +29,7 @@ from xtouch_daemon.slots.inputs import App, Channel, Member, excluded, owner_of,
 from xtouch_daemon.slots.model import APPS, AUTO, DEFAULT
 from xtouch_daemon.slots.outcomes import Situation, situation_now
 from xtouch_daemon.slots.recording import Observer, stream_name
-from xtouch_daemon.slots.resolver import Result
+from xtouch_daemon.slots.resolver import Inputs, Result
 from xtouch_daemon.slots.simulation import Simulation
 from xtouch_daemon.slots.states import Override, States
 from xtouch_daemon.system.processes import descends_from
@@ -101,6 +101,12 @@ class SlotEngine:
         """The what-if the GUI tries on the device (see `simulate()`), None for reality."""
         self.what_if: Simulation | None = None
         """The slots of `situation` over time, next to the real ones (`simulation`), which wait meanwhile."""
+        self._thens: tuple[Simulation, Inputs | None, Result | None, dict[int, str | None]] | None = None
+        """
+        What each slot shows once what it shows is gone (`_then()`), for the step of a simulation it was worked out
+        for: it runs the resolver once per slot, and the live view asks for it with every change it sends (a meter, a
+        fader that glides), while it changes only with a step.
+        """
         self.fixed = False
         """
         Whether the mode picked and the overrides are given from elsewhere only (a virtual twin runs the situation of
@@ -120,6 +126,8 @@ class SlotEngine:
         Assistant. See `docs/development/design/previews.md`.
         """
         self.situation = situation
+        # what the slots show next is of the simulation before: not kept alive until the next view
+        self._thens = None
         if situation is None:
             self.what_if = None
             return
@@ -137,6 +145,7 @@ class SlotEngine:
         self.scene = config.slots.scene
         self.simulation = Simulation(self.scene)
         self.simulation.carry(before)
+        self._thens = None
         if self.what_if is not None:
             what_if, self.what_if = self.what_if, Simulation(self.scene)
             self.what_if.carry(what_if)
@@ -224,9 +233,20 @@ class SlotEngine:
         )
 
     def _then(self, holds: Holds, slot: int) -> str | None:
-        """What the slot shows once what it shows is gone (see `Holds.then`), None for nothing."""
-        after = holds.then(slot)
-        return None if after is None else member_key(after.member) or after.channel
+        """
+        What the slot shows once what it shows is gone (see `Holds.then`), None for nothing. It depends only on the
+        last step of the simulation (its scene, inputs and result, which a step replaces and nothing changes): kept
+        until the next step.
+        """
+        sim = holds.simulation
+        thens = self._thens
+        if thens is None or thens[0] is not sim or thens[1] is not sim.inputs or thens[2] is not sim.result:
+            thens = self._thens = (sim, sim.inputs, sim.result, {})
+        known = thens[3]
+        if slot not in known:
+            after = holds.then(slot)
+            known[slot] = None if after is None else member_key(after.member) or after.channel
+        return known[slot]
 
     def _now(self) -> Situation | None:
         """Reality as a situation (see `situation_now`), also while a situation runs; None before the first step."""

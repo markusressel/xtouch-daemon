@@ -393,6 +393,11 @@ class ChannelView:
     """
     boost: float | None = None
     """Decibels of the boost of the output or input it controls now (`[boost]`); None without one."""
+    value_format: str = ""
+    """
+    The `format` of the value of a custom channel, e.g. `{value:.0%}`: the mixer writes a value it is dragged to as the
+    LCD would. Empty for another channel, and from a daemon that doesn't tell it.
+    """
 
 
 @dataclass(frozen=True)

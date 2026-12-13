@@ -7,6 +7,7 @@ import difflib
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Annotated, Any, Literal
 
 from pydantic import (
@@ -780,6 +781,15 @@ class Scene:
         if problems:
             raise ConfigError("\n".join(problems))
         return scene
+
+    @cached_property
+    def memo(self) -> dict[tuple[str, str], Any]:
+        """
+        What functions of the scene and a name worked out, by function and name (e.g. the channel of an application,
+        `slots.inputs.owner_of()`): the scene does not change, and they run for each application at every step.
+        At most `slots.inputs.MEMO_SIZE` answers (see `slots.inputs.remembered()`).
+        """
+        return {}
 
     @property
     def modes(self) -> tuple[str, ...]:

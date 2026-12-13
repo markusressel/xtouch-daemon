@@ -25,14 +25,20 @@ def refuse_root() -> None:
 
 
 def not_as_root(command: click.Command) -> click.Command:
-    """`command`, which fails as root before it does anything (its `--help` still works)."""
+    """
+    `command`, which fails as root before it does anything (its `--help` still works). Guarding it again changes
+    nothing: a command whose own module guards it (e.g. for a script entry of its own) is not wrapped twice.
+    """
     callback = command.callback
     assert callback is not None, f"{command.name} has no callback"
+    if getattr(callback, "refuses_root", False):
+        return command
 
     @functools.wraps(callback)
     def guarded(*args: Any, **kwargs: Any) -> Any:
         refuse_root()
         return callback(*args, **kwargs)
 
+    guarded.__dict__["refuses_root"] = True
     command.callback = guarded
     return command

@@ -100,6 +100,11 @@ def fill(argv: Sequence[str], **placeholders: str) -> list[str]:
     return result
 
 
+def format_value(format: str, value: float) -> str:
+    """A value as the `format` of a fader or an encoder writes it (the LCD, the mixer): `{value:.0%}` 0.55 as `55%`."""
+    return format.format(value=value)
+
+
 def placeholders_of(argv: Sequence[str]) -> set[str]:
     """The placeholders a program uses, by name (`value`, `target`)."""
     return {match.group(1) for part in argv for match in _PLACEHOLDER.finditer(part)}

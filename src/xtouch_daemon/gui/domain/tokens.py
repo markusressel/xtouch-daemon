@@ -167,6 +167,12 @@ class Size:
     """A row of the mixer: one line, compact (without the subtitle), and two lines in a narrow window."""
     MIXER_SECTION_HEIGHT = 40
     """The heading of a section, with the room above it."""
+    MIXER_APART_HEIGHT = 72
+    MIXER_APART_RULE = 2
+    """
+    The heading of a section set apart from the volumes (Sound cards), with the room above it, and the thickness of the
+    line across the list over it.
+    """
     MIXER_ACCENT_WIDTH = 4
     MIXER_ACCENT_HEIGHT = 26
     MIXER_ACCENT_HOVER = 6

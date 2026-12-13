@@ -30,18 +30,23 @@ def running_processes(proc: Path | None = None) -> frozenset[str]:
     no game that runs.
     """
     names: set[str] = set()
-    for entry in (proc or PROC).iterdir():
-        if not entry.name.isdigit():
+    # plain strings and open(): a scan reads two files of each of hundreds of processes every few seconds, and the
+    # Path objects took a third of its time
+    root = os.fspath(proc or PROC)
+    for pid in os.listdir(root):
+        if not pid.isdigit():
             continue
         try:
-            arguments = (entry / "cmdline").read_bytes().split(b"\0")
+            with open(f"{root}/{pid}/cmdline", "rb") as file:
+                arguments = file.read().split(b"\0")
             program = arguments[0]
             if not program:
                 # a kernel thread, or a process that is ending
                 continue
             if _install_script(program, arguments):
                 continue
-            names.add((entry / "comm").read_text(encoding="utf-8", errors="replace").strip().lower())
+            with open(f"{root}/{pid}/comm", encoding="utf-8", errors="replace") as file:
+                names.add(file.read().strip().lower())
         except OSError:
             # it ended in the meantime, or belongs to someone else
             continue

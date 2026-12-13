@@ -5,7 +5,7 @@
 // makes a drag finer and skips the snap to the notch. A double-click goes back to the notch. The wheel steps while the
 // mouse is on it, Shift in fine steps. With the focus, the arrow keys step, Page Up and Page Down step further, Home
 // and End go to the scale's `home` and `end`. A tooltip shows the value as the scale writes it (a volume in percent
-// and decibels) while the mouse is on it or drags it. Disabled, it shows the track alone and takes no input
+// and decibels, a custom channel's value in its own units) while the mouse is on it or drags it. Disabled, it shows the track alone and takes no input
 // (a tooltip of why is the user's). `scale` (`gui/quick/volume.py`) decides the numbers; `moved(percent)` says a value
 // the user chose. A change from outside follows quickly (`Theme.follow`); a drag doesn't.
 //

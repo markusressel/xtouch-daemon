@@ -13,7 +13,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Protocol, get_args
 
-from xtouch_daemon.config.bindings import EntityValueBinding, Feed, ValueBinding, fill
+from xtouch_daemon.config.bindings import EntityValueBinding, Feed, ValueBinding, fill, format_value
 from xtouch_daemon.config.values import ColorName
 from xtouch_daemon.hardware.protocol import Led, RingMode
 from xtouch_daemon.strips.knobs import ring_position
@@ -272,7 +272,7 @@ class BoundValue:
 
     def text(self) -> str:
         """The value for the LCD, in `format`; empty while it is not known."""
-        return "" if self.value is None else self.binding.format.format(value=self.value)
+        return "" if self.value is None else format_value(self.binding.format, self.value)
 
     # -- hands ----------------------------------------------------------------------------------------------------
 

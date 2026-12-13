@@ -172,8 +172,8 @@ class Theme(QObject):
         `windowHeight`, `panelWindowWidth`, `panelWindowHeight`, `dragGhostWidth`, `sidePanelMinimum`,
         `configurationMinimumWidth`, `configurationMinimumHeight`, `dialogWidth`, `appIcon`, and those of the mixer:
         `mixerCompactWidth`, `mixerContentMaximum`, `mixerNarrow`, `mixerWide`, `mixerRowHeight`, `mixerRowCompact`,
-        `mixerRowTwoLines`, `mixerSectionHeight`, `mixerAccentWidth`, `mixerAccentHeight`, `mixerAccentHover`,
-        `mixerNameWidth`,
+        `mixerRowTwoLines`, `mixerSectionHeight`, `mixerApartHeight`, `mixerApartRule`, `mixerAccentWidth`,
+        `mixerAccentHeight`, `mixerAccentHover`, `mixerNameWidth`,
         `mixerNameNarrow`, `mixerRouteWidth`, `mixerRouteNarrow`, `mixerPercentWidth`, `mixerDetailsLabel`,
         `mixerDetailsField`, `mixerLedWidth`, `mixerLedHeight`, `mixerLedGap`, `mixerLedCompact`, `mixerLedGapCompact`,
         `mixerIndent`, `mixerTreeLine`, `mixerTagWidth`, `mixerTagHeight`; and of the volume bar:
@@ -222,6 +222,8 @@ class Theme(QObject):
             "mixerRowCompact": Size.MIXER_ROW_COMPACT,
             "mixerRowTwoLines": Size.MIXER_ROW_TWO_LINES,
             "mixerSectionHeight": Size.MIXER_SECTION_HEIGHT,
+            "mixerApartHeight": Size.MIXER_APART_HEIGHT,
+            "mixerApartRule": Size.MIXER_APART_RULE,
             "mixerAccentWidth": Size.MIXER_ACCENT_WIDTH,
             "mixerAccentHeight": Size.MIXER_ACCENT_HEIGHT,
             "mixerAccentHover": Size.MIXER_ACCENT_HOVER,
