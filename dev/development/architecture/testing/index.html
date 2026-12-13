@@ -1744,6 +1744,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#independent-of-each-other" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Independent of each other
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#keeping-them-fast" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3068,6 +3079,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#independent-of-each-other" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Independent of each other
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#keeping-them-fast" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3290,18 +3312,30 @@ with the file.</p>
 <li>Fixtures are in the <code>conftest.py</code> files: <code>tests/conftest.py</code> has the guards every test gets (no processes left
   behind, nothing of the machine touched, no programs started) and the common fakes; the packages have their own
   (e.g. the window in <code>tests/gui/quick/conftest.py</code>).</li>
-<li>What tests import, fakes and helpers, is in <code>tests/support/</code>, never in a <code>conftest.py</code> or another test module.</li>
+<li>What tests import, fakes and helpers, is in <code>tests/support/</code>, never in a <code>conftest.py</code> or another test module
+  (e.g. the fake hosts of the voice chat plugins in <code>tests/support/plugins.py</code>).</li>
 </ul>
+<h2 id="independent-of-each-other">Independent of each other<a class="headerlink" href="#independent-of-each-other" title="Permanent link">&para;</a></h2>
+<p>The tests run in parallel, each worker a process of its own, so a test can't rely on another one running before it.
+State that lives in a module (a cache, a counter, <code>sys.modules</code>) stays for the next test in the same worker: a test
+that changes it puts it back (<code>monkeypatch</code>), and a test of a counter checks how much it grew, not its value.</p>
+<p><code>just test-shuffled</code> runs the tests in a random order (with pytest-randomly) and finds a test that depends on the
+order. It prints the seed in its header; <code>just test-shuffled -n0 --randomly-seed=&lt;seed&gt;</code> runs that order again in one
+process.</p>
 <h2 id="keeping-them-fast">Keeping them fast<a class="headerlink" href="#keeping-them-fast" title="Permanent link">&para;</a></h2>
 <p>Almost all the time of the tests goes into the window (<code>tests/gui/quick/</code>): the QML is loaded for most of them.</p>
 <ul>
+<li>A test that only calls the backends of the window and reads what they hold (a form, a page, the controls of a
+  slot) takes <code>app</code>, the <code>App</code> without the window, instead of <code>ui</code>: it takes about 10 ms instead of about half a
+  second. A test that clicks, types or looks at an item takes <code>ui</code>.</li>
 <li>The window builds what does not show yet (the form of a channel type, see <a href="../gui/">the GUI</a>) the first time it
   shows, so a test pays only for the pages it opens.</li>
 <li>A test about colors sets the mode of <code>Theme</code> and reads the result from the item; one test switches the theme for real. A test about a layout resizes the window instead.</li>
 <li><code>no_leaks</code> collects the garbage after every test. The objects of the imports are frozen after the collection
   (<code>gc.freeze()</code> in <code>tests/conftest.py</code>), so it looks only at what the test made: about 1 ms instead of 25 ms.</li>
 <li><code>just test</code> and CI hand out the tests with <code>--dist worksteal</code>: a worker that is done takes tests from the others, so
-  a slow test at the end does not keep the rest waiting.</li>
+  a slow test at the end does not keep the rest waiting. CI runs the static checks (ruff, codespell, pyright) in a job
+  beside the one of the tests.</li>
 </ul>
 
 
