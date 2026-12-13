@@ -517,7 +517,9 @@ class Daemon(Rig):
         """Runs a loudness filter for each channel with `loudness`, and none for the others."""
         self.loudness.want(
             {
-                name: Wanted(strip.label or name, strip.loudness == "on", strip.loudness_profile)
+                name: Wanted(
+                    strip.label or name, strip.loudness == "on", strip.loudness_profile, strip.loudness_profiles
+                )
                 for name, strip in self.config.slots.channels.items()
                 if isinstance(strip, AppsStripConfig) and strip.loudness is not None
             },

@@ -11,9 +11,9 @@ import pytest
 from tests.support.audio import FakeBackend, stream
 from xtouch_daemon.audio import filters as filters_module
 from xtouch_daemon.audio import loudness as loudness_module
-from xtouch_daemon.audio.loudness import PLUGIN, PROPERTY, LoudnessFilters, Wanted, sink_name, speed
+from xtouch_daemon.audio.loudness import PLUGIN, PROPERTY, LoudnessFilters, Wanted, controls, sink_name, speed
 from xtouch_daemon.audio.model import AudioState
-from xtouch_daemon.config.loudness import LoudnessConfig, Profile, SpeechConfig
+from xtouch_daemon.config.loudness import LoudnessConfig, NightConfig, Profile, SpeechConfig
 
 pytestmark = pytest.mark.looptime(False)
 
@@ -67,7 +67,7 @@ async def test_a_filter_runs_switches_and_gives_its_streams_back(
         "set-param",
         sink_name("browser"),
         "Props",
-        '{ params = [ "ag:enabled" 0.0 ] }',
+        '{ params = [ "ag:enabled" 0.0 "comp:enabled" 0.0 ] }',
     ]
 
     # the next profile, set on the running filter; the configuration's again with a reload
@@ -171,3 +171,32 @@ async def test_what_was_switched_by_hand_comes_back_until_the_configuration_chan
     broken = await start(True, "music")
     assert (broken.is_on("browser"), broken.profile("browser")) == (True, "music")
     await broken.close()
+
+
+def test_night_turns_screams_down_with_its_compressor() -> None:
+    values = controls("night", NightConfig(level=-10.0, compress_above=4.0, compress_ratio=6.0))
+    # the threshold, -6 dBFS, as a factor of full scale
+    assert values["comp:al"] == pytest.approx(0.501187, abs=1e-6)
+    assert values["comp:cr"] == 6.0
+    assert values["ag:level"] == -10.0
+    # a threshold over full scale is full scale
+    assert controls("night", NightConfig(level=-2.0, compress_above=6.0))["comp:al"] == 1.0
+
+
+def test_the_other_profiles_pass_through_the_compressor_as_they_are() -> None:
+    night = controls("night", NightConfig())
+    for profile in ("music", "movies", "speech"):
+        values = controls(profile, LoudnessConfig().of(profile))
+        assert (values["comp:cr"], values["comp:al"]) == (1.0, 1.0)
+        # the same controls as night: switching to and from it sets them by pw-cli, the graph stays
+        assert values.keys() == night.keys()
+
+
+async def test_rec_steps_through_the_profiles_of_the_channel(bin: Path, backend: FakeBackend) -> None:
+    loudness = filters(bin, backend)
+    loudness.want({"browser": Wanted("Browser", True, "movies", ("movies", "night"))})
+    assert [loudness.next_profile("browser") for _ in range(3)] == ["night", "movies", "night"]
+    # a profile set from elsewhere (the mixer) that is not among them: the first next
+    loudness.set_profile("browser", "music")
+    assert loudness.next_profile("browser") == "movies"
+    await loudness.close()

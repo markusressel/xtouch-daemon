@@ -21,7 +21,8 @@ An `apps` channel controls all playback streams of a group of applications at on
 | `launch` | none | A command that Select starts while the application does not run, see [Launching the application](#launching-the-application). |
 | `launch_when_running` | `false` | Select starts `launch` also while the application runs. |
 | `loudness` | none | `"on"` or `"off"`: the applications play at an even loudness, on or off at the start, see [Even loudness](#even-loudness). |
-| `loudness_profile` | `"movies"` | `"music"`, `"movies"` or `"speech"`: how `loudness` evens out the loudness, see [Profiles](#profiles). |
+| `loudness_profile` | `"movies"` | `"music"`, `"movies"`, `"speech"` or `"night"`: how `loudness` evens out the loudness, see [Profiles](#profiles). |
+| `loudness_profiles` | all four | The profiles the action `loudness_profile` switches through, in this order, e.g. `["movies", "night"]`. `loudness_profile` must be one of them. See [Profiles](#profiles). |
 
 They also have the [options of every audio channel](index.md#options-of-every-audio-channel) and
 [`in_pool`](index.md#options-for-slots). This example puts the channel `voip` on strip 2:
@@ -83,7 +84,7 @@ press = "loudness"       # Solo switches the even loudness off and on; on, the L
 led = "press"            # lit while it is on
 
 [channel.browser.rec]
-press = "loudness_profile"  # Rec switches to the next profile: music, movies, speech
+press = "loudness_profile"  # Rec switches to the next profile: music, movies, speech, night
 led = "press"               # lit for a moment, while the LCD names the new profile
 ```
 
@@ -108,13 +109,32 @@ restart, they play without it, at their own loudness.
 | `music` | Music | 4 dB | Each track plays about as loud as the next one. Quiet and loud parts within a track stay as they are. |
 | `movies` | Films, series, videos | 9 dB | Quiet dialog comes up, and explosions go down, as on a TV at night. |
 | `speech` | Voice chat | 15 dB | Each person sounds about as loud as the others. A quiet one comes up more, and quicker. |
+| `night` | Films at night, at a low volume | 9 dB | As `movies`, and a short scream or bang goes down at once, as in the night mode of a TV. |
+
+The filter of `movies` follows the loudness over a few seconds, so a scream of half a second gets through nearly as
+loud as it is. `night` adds a compressor after it: a quick volume control that turns down whatever is louder than a
+threshold, within a few milliseconds. In a film with screams 12 LU (loudness units, as dB) over the dialog, the
+loudest moments come out about 10 LU over the dialog with `movies`, and about 7 LU with `night`, with the dialog as
+loud.
 
 For a voice chat, the plugin of Mumble or TeamSpeak can even out each person on their own, with the profile `speech`:
 see [Even volume of people](people.md#even-volume-of-people).
 
 A video on YouTube comes out of the filter about as loud as it goes in, with each profile: switching the filter on
 or off doesn't change the volume, it only evens it out. The action `loudness_profile` switches to the next
-profile, and the second line of the LCD shows its name for a moment.
+profile, and the second line of the LCD shows its name for a moment. `loudness_profiles` says which profiles it
+switches through. With two, Rec switches between day and night:
+
+```toml
+[channel.browser]
+type = "apps"
+match = ["@browsers"]
+label = "Browser"
+loudness = "on"
+loudness_profile = "movies"              # starts with movies
+loudness_profiles = ["movies", "night"]  # Rec switches between movies and night
+rec = { press = "loudness_profile", led = "press" }
+```
 
 What you switch with the buttons (`loudness` off or on, and the profile) stays after a restart of the daemon. When you
 change `loudness` or `loudness_profile` of the channel in the configuration, the configuration counts again.
@@ -130,14 +150,19 @@ max_lift = 12      # quiet dialog comes up by up to 12 dB, not 9
 peak_cap = 3       # explosions go down sooner
 ```
 
-| Option | `music` | `movies` | `speech` | What it does |
-|---|---|---|---|---|
-| `level` | -10 | -10 | -13 | The loudness, in LUFS, the filter aims at. Higher is louder. What comes out is a few LUFS lower: the defaults bring a YouTube video out as loud as it goes in. |
-| `max_lift` | 4 | 9 | 15 | Decibels a quiet part comes up by at most. 0 only turns loud parts down. |
-| `peak_cap` | 6 | 5 | 6 | Decibels a sudden loud part may stand over `level` before the filter turns it down at once. Smaller evens out more, and makes it quieter. |
-| `rise` | 0.5 | 0.5 | 6 | Decibels a second the volume comes up by while it plays quieter than `level`. Slower is less audible. |
-| `fall` | 1 | 2 | 12 | Decibels a second the volume goes down by while it plays louder than `level`. |
-| `silence` | -45 | -50 | -45 | The loudness, in LUFS, below which the volume stays as it is: a pause, the noise of a room. |
+| Option | `music` | `movies` | `speech` | `night` | What it does |
+|---|---|---|---|---|---|
+| `level` | -10 | -10 | -13 | -10 | The loudness, in LUFS, the filter aims at. Higher is louder. What comes out is a few LUFS lower: the defaults bring a YouTube video out as loud as it goes in. |
+| `max_lift` | 4 | 9 | 15 | 9 | Decibels a quiet part comes up by at most. 0 only turns loud parts down. |
+| `peak_cap` | 6 | 5 | 6 | 5 | Decibels a sudden loud part may stand over `level` before the filter turns it down at once. Smaller evens out more, and makes it quieter. |
+| `rise` | 0.5 | 0.5 | 6 | 0.5 | Decibels a second the volume comes up by while it plays quieter than `level`. Slower is less audible. |
+| `fall` | 1 | 2 | 12 | 2 | Decibels a second the volume goes down by while it plays louder than `level`. |
+| `silence` | -45 | -50 | -45 | -45 | The loudness, in LUFS, below which the volume stays as it is: a pause, the noise of a room. Higher leaves more of the rumble of a quiet scene as quiet as it is. |
+| `compress_above` | | | | -9 | Only `night`: decibels over `level` from which the compressor turns a scream or a bang down. Below 0 is under `level`, where the dialog of a film often plays. Smaller turns down more, also of the dialog. |
+| `compress_ratio` | | | | 8 | Only `night`: how hard the compressor turns down what is over `compress_above`. 8 turns 8 dB over it into 1 dB, 1 turns nothing down. |
+
+`night` turns everything up by 2 dB after its compressor, as much as the compressor turns the dialog down, so the
+dialog plays as loud as with `movies`.
 
 A reload of the configuration sets the new values on the running filters, without a gap in the sound.
 

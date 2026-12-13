@@ -170,7 +170,7 @@ While the daemon runs, the mixer shows more:
   needs another profile of the sound card (e.g. analog instead of digital), the daemon switches it, and your browser
   keeps playing. A choice that is not there (Buds are off) is dim.
 - **Even loudness** in the details of a channel with [even loudness](loudness.md) turns it on and off, with its profile
-  (`music`, `movies`, `speech`).
+  (`music`, `movies`, `speech`, `night`).
 - **Custom channels** (see [Custom channels](../configuration/channels/custom.md)), e.g. a channel `screen_left` that
   sets the brightness of your left screen, have a cog for an icon and no rows under them: they play no sound. Their
   volume bar sets their value as their fader does, from its `min` (empty bar) to its `max` (full bar), and the value
