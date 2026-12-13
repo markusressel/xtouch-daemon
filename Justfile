@@ -9,6 +9,12 @@ sync:
 test *ARGS:
     uv run pytest -n auto --dist worksteal {{ARGS}}
 
+# run the tests in a random order (pytest-randomly, not a dependency: uv fetches it for the run), to find tests that
+# depend on others; the header prints the seed: `just test-shuffled -n0 --randomly-seed=<seed>` runs that order in
+# one process
+test-shuffled *ARGS:
+    uv run --with pytest-randomly pytest -n auto --dist load {{ARGS}}
+
 # run the tests in parallel with coverage: fails below 92 %, or below 93 % without the GUI's Qt Quick part (gui/quick)
 coverage:
     uv run pytest -n auto --dist worksteal --cov --cov-report=term-missing --cov-report=xml:.build/coverage/coverage.xml

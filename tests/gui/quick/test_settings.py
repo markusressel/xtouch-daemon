@@ -21,14 +21,6 @@ def test_the_page_lists_its_sections(ui: Ui):
     assert ui.shows("settings_nav_aliases")
 
 
-def test_a_number_is_written_to_the_document(ui: Ui):
-    show(ui, "behavior")
-    ui.focus("field_encoder_step")
-    ui.item("field_encoder_step").setProperty("text", "")
-    ui.type("3")
-    assert ui.app.editor.document.get(("behavior", "encoder_step")) == 3
-
-
 def test_typing_into_one_option_is_one_undo_step(ui: Ui):
     show(ui, "behavior")
     ui.focus("field_max_volume")

@@ -68,60 +68,6 @@ def test_markup_names_theme_colors_and_styles_its_links(qapp: Any):
     assert theme.resolveMarkup("@scrim") == colors.scrim
 
 
-CONTROLS = b"""
-import QtQuick
-import QtQuick.Controls
-import XTouch
-import XTouch.Controls
-Window {
-    width: 400; height: 300; visible: true
-    property color ringOn: check.indicator.border.color
-    property color fillOn: check.indicator.color
-    property real ringWidth: check.indicator.border.width
-    property color ringOff: unchecked.indicator.border.color
-    property bool fadeBold: fade.font.bold
-    property int helpFormat: help.textFormat
-    property int helpRichFormat: helpRich.textFormat
-    property color plainIcon: plain.icon.color
-    property color coloredIcon: colored.icon.color
-    Column {
-        CheckBox { id: check; objectName: "check"; text: "On"; checked: true }
-        CheckBox { id: unchecked; objectName: "unchecked"; text: "Off" }
-        Segmented {
-            objectName: "kind"
-            items: [{value: "a", text: "A", checked: true}, {value: "b", text: "B", checked: false, visible: false}]
-        }
-        Card { objectName: "card"; width: 100; Item { implicitHeight: 40 } }
-        FadeText { id: fade; text: "x"; bold: true }
-        HelpText { id: help; text: "x" }
-        HelpText { id: helpRich; text: "x"; rich: true }
-        IconButton { id: plain; iconName: "plus"; tip: "Add" }
-        IconButton { id: colored; iconName: "plus"; tip: "Add"; iconColor: "#ff0000" }
-    }
-}
-"""
-
-
-def controls(ui: Ui) -> QQuickWindow:
-    component = QQmlComponent(ui.engine)
-    component.setData(CONTROLS, QUrl("file:///controls.qml"))
-    window = component.create()
-    assert isinstance(window, QQuickWindow), component.errors()
-    ui.qtbot.waitExposed(window)
-    return window
-
-
-def item(window: QQuickWindow, name: str) -> QQuickItem:
-    """An item by its name, also those a Repeater made (they are children of items, not of objects)."""
-    stack = [window.contentItem()]
-    while stack:
-        current = stack.pop()
-        if current is not None and current.objectName() == name:
-            return current
-        stack.extend(current.childItems() if current is not None else [])
-    raise AssertionError(name)
-
-
 def test_only_a_color_too_pale_for_the_light_surface_gets_an_outline(qapp: Any):
     light, dark = Theme(ThemeMode.LIGHT).lcdEdge, Theme(ThemeMode.DARK).lcdEdge
 

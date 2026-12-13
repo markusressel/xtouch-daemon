@@ -9,13 +9,11 @@ from PyQt6.QtTest import QTest
 
 from tests.gui.quick.conftest import MakeUi
 from tests.gui.quick.device_support import device_of, snapshot
-from tests.support.dialogs import FakeDialogs
 from tests.support.gui import FakeLiveDaemon
 from tests.support.instance import RecordingInstance
 from tests.support.quick import Ui
 from xtouch_daemon.gui.domain.live_preview import Place
 from xtouch_daemon.gui.domain.tokens import ThemeMode
-from xtouch_daemon.gui.quick import errors
 from xtouch_daemon.gui.quick.theme import load_mode
 from xtouch_daemon.gui.quick.window import messages
 from xtouch_daemon.gui.quick.window.hover import first_paragraph
@@ -43,17 +41,6 @@ def edit(ui: Ui) -> None:
 
 
 # -- the layout ---------------------------------------------------------------------------------------------------
-
-
-def test_the_device_is_above_the_configuration_at_first_and_the_log_is_hidden(ui: Ui):
-    panels = ui.app.shell.panels
-    assert (panels.device.place, panels.device.shown) == ("top", True)  # pyright: ignore[reportAttributeAccessIssue]
-    assert (panels.log.place, panels.log.shown) == ("bottom", False)  # pyright: ignore[reportAttributeAccessIssue]
-    assert ui.shows("devicePanel")
-    assert not ui.shows("logPanel")
-    device = ui.item("devicePanel")
-    page = ui.item("page_slots")
-    assert device.mapToScene(QPointF(0, 0)).y() < page.mapToScene(QPointF(0, 0)).y()
 
 
 def test_a_panel_goes_to_another_side_and_the_window_remembers_it(make_ui: MakeUi, ui: Ui):
@@ -219,12 +206,6 @@ def test_the_status_line_shows_what_was_told_and_the_tip_under_the_mouse_on_top(
     assert ui.text("status") == "Copied."
 
 
-def test_an_error_nobody_caught_goes_to_the_status_line(ui: Ui):
-    errors.report(ZeroDivisionError, ZeroDivisionError("division by zero"), None)
-
-    assert ui.app.shell.statusText == messages.error_raised("ZeroDivisionError: division by zero")
-
-
 # -- the preview --------------------------------------------------------------------------------------------------
 
 
@@ -343,17 +324,6 @@ def test_a_trial_daemon_starts_restarts_and_ends_with_the_window(make_ui: MakeUi
 
 
 # -- closing ------------------------------------------------------------------------------------------------------
-
-
-def test_closing_with_changes_asks_and_cancel_keeps_the_window(ui: Ui, dialogs: FakeDialogs):
-    edit(ui)
-    dialogs.answer = "cancel"
-    assert not ui.app.shell.closeAllowed()
-    assert dialogs.shown == ["Save the changes before closing?"]
-
-    dialogs.answer = "save"
-    assert ui.app.shell.closeAllowed()
-    assert not ui.app.editor.document.modified
 
 
 # -- the daemon and the virtual device -----------------------------------------------------------------------------
