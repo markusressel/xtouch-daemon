@@ -3555,6 +3555,11 @@ press it.</p>
 <td>Switches the even loudness of the channel to its next <a href="../../channels/applications/#profiles">profile</a> of <code>loudness_profiles</code>, by default <code>music</code>, <code>movies</code>, <code>speech</code>, <code>night</code>. The LCD shows its name.</td>
 </tr>
 <tr>
+<td><code>choose:&lt;choices&gt;</code></td>
+<td>output, input with <code>choices</code></td>
+<td>Switches to a choice, named by its label: <code>choose:Speaker</code>. With several, each press goes to the next of them: <code>choose:Phones,Speaker</code> switches between your headphones and your speakers and leaves out the other choices. From another choice, it goes back to the one of them chosen last. It works like <a href="../../../reference/commands/#channel"><code>xtouch-daemon channel ... choose</code></a>.</td>
+</tr>
+<tr>
 <td><code>mode:&lt;id&gt;</code></td>
 <td>all</td>
 <td>Picks the mode.</td>
@@ -3604,11 +3609,15 @@ press it.</p>
 <tbody>
 <tr>
 <td><code>press</code></td>
-<td>Lit while the result of the <code>press</code> action is true: for <code>default</code>, the output or input is the default; for <code>profile</code>, the card is in another profile than the first; for <code>launch</code>, the application runs; for <code>mode:</code> and <code>toggle:</code>, the mode or state is on; for <code>talk</code> and <code>mute_others</code>, the button is held; for <code>loudness</code>, the even loudness is on; for <code>loudness_profile</code>, for a moment after a press, while the LCD names the new profile; for <code>{ easyeffects = "..." }</code>, what it switches is on.</td>
+<td>Lit while the result of the <code>press</code> action is true: for <code>default</code>, the output or input is the default; for <code>profile</code>, the card is in another profile than the first; for <code>launch</code>, the application runs; for <code>mode:</code> and <code>toggle:</code>, the mode or state is on; for <code>choose:</code> with several choices, the strip shows one of them but the first, and with one choice, it shows that one; for <code>talk</code> and <code>mute_others</code>, the button is held; for <code>loudness</code>, the even loudness is on; for <code>loudness_profile</code>, for a moment after a press, while the LCD names the new profile; for <code>{ easyeffects = "..." }</code>, what it switches is on.</td>
 </tr>
 <tr>
 <td><code>shown</code></td>
 <td>The strip shows another output or input than the default one (after <code>next</code>).</td>
+</tr>
+<tr>
+<td><code>choice:&lt;choices&gt;</code></td>
+<td>The strip shows one of the choices, named by their labels, e.g. <code>choice:Speaker</code>. For output and input strips with <code>choices</code>.</td>
 </tr>
 <tr>
 <td><code>homeassistant</code></td>

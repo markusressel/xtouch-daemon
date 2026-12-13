@@ -3945,7 +3945,8 @@ guessed (<code>browsr is no channel or pool (did you mean browser?)</code>), and
 lists candidates that can never show and people with no slot to sit on. <code>["auto", "browser"]</code> is such a candidate:
 <code>auto</code> always has something for the slot, so <code>browser</code> below it never comes up.</p>
 <p><code>--diff OLD</code> compares the file with the configuration in the file <code>OLD</code>, e.g. a copy from before an edit. It lists
-the channels that were added, removed or changed, and each slot that shows something else, with the situations in
+the channels that were added or removed, the options of each channel that changed (an entry of <code>choices</code> by its
+label), and each slot that shows something else, with the situations in
 which it does. A change that is the same in several situations is one line that names the first three (<code>--all</code>
 names all of them):</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$ cp ~/.config/xtouch-daemon/config.toml ~/.config/xtouch-daemon/config.before.toml
@@ -3954,8 +3955,9 @@ names all of them):</p>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>...
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>Changes against /home/me/.config/xtouch-daemon/config.before.toml:
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>  channel mic added
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>  slot 3 auto -&gt; mic: when call; call, browser absent
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>  new, shows out, browser, auto, auto, auto, auto, auto, auto: when gaming
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>  channel out changed: solo.press, choices[Phones].max_volume
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>  slot 3 auto -&gt; mic: when call; call, browser absent
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>  new, shows out, browser, auto, auto, auto, auto, auto, auto: when gaming
 </span></code></pre></div>
 <p>A <code>new</code> line is a situation that only the new file has, here the new mode <code>gaming</code>; <code>gone</code> is one that only <code>OLD</code>
 had.</p>
@@ -4168,13 +4170,16 @@ none:</p>
 </span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>browser               40%        loudness music
 </span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>lamp
 </span></code></pre></div>
-<p>With a channel it shows its volume, its even loudness, the <a href="../../configuration/behavior/#boost">boost</a> of its output or input and its <code>choices</code>: <code>*</code> marks the choice it shows, <code>-</code> one that
+<p>With a channel it shows its volume, whether it is muted, its output or input, its even loudness, the
+<a href="../../configuration/behavior/#boost">boost</a> of its output or input and its <code>choices</code>: <code>*</code> marks the choice it shows, <code>-</code> one that
 is not there (Bluetooth headphones that are off):</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>$ xtouch-daemon channel main_output
 </span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>Volume: 50%
-</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>  Phones
-</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>* Speaker
-</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>- Buds
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>Muted: no
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>Device: alsa_output.pci-0000_11_00.4.iec958-stereo
+</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>  Phones
+</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>* Speaker
+</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>- Buds
 </span></code></pre></div>
 <p><code>choose</code> switches the channel to another choice, the same way Select on its strip does: the card switches its
 profile first if the choice needs one, the media of browsers don't pause, and the strip and Home Assistant show the
@@ -4258,7 +4263,7 @@ a pool tells it for its application, person or sound device.</p>
 <tbody>
 <tr>
 <td><code>check-config</code></td>
-<td><code>file</code> (<code>null</code> without a file), <code>valid</code>, <code>channels</code> (per channel its <code>type</code>, <code>description</code> and <code>targets</code>), <code>outcomes</code> (every combination, also without <code>--all</code>: its <code>label</code>, <code>mode</code>, the states <code>on</code>, the <code>flipped</code> channels and pools, and what the <code>slots</code> show), <code>notes</code>. With <code>--diff</code>: <code>diff</code> with the file it compares <code>against</code>, the <code>channels</code> <code>added</code>, <code>removed</code> and <code>changed</code>, and the <code>outcomes</code> that changed (each with <code>label</code>, <code>mode</code>, <code>on</code>, <code>flipped</code>, what the slots showed <code>before</code> and show <code>after</code>, <code>null</code> for a situation one of the files doesn't have, and the numbers of the <code>slots</code> that changed). With <code>--live</code>: <code>live</code>, per finding its <code>kind</code> (<code>no_device</code>, <code>no_card</code>, <code>no_profile</code>, <code>device_without_channel</code>, <code>app_without_channel</code>), <code>message</code> and <code>channel</code> (<code>null</code> for an output, input or application without one). A configuration with a mistake prints <code>valid: false</code> and the <code>error</code>, and exits with 1.</td>
+<td><code>file</code> (<code>null</code> without a file), <code>valid</code>, <code>channels</code> (per channel its <code>type</code>, <code>description</code> and <code>targets</code>), <code>outcomes</code> (every combination, also without <code>--all</code>: its <code>label</code>, <code>mode</code>, the states <code>on</code>, the <code>flipped</code> channels and pools, and what the <code>slots</code> show), <code>notes</code>. With <code>--diff</code>: <code>diff</code> with the file it compares <code>against</code>, the <code>channels</code> <code>added</code>, <code>removed</code> and <code>changed</code>, with the <code>options</code> that changed per channel, and the <code>outcomes</code> that changed (each with <code>label</code>, <code>mode</code>, <code>on</code>, <code>flipped</code>, what the slots showed <code>before</code> and show <code>after</code>, <code>null</code> for a situation one of the files doesn't have, and the numbers of the <code>slots</code> that changed). With <code>--live</code>: <code>live</code>, per finding its <code>kind</code> (<code>no_device</code>, <code>no_card</code>, <code>no_profile</code>, <code>device_without_channel</code>, <code>app_without_channel</code>), <code>message</code> and <code>channel</code> (<code>null</code> for an output, input or application without one). A configuration with a mistake prints <code>valid: false</code> and the <code>error</code>, and exits with 1.</td>
 </tr>
 <tr>
 <td><code>presets</code></td>
