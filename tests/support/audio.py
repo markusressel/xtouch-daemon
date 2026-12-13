@@ -67,6 +67,9 @@ class FakeBackend:
     async def move_capture(self, index: int, source: str, *, raw: bool = False) -> None:
         await self._command("move_capture", index, source, *(("raw",) if raw else ()))
 
+    async def unload_module(self, index: int) -> None:
+        await self._command("unload_module", index)
+
 
 def output(
     name: str = "speaker",

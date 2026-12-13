@@ -41,6 +41,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A loudness filter or a boost that ends, or whose program can't start, starts again after 2 s, then up to 60 s
+  between tries, instead of every 2 s forever, or never after a failed start. Each is in the status line and the
+  metrics like the other parts of the daemon.
+- The daemon repairs what a crash or another program left in the sound server, at the start and after each change:
+  the filter of a daemon that ended without its stop (outside systemd) or a second one of the same name ends, a hold
+  sink of a profile switch whose process ended goes, and a boosted output or input itself goes back to 100 %,
+  unmuted, not the default, without streams of its own. Something that keeps changing it is set back less and less
+  often, with a warning in the log.
 - The unit of `install-service` restarts a daemon that fails again and again after longer waits, up to a minute
   (`RestartSteps=5`, `RestartMaxDelaySec=60`), and gives its shutdown 30 s instead of 90 s (`TimeoutStopSec=30`). Run
   `install-service` again to get them.

@@ -24,13 +24,14 @@ from typing import assert_never
 from haad_mqtt_autodiscovery.entity import MQTTEntity
 
 from xtouch_daemon import __version__
-from xtouch_daemon.audio import boost
+from xtouch_daemon.audio import boost, reconcile
 from xtouch_daemon.audio.backend import AudioBackend
 from xtouch_daemon.audio.boost import Boosts
 from xtouch_daemon.audio.loudness import LOUDNESS_FILE_NAME, LoudnessFilters, Wanted, leveling
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import PW_RECORD
 from xtouch_daemon.audio.model import AudioState
+from xtouch_daemon.audio.reconcile import Reconciler
 from xtouch_daemon.config.audio_strips import AppsStripConfig
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import default_config_path, parse_config, read_config
@@ -328,11 +329,19 @@ class Daemon(Rig):
                 instance.runtime_file().parent,
                 backend,
                 memory=state_dir / LOUDNESS_FILE_NAME if state_dir is not None else None,
+                supervisor=self.supervisor,
             )
         )
         """The loudness filters of the channels with `loudness` (only the device's strips play through them)."""
-        self.boosts = boosts if boosts is not None else Boosts(instance.runtime_file().parent, backend)
+        self.boosts = (
+            boosts
+            if boosts is not None
+            else Boosts(instance.runtime_file().parent, backend, supervisor=self.supervisor)
+        )
         """The boosts of the outputs and inputs of `[boost]`."""
+        self.reconciler = Reconciler(backend, self._owned)
+        """Repairs what is left behind or drifted in the sound server (see `audio.reconcile`)."""
+        self.boosts.on_settled = self.reconciler.poke
         self._boosted: dict[boost.Key, boost.Wanted] = {}
         """The boosts the daemon wants: those of the devices that were there since the configuration came."""
         self._boost_warned: set[boost.Key] = set()
@@ -514,6 +523,10 @@ class Daemon(Rig):
             },
             self.config.loudness,
         )
+
+    def _owned(self) -> reconcile.Wanted:
+        """What the daemon runs in the sound server, for `audio.reconcile`."""
+        return reconcile.Wanted(ours=self.loudness.pids() | self.boosts.pids(), boosts=self.boosts.settled())
 
     def _want_boosts(self, state: AudioState, reload: bool = False) -> None:
         """Runs the boosts of `[boost]` (see `audio.boost.wanted()`); a reload warns again."""
@@ -1106,6 +1119,8 @@ class Daemon(Rig):
         self.close()
         # each step within its deadline, all within STOP_DEADLINE
         steps = Steps(STOP_DEADLINE)
+        # nothing holds the boosted devices at 100 % any more: they get their volume back
+        await steps.step("stopping the repairs", self.reconciler.close(), STEP_TIMEOUT)
         # first, while the sound server is there: the streams go back to the output before their filter ends
         await steps.step("ending the loudness filters", self.loudness.close(), AUDIO_STEP_TIMEOUT)
         # after the loudness filters: their streams went to the boosts
@@ -1148,6 +1163,8 @@ class Daemon(Rig):
         with contained("the boosts following the sound server"):
             self._want_boosts(state)
             self.boosts.update(state)
+        with contained("repairing the sound server"):
+            self.reconciler.update(state)
         was_connected = self.mixer.state.connected
         self.on_state(state)
         self._reality_changed()

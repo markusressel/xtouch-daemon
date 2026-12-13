@@ -136,6 +136,10 @@ class TwinBackend:
         # a twin has no boosts: nothing to move to
         pass
 
+    async def unload_module(self, index: int) -> None:
+        # a twin has no hold sink
+        pass
+
 
 def _kept[T: (Stream, Device)](new: T, **changes: object) -> T:
     return dataclasses.replace(new, **changes)

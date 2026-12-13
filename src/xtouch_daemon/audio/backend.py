@@ -54,6 +54,10 @@ class AudioBackend(Protocol):
         """Lets the recording record the input `source` (a node name)."""
         ...
 
+    async def unload_module(self, index: int) -> None:
+        """Unloads a module of the sound server, and with it its nodes (a hold sink left behind)."""
+        ...
+
 
 class AudioCommandError(Exception):
     """A command the sound server did not carry out, e.g. because the device went away meanwhile."""

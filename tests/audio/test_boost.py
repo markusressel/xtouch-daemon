@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 
 from tests.support.audio import FakeBackend, output, source
-from xtouch_daemon.audio import boost as boost_module
+from xtouch_daemon.audio import filters as filters_module
 from xtouch_daemon.audio.boost import Boosts, Wanted, filter_config, matching, node_name, wanted
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Boost, Direction
+from xtouch_daemon.audio.model import AudioState, Boost, Direction
 from xtouch_daemon.config.boost import BoostConfig
 
 pytestmark = pytest.mark.looptime(False)
@@ -137,29 +137,31 @@ async def test_a_boost_takes_the_volume_holds_the_output_and_gives_it_back(
     bin: Path, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # (the state here never tells that the streams left: no waiting for it)
-    monkeypatch.setattr(boost_module, "LEAVE_TIMEOUT", 0.0)
-    monkeypatch.setattr(boost_module, "LEAVE_SETTLE", 0.0)
+    monkeypatch.setattr(filters_module, "LEAVE_TIMEOUT", 0.0)
+    monkeypatch.setattr(filters_module, "LEAVE_SETTLE", 0.0)
     filters = boosts(bin, backend)
     filters.want({OUT: Wanted(10.0, "Speaker")})
     await until(lambda: (bin / "pipewire.log").exists())
     config = bin / "run" / f"{node_name(SPEAKER)}.conf"
     assert (bin / "pipewire.log").read_text().split() == ["-c", str(config)]
 
-    # its sink came, the output itself at 150 % and the default, a stream pinned to it: 150 % sounds like 102 % with
-    # 10 dB (the volume is cubic), the output goes to 100 %, the boost becomes the default and gets the stream
-    filters.update(boosted(volume=150, default=True, streams=(5,)))
-    await until(lambda: len(backend.calls) == 4)
+    # its sink came, the output itself at 150 % and muted: 150 % sounds like 102 % with 10 dB (the volume is cubic),
+    # the boost takes it; holding the output at 100 % is `audio.reconcile`'s, once the boost settled
+    settled: list[bool] = []
+    filters.on_settled = lambda: settled.append(True)
+    filters.update(boosted(volume=150, muted=True, default=True, streams=(5,)))
+    assert filters.settled() == frozenset()
+    await until(lambda: settled)
     assert backend.calls == [
         ("set_device_volume", Direction.OUTPUT, SPEAKER, 102),
-        ("set_device_volume", Direction.OUTPUT, SPEAKER, 100, "raw"),
-        ("set_default", Direction.OUTPUT, SPEAKER),
-        ("move_stream", 5, SPEAKER),
+        ("set_device_mute", Direction.OUTPUT, SPEAKER, True),
     ]
-    # later something else turns the output itself down: back to 100 %, the boost keeps its volume
+    assert filters.settled() == {OUT}
+    # only once
     backend.calls.clear()
     filters.update(boosted(volume=40))
-    await until(lambda: len(backend.calls) == 1)
-    assert backend.calls == [("set_device_volume", Direction.OUTPUT, SPEAKER, 100, "raw")]
+    await asyncio.sleep(0.05)
+    assert backend.calls == []
 
     # another value: the gain of the running filter, no restart
     filters.want({OUT: Wanted(6.0, "Speaker")})
@@ -182,30 +184,6 @@ async def test_a_boost_takes_the_volume_holds_the_output_and_gives_it_back(
     ]
     assert not filters.runs(*OUT)
     assert not config.exists()
-
-
-def starts(bin: Path) -> int:
-    log = bin / "pipewire.log"
-    return len(log.read_text().splitlines()) if log.exists() else 0
-
-
-async def test_a_boost_starts_again_when_it_ended_and_at_once_with_a_new_sound_server(
-    bin: Path, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(boost_module, "RESTART_DELAY", 0.05)
-    # the first one ends at once, the next one runs
-    log = bin / "pipewire.log"
-    script(bin / "pipewire", f'echo "$@" >> {log}; [ "$(wc -l < {log})" -ge 2 ] && exec sleep 60; exit 3')
-    filters = boosts(bin, backend)
-    filters.update(AudioState())
-    filters.want({OUT: Wanted(10.0, "Speaker")})
-    await until(lambda: starts(bin) == 2)
-    # PipeWire restarted: the filter still runs, but its sink went with the old one: at once, not after the delay
-    monkeypatch.setattr(boost_module, "RESTART_DELAY", 60.0)
-    filters.update(DISCONNECTED)
-    filters.update(AudioState())
-    await until(lambda: starts(bin) == 3)
-    await filters.close()
 
 
 async def test_without_the_plugin_no_boost_runs(

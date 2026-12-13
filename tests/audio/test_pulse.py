@@ -8,7 +8,17 @@ import pytest
 
 from xtouch_daemon.audio import pulse as pulse_module
 from xtouch_daemon.audio.backend import AudioCommandError
-from xtouch_daemon.audio.model import DISCONNECTED, AudioFormat, AudioState, Boost, Card, Direction, Profile
+from xtouch_daemon.audio.model import (
+    DISCONNECTED,
+    AudioFormat,
+    AudioState,
+    Boost,
+    Card,
+    Direction,
+    NodeKind,
+    OwnNode,
+    Profile,
+)
 from xtouch_daemon.audio.pulse import (
     PA_INVALID_INDEX,
     PROFILE_TIMEOUT,
@@ -148,6 +158,7 @@ class FakePulse:
         self.fail: BaseException | None = None
         self.snapshots = 0
         self.replaces_sinks = False
+        self.clients: list[Any] = []
 
     async def __aenter__(self) -> FakePulse:
         return self
@@ -197,6 +208,9 @@ class FakePulse:
         hold.proplist = dict(pair.split("=", 1) for pair in properties.split())
         self.sinks.append(hold)
         return 7
+
+    async def client_list(self) -> list[Any]:
+        return self.clients
 
     async def module_unload(self, index: int) -> None:
         self.calls.append(("unload", index, None))
@@ -493,6 +507,38 @@ async def test_the_loudness_filters_are_neither_outputs_nor_streams_of_applicati
     assert [(s.index, s.sink) for s in state.streams] == [(30, "xtouch_loudness_browser")]
     assert state.filter_of("browser") == state.filters[0]
     assert state.filters[0].sink == pulse.sinks[0].name
+
+
+async def test_a_snapshot_lists_the_nodes_of_the_filters_and_hold_sinks_with_their_processes():
+    pulse = FakePulse()
+    ours = sink(7, "xtouch_loudness_browser")
+    ours.proplist = {"xtouch.loudness": "browser", "client.id": "45"}
+    # of a daemon before, the same name; its client's index (object.serial) is another number than its id
+    left = sink(8, "xtouch_loudness_browser")
+    left.proplist = {"xtouch.loudness": "browser", "client.id": "46"}
+    hold = sink(99, "xtouch_hold")
+    hold.owner_module = 12
+    hold.proplist = {"xtouch.hold.pid": "300"}
+    pulse.sinks = [*pulse.sinks, ours, left, hold]
+    boost = source(9, "xtouch_boost_mic")
+    boost.proplist = {"xtouch.boost": "mic", "client.id": "47"}
+    pulse.sources = [*pulse.sources, boost]
+    pulse.clients = [
+        SimpleNamespace(
+            index=70,
+            proplist={"object.id": "45", "pipewire.sec.pid": "100", "application.process.binary": "pipewire"},
+        ),
+        SimpleNamespace(index=71, proplist={"object.id": "46", "application.process.id": "200"}),
+    ]
+
+    state = await PulseBackend.snapshot(pulse)
+
+    assert state.nodes == (
+        OwnNode(NodeKind.LOUDNESS, "xtouch_loudness_browser", 100, program="pipewire"),
+        OwnNode(NodeKind.LOUDNESS, "xtouch_loudness_browser", 200),
+        OwnNode(NodeKind.HOLD, "xtouch_hold", 300, module=12),
+        OwnNode(NodeKind.BOOST, "xtouch_boost_mic", None),
+    )
 
 
 async def test_the_mixer_reads_ports_media_and_the_volume_of_recordings_and_changes_them():

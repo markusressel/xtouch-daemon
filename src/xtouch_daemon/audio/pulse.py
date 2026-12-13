@@ -30,6 +30,8 @@ from xtouch_daemon.audio.model import (
     Card,
     Device,
     Direction,
+    NodeKind,
+    OwnNode,
     Port,
     Profile,
     Stream,
@@ -331,6 +333,56 @@ def _boost_of(info: Any) -> str | None:
     return getattr(info, "proplist", {}).get(BOOST_PROPERTY) or None
 
 
+def _hold_pid(sink: Any) -> int | None:
+    """The process that loaded a hold sink (`HOLD_PID`), None for one without it (of an older version)."""
+    pid = getattr(sink, "proplist", {}).get(HOLD_PID, "")
+    return int(pid) if pid.isdigit() else None
+
+
+def _pid_of(client: Any) -> int | None:
+    """The process of a client of the sound server: the one PipeWire checked, else the one the client tells."""
+    properties = getattr(client, "proplist", {})
+    for key in ("pipewire.sec.pid", "application.process.id"):
+        if (pid := properties.get(key, "")).isdigit():
+            return int(pid)
+    return None
+
+
+async def _own_nodes(pulse: Any, sinks: list[Any], sources: list[Any]) -> tuple[OwnNode, ...]:
+    """
+    The nodes of the daemon's filters and hold sinks (see `OwnNode`): `sources` without the monitors. The clients
+    are asked for only when there is a filter: its node tells the id of its client in PipeWire (`client.id`), whose
+    index in the PulseAudio interface is another number (`object.serial`).
+    """
+    found: list[tuple[NodeKind, Any]] = []
+    for node in (*sinks, *sources):
+        if node.name == HOLD_SINK:
+            found.append((NodeKind.HOLD, node))
+        elif _is_filter(node):
+            found.append((NodeKind.LOUDNESS, node))
+        elif _boost_of(node):
+            found.append((NodeKind.BOOST, node))
+    clients: dict[str, Any] = {}
+    if any(kind != NodeKind.HOLD for kind, _ in found):
+        clients = {
+            client.proplist.get("object.id", ""): client
+            for client in await pulse.client_list()
+            if isinstance(getattr(client, "proplist", None), dict)
+        }
+    result: list[OwnNode] = []
+    for kind, node in found:
+        properties = getattr(node, "proplist", {})
+        if kind == NodeKind.HOLD:
+            module = getattr(node, "owner_module", None)
+            owner = module if isinstance(module, int) and module != PA_INVALID_INDEX else None
+            result.append(OwnNode(kind, node.name, _hold_pid(node), module=owner))
+            continue
+        client = clients.get(properties.get("client.id", ""))
+        program = client.proplist.get("application.process.binary") if client is not None else None
+        result.append(OwnNode(kind, node.name, _pid_of(client) if client is not None else None, program=program))
+    return tuple(result)
+
+
 def _stays(info: Any) -> bool:
     """
     Whether a stream stays where it plays in a profile switch: the stream of a boost, or another one that must never
@@ -560,11 +612,11 @@ class PulseBackend:
 
     def _left_behind(self, sink: Any) -> bool:
         """Whether a hold sink is one nobody switches with: of a process that ended, or of this one."""
-        pid = getattr(sink, "proplist", {}).get(HOLD_PID, "")
-        if not pid.isdigit():
+        pid = _hold_pid(sink)
+        if pid is None:
             return self._clears_unmarked_holds
         # this process: a switch whose connection was lost (a new one starts only on the new connection)
-        return int(pid) == os.getpid() or not self._alive(int(pid))
+        return pid == os.getpid() or not self._alive(pid)
 
     async def _clear_hold(self, pulse: Any) -> None:
         """
@@ -719,6 +771,7 @@ class PulseBackend:
                 *_boosts(Direction.OUTPUT, sinks, sink_inputs, default_output),
                 *_boosts(Direction.INPUT, sources, source_outputs, default_input),
             ),
+            nodes=await _own_nodes(pulse, sinks, [source for source in sources if not _is_monitor(source)]),
         )
 
     # -- commands -------------------------------------------------------------------------------------------------
@@ -916,6 +969,9 @@ class PulseBackend:
             await pulse.module_unload(module)
         except PULSE_ERRORS as e:
             _LOGGER.warning(f"the hold sink stays: {describe(e)}")
+
+    async def unload_module(self, index: int) -> None:
+        await self._call(f"unloading module #{index}", self._connected().module_unload(index))
 
     async def set_stream_volume(self, index: int, percent: int) -> None:
         info = await self._stream_info(index)
