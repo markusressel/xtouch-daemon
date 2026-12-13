@@ -147,14 +147,17 @@ def device_matches(device: str, pattern: str) -> bool:
 
 def owner_of(scene: Scene, app: str) -> str | None:
     """The first `apps` channel (in the order of the file) whose `match` takes the application."""
-    return next(
-        (
-            name
-            for name, channel in scene.channels.items()
-            if channel.type == "apps" and app_matches(app, channel.streams)
-        ),
-        None,
-    )
+    key = ("owner_of", app)
+    if key not in scene.memo:
+        scene.memo[key] = next(
+            (
+                name
+                for name, channel in scene.channels.items()
+                if channel.type == "apps" and app_matches(app, channel.streams)
+            ),
+            None,
+        )
+    return scene.memo[key]
 
 
 def pool_of_app(scene: Scene, app: str) -> str | None:
@@ -186,10 +189,14 @@ def excluded(scene: Scene, app: str) -> bool:
     Whether `apps` and `auto` never take it: `[pool.apps] exclude`, a pool of applications of your own takes it, or a
     channel with `in_pool = false` has it.
     """
-    if app_matches(app, expand(scene.apps.exclude, Kind.STREAMS)) or pool_of_app(scene, app) is not None:
-        return True
-    owner = owner_of(scene, app)
-    return owner is not None and not scene.channels[owner].in_pool
+    key = ("excluded", app)
+    if key not in scene.memo:
+        if app_matches(app, expand(scene.apps.exclude, Kind.STREAMS)) or pool_of_app(scene, app) is not None:
+            scene.memo[key] = True
+        else:
+            owner = owner_of(scene, app)
+            scene.memo[key] = owner is not None and not scene.channels[owner].in_pool
+    return scene.memo[key]
 
 
 def present_now(name: str, channel: ChannelConfig, observation: Observation, taken: tuple[str, ...] = ()) -> bool:
