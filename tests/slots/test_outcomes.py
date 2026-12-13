@@ -8,7 +8,7 @@ from tests.support.paths import DOCS
 from tests.support.slots import attendees, example, scene
 from xtouch_daemon.slots.inputs import Observation
 from xtouch_daemon.slots.model import DEFAULT
-from xtouch_daemon.slots.outcomes import Outcome, Situation, outcomes, situation_now, states_for, table
+from xtouch_daemon.slots.outcomes import Outcome, Situation, changes, outcomes, situation_now, states_for, table
 from xtouch_daemon.slots.simulation import Simulation
 from xtouch_daemon.slots.states import Override
 
@@ -115,3 +115,16 @@ apps = ["mpv"]
     assert situation_now(read, simulation.states, simulation.present, result) == Situation(
         "default", frozenset({"night"}), frozenset({"alice"})
     )
+
+
+def test_changes_leave_out_what_a_new_channel_changes_only_while_present() -> None:
+    before = scene('[channel.out]\ntype = "output"\n[state.call]\napps = ["mumble"]\n[slots]\n1 = "out"\n')
+    after = scene(
+        '[channel.out]\ntype = "output"\n[channel.spotify]\ntype = "apps"\nmatch = ["spotify"]\nlabel = "Spotify"\n'
+        '[state.call]\napps = ["mumble"]\n[state.gaming]\nmode = true\n'
+        '[slots]\n1 = "out"\n2 = ["spotify if present", "auto"]\n3 = ["out if gaming", "auto"]\n'
+    )
+    # absent, a new channel shows what the file without it showed
+    assert [(change.label, change.before is None, change.slots) for change in changes(before, after)] == [
+        ("default", False, (2,))
+    ]
