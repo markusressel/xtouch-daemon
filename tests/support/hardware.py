@@ -15,9 +15,9 @@ class RecordingSurface(Surface):
         super().__init__()
         self.sent: list[bytes] = []
 
-    def send(self, message: bytes) -> None:
+    def send(self, message: bytes, tell: bool = True) -> None:
         self.sent.append(message)
-        super().send(message)
+        super().send(message, tell)
 
     async def run(self) -> None:
         # never looks for the real device, which may be plugged in where the tests run

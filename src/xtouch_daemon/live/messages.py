@@ -111,19 +111,6 @@ def fader_now(state: StripState, now: float) -> float | None:
     return position / scale
 
 
-def steady(states: tuple[StripState, ...]) -> tuple[StripState, ...]:
-    """
-    What `states` tell apart from where their glides are now: two that differ only in that need not be sent, as the
-    GUI draws the glide.
-    """
-    return tuple(
-        state
-        if state.glide is None
-        else dataclasses.replace(state, fader=None, glide=dataclasses.replace(state.glide, at=0.0, velocity=0.0))
-        for state in states
-    )
-
-
 def moving(state: StripState, now: float) -> bool:
     """Whether something of `state` still moves by itself at `now`: its meter falls, or its fader glides."""
     if state.meter_at is not None and meter_now(state, now) > 0:

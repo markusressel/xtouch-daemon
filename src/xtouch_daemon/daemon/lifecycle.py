@@ -11,7 +11,6 @@ is loaded again.
 import asyncio
 import collections
 import contextlib
-import dataclasses
 import logging
 import os
 import signal
@@ -75,7 +74,6 @@ from xtouch_daemon.live.messages import (
     StartTest,
     TwinView,
     fingerprint,
-    steady,
     text_hash,
 )
 from xtouch_daemon.live.server import LiveServer, strip_states, voip_state
@@ -214,7 +212,7 @@ class TwinSession:
     seen: float
     """When the client sent its last request for it (the time of the event loop)."""
     last: TwinView | None = None
-    """What the client was sent last, `steady()`: a view that tells nothing else is not sent."""
+    """What the client was sent last: the same view again is not sent."""
     due: bool = False
     """Whether a view goes out once the event loop is through with what it does now."""
 
@@ -835,10 +833,9 @@ class Daemon(Rig):
         view = session.twin.view()
         if view is None:
             return
-        view_steady = dataclasses.replace(view, strips=steady(view.strips))
-        if view_steady == session.last:
+        if view == session.last:
             return
-        session.last = view_steady
+        session.last = view
         self.live.tell_view(client, view)
 
     def _reality_changed(self) -> None:

@@ -303,11 +303,23 @@ class Surface:
 
     # -- sending ------------------------------------------------------------------------------------------------
 
-    def send(self, message: bytes) -> None:
-        self.mirror.receive(message, time.monotonic())
+    def send(self, message: bytes, tell: bool = True) -> None:
+        """
+        Sends a message to the device (and to the mirror). `tell` False keeps it from the live view: a tick of a glide
+        it knows already, which the GUI draws by itself (see `Strip.step()`).
+        """
+        self.mirror.receive(message, self.now())
         if self._midi is not None:
             self._midi.write(message)
-        self.on_change()
+        if tell:
+            self.on_change()
+
+    def now(self) -> float:
+        """
+        The clock of the mirror and of the live view: `time.monotonic()`, the same in the GUI on this machine, which
+        draws what moves by itself from the times it is told.
+        """
+        return time.monotonic()
 
     def send_colors(self) -> None:
         self.send(
