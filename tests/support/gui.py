@@ -18,8 +18,16 @@ from xtouch_daemon.gui.domain.voip import CLIENTS, NO_PLUGIN
 from xtouch_daemon.gui.quick.device.geometry import ENCODER, RING_RADII, ring_angle
 from xtouch_daemon.gui.quick.pages.settings_support import PluginInstaller
 from xtouch_daemon.homeassistant.client import Fetched, HomeAssistantError
-from xtouch_daemon.live.codec import decode_request, encode, encode_log
-from xtouch_daemon.live.messages import LogLines, Request, Snapshot, StartStream, StripState
+from xtouch_daemon.live.codec import decode_request, encode, encode_event, encode_log
+from xtouch_daemon.live.messages import (
+    LogLines,
+    Request,
+    Snapshot,
+    StartStream,
+    StreamEvent,
+    StreamSnapshot,
+    StripState,
+)
 from xtouch_daemon.voip import mumble
 
 CONFIG = """\
@@ -105,6 +113,9 @@ class FakeLiveDaemon:
         self.clients: list[QLocalSocket] = []
         self.requests: list[Request] = []
         """What the window asked for, in order."""
+        self.streams = False
+        """Whether it answers `StartStream` with the stream (from the last snapshot sent), else whole snapshots only."""
+        self.last: Snapshot | None = None
         self.server.newConnection.connect(self._connected)
 
     @property
@@ -121,9 +132,11 @@ class FakeLiveDaemon:
     def _read(self, client: QLocalSocket) -> None:
         while client.canReadLine():
             request = decode_request(bytes(client.readLine().data()))
-            # it sends whole snapshots only: the window follows them as before
             if not isinstance(request, StartStream):
                 self.requests.append(request)
+            elif self.streams and self.last is not None:
+                client.write(encode_event(StreamSnapshot("test", 0, self.last)))
+                client.flush()
 
     def send_line(self, line: bytes) -> None:
         for client in self.clients:
@@ -131,7 +144,11 @@ class FakeLiveDaemon:
             client.flush()
 
     def send(self, snapshot: Snapshot) -> None:
+        self.last = snapshot
         self.send_line(encode(snapshot))
+
+    def send_event(self, event: StreamEvent) -> None:
+        self.send_line(encode_event(event))
 
     def send_log(self, lines: LogLines) -> None:
         self.send_line(encode_log(lines))

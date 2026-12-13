@@ -383,7 +383,7 @@ class Daemon(Rig):
                 self.on_client_closed,
                 self.devices_seen.known,
                 log,
-                strips=lambda: strip_states(self.surface, time.monotonic()),
+                strips=lambda: strip_states(self.surface, self.surface.now()),
             )
             if live_socket is not None
             else None
@@ -1233,7 +1233,7 @@ class Daemon(Rig):
             device=self.surface.connected,
             sound_server=self.mixer.state.connected,
             mqtt=None if self.bridge is None else self.bridge.connected,
-            strips=strip_states(self.surface, time.monotonic()),
+            strips=strip_states(self.surface, self.surface.now()),
             mqtt_state=None if self.bridge is None else mqtt_state(self.bridge),
             daemon_version=__version__,
             daemon_code=self.code,

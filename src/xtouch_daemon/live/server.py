@@ -62,7 +62,12 @@ nothing without a limit.
 
 
 STALL = 5.0
-"""Seconds a client of the stream may take to read what was sent to it, before it is dropped."""
+"""
+Seconds a client of the stream may stay behind (more than STREAM_BUFFER waits for it) before it is dropped. One that
+reads nothing at all first fills the buffer of its socket in the kernel (some 200 KB, a minute of meters).
+"""
+STREAM_BUFFER = 16 * 1024
+"""Bytes that may wait for a client of the stream; beyond them its events wait in its `StreamQueue`."""
 
 
 @dataclass
@@ -74,7 +79,9 @@ class StreamQueue:
     """
 
     pending: dict[Hashable, bytes] = field(default_factory=dict[Hashable, bytes])
-    wake: asyncio.Event = field(default_factory=asyncio.Event)
+    behind: bool = False
+    """Whether the client is behind: what is queued waits until it caught up (see `LiveServer._pump()`)."""
+    caught_up: asyncio.Event = field(default_factory=asyncio.Event)
     task: asyncio.Task[None] | None = None
 
     def put(self, key: Hashable, line: bytes) -> None:
@@ -83,7 +90,11 @@ class StreamQueue:
             self.pending.clear()
         self.pending.pop(key, None)
         self.pending[key] = line
-        self.wake.set()
+
+    def take(self) -> list[bytes]:
+        lines = list(self.pending.values())
+        self.pending.clear()
+        return lines
 
 
 def _color_name(color: Color) -> str:
@@ -309,11 +320,26 @@ class LiveServer:
             line = encode_event(event)
             for queue in self._streams.values():
                 queue.put(key, line)
+        for client, queue in list(self._streams.items()):
+            self._flush(client, queue)
+
+    def _flush(self, client: asyncio.StreamWriter, queue: StreamQueue) -> None:
+        """
+        Writes what waits for the client at once, so it comes in order with the replies and views written meanwhile;
+        unless it is behind: then `_pump()` writes it once it caught up.
+        """
+        if queue.behind or not queue.pending:
+            return
+        client.writelines(queue.take())
+        if client.transport.get_write_buffer_size() > STREAM_BUFFER:
+            queue.behind = True
+            queue.caught_up.set()
 
     def _start_stream(self, client: asyncio.StreamWriter, request: StartStream) -> Reply | None:
         """The client gets the stream: the whole snapshot now, then the events (again from a snapshot if it streams)."""
-        if request.version < STREAM_VERSION:
-            return Reply("error", False, f"The daemon streams version {STREAM_VERSION}")
+        if request.version != STREAM_VERSION:
+            # it reads whole snapshots on
+            return Reply("error", False, f"The daemon streams version {STREAM_VERSION} only")
         # the clients of the stream catch up first, so that the snapshot is where they all are
         snapshot = self._snapshot()
         self._latest = snapshot
@@ -321,27 +347,33 @@ class LiveServer:
         queue = self._streams.get(client)
         if queue is None:
             queue = self._streams[client] = StreamQueue()
+            client.transport.set_write_buffer_limits(high=STREAM_BUFFER)
             queue.task = spawn(self._pump(client, queue), "a client of the live view stream")
         queue.put("snapshot", encode_event(self._source.whole()))
+        self._flush(client, queue)
         return None
 
     async def _pump(self, client: asyncio.StreamWriter, queue: StreamQueue) -> None:
-        """Writes what waits for the client, as fast as it reads; what comes meanwhile replaces what it changes."""
+        """
+        While the client is behind, waits until it read what was written (at most STALL), then writes what waits for
+        it, of which a newer event replaced what it changes meanwhile.
+        """
         try:
             while True:
-                await queue.wake.wait()
-                queue.wake.clear()
-                while queue.pending:
-                    lines = list(queue.pending.values())
-                    queue.pending.clear()
-                    client.writelines(lines)
-                    async with asyncio.timeout(STALL):
-                        await client.drain()
+                await queue.caught_up.wait()
+                queue.caught_up.clear()
+                async with asyncio.timeout(STALL):
+                    await client.drain()
+                queue.behind = False
+                self._flush(client, queue)
         except TimeoutError:
             self._drop(client)
         except ConnectionError:
-            # it is gone: `_serve` ends it
+            # it is gone: `_serve` ends the connection
             pass
+        finally:
+            if self._streams.get(client) is queue:
+                self._end_stream(client)
 
     def _end_stream(self, client: asyncio.StreamWriter) -> None:
         queue = self._streams.pop(client, None)

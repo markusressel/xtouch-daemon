@@ -4,10 +4,14 @@ The live view of the running daemon on the drawing of the device in Qt Quick.
 
 from pathlib import Path
 
+from pytestqt.qtbot import QtBot
+
 from tests.gui.quick.conftest import MakeUi
 from tests.gui.quick.device_support import device_of, drawing_of, snapshot
 from tests.support.gui import FakeLiveDaemon, strip_state
 from tests.support.instance import RecordingInstance
+from xtouch_daemon.gui.quick.live_view import LiveView
+from xtouch_daemon.live.messages import FEATURES, Snapshot, StripChanged
 from xtouch_daemon.system.instance import Instance
 
 
@@ -77,3 +81,24 @@ def test_the_live_view_ends_with_the_daemon(make_ui: MakeUi, live_daemon: FakeLi
     assert shell.live.snapshot is None
     assert device.liveStatus["text"] == "No daemon"
     assert not device.testVisible
+
+
+def test_the_live_view_follows_the_stream_of_a_daemon_that_offers_it(qtbot: QtBot, live_daemon: FakeLiveDaemon) -> None:
+    live_daemon.streams = True
+    live = LiveView(live_daemon.path)
+    shown: list[Snapshot | None] = []
+    live.changed.connect(shown.append)
+    live.connect_to_daemon()
+    qtbot.waitUntil(lambda: bool(live_daemon.clients))
+    strips = tuple(strip_state(("", "")) for _ in range(8))
+    live_daemon.send(Snapshot("abc", True, True, None, strips, features=FEATURES))
+    # it asked for the stream, and got its snapshot
+    qtbot.waitUntil(lambda: len(shown) == 2)
+
+    live_daemon.send_event(StripChanged("test", 1, 2, strip_state(("Mic", "40%"))))
+    qtbot.waitUntil(lambda: len(shown) == 3)
+
+    assert live.snapshot is not None
+    assert live.snapshot.strips[2].text == ("Mic", "40%")
+    assert live.snapshot.strips[1] == strips[1]
+    live.disconnect_from_daemon()

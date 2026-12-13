@@ -70,11 +70,12 @@ whole. A client that asks for the stream gets only what changed (`live/stream.py
   daemon takes it from any client, as it tells nothing a snapshot doesn't. A daemon from before offers nothing, so
   a newer GUI gets whole snapshots from it; a GUI from before never asks, so it gets whole snapshots from a newer
   daemon. The lines of the stream carry `"version": 3`, which a client from before skips like any line of another
-  version.
+  version. A client that asks for another version gets an error reply and whole snapshots on, so a newer GUI
+  falls back to them.
 - **The events.** One JSON line each, with `"stream"` for its kind, `generation` and `seq`:
     - `snapshot`: the whole state (`StreamSnapshot`), first, and again with every new `generation`;
     - `strip`: the whole state of one strip (`StripChanged`, `index` from 0), when it changed other than in its
-      meter or where its glide is now (`steady()`);
+      meter (a glide is told from its tick, so it changes only with its course);
     - `meters`: the level of each meter and when it was set, `[[level, meter_at], ...]` (`MetersChanged`), about
       250 bytes;
     - `part`: one part of the snapshot (`PartChanged`) with its fields by name: `slots` (the slots and `simulated`),
@@ -89,11 +90,13 @@ whole. A client that asks for the stream gets only what changed (`live/stream.py
   events up; a client may see gaps (see below). A `Follower` (the client's side) that gets an event of another
   generation, or one whose `seq` isn't higher than the last, asks for the stream again and gets a new snapshot. On
   one connection that doesn't happen, unless a daemon is wrong.
-- **A queue per client.** The events wait in a `StreamQueue` while the client reads what was sent before (the
-  socket's buffer is full). A newer event of the same key replaces the waiting one and goes to the end: the meters,
-  a strip by its index, a part by its name; a `snapshot` replaces everything. So the queue stays short however slow
-  the client is, and it gets the newest state of each part. Only a client that reads nothing for `STALL` (5 s) is
-  dropped.
+- **Written at once, queued while behind.** The events go to the client as soon as they are made, in order with
+  the replies, views and log lines written around them. Only while more than `STREAM_BUFFER` (16 KB) waits for the
+  client do they wait in its `StreamQueue`, until it read that (`_pump()`). A newer event of the same key replaces
+  the waiting one and goes to the end: the meters, a strip by its index, a part by its name; a `snapshot` replaces
+  everything. So the queue stays short however slow the client is, and it gets the newest state of each part. A
+  client that stays behind for `STALL` (5 s) is dropped. One that reads nothing at all fills the buffer of its socket
+  in the kernel first (some 200 KB, about a minute of meters), so it goes after a minute or so.
 - **Put together again.** `LiveView` (the window and the mixer) hands every line to its `Follower`, which applies
   the events to its last snapshot (`dataclasses.replace`) and hands on a whole `Snapshot`, as before: nothing
   after `LiveView` knows the stream. The CLI reads whole snapshots.

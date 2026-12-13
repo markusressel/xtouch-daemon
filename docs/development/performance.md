@@ -55,22 +55,22 @@ with the digits of the times in the lines):
 
 | Scenario | Client | Snapshots built (whole / strips) | Lines sent | Bytes sent | CPU time |
 |---|---|---|---|---|---|
-| A volume that glides a fader | none | | | | 9 ms |
-| | snapshots | 5 / 0 | 2 | 16 209 | 12 ms |
-| | stream | 5 / 0 | 3 | 2 521 | 11 ms |
-| A mode switch | none | | | | 10 ms |
-| | snapshots | 6 / 0 | 4 | 32 442 | 15 ms |
-| | stream | 6 / 0 | 18 | 14 560 | 14 ms |
-| 10 s of sound on every strip | none | | | | 35 ms |
-| | snapshots | 12 / 100 | 100 | 815 409 | 96 ms |
-| | stream | 12 / 100 | 100 | 26 426 | 67 ms |
+| A volume that glides a fader | none | | | | 8 ms |
+| | snapshots | 3 / 0 | 2 | 16 209 | 11 ms |
+| | stream | 3 / 0 | 3 | 2 521 | 11 ms |
+| A mode switch | none | | | | 9 ms |
+| | snapshots | 4 / 0 | 4 | 32 442 | 14 ms |
+| | stream | 4 / 0 | 18 | 14 560 | 14 ms |
+| 10 s of sound on every strip | none | | | | 34 ms |
+| | snapshots | 12 / 100 | 100 | 815 431 | 92 ms |
+| | stream | 12 / 100 | 100 | 26 457 | 67 ms |
 
 "none" is the rest of the daemon, without a client: what is above it is the live view's, with the client that reads
-and decodes. While sound plays, the live view costs a client of whole snapshots about 60 ms in 10 s, a client of the
-stream about 32 ms, with 3 % of the bytes. Before:
+and decodes. While sound plays, the live view costs a client of whole snapshots about 58 ms in 10 s, a client of the
+stream about 33 ms, with 3 % of the bytes. Before:
 
-- a glide built a snapshot at every tick of its motor: a volume change built 52 instead of 5, and sent 7 lines
-  instead of 2 (the ramp of its ease-in changed at each tick); a mode switch built 52 instead of 6;
+- a glide built a snapshot at every tick of its motor: a volume change built 52 instead of 3, and sent 7 lines
+  instead of 2 (the ramp of its ease-in changed at each tick); a mode switch built 52 instead of 4;
 - every level of a meter built the whole snapshot (112 in the 10 s of sound), not only the strips.
 
 ## Comparing with a baseline

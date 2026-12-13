@@ -608,7 +608,9 @@ async def test_a_client_of_the_stream_that_does_not_read_is_dropped(
     async def stuck() -> None:
         await asyncio.Event().wait()
 
+    # it read nothing of what the server wrote: the next snapshot waits until it did
     monkeypatch.setattr(client, "drain", stuck)
+    monkeypatch.setattr(client.transport, "get_write_buffer_size", lambda: server_module.STREAM_BUFFER + 1)
     loop = asyncio.get_running_loop()
     start = loop.time()
     writer.write(encode_request(StartStream()))
@@ -619,6 +621,91 @@ async def test_a_client_of_the_stream_that_does_not_read_is_dropped(
     assert loop.time() - start == server_module.STALL
     assert server.clients == set()
     assert "Dropping a live view client that does not keep up" in caplog.text
+    writer.close()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+
+
+async def connect_stream(server: LiveServer) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
+    """A client of the stream, past its snapshot."""
+    reader, writer = await asyncio.open_unix_connection(server.path)
+    await reader.readline()
+    writer.write(encode_request(StartStream()))
+    assert isinstance(decode_message(await reader.readline()), StreamSnapshot)
+    return reader, writer
+
+
+async def test_a_client_that_asks_for_another_version_of_the_stream_keeps_whole_snapshots(
+    surface: RecordingSurface, socket_dir: Path
+) -> None:
+    server = LiveServer(socket_dir / "live.sock", lambda: snapshot_of(surface))
+    surface.on_change = server.changed
+    task = await serve(server)
+    reader, writer = await asyncio.open_unix_connection(server.path)
+    await reader.readline()
+
+    writer.write(encode_request(StartStream(version=4)))
+    reply = decode_message(await reader.readline())
+    assert isinstance(reply, Reply)
+    assert not reply.ok
+    surface.strips[0].set_text(0, "Mic")
+    assert isinstance(decode_message(await asyncio.wait_for(reader.readline(), 1)), Snapshot)
+
+    writer.close()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+
+
+async def test_the_events_of_the_stream_go_out_before_what_is_told_after_them(
+    surface: RecordingSurface, socket_dir: Path
+) -> None:
+    server = LiveServer(socket_dir / "live.sock", lambda: snapshot_of(surface))
+    surface.on_change = server.changed
+    task = await serve(server)
+    reader, writer = await connect_stream(server)
+    (client,) = server.clients
+
+    surface.strips[0].set_text(0, "Mic")
+    asyncio.get_running_loop().call_soon(server.tell, client, Reply("ended", True, "the preview ended"))
+
+    assert isinstance(decode_message(await asyncio.wait_for(reader.readline(), 1)), StripChanged)
+    assert isinstance(decode_message(await asyncio.wait_for(reader.readline(), 1)), Reply)
+    writer.close()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+
+
+async def test_the_events_for_a_client_that_is_behind_wait_and_the_newest_replace_them(
+    surface: RecordingSurface, socket_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server = LiveServer(socket_dir / "live.sock", lambda: snapshot_of(surface))
+    surface.on_change = server.changed
+    task = await serve(server)
+    reader, writer = await connect_stream(server)
+    (client,) = server.clients
+    waiting = [server_module.STREAM_BUFFER + 1]
+    read = asyncio.Event()
+
+    async def drain() -> None:
+        await read.wait()
+        waiting[0] = 0
+
+    monkeypatch.setattr(client, "drain", drain)
+    monkeypatch.setattr(client.transport, "get_write_buffer_size", lambda: waiting[0])
+    surface.strips[0].set_text(0, "A")
+    assert isinstance(decode_message(await asyncio.wait_for(reader.readline(), 1)), StripChanged)
+
+    # behind: the next ones wait, and the newest of the strip replaces the one before
+    for text in ("B", "C"):
+        surface.strips[0].set_text(0, text)
+        await asyncio.sleep(0.1)
+    read.set()
+
+    change = decode_message(await asyncio.wait_for(reader.readline(), 1))
+    assert isinstance(change, StripChanged)
+    assert change.strip.text[0] == "C"
+    with pytest.raises(TimeoutError):
+        await asyncio.wait_for(reader.readline(), 0.1)
     writer.close()
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
