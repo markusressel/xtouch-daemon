@@ -1854,6 +1854,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-live-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The live view
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#comparing-with-a-baseline" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3153,6 +3164,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-live-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The live view
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#comparing-with-a-baseline" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3325,6 +3347,9 @@ it costs or saves:</p>
   switch and a reload: their time, and how often each ran the slot resolver, built a snapshot for the GUI, sent a
   MIDI message, sent a command to the sound server or started a meter capture;</li>
 <li>building and encoding one snapshot of the live view;</li>
+<li>the live view with one client connected, in virtual time (so the counts are exact): a volume change that makes
+  a fader glide, a mode switch, and 10 s of sound on every strip. For each: the snapshots built, the lines and
+  bytes the client got, and the CPU time of the process (the daemon and the client that reads);</li>
 <li>a snapshot of the sound server with 40 streams: its time and its pulsectl calls.</li>
 </ul>
 </li>
@@ -3332,6 +3357,60 @@ it costs or saves:</p>
 <p>The counts are exact and the same on every machine. The times depend on the machine and on what else runs on it
 (each is the fastest or the median of several runs): compare them only with a run on the same machine, ideally an idle
 one. A count that is not a whole number is an average, e.g. a step of the slots that came during the meter ticks.</p>
+<h2 id="the-live-view">The live view<a class="headerlink" href="#the-live-view" title="Permanent link">&para;</a></h2>
+<p>Every change of what the GUI shows builds a snapshot of the whole daemon and sends it, if it tells something new
+(<a href="../architecture/live-view/">Live view</a>). The scenarios of the live view, before and after a glide stopped building
+a snapshot at every tick of its motor (one run; the CPU times vary by a few ms between runs, the bytes by a few with the digits of the times in the
+lines):</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Snapshots built</th>
+<th>Lines sent</th>
+<th>Bytes sent</th>
+<th>CPU time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A volume that glides a fader, before</td>
+<td>52</td>
+<td>7</td>
+<td>56 905</td>
+<td>79 ms</td>
+</tr>
+<tr>
+<td>... after</td>
+<td>3</td>
+<td>2</td>
+<td>16 191</td>
+<td>11 ms</td>
+</tr>
+<tr>
+<td>A mode switch, before</td>
+<td>52</td>
+<td>9</td>
+<td>73 999</td>
+<td>30 ms</td>
+</tr>
+<tr>
+<td>... after</td>
+<td>4</td>
+<td>4</td>
+<td>32 406</td>
+<td>13 ms</td>
+</tr>
+<tr>
+<td>10 s of sound on every strip, before and after</td>
+<td>112</td>
+<td>100</td>
+<td>814 478</td>
+<td>105 ms</td>
+</tr>
+</tbody>
+</table>
+<p>While sound plays, every new level of a meter sends the whole snapshot, about 8 KB, 10 times a second.</p>
 <h2 id="comparing-with-a-baseline">Comparing with a baseline<a class="headerlink" href="#comparing-with-a-baseline" title="Permanent link">&para;</a></h2>
 <p><code>just bench --save</code> keeps the run in <code>.build/bench.json</code>; every later <code>just bench</code> prints the change of each measure
 against it. To measure a change, save a baseline before it (e.g. on <code>main</code>), then run <code>just bench</code> with the change.

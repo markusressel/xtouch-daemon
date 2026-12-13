@@ -3359,7 +3359,7 @@ that on the Unix socket <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> (mode 0
 <h2 id="snapshots">Snapshots<a class="headerlink" href="#snapshots" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Whole states, one JSON line each.</strong> A client gets the whole state when it connects and again whenever something
-  changed. A line is about 2 KB; a state rather than changes means a client that connects late or misses one needs
+  changed. A line is about 8 KB; a state rather than changes means a client that connects late or misses one needs
   nothing else. <code>version</code> changes when a line means something else; new fields are optional with a default, so they
   keep it.</li>
 <li><strong>Pushed, not polled.</strong> Nothing runs on a timer: what changes a snapshot calls <code>LiveServer.changed()</code> (the
@@ -3369,11 +3369,19 @@ that on the Unix socket <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> (mode 0
   things change. One that tells nothing new (see below) is not sent. The views of the twins go out the same way, from
   their own surfaces and steps; reality reaches a twin when it changes.</li>
 <li><strong>What moves by itself is told once.</strong> A meter is sent with the level it was set to and when (<code>meter_at</code>), a fader
-  that glides with its position, speed and target then (<code>Glide</code>), as <code>time.monotonic()</code>, which is the same clock in
-  the GUI on this machine. The GUI draws the fall and the glide at the rate of the screen (<code>meter_now()</code>,
-  <code>fader_now()</code>, the same steps as the daemon's motor drive, <code>hardware.strip.glide_step()</code>); a snapshot that differs
-  only in where a glide is now (<code>steady()</code>) is not sent. So a moving fader costs a line when it starts and one when it
-  arrives, a meter a line per peak (10 a second while it plays), a dark meter none.</li>
+  that glides with its position, speed and target at a tick of its motor (<code>Glide</code>), as <code>time.monotonic()</code>
+  (<code>Surface.now()</code>), which is the same clock in the GUI on this machine. The GUI draws the fall and the glide at the
+  rate of the screen (<code>meter_now()</code>, <code>fader_now()</code>, the same steps as the daemon's motor drive,
+  <code>hardware.strip.glide_step()</code>, a FADER_TICK each).</li>
+<li><strong>A glide is told at its first tick.</strong> The first tick of a course (a start, a new target, smooth time or ease-in,
+  or a move from elsewhere: a hand, a connect, the wave of <code>show</code>) and the arrival call <code>changed()</code>. The ticks in
+  between go to the device with <code>Surface.send(..., tell=False)</code> and build no snapshot. Every snapshot until the next
+  one shows the glide from that told tick, so they are all the same and none is sent again. The motor follows the
+  same clock: a tick that comes late (a busy event loop) does the steps that are due since the told tick
+  (<code>Strip._due()</code>), so the fader is where the GUI draws it. The target sent again after the arrival
+  (FADER_CONFIRM_DELAYS) tells the live view only where the mirror shows the fader elsewhere (after a touch). So a
+  moving fader costs a line when it starts and one when it arrives, a meter a line per peak (10 a second while it
+  plays), a dark meter none.</li>
 <li><strong>What it has:</strong></li>
 <li>the strips: the LCD lines and backlight, the LEDs, the ring, the fader and whether it is touched, the meter. They
     are the <code>Surface</code>'s mirror of the device (a <code>SimulatedDevice</code>): what reached it, with the motors and meters moving
