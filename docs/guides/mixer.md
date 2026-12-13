@@ -49,7 +49,7 @@ folded.
 
 When an application stops playing, its row stays a while, so it doesn't jump out of the list. A browser, for example,
 ends the sound of a paused video a few seconds after the pause. The row of such an application is dim. A badge
-beside its name says why it stays and how long, e.g. "Paused · 4:12". The badge is filled in the color of the row,
+beside its name says why it stays and how long, e.g. "Paused · 4:12". The badge is a bar filled in the color of the row,
 and the fill shrinks until the row goes:
 
 - While the application has a paused media player (you paused a video or a song), its row stays up to 5 minutes.
@@ -67,6 +67,9 @@ A row has, from the left:
   channel instead: if your configuration has a blue channel `browser` for Firefox (see [Application
   channels](../configuration/channels/applications.md)), the bar of Firefox is blue. A dim bar and name mean that no
   sound flows: the application paused, or the output sleeps.
+- **The icon** of an application: a click plays or pauses its media player, as the play and pause button of the
+  player does, e.g. a video in your browser. A paused row, whose badge says "Paused", plays again. An application
+  without a media player (most games) says so over the rows.
 - **The name**, and under it what plays ("Daft Punk – Veridis Quo"), or "Default" and the port of an output.
 - **The volume bar**, filled in a softer shade of the color of the row up to the volume, with small ticks every 25 %
   and a line across it at 100 %. Above 100 % PipeWire amplifies the sound, up to 150 %, and the fill is brighter
