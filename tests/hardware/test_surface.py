@@ -7,6 +7,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import time
 import tty
 from collections.abc import Iterator
 from pathlib import Path
@@ -21,6 +22,8 @@ from xtouch_daemon.hardware import surface as surface_module
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.hardware.strip import VirtualStrip
 from xtouch_daemon.hardware.surface import Surface
+from xtouch_daemon.live.messages import StripState, steady
+from xtouch_daemon.live.server import strip_states
 
 
 def test_events_of_the_device_go_to_the_handler(surface: RecordingSurface) -> None:
@@ -831,3 +834,36 @@ async def test_the_motor_follows_a_fader_the_gui_holds(surface: RecordingSurface
     await surface.settled()
     assert surface.faders(0)[-1] == protocol.fader_value(0.6)
     assert not strip.touched
+
+
+async def test_the_live_view_hears_of_a_glide_but_not_of_each_tick(
+    surface: RecordingSurface, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    surface.strips[0].set_fader(0.0)
+    await surface.settled()
+    told: list[tuple[StripState, ...]] = []
+
+    def shown() -> tuple[StripState, ...]:
+        return steady(strip_states(surface, time.monotonic()))
+
+    send = surface.send
+
+    def checked(message: bytes, tell: bool = True) -> None:
+        send(message, tell)
+        if not tell:
+            # a tick it doesn't hear of changes nothing the GUI can't draw by itself
+            assert shown() == told[-1]
+
+    monkeypatch.setattr(surface, "send", checked)
+    surface.on_change = lambda: told.append(shown())
+    surface.sent.clear()
+
+    surface.strips[0].set_fader(1.0)
+    await surface.settled()
+
+    assert len(surface.faders(0)) > 20
+    # the start, the arrival and the target sent again after it (FADER_CONFIRM_DELAYS)
+    assert len(told) == 2 + len(strip_module.FADER_CONFIRM_DELAYS)
+    assert told[0][0].glide is not None
+    assert told[-1] == shown()
+    assert told[-1][0].fader == 1.0

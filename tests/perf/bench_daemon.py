@@ -14,7 +14,7 @@ import os
 import pstats
 import statistics
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Coroutine, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -31,6 +31,7 @@ from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.audio.pulse import PulseBackend
 from xtouch_daemon.config.files import parse_config
 from xtouch_daemon.daemon import lifecycle as lifecycle_module
+from xtouch_daemon.daemon.desk import METER_INTERVAL
 from xtouch_daemon.daemon.lifecycle import Daemon
 from xtouch_daemon.daemon.slots import BATCH
 from xtouch_daemon.live.codec import encode
@@ -79,10 +80,13 @@ def report(name: str, value: float, unit: str) -> None:
     print(f"\nBENCH {name}\t{value:.3f}\t{unit}")
 
 
-def audio(volume: int = 60) -> AudioState:
-    """The sound server with an output, an input, a browser and seven other applications; `volume` is App1's."""
+def audio(volume: int = 60, speaker: int = 50) -> AudioState:
+    """
+    The sound server with an output, an input, a browser and seven other applications; `volume` is App1's, `speaker`
+    the output's.
+    """
     return AudioState(
-        outputs=(output("speaker", 50),),
+        outputs=(output("speaker", speaker),),
         inputs=(source("mic"),),
         default_output="speaker",
         default_input="mic",
@@ -330,6 +334,85 @@ async def test_events(tmp_path: Path, socket_dir: Path, monkeypatch: pytest.Monk
         report_counts("reload", counts.since(mark))
 
         draining.cancel()
+        writer.close()
+        daemon.stop()
+        await task
+
+
+class Watcher:
+    """A client of the live view that reads every line and counts them, as the GUI would get them."""
+
+    def __init__(self, reader: asyncio.StreamReader) -> None:
+        self.reader = reader
+        self.lines = 0
+        self.bytes = 0
+
+    async def read(self) -> None:
+        while line := await self.reader.readline():
+            self.lines += 1
+            self.bytes += len(line)
+
+
+SOUND_SECONDS = 10
+"""Seconds of sound on every strip in the scenario of the meters."""
+
+
+async def live_scenario(
+    name: str, counts: Counts, watcher: Watcher, action: Callable[[], Coroutine[Any, Any, None]]
+) -> None:
+    """
+    What `action` costs the live view, with one client connected: snapshots built, lines and bytes it got, and the CPU
+    time of the process (the daemon and the client that reads).
+    """
+    await settled(counts)
+    await asyncio.sleep(1)
+    snapshots, lines, size = counts.snapshots, watcher.lines, watcher.bytes
+    cpu = time.process_time()
+    await action()
+    await settled(counts)
+    # until the client read everything
+    await asyncio.sleep(1)
+    cpu = time.process_time() - cpu
+    report(f"live view, {name}: snapshots built", counts.snapshots - snapshots, "count")
+    report(f"live view, {name}: lines sent", watcher.lines - lines, "count")
+    report(f"live view, {name}: bytes sent", watcher.bytes - size, "bytes")
+    report(f"live view, {name}: CPU time", cpu * 1000, "ms")
+
+
+async def test_live_view(tmp_path: Path, socket_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    The live view while things happen, in virtual time (the counts are exact): a volume that makes a fader glide, a
+    mode switch, and sound playing on every strip.
+    """
+    with counted(monkeypatch, tmp_path, socket_dir) as counts:
+        daemon, backend = counts.daemon, counts.backend
+        task = asyncio.create_task(daemon.run())
+        await until(lambda: backend.on_state is not None)
+        on_state = backend.on_state
+        assert on_state is not None
+        on_state(audio())
+        await settled(counts)
+        reader, writer = await asyncio.open_unix_connection(str(socket_dir / "live.sock"), limit=2**24)
+        watcher = Watcher(reader)
+        reading = asyncio.create_task(watcher.read())
+
+        async def volume() -> None:
+            on_state(audio(speaker=80))
+
+        async def mode() -> None:
+            daemon.on_request(None, SetMode("gaming"))
+
+        async def sound() -> None:
+            for tick in range(round(SOUND_SECONDS / METER_INTERVAL)):
+                for meter in daemon.desk.meters:
+                    meter.feed(0.3 + (tick % 5) / 10)
+                await asyncio.sleep(METER_INTERVAL)
+
+        await live_scenario("a volume that glides a fader", counts, watcher, volume)
+        await live_scenario("a mode switch", counts, watcher, mode)
+        await live_scenario(f"{SOUND_SECONDS} s of sound on every strip", counts, watcher, sound)
+
+        reading.cancel()
         writer.close()
         daemon.stop()
         await task

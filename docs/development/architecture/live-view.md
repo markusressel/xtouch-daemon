@@ -7,7 +7,7 @@ that on the Unix socket `$XDG_RUNTIME_DIR/xtouch-daemon.sock` (mode 0600, next t
 ## Snapshots
 
 - **Whole states, one JSON line each.** A client gets the whole state when it connects and again whenever something
-  changed. A line is about 2 KB; a state rather than changes means a client that connects late or misses one needs
+  changed. A line is about 8 KB; a state rather than changes means a client that connects late or misses one needs
   nothing else. `version` changes when a line means something else; new fields are optional with a default, so they
   keep it.
 - **Pushed, not polled.** Nothing runs on a timer: what changes a snapshot calls `LiveServer.changed()` (the
@@ -20,8 +20,10 @@ that on the Unix socket `$XDG_RUNTIME_DIR/xtouch-daemon.sock` (mode 0600, next t
   that glides with its position, speed and target then (`Glide`), as `time.monotonic()`, which is the same clock in
   the GUI on this machine. The GUI draws the fall and the glide at the rate of the screen (`meter_now()`,
   `fader_now()`, the same steps as the daemon's motor drive, `hardware.strip.glide_step()`); a snapshot that differs
-  only in where a glide is now (`steady()`) is not sent. So a moving fader costs a line when it starts and one when it
-  arrives, a meter a line per peak (10 a second while it plays), a dark meter none.
+  only in where a glide is now (`steady()`: its position, speed and ramp) is not sent. The ticks of a glide don't
+  even build one: `Strip.step()` sends them to the device with `Surface.send(..., tell=False)`, and only a glide that
+  starts, gets a new target or speed, or arrives calls `changed()`. So a moving fader costs a line when it starts and
+  one when it arrives, a meter a line per peak (10 a second while it plays), a dark meter none.
 - **What it has:**
   - the strips: the LCD lines and backlight, the LEDs, the ring, the fader and whether it is touched, the meter. They
     are the `Surface`'s mirror of the device (a `SimulatedDevice`): what reached it, with the motors and meters moving

@@ -456,6 +456,8 @@ class Strip:
         if self.touched or self.held or self.fader is None:
             self._confirm_at.clear()
             return False
+        course = self._course()
+        known = self._surface.mirror.strips[self.index].known
         if self._position is None:
             # the first move after a connect: from where the fader probably is, slowly
             self._position = FADER_REST
@@ -479,8 +481,16 @@ class Strip:
             self._slow = False
             # each target engages the motor again: of a fader without a touch sensor against a hand that grips it
             self._confirm_at = [] if self._touchless() else [now + delay for delay in FADER_CONFIRM_DELAYS]
-        self._surface.send(protocol.fader(self.index, round(self._position)))
+        # a tick on a way the live view told already: the GUI draws it (see `live.messages.Glide`). Its start, a new
+        # target or speed, and the arrival it tells
+        tell = arrived or not known or self._course() != course
+        self._surface.send(protocol.fader(self.index, round(self._position)), tell)
         return True
+
+    def _course(self) -> tuple[int, float, float] | None:
+        """Where the fader glides and how (its target, smooth time and ease-in), None while it doesn't."""
+        glide = self.glide
+        return None if glide is None else glide[2:5]
 
     def connected(self) -> list[bytes]:
         """
