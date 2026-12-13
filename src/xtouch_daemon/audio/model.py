@@ -145,6 +145,42 @@ class Boost:
     """
 
 
+class NodeKind(StrEnum):
+    LOUDNESS = "loudness"
+    """The sink of a loudness filter (`audio.loudness`)."""
+    BOOST = "boost"
+    """The sink or source of a boost (`audio.boost`)."""
+    HOLD = "hold"
+    """The hold sink of a profile switch (`PulseBackend.set_card_profile`)."""
+
+
+@dataclass(frozen=True)
+class OwnNode:
+    """
+    A node the daemon makes in the sound server, as the sound server has it, for `audio.reconcile`: also one that a
+    daemon before left behind, and each of two with the same name.
+    """
+
+    kind: NodeKind
+    name: str
+    """Its node name."""
+    pid: int | None
+    """
+    The process it is of: of a filter the process of its client as PipeWire checked it (`pipewire.sec.pid`, the
+    `pipewire` that runs it), of the hold sink its `xtouch.hold.pid`. None when the sound server doesn't tell.
+    """
+    index: int = -1
+    """Its index, of the sink or source: two nodes of one name have two."""
+    direction: Direction = Direction.OUTPUT
+    """A sink (an output) or a source (an input)."""
+    streams: tuple[int, ...] = ()
+    """The streams that play to it (of a sink), or the recordings that record it (of a source), by index."""
+    device: str | None = None
+    """The device a boost's node boosts."""
+    module: int | None = None
+    """The module that has it (the hold sink's): unloading the module ends the node."""
+
+
 @dataclass(frozen=True)
 class Profile:
     """A profile of a sound card: which outputs and inputs it has, e.g. analog or digital (S/PDIF) output."""
@@ -303,6 +339,8 @@ class AudioState:
 
     boosts: tuple[Boost, ...] = ()
     """The boosts of the outputs and inputs that are there (`audio.boost`)."""
+    nodes: tuple[OwnNode, ...] = ()
+    """The nodes of the daemon's filters and hold sinks (see `OwnNode`), of this daemon and any other."""
 
     def boost_of(self, direction: Direction, device: str) -> Boost | None:
         """The boost of a device (by node name), None without one or while the device is not there."""

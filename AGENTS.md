@@ -8,7 +8,7 @@ uv, src layout. Start with [docs/development/architecture/index.md](docs/develop
 | Path | Purpose |
 |---|---|
 | `src/xtouch_daemon/hardware/` | The device: Mackie Control codec (`protocol`, pure functions), raw MIDI device (`midi`, `/dev/snd/midiC*D0`), a strip with its motor glide (`strip`), the connection with reconnects and sequences (`surface`), the self-test. |
-| `src/xtouch_daemon/audio/` | `AudioState` model, `AudioBackend` protocol, `PulseBackend`, `pw-record` meters, MPRIS media players. |
+| `src/xtouch_daemon/audio/` | `AudioState` model, `AudioBackend` protocol, `PulseBackend`, `pw-record` meters, MPRIS media players; the loudness filters and boosts on the shared process manager `filters`, and `reconcile` (a pure `plan()` that repairs what is left behind or drifted in the sound server). |
 | `src/xtouch_daemon/config/`, `config.example.toml` | pydantic configuration, split by topic (`files`, `model`, `sections`, `layout`, strip types, `inheritance`, `values`, `names`), and the example file. `config/presets.py` has the presets (`@browsers`, ...); `docs/configuration/presets.md` has their table, kept in line by a test. |
 | `src/xtouch_daemon/strips/` | Strip controllers (`output`/`input`, `apps`, `auto`, `homeassistant`, `empty`, `voip`). |
 | `src/xtouch_daemon/slots/` | Channels, pools, states, slots and their resolver (`docs/development/design/slots/index.md`), pure: `daemon/slots` runs it on the device, the GUI's Simulate and `xtouch-daemon simulate` and `observe` drive it too. |

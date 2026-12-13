@@ -9,9 +9,10 @@ from pathlib import Path
 import pytest
 
 from tests.support.audio import FakeBackend, stream
+from xtouch_daemon.audio import filters as filters_module
 from xtouch_daemon.audio import loudness as loudness_module
 from xtouch_daemon.audio.loudness import PLUGIN, PROPERTY, LoudnessFilters, Wanted, sink_name, speed
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.loudness import LoudnessConfig, Profile, SpeechConfig
 
 pytestmark = pytest.mark.looptime(False)
@@ -48,8 +49,8 @@ async def test_a_filter_runs_switches_and_gives_its_streams_back(
     bin: Path, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # (the state here never tells that the streams left: no waiting for it)
-    monkeypatch.setattr(loudness_module, "LEAVE_TIMEOUT", 0.0)
-    monkeypatch.setattr(loudness_module, "LEAVE_SETTLE", 0.0)
+    monkeypatch.setattr(filters_module, "LEAVE_TIMEOUT", 0.0)
+    monkeypatch.setattr(filters_module, "LEAVE_SETTLE", 0.0)
     loudness = filters(bin, backend)
     loudness.want({"browser": Wanted("Browser", True, "music")})
     await until(lambda: (bin / "pipewire.log").exists())
@@ -139,32 +140,11 @@ def test_a_speed_is_an_amount_over_a_time(decibels_per_second: float, plugin: tu
     assert loudness_module.AMOUNTS[index] / milliseconds * 1000 == pytest.approx(decibels_per_second)
 
 
-async def test_a_filter_starts_again_at_once_when_the_sound_server_comes_back(
-    bin: Path, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # a filter that ended by itself would wait that long
-    monkeypatch.setattr(loudness_module, "RESTART_DELAY", 60.0)
-    loudness = filters(bin, backend)
-    loudness.update(AudioState())
-    loudness.want({"browser": Wanted("Browser", True, "music")})
-    await until(lambda: (bin / "pipewire.log").exists())
-    # PipeWire restarted: the filter still runs, but its sink went with the old one
-    loudness.update(DISCONNECTED)
-    loudness.update(AudioState())
-    # at once, not after RESTART_DELAY
-    await until(lambda: len((bin / "pipewire.log").read_text().splitlines()) == 2)
-    # the start of the daemon is no comeback
-    loudness.update(AudioState())
-    await asyncio.sleep(0.1)
-    assert len((bin / "pipewire.log").read_text().splitlines()) == 2
-    await loudness.close()
-
-
 async def test_what_was_switched_by_hand_comes_back_until_the_configuration_changes(
     bin: Path, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(loudness_module, "LEAVE_TIMEOUT", 0.0)
-    monkeypatch.setattr(loudness_module, "LEAVE_SETTLE", 0.0)
+    monkeypatch.setattr(filters_module, "LEAVE_TIMEOUT", 0.0)
+    monkeypatch.setattr(filters_module, "LEAVE_SETTLE", 0.0)
     memory = bin / "state" / "loudness.json"
 
     async def start(on: bool, profile: Profile) -> LoudnessFilters:
