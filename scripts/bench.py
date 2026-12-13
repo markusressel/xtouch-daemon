@@ -20,19 +20,12 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from tests.support.imports import HEAVY  # noqa: E402  # the root of the checkout is on the path only now
+
 BASELINE = ROOT / ".build" / "bench.json"
 HARNESS = "tests/perf/bench_daemon.py"
-HEAVY = (
-    "PyQt6",
-    "pulsectl",
-    "dbus_fast",
-    "aiomqtt",
-    "paho",
-    "websockets",
-    "prometheus_client",
-    "haad_mqtt_autodiscovery",
-)
-"""Libraries a command imports only when it uses them (the GUI's Qt, the sound server, D-Bus, MQTT, ...)."""
 COMMANDS = (("--version",), ("status", "--help"), ("mode", "--help"), ("run", "--help"))
 """Commands that start and end without touching anything: what their start costs."""
 

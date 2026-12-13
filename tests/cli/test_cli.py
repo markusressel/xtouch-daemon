@@ -7,9 +7,7 @@ import subprocess
 import sys
 
 from tests.support.cli import invoke
-
-HEAVY = ("PyQt6", "pulsectl", "dbus_fast", "aiomqtt", "paho", "websockets", "prometheus_client")
-"""Libraries a command imports only when it needs them: Qt, the sound server, D-Bus, MQTT, Home Assistant, metrics."""
+from tests.support.imports import HEAVY
 
 
 def test_without_a_command_the_help_is_shown() -> None:

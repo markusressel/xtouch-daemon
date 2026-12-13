@@ -21,10 +21,10 @@ from typing import Any
 
 import pytest
 
-from tests.audio.test_pulse import FakePulse, sink_input
 from tests.support.audio import FakeBackend, output, source, stream
 from tests.support.daemon import QUIET
 from tests.support.hardware import RecordingSurface
+from tests.support.pulse import FakePulse, sink_input
 from tests.support.waiting import until
 from xtouch_daemon.audio import meter as meter_module
 from xtouch_daemon.audio.model import AudioState
