@@ -29,6 +29,7 @@ uv, src layout. Start with [docs/development/architecture/index.md](docs/develop
 ```shell
 uv sync
 just test            # uv run pytest -n auto --dist worksteal (in parallel); one test: uv run pytest tests/<package>/test_x.py -k name
+just test-shuffled   # the tests in a random order (pytest-randomly), to find a test that depends on another
 just coverage        # in parallel too, fails below 92 %, or below 93 % without gui/quick (the QML window)
 just lint            # ruff check + ruff format --check + codespell
 just typecheck       # pyright
@@ -54,7 +55,8 @@ just probe           # the time to open each page and form of the GUI the first 
   Never test against a real Mumble or TeamSpeak in the tests.
 - No hardware and no PipeWire/PulseAudio in unit tests: use a fake `AudioBackend`, a fake pulsectl connection, a
   recording surface, a FIFO or pty for MIDI, a fake `pw-record` script.
-- Tests run in parallel (pytest-xdist) and must not depend on each other or on the order they run in.
+- Tests run in parallel (pytest-xdist) and must not depend on each other or on the order they run in: a test that
+  changes state of a module (a cache, `sys.modules`, a counter) puts it back. `just test-shuffled` finds those.
 - Asyncio tests run in virtual time (looptime, `--looptime` in `addopts`): sleeps and timeouts take no real time, and
   `loop.time()` moves only with them. Measure time in async code with `loop.time()` or an injected clock, never with
   `time.monotonic()`, and assert durations exactly instead of polling. Tests with real processes, devices or buses
@@ -78,6 +80,8 @@ just probe           # the time to open each page and form of the GUI the first 
   goes is a `Reveal`; a text that changes is a `FadeText`; a list that changes row by row is a `KeyedListModel` with a
   stable key per row (`gui/quick/models.py`, `docs/development/design/motion.md`). Tests run without motion
   (`no_motion`, the durations are 0). GUI tests use `tests/support/quick.py` (`Ui`) and find items by `objectName`.
+  A GUI test that only calls backends (forms, pages) and reads their state takes `app` (the `App` without a window,
+  ~10 ms) instead of `ui` (a window, ~0.5 s).
 - Git: on a branch, commit and push the finished, checked work; on `main` only when the user asks. Never force-push.
 
 ## Writing docs
