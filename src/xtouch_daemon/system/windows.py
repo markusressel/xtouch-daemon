@@ -13,7 +13,7 @@ import logging
 import os
 from collections.abc import Callable
 
-from xtouch_daemon.system.focus import _Event, _ignore_error
+from xtouch_daemon.system.focus import _Event, close_display, lost, open_display
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -98,8 +98,7 @@ class VisibleWindows:  # pragma: no cover - needs an X server
             ctypes.POINTER(ctypes.c_ulong),
             ctypes.POINTER(ctypes.POINTER(ctypes.c_ulong)),
         )
-        x.XSetErrorHandler(_ignore_error)
-        display = x.XOpenDisplay(None)
+        display = open_display(x)
         if not display:
             return False
         self._x, self._display = x, display
@@ -125,7 +124,7 @@ class VisibleWindows:  # pragma: no cover - needs an X server
             return
         if self._fd is not None:
             asyncio.get_running_loop().remove_reader(self._fd)
-        self._x.XCloseDisplay(self._display)
+        close_display(self._x, self._display)
         self._x = self._display = self._fd = None
 
     def _read(self) -> None:
@@ -134,7 +133,10 @@ class VisibleWindows:  # pragma: no cover - needs an X server
         event = _Event()
         while self._x.XPending(self._display):
             self._x.XNextEvent(self._display, ctypes.byref(event))
-        if self._pending is None:
+        if lost(self._display):
+            _LOGGER.info("The X server went away: no longer following the visible windows")
+            self.close()
+        elif self._pending is None:
             self._pending = asyncio.get_running_loop().call_later(SETTLE, self._tell)
 
     def _tell(self) -> None:

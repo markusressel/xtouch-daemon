@@ -44,7 +44,49 @@ def _ignore_error(display: int, event: int) -> int:
     return 0
 
 
-class FocusWatch:
+_IO_ERROR_HANDLER = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p)
+_IO_ERROR_EXIT_HANDLER = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p)
+_LOST: set[int] = set()
+"""The connections whose X server went away (it ends before the daemon when the session ends)."""
+
+
+@_IO_ERROR_HANDLER
+def _connection_lost(display: int) -> int:  # pragma: no cover - needs an X server
+    """The X server went away: remembered for `lost()`. The default handler prints a fatal error."""
+    _LOST.add(display)
+    return 0
+
+
+@_IO_ERROR_EXIT_HANDLER
+def _keep_running(display: int, data: int) -> None:  # pragma: no cover - needs an X server
+    """Returns, so Xlib doesn't end the daemon: it would end before its shutdown sequence (`exit(1)` by default)."""
+
+
+def open_display(x: ctypes.CDLL) -> int | None:  # pragma: no cover - needs an X server
+    """A connection to the X server of `DISPLAY` that survives the server: errors and its end don't end the daemon."""
+    survives = hasattr(x, "XSetIOErrorExitHandler")  # libX11 1.7 and later; before, the end of the server ends us
+    x.XSetErrorHandler(_ignore_error)
+    if survives:
+        x.XSetIOErrorExitHandler.argtypes = (ctypes.c_void_p, _IO_ERROR_EXIT_HANDLER, ctypes.c_void_p)
+        x.XSetIOErrorHandler(_connection_lost)
+    display: int | None = x.XOpenDisplay(None)
+    if display and survives:
+        x.XSetIOErrorExitHandler(display, _keep_running, None)
+    return display
+
+
+def lost(display: int) -> bool:  # pragma: no cover - needs an X server
+    """True once the X server of the connection went away; the connection then only closes."""
+    return display in _LOST
+
+
+def close_display(x: ctypes.CDLL, display: int) -> None:  # pragma: no cover - needs an X server
+    """Closes the connection; without requests to the server if it went away."""
+    _LOST.discard(display)
+    x.XCloseDisplay(display)
+
+
+class FocusWatch:  # pragma: no cover - needs an X server
     """Tells `on_focus` the process of the window in focus (None for none, or one that tells none) when it changes."""
 
     def __init__(self, on_focus: Callable[[int | None], None]):
@@ -86,8 +128,7 @@ class FocusWatch:
             ctypes.POINTER(ctypes.c_ulong),
             ctypes.POINTER(ctypes.POINTER(ctypes.c_ulong)),
         )
-        x.XSetErrorHandler(_ignore_error)
-        display = x.XOpenDisplay(None)
+        display = open_display(x)
         if not display:
             return False
         self._x, self._display = x, display
@@ -107,7 +148,7 @@ class FocusWatch:
             return
         if self._fd is not None:
             asyncio.get_running_loop().remove_reader(self._fd)
-        self._x.XCloseDisplay(self._display)
+        close_display(self._x, self._display)
         self._x = self._display = self._fd = None
 
     def _read(self) -> None:
@@ -119,7 +160,10 @@ class FocusWatch:
             self._x.XNextEvent(self._display, ctypes.byref(event))
             if event.type == _PROPERTY_NOTIFY and event.property.atom == self._active:
                 changed = True
-        if changed:
+        if lost(self._display):
+            _LOGGER.info("The X server went away: no longer following the window in focus")
+            self.close()
+        elif changed:
             self._tell()
 
     def _tell(self) -> None:

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- At a shutdown or logout the control surface shows its shutdown sequence again. The X server ended before the
+  daemon, and libX11 ended the daemon with it (`XIO: fatal IO error`), before systemd stopped it. The daemon now
+  stops following the window in focus and the visible windows when the X server goes away, and runs on until it is
+  stopped.
 - The meters no longer set the rate of an output: a meter that was the first stream on an output that started (e.g.
   after Select of an S/PDIF output) made PipeWire run it at an allowed rate that is a multiple of the meter's 8 kHz,
   such as 16 kHz, so the S/PDIF receiver got 32 kHz and played nothing while the meters showed sound. The meters
