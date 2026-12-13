@@ -20,7 +20,7 @@ uv, src layout. Start with [docs/development/architecture/index.md](docs/develop
 | `src/xtouch_daemon/cli/` | The CLI, one module per topic; `cli/__init__.py` puts the commands together. |
 | `src/xtouch_daemon/voip/`, `integrations/mumble/`, `integrations/teamspeak/` | VoIP providers (`bridge` socket for plugins, `demo`), the messages of the bridge as pydantic models (`protocol`, the source of `docs/voice-chat-bridge.schema.json`); the Mumble plugin (C, CMake, vendored `MumblePlugin.h`) and finding, building and installing its bundle (`voip/mumble.py`). `test/fake_mumble.c` is the host `tests/voip/test_mumble_plugin.py` loads it into. The TeamSpeak 3 plugin (C, CMake; the build downloads TeamSpeak's SDK headers into the git-ignored `integrations/teamspeak/sdk/`, they can't be vendored) and installing it into `~/.ts3client/plugins` (`voip/teamspeak.py`); its host is `test/fake_teamspeak.c`. |
 | `src/xtouch_daemon/gui/` | Optional `xtouch-daemon gui` (extra `gui`, PyQt6): `domain/` is toolkit-free and fully tested; `quick/` is the Qt Quick window: backends in Python (`window/`, `device/`, `forms/`, `pages/`) and the QML in `quick/qml/`. Forms come from the pydantic models, so new options need no GUI code. |
-| `tests/` | Mirrors the source: `tests/<package>/test_<module>.py`. Fixtures in the `conftest.py` files (the guards in `tests/conftest.py`), fakes and helpers that tests import in `tests/support/` (e.g. the in-memory MQTT broker in `tests/support/mqtt.py`). |
+| `tests/` | Mirrors the source: `tests/<package>/test_<module>.py`; `tests/perf/bench_daemon.py` is the harness of `just bench` (not a test). Fixtures in the `conftest.py` files (the guards in `tests/conftest.py`), fakes and helpers that tests import in `tests/support/` (e.g. the in-memory MQTT broker in `tests/support/mqtt.py`). |
 | `docs/`, `zensical.toml` | The documentation site (Zensical, published to GitHub Pages by `.github/workflows/docs.yml`): sections as folders, as in the navigation: `getting-started/` (install, first steps, without a device), `guides/` (GUI, Home Assistant, Mumble, troubleshooting), `configuration/` (an overview, `slots.md`, `channels/` with a page per type, `strip/` for encoders and LEDs, presets, behavior), `reference/` (commands, hardware and protocol, the voice chat bridge), `development/` (an index, `architecture/` with a page per topic, `design/` with `slots/`, `history/` for replaced designs). A new page goes into the section of its kind, and into `nav` of `zensical.toml`. Build it with `just docs`. |
 | `quality/`, `scripts/quality.py` | The measuring tools (`just quality`, `just measure`): the baselines of jscpd and qmllint, vulture's whitelist. See [docs/development/quality.md](docs/development/quality.md). |
 | `packaging/` | Release tarballs (`build-release.sh`), the pinned commit of haad-mqtt-autodiscovery, the GUI's `.desktop` file, the AUR packages (`aur/`, `aur/publish.sh`). See [RELEASING.md](RELEASING.md). |
@@ -41,6 +41,7 @@ just check           # lint, typecheck, measure, coverage, like CI
 just docs            # builds the documentation site (strict: broken links fail)
 just screenshot      # renders docs/images/ (README and docs) offscreen from scripts/screenshot.py: after changes to the look of the GUI
 just probe           # the time to open each page and form of the GUI the first time, and the longest stall meanwhile
+just bench           # what the daemon costs: start of the commands, imports, work per event (meters, states, modes, reloads); `--save` keeps a baseline, later runs compare. Report only
 ```
 
 ## Rules
@@ -69,6 +70,9 @@ just probe           # the time to open each page and form of the GUI the first 
   tasks that own processes, kill and wait for the processes). Tests see nothing of the machine they run on:
   `conftest.no_host` fails a test that touches the processes, sound devices, the user's files, the session bus or the
   runtime directory of the machine; a test that does so on purpose is marked `host`.
+- Performance ([docs/development/performance.md](docs/development/performance.md)): measure with `just bench` before and
+  after a change that touches a hot path (meters, the live view, the slot resolver, imports of the CLI). Tests guard
+  counts (calls, messages, imports), never times.
 - Type hints everywhere; `ruff` and `pyright` must pass.
 - Code quality is measured ([docs/development/quality.md](docs/development/quality.md)): the existing findings are a
   baseline (`quality/*-baseline.json`; ruff, import-linter and vulture have none), CI fails on new ones. New code

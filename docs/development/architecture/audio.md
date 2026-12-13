@@ -54,11 +54,76 @@ the end (`_release()`), and the boost its handover of the volume.
   (`LEAVE_TIMEOUT`, `LEAVE_SETTLE`), and only then its program ends. A filter switched off and on again meanwhile
   (the mixer's Boost box, two quick reloads) starts only after that end (`_ends`): two programs would share their
   nodes' name, and the end would clear the new one's state.
-- A `Launcher` starts the program; `ChildLauncher` runs it as a child of the daemon, so systemd ends it with the
-  daemon's unit. Its `config_of(pid)` tells the configuration file of a process from `/proc/<pid>/cmdline` if it is
-  `<its program> -c <file>`; `Filters.owns(pid)` holds when that file is one of its kind in this daemon's directory.
-  A launcher that runs each filter as a unit of its own and adopts the units of a daemon before can take its place
-  without a change to the rest.
+- A filter whose program runs but whose nodes are gone from the snapshot for 5 s (`NODE_GRACE`, e.g. its
+  filter-chain module unloaded itself) gets SIGTERM and starts again at once, without the backoff of a failure. Its
+  first nodes may take 30 s from its start (`FIRST_NODE_GRACE`): the plugins load slowly at login. A node whose process
+  the snapshot doesn't tell counts as the filter's.
+- A filter that ends while the sound server is lost (its scope unit stops with PipeWire, see below) is no failure: it
+  starts again when the sound server is back.
+
+### Filters outlive the daemon
+
+A crash of the daemon must not be audible: the boost of your speakers and the loudness filters play on while systemd
+starts the daemon again, and the next daemon adopts them. A `Launcher` starts each program out of the daemon's
+reach; `filters.launcher()` picks one at the start:
+
+- `SystemdLauncher`, while a user manager of systemd runs (`$XDG_RUNTIME_DIR/systemd/private` exists) and
+  `systemd-run` is there, also for `xtouch-daemon run` in a terminal. systemd ends the whole cgroup of the daemon's
+  service when it stops or crashes (`KillMode=mixed` sends the rest SIGKILL), so a child process would die with it.
+  Each filter runs in a transient scope unit of its own instead:
+
+    ```
+    systemd-run --user --scope --quiet --collect --unit=xtouch-filter-<file>-<daemon pid>-<n>.scope \
+        --description="xtouch-daemon: boost of <device>" \
+        --property=PartOf=pipewire.service --property=After=pipewire.service -- pipewire -c <file>
+    ```
+
+    `systemd-run` moves itself into the new scope and becomes `pipewire`, so the program is still the daemon's
+    child, with the same pid. `<n>` counts the starts of the daemon: each start is a unit of its own, so it never
+    needs the name of one that still runs. The daemon never stops a unit by its name: one of a daemon before that it
+    doesn't adopt (another configuration, or its node wasn't in the snapshot in time) still plays until the
+    reconciler moved its streams and ended it. `PartOf=pipewire.service` stops the scope with PipeWire, whose
+    restart takes the filter's nodes anyway; not `BindsTo=`, which would pull in `pipewire.service` and fail where
+    PipeWire is no unit. A scope has no `Restart=`: starting the filter again stays the daemon's (`BACKOFF`).
+    `systemd-run` that fails before it becomes the program (it ends, or still runs as itself after 5 s,
+    `EXEC_TIMEOUT`: the user manager is gone, its socket left behind) makes that start run the program as
+    `ChildLauncher` does, with the last line of its error output in the log.
+- `ChildLauncher` otherwise: the program runs in a session of its own (`start_new_session`, standard input and
+  output on `/dev/null`), so a Ctrl+C or the end of the terminal doesn't reach it.
+
+Both run the program with `subprocess.Popen` and wait for it by its pidfd (`FilterProcess`), not with asyncio's
+subprocesses, whose transport kills the process when it is closed or collected.
+
+`config_of(pid)` tells the configuration file of a process from `/proc/<pid>/cmdline` if it is
+`<its program> -c <file>`; `Filters.owns(pid)` holds when that file is one of its kind in this daemon's directory.
+
+**Adoption.** The first start of a filter in a daemon (`Filters._adopt()`) looks for a program a daemon before left
+running, independent of the launcher:
+
+1. Its file is there (an orderly end deletes it), and holds what the daemon would write now. The daemon writes the
+   file again (whole, through a temporary file) once `pw-cli` set a change (the decibels of a boost, the switch and
+   profile of a loudness filter), never before: the file of a running filter is what it plays.
+2. The snapshot has a node of the filter's node name whose process the daemon doesn't run (it waits up to 5 s for a
+   connected snapshot, `ADOPT_WAIT`), newest first.
+3. `Launcher.adopt(pid, file)` opens a pidfd of the process and only then checks that it runs `pipewire -c <file>`
+   (`config_of()`): the pid of a process that ended could be another's by now.
+
+An adopted program gets the same `Running` interface: its pidfd tells its end (its exit code is unknown, it is no
+child), `terminate()` and `end()` send signals through the pidfd. It is among `Filters.pids()` from the snapshot on
+that adopts it, so the reconciler sees it as the daemon's own. An adopted boost counts as settled (`Boosts._seen`):
+the daemon before handed the volume over, a second handover would divide it again; while its adoption is undecided
+no handover starts. A boost that starts anew hands over only once the snapshot has its own node (of a process in
+`pids()`): the boost of a daemon before that still plays has another volume. A filter whose file holds another configuration, or whose process is not one of the daemon's
+kind, is not adopted: a new one starts, and the reconciler moves the streams of the old one to it and ends it.
+
+**Stop and restart.** An orderly stop (SIGTERM, `close()`) still gives the streams back and ends the filters, also
+for `systemctl --user restart`: systemd stops the daemon with the same SIGTERM, and nothing tells it that a start
+follows, so a restart drops out briefly as before. A stop because the surface or the slots failed too often
+(`ComponentFailed`) under systemd (`INVOCATION_ID` is set), which starts the daemon again, is that signal:
+`_shutdown(keep_filters=True)` calls `close(keep=True)`, which leaves the programs that are wanted, their streams and
+their files for the next daemon; one that ends right then still ends. In a terminal nothing starts the daemon again,
+so the filters end as at a stop. A crash that runs no shutdown at all (the watchdog's SIGABRT, a SIGKILL) leaves them
+too.
 
 After each snapshot the daemon runs `audio/reconcile.py`: `plan(state, wanted, ended, orphans)` is a pure function
 of the snapshot, the processes of the daemon's filters (`Filters.pids()`), the boosts that took their volume
@@ -68,8 +133,9 @@ the boosts and the hold sinks, each with its index, its streams and its process 
 of its client, found by the node's `client.id`, never what the client tells itself; unknown without them). The plan
 repairs:
 
-- a node of a filter whose process the daemon doesn't run, e.g. of a daemon that ended without its stop outside
-  systemd, or a second one of the same name, after the node stayed 3 s (`FOREIGN_GRACE`): its streams move by index
+- a node of a filter whose process the daemon doesn't run, e.g. of a daemon that crashed, with another
+  configuration than the one wanted now, or a second one of the same name, after the node stayed 3 s
+  (`FOREIGN_GRACE`): its streams move by index
   to the daemon's own node of that name (a move by name could land on either), else to the device itself (a boost)
   or the default output (a loudness filter); its `pipewire` gets SIGTERM once they left, or 5 s later
   (`EVACUATE_TIMEOUT`). Only a process that `Filters.owns()`, checked again right before the SIGTERM: the filters of

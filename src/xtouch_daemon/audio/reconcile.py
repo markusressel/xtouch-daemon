@@ -5,10 +5,10 @@ behind, the next snapshot repairs it:
 
 - A node of a loudness filter or a boost whose process is not one the daemon runs, but a filter of this daemon's
   kind (`Filters.owns()`: its `pipewire -c` with a file in this daemon's directory): the filter of a daemon that
-  ended without its stop (outside systemd, which ends them with the daemon), or a second one of the same name. Its
-  streams move to the daemon's own node of that name, by index (a move by name could land on either), else to where
-  the filter played; then its `pipewire` ends (SIGTERM), and its nodes with it. A node of any other process (another
-  daemon's, another program's) is left alone, and logged once.
+  crashed, with another configuration than the one wanted now (else it was adopted), or a second one of the same
+  name. Its streams move to the daemon's own node of that name, by index (a move by name could land on either), else
+  to where the filter played; then its `pipewire` ends (SIGTERM), and its nodes with it. A node of any other process
+  (another daemon's, another program's) is left alone, and logged once.
 - A hold sink of a profile switch (`PulseBackend.set_card_profile`) whose process ended: it would stay the default,
   and nothing would play. The hold sink of this process is the backend's to clear (it may switch right now).
 - A boosted device itself not at 100 %, muted, or the default, or a stream that plays to it past its boost (`audio.
@@ -21,8 +21,8 @@ says once that something keeps changing it. One that was gone for `QUIET` second
 makes the device itself the default each time your headphones connect). A node of another process is ended only after
 `FOREIGN_GRACE`: one of a filter that ends right now goes by itself.
 
-Adopting the filters of a daemon before (step B of the filters as units of systemd) is the launcher's (`audio.
-filters.Launcher`): the processes it adopts are among `Wanted.ours`, so their nodes are no strangers here.
+Adopting the filters of a daemon before is `audio.filters`' (`Filters._adopt()`): the processes it adopts are among
+`Wanted.ours` from the snapshot on that adopts them, so their nodes are no orphans here.
 """
 
 import asyncio

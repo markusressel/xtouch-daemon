@@ -169,7 +169,8 @@ async def test_a_boost_takes_the_volume_holds_the_output_and_gives_it_back(
     params = (bin / "pw-cli.log").read_text().splitlines()
     assert params[:3] == ["set-param", node_name(SPEAKER), "Props"]
     assert params[3].startswith('{ params = [ "gain_l:Mult" 1.99')
-    assert '"xtouch.boost.db": "6.0"' in config.read_text()
+    # its file holds it once it was set (the next daemon adopts by it)
+    await until(lambda: '"xtouch.boost.db": "6.0"' in config.read_text())
     assert len((bin / "pipewire.log").read_text().splitlines()) == 1
 
     # its end: the boost at 50 % with 6 dB is the output at 63 %, the output itself is the default as the boost was,

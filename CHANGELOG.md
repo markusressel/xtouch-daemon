@@ -46,6 +46,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The two LEDs at the ends of the ring of a `balance` encoder light while the balance is exactly centered, its
   default, instead of all the way to one side (the outermost position still means all the way over). The two LEDs
   mean "at the default" now, as on a `custom` encoder at `push`.
+- The loudness filters and the boosts outlive a crash of the daemon, so the sound plays on while it starts again, and
+  the next daemon adopts them if their configuration is the same (an adopted boost keeps its volume). With a user
+  manager of systemd each filter runs in a scope unit of its own, `xtouch-filter-<file>-<pid>-<n>.scope`, which stops
+  with PipeWire; without one in a process of its own. A stop of the daemon, also `systemctl --user restart`, still
+  ends them after their streams went back; a stop because the control surface or the slots failed too often leaves
+  them running when systemd starts the daemon again. A filter whose program runs without its nodes starts again
+  after 5 s (30 s for its first nodes).
 - A loudness filter or a boost that ends, or whose program can't start, starts again after 2 s, then up to 60 s
   between tries, instead of every 2 s forever, or never after a failed start. Each is in the status line and the
   metrics like the other parts of the daemon.
@@ -58,6 +65,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The unit of `install-service` restarts a daemon that fails again and again after longer waits, up to a minute
   (`RestartSteps=5`, `RestartMaxDelaySec=60`), and gives its shutdown 30 s instead of 90 s (`TimeoutStopSec=30`). Run
   `install-service` again to get them.
+- Less work per event: with the GUI or the mixer connected, a tick of the meters cost the daemon about a third as much
+  as before (the live view no longer runs the slot resolver for each change it sends), a step of the slots about a
+  third less, and the scan of the processes every 2 s about a quarter less. `xtouch-daemon status`, `mode` and `ch`
+  start about 0.1 s sooner: a command imports only what it needs.
 - The desktop entry of the GUI says "Hardware configuration" and leaves the word mixer out, in the settings of the
   menu: a search for "mixer" in an app launcher finds only the mixer.
 - The mixer shows the sound cards and their profiles as its last section, Sound cards, a row per card with its

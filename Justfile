@@ -25,6 +25,12 @@ coverage:
 probe:
     uv run pytest tests/gui/quick/probe_open.py -p no:xdist -q -s | grep -E "^OPEN"
 
+# what the daemon costs: the start of its commands, what they import, and its work per event (meters, a state of
+# the sound server, a mode, a reload), as a table; `--save` keeps the run as the baseline (.build/bench.json) the
+# next runs compare with. Report only, never part of `check`: times vary with the machine
+bench *ARGS:
+    uv run python scripts/bench.py {{ARGS}}
+
 # check style and formatting
 lint:
     uv run ruff check

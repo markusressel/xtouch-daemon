@@ -386,6 +386,9 @@ class LoudnessFilters(Filters[str]):
     def _is_file(self, name: str) -> bool:
         return name.startswith("loudness-") and name.endswith(".conf")
 
+    def _node_name(self, key: str) -> str:
+        return sink_name(key)
+
     def _config(self, key: str) -> str:
         """Its configuration, with the controls of its profile now (which it got last, see `_apply()`)."""
         self._applied[key] = self._values(key)
