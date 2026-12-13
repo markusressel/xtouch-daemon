@@ -3352,6 +3352,11 @@ switched off. The strip comes back by itself. <code>xtouch-daemon list-devices</
 running (on an <code>apps</code> channel, any process whose name contains a <code>match</code> entry). The output of the application is in
 <code>journalctl --user -u 'xtouch-launch-*'</code>. A graphical application needs <code>WAYLAND_DISPLAY</code> or <code>DISPLAY</code> in <code>systemctl
 --user show-environment</code>; most desktops import them at login.</p>
+<p><strong>A boost or a loudness filter keeps playing after the daemon stopped.</strong> Each runs as a program of its own,
+<code>pipewire -c &lt;file&gt;</code>, so the sound doesn't drop out when the daemon crashes; the next daemon takes it over. A stop of
+the daemon (<code>systemctl --user stop xtouch-daemon</code>) ends them, a crash leaves them. With systemd each one is a unit:
+<code>systemctl --user list-units 'xtouch-filter-*'</code> lists them, <code>systemctl --user stop 'xtouch-filter-*'</code> ends them
+(their streams then fall back to another output). Without systemd, <code>pgrep -af 'pipewire -c'</code> shows them.</p>
 <p><strong>An application lands on the wrong strip.</strong> <code>xtouch-daemon list-apps</code> names the channel or slot that takes it. An
 <code>apps</code> channel takes every application whose name or binary contains one of its <code>match</code> entries, so a short entry can
 match more than you meant. <code>check-config</code> shows what the <a href="../../configuration/presets/">presets</a> stand for.</p>
