@@ -166,6 +166,11 @@ fight. A repair that waits is planned again when it is due, with the snapshot th
 - **Unbuffered.** `pw-record` runs under `stdbuf -o0` (coreutils). Buffered, its output comes in blocks of 4096 bytes
   (64 ms at 8 kHz), so the meters lagged and two meters of the same audio differed by up to that much. Unbuffered, it
   writes every cycle of the graph; the daemon takes the peak of every 20 ms.
+- **Low rate, usual graph rate.** A capture records at 8 kHz, which costs next to nothing, but asks the graph for
+  48 kHz (`node.rate = 1/48000`), and PipeWire resamples for it. Without that, a meter that is the first stream on an
+  output that starts sets the rate of the output: PipeWire picks an allowed rate that is a multiple of 8 kHz (e.g.
+  16 kHz with `default.clock.allowed-rates = [ 48000 16000 ]`), and an S/PDIF receiver that gets 32 kHz plays
+  nothing while the meters show sound.
 - **Stall restart.** WirePlumber links a passive capture only once and gives up when that fails, e.g. while Bluetooth
   headphones disappear and streams move. A capture that gets no audio for 3 s while its device or stream plays is
   started again.

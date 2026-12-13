@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The meters no longer set the rate of an output: a meter that was the first stream on an output that started (e.g.
+  after Select of an S/PDIF output) made PipeWire run it at an allowed rate that is a multiple of the meter's 8 kHz,
+  such as 16 kHz, so the S/PDIF receiver got 32 kHz and played nothing while the meters showed sound. The meters
+  still record at 8 kHz but ask the graph for 48 kHz (`node.rate`), and PipeWire resamples for them.
+
 ## [0.9.0] - 2026-12-13
 
 ### Added
