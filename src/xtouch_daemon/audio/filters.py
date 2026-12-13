@@ -300,12 +300,13 @@ class SystemdLauncher(ChildLauncher):
 
     async def _became_program(self, popen: subprocess.Popen[bytes]) -> bool:
         """
-        Whether `systemd-run` became the program (its command line is no longer its own) within `EXEC_TIMEOUT`; False
-        when it ended before, or hangs.
+        Whether `systemd-run` became the program (its command line is the program's) within `EXEC_TIMEOUT`; False
+        when it ended before, or hangs. Between the fork and the exec the child still has the command line of the
+        daemon: that is neither yet.
         """
         loop = asyncio.get_running_loop()
         deadline = loop.time() + EXEC_TIMEOUT
-        mine = self.systemd_run.encode()
+        program = self.program.encode()
         while loop.time() < deadline:
             if popen.poll() is not None:
                 return False
@@ -313,8 +314,8 @@ class SystemdLauncher(ChildLauncher):
                 # its own child: the real /proc (a script's interpreter is first, the script second)
                 arguments = (Path("/proc") / str(popen.pid) / "cmdline").read_bytes().split(b"\0")
             except OSError:
-                arguments = [mine]
-            if mine not in arguments[:2]:
+                arguments = []
+            if program in arguments[:2]:
                 return True
             await asyncio.sleep(EXEC_POLL)
         return False
