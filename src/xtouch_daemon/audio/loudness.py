@@ -282,7 +282,7 @@ class LoudnessFilters(Filters[str]):
         ):
             channels = {}
         for channel in [channel for channel in self._running if channel not in channels]:
-            self._start(self._end(channel), f"end the loudness filter of {channel}")
+            self._stop(channel)
         for channel, wanted in channels.items():
             if channel not in self._running:
                 kept = self._remembered.get(channel)
@@ -382,6 +382,9 @@ class LoudnessFilters(Filters[str]):
 
     def _path(self, key: str) -> Path:
         return self.directory / f"loudness-{key}.conf"
+
+    def _is_file(self, name: str) -> bool:
+        return name.startswith("loudness-") and name.endswith(".conf")
 
     def _config(self, key: str) -> str:
         """Its configuration, with the controls of its profile now (which it got last, see `_apply()`)."""

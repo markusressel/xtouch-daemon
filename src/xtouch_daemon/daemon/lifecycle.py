@@ -339,7 +339,7 @@ class Daemon(Rig):
             else Boosts(instance.runtime_file().parent, backend, supervisor=self.supervisor)
         )
         """The boosts of the outputs and inputs of `[boost]`."""
-        self.reconciler = Reconciler(backend, self._owned)
+        self.reconciler = Reconciler(backend, self._owned, lambda pid: self.loudness.owns(pid) or self.boosts.owns(pid))
         """Repairs what is left behind or drifted in the sound server (see `audio.reconcile`)."""
         self.boosts.on_settled = self.reconciler.poke
         self._boosted: dict[boost.Key, boost.Wanted] = {}

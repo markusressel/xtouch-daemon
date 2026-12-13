@@ -10,7 +10,9 @@ import pytest
 
 from tests.support.audio import FakeBackend
 from xtouch_daemon.audio import filters as filters_module
-from xtouch_daemon.audio.filters import Filters
+from xtouch_daemon.audio.boost import Boosts
+from xtouch_daemon.audio.filters import ChildLauncher, Filters
+from xtouch_daemon.audio.loudness import LoudnessFilters
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.system.tasks import Backoff, Health, Supervisor
 
@@ -60,6 +62,9 @@ class FakeLauncher:
         self.processes.append(process)
         return process
 
+    def config_of(self, pid: int) -> Path | None:
+        return None
+
 
 class Echo(Filters[str]):
     """A kind of filter for the tests: its configuration is its key, its end tells the log."""
@@ -68,6 +73,7 @@ class Echo(Filters[str]):
         super().__init__(directory, FakeBackend(), installed=lambda: True, supervisor=supervisor, launcher=launcher)
         self.log = launcher.log
         self.streams = False
+        self.release_time = 0.0
 
     def want(self, key: str) -> None:
         self._launch(key)
@@ -81,12 +87,19 @@ class Echo(Filters[str]):
     def _path(self, key: str) -> Path:
         return self.directory / f"{key}.conf"
 
+    def _is_file(self, name: str) -> bool:
+        return name.endswith(".conf")
+
     def _config(self, key: str) -> str:
         return key
 
     async def _release(self, key: str) -> bool:
         self.log.append(f"release {key}")
+        await asyncio.sleep(self.release_time)
         return self.streams
+
+    def _ended(self, key: str) -> None:
+        self.log.append(f"ended {key}")
 
     def _occupied(self, key: str) -> bool:
         return False
@@ -166,6 +179,47 @@ async def test_the_end_gives_the_streams_back_before_the_filter_ends(tmp_path: P
     await settle()
     assert (tmp_path / "a.conf").exists()
     await echo.close()
-    assert launcher.log == ["release a", "end 100"]
+    assert launcher.log == ["release a", "end 100", "ended a"]
     assert not echo.is_running("a")
     assert not (tmp_path / "a.conf").exists()
+
+
+async def test_a_filter_off_and_on_again_starts_after_its_end(tmp_path: Path, launcher: FakeLauncher) -> None:
+    # e.g. the boost switched off and on in the mixer: the streams go back to the device first
+    echo = Echo(tmp_path, launcher, Supervisor())
+    echo.release_time = 1.0
+    echo.want("a")
+    await settle()
+    echo._stop("a")  # pyright: ignore[reportPrivateUsage]
+    echo.want("a")
+    await asyncio.sleep(0.5)
+    # the old one still gives its streams back, unkilled, and the new one waits
+    assert launcher.log == ["release a"]
+    assert len(launcher.started) == 1
+    assert echo.is_running("a")
+    await asyncio.sleep(1)
+    assert launcher.log == ["release a", "end 100", "ended a"]
+    assert [round(at, 1) for at, _, _ in launcher.started] == [0.0, 1.0]
+    # the old end took nothing of the new one's
+    assert echo.pids() == {101}
+    assert (tmp_path / "a.conf").exists()
+    await echo.close()
+
+
+def test_a_filter_of_this_daemon_is_known_by_its_command_line(tmp_path: Path) -> None:
+    proc, directory = tmp_path / "proc", tmp_path / "run"
+    lines = {
+        1: [b"pipewire", b"-c", str(directory / "loudness-browser.conf").encode()],
+        # of another daemon (another runtime directory), and another program
+        2: [b"/usr/bin/pipewire", b"-c", str(tmp_path / "other" / "loudness-browser.conf").encode()],
+        3: [b"vim", b"-c", str(directory / "loudness-browser.conf").encode()],
+    }
+    for pid, arguments in lines.items():
+        (proc / str(pid)).mkdir(parents=True)
+        (proc / str(pid) / "cmdline").write_bytes(b"\0".join(arguments) + b"\0")
+    loudness = LoudnessFilters(directory, FakeBackend(), launcher=ChildLauncher(proc=proc))
+    boosts = Boosts(directory, FakeBackend(), launcher=ChildLauncher(proc=proc))
+
+    assert [loudness.owns(pid) for pid in (1, 2, 3, 4)] == [True, False, False, False]
+    # another kind's file
+    assert not boosts.owns(1)

@@ -54,6 +54,13 @@ class AudioBackend(Protocol):
         """Lets the recording record the input `source` (a node name)."""
         ...
 
+    async def move_to_node(self, direction: Direction, index: int, node: int) -> None:
+        """
+        Lets a stream play to (a recording record) the sink or source with the index `node`: one of two with the same
+        name (a filter a daemon before left behind, and the daemon's own).
+        """
+        ...
+
     async def unload_module(self, index: int) -> None:
         """Unloads a module of the sound server, and with it its nodes (a hold sink left behind)."""
         ...

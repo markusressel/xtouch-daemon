@@ -27,7 +27,8 @@ from typing import Any, Protocol
 from xtouch_daemon.audio.backend import AudioBackend
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.system.commands import end
-from xtouch_daemon.system.tasks import Backoff, Supervisor, Tasks
+from xtouch_daemon.system.processes import PROC
+from xtouch_daemon.system.tasks import Backoff, Supervisor, Tasks, spawn
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,6 +71,13 @@ class Launcher(Protocol):
         """
         ...
 
+    def config_of(self, pid: int) -> Path | None:
+        """
+        The configuration file of the process `pid` if it is a filter this launcher starts (also one of a daemon
+        before), None for any other process: `audio.reconcile` ends only such a filter.
+        """
+        ...
+
 
 class ChildProcess:
     """A filter's `pipewire` as a child process of the daemon."""
@@ -95,8 +103,9 @@ class ChildProcess:
 class ChildLauncher:
     """Runs each filter as a child process of the daemon: systemd ends it with the daemon's unit."""
 
-    def __init__(self, program: str = "pipewire") -> None:
+    def __init__(self, program: str = "pipewire", proc: Path = PROC) -> None:
         self.program = program
+        self.proc = proc
 
     async def start(self, name: str, config: Path) -> ChildProcess:
         process = await asyncio.create_subprocess_exec(
@@ -108,6 +117,18 @@ class ChildLauncher:
             stderr=asyncio.subprocess.DEVNULL,
         )
         return ChildProcess(process)
+
+    def config_of(self, pid: int) -> Path | None:
+        """The `<file>` of a `pipewire -c <file>` (the program it runs, by its name), from its command line."""
+        try:
+            arguments = (self.proc / str(pid) / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            return None
+        if len(arguments) < 3 or arguments[1] != b"-c":
+            return None
+        if Path(arguments[0].decode(errors="replace")).name != Path(self.program).name:
+            return None
+        return Path(arguments[2].decode(errors="replace"))
 
 
 class FilterEnded(Exception):
@@ -144,6 +165,8 @@ class Filters[K](abc.ABC):
         """The filters the daemon runs, with the task of their component."""
         self._processes: dict[K, Running] = {}
         """The program of each filter that runs right now."""
+        self._ends: dict[K, asyncio.Task[None]] = {}
+        """The ends that run, by filter: the filter starts again only after its end (`_launch()`)."""
         self._restarting: set[K] = set()
         """The filters ended to start again at once, with the sound server that came back."""
         self._tasks = Tasks()
@@ -166,6 +189,10 @@ class Filters[K](abc.ABC):
     @abc.abstractmethod
     def _path(self, key: K) -> Path:
         """The file of its configuration."""
+
+    @abc.abstractmethod
+    def _is_file(self, name: str) -> bool:
+        """Whether a file name is one of `_path()`'s."""
 
     @abc.abstractmethod
     def _config(self, key: K) -> str:
@@ -207,6 +234,14 @@ class Filters[K](abc.ABC):
         """The processes of the filters that run right now (see `audio.reconcile`)."""
         return frozenset(process.pid for process in self._processes.values())
 
+    def owns(self, pid: int) -> bool:
+        """
+        Whether the process `pid` is a filter of this kind with its configuration in this daemon's `directory`: of
+        this daemon or one before, never of another daemon (another runtime directory) or another program.
+        """
+        config = self.launcher.config_of(pid)
+        return config is not None and config.parent == self.directory and self._is_file(config.name)
+
     def _usable(self, keys: Iterable[K], warning: Callable[[], str]) -> bool:
         """Whether the plugin is there for filters `keys` wants; without it a warning (`warning()`) says so once."""
         keys = list(keys)
@@ -218,8 +253,28 @@ class Filters[K](abc.ABC):
         return False
 
     def _launch(self, key: K) -> None:
-        """Runs the filter, as a component of the supervisor."""
-        self._running[key] = self.supervisor.supervise(self._component(key), lambda: self._run(key), backoff=BACKOFF)
+        """
+        Runs the filter, as a component of the supervisor; after its end, if one runs (off and on again quickly): two
+        programs of one name would share their nodes' name, and the end would take the new one's state with it.
+        """
+        ending = self._ends.get(key)
+        if ending is None:
+            self._running[key] = self._supervise(key)
+        else:
+            self._running[key] = spawn(self._after(ending, key), f"start the {self._component(key)} after its end")
+
+    def _supervise(self, key: K) -> asyncio.Task[None]:
+        return self.supervisor.supervise(self._component(key), lambda: self._run(key), backoff=BACKOFF)
+
+    async def _after(self, ending: asyncio.Task[None], key: K) -> None:
+        await asyncio.wait([ending])
+        task = self._supervise(key)
+        try:
+            await task
+        finally:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
 
     def _write(self, key: K) -> Path:
         """Writes the configuration of the filter as it is wanted now, for its next start."""
@@ -240,19 +295,31 @@ class Filters[K](abc.ABC):
             try:
                 code = await process.wait()
             finally:
-                self._processes.pop(key, None)
+                if self._processes.get(key) is process:
+                    del self._processes[key]
                 await process.end()
             if key in self._restarting:
                 self._restarting.discard(key)
                 continue
             raise FilterEnded(f"the filter ended ({code})")
 
-    async def _end(self, key: K) -> None:
+    def _stop(self, key: K) -> None:
+        """Ends the filter, after its streams were given back; it runs no more from now on."""
         task = self._running.pop(key, None)
         if task is None:
             return
-        # it runs no more from now on: e.g. the strip stops moving streams into it while they move out
+        # e.g. the strip stops moving streams into it while they move out
         self._ending(key)
+        ending = self._tasks.spawn(self._end(key, task), f"end the {self._component(key)}")
+        self._ends[key] = ending
+
+        def done(_: asyncio.Task[None]) -> None:
+            if self._ends.get(key) is ending:
+                del self._ends[key]
+
+        ending.add_done_callback(done)
+
+    async def _end(self, key: K, task: asyncio.Task[None]) -> None:
         try:
             if await self._release(key):
                 await self._left(key)
@@ -313,5 +380,6 @@ class Filters[K](abc.ABC):
     async def close(self) -> None:
         """Ends every filter, each after its streams were given back."""
         self._closing = True
-        await asyncio.gather(*(self._end(key) for key in list(self._running)), return_exceptions=True)
+        for key in list(self._running):
+            self._stop(key)
         await self._tasks.wait_closed()

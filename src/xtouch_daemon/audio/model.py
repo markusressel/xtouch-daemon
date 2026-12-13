@@ -166,11 +166,17 @@ class OwnNode:
     """Its node name."""
     pid: int | None
     """
-    The process it is of: of a filter the process of its client (the `pipewire` that runs it), of the hold sink its
-    `xtouch.hold.pid`. None when the sound server doesn't tell.
+    The process it is of: of a filter the process of its client as PipeWire checked it (`pipewire.sec.pid`, the
+    `pipewire` that runs it), of the hold sink its `xtouch.hold.pid`. None when the sound server doesn't tell.
     """
-    program: str | None = None
-    """The program of its process (a filter's), e.g. `pipewire`; None when the sound server doesn't tell."""
+    index: int = -1
+    """Its index, of the sink or source: two nodes of one name have two."""
+    direction: Direction = Direction.OUTPUT
+    """A sink (an output) or a source (an input)."""
+    streams: tuple[int, ...] = ()
+    """The streams that play to it (of a sink), or the recordings that record it (of a source), by index."""
+    device: str | None = None
+    """The device a boost's node boosts."""
     module: int | None = None
     """The module that has it (the hold sink's): unloading the module ends the node."""
 

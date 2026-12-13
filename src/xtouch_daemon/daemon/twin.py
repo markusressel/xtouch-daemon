@@ -136,6 +136,10 @@ class TwinBackend:
         # a twin has no boosts: nothing to move to
         pass
 
+    async def move_to_node(self, direction: Direction, index: int, node: int) -> None:
+        # a twin has no filters
+        pass
+
     async def unload_module(self, index: int) -> None:
         # a twin has no hold sink
         pass

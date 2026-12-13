@@ -306,7 +306,7 @@ class Boosts(Filters[Key]):
         ):
             boosts = {}
         for key in [key for key in self._running if key not in boosts]:
-            self._start(self._end(key), f"end the boost of {key[1]}")
+            self._stop(key)
         for key, wanted in boosts.items():
             before = self._wanted.get(key)
             self._wanted[key] = wanted
@@ -373,6 +373,9 @@ class Boosts(Filters[Key]):
 
     def _path(self, key: Key) -> Path:
         return self.directory / f"{node_name(key[1])}.conf"
+
+    def _is_file(self, name: str) -> bool:
+        return name.startswith("xtouch_boost_") and name.endswith(".conf")
 
     def _config(self, key: Key) -> str:
         return filter_config(*key, self._wanted[key])

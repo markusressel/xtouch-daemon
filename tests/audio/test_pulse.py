@@ -516,28 +516,34 @@ async def test_a_snapshot_lists_the_nodes_of_the_filters_and_hold_sinks_with_the
     # of a daemon before, the same name; its client's index (object.serial) is another number than its id
     left = sink(8, "xtouch_loudness_browser")
     left.proplist = {"xtouch.loudness": "browser", "client.id": "46"}
+    # no client told: never paired with a client without an id
+    unknown = sink(10, "xtouch_loudness_game")
+    unknown.proplist = {"xtouch.loudness": "game"}
     hold = sink(99, "xtouch_hold")
     hold.owner_module = 12
     hold.proplist = {"xtouch.hold.pid": "300"}
-    pulse.sinks = [*pulse.sinks, ours, left, hold]
+    pulse.sinks = [*pulse.sinks, ours, left, unknown, hold]
     boost = source(9, "xtouch_boost_mic")
     boost.proplist = {"xtouch.boost": "mic", "client.id": "47"}
     pulse.sources = [*pulse.sources, boost]
+    pulse.sink_inputs = [sink_input(30, {}, sink=8), sink_input(31, {}, sink=7)]
+    pulse.source_outputs = [source_output(40, 9, {})]
     pulse.clients = [
-        SimpleNamespace(
-            index=70,
-            proplist={"object.id": "45", "pipewire.sec.pid": "100", "application.process.binary": "pipewire"},
-        ),
+        SimpleNamespace(index=70, proplist={"object.id": "45", "pipewire.sec.pid": "100"}),
+        # what a client tells itself is no proof
         SimpleNamespace(index=71, proplist={"object.id": "46", "application.process.id": "200"}),
+        SimpleNamespace(index=72, proplist={"pipewire.sec.pid": "1"}),
     ]
 
     state = await PulseBackend.snapshot(pulse)
 
+    loudness, boosted, hold_kind = NodeKind.LOUDNESS, NodeKind.BOOST, NodeKind.HOLD
     assert state.nodes == (
-        OwnNode(NodeKind.LOUDNESS, "xtouch_loudness_browser", 100, program="pipewire"),
-        OwnNode(NodeKind.LOUDNESS, "xtouch_loudness_browser", 200),
-        OwnNode(NodeKind.HOLD, "xtouch_hold", 300, module=12),
-        OwnNode(NodeKind.BOOST, "xtouch_boost_mic", None),
+        OwnNode(loudness, "xtouch_loudness_browser", 100, index=7, streams=(31,)),
+        OwnNode(loudness, "xtouch_loudness_browser", None, index=8, streams=(30,)),
+        OwnNode(loudness, "xtouch_loudness_game", None, index=10),
+        OwnNode(hold_kind, "xtouch_hold", 300, index=99, module=12),
+        OwnNode(boosted, "xtouch_boost_mic", None, index=9, direction=Direction.INPUT, streams=(40,), device="mic"),
     )
 
 

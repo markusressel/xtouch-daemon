@@ -340,46 +340,67 @@ def _hold_pid(sink: Any) -> int | None:
 
 
 def _pid_of(client: Any) -> int | None:
-    """The process of a client of the sound server: the one PipeWire checked, else the one the client tells."""
-    properties = getattr(client, "proplist", {})
-    for key in ("pipewire.sec.pid", "application.process.id"):
-        if (pid := properties.get(key, "")).isdigit():
-            return int(pid)
-    return None
+    """
+    The process of a client of the sound server, as PipeWire checked it (`pipewire.sec.pid`, from the socket); None
+    without it. Not what the client tells itself (`application.process.id`).
+    """
+    pid = getattr(client, "proplist", {}).get("pipewire.sec.pid", "")
+    return int(pid) if pid.isdigit() else None
 
 
-async def _own_nodes(pulse: Any, sinks: list[Any], sources: list[Any]) -> tuple[OwnNode, ...]:
+async def _own_nodes(
+    pulse: Any, sinks: list[Any], sources: list[Any], sink_inputs: list[Any], source_outputs: list[Any]
+) -> tuple[OwnNode, ...]:
     """
     The nodes of the daemon's filters and hold sinks (see `OwnNode`): `sources` without the monitors. The clients
     are asked for only when there is a filter: its node tells the id of its client in PipeWire (`client.id`), whose
-    index in the PulseAudio interface is another number (`object.serial`).
+    index in the PulseAudio interface is another number (`object.serial`). Without the clients (an error), the
+    filters' processes are not known.
     """
-    found: list[tuple[NodeKind, Any]] = []
-    for node in (*sinks, *sources):
-        if node.name == HOLD_SINK:
-            found.append((NodeKind.HOLD, node))
-        elif _is_filter(node):
-            found.append((NodeKind.LOUDNESS, node))
-        elif _boost_of(node):
-            found.append((NodeKind.BOOST, node))
+    found: list[tuple[NodeKind, Direction, Any]] = []
+    for direction, nodes in ((Direction.OUTPUT, sinks), (Direction.INPUT, sources)):
+        for node in nodes:
+            if node.name == HOLD_SINK and direction == Direction.OUTPUT:
+                found.append((NodeKind.HOLD, direction, node))
+            elif _is_filter(node):
+                found.append((NodeKind.LOUDNESS, direction, node))
+            elif _boost_of(node):
+                found.append((NodeKind.BOOST, direction, node))
     clients: dict[str, Any] = {}
-    if any(kind != NodeKind.HOLD for kind, _ in found):
+    if any(kind != NodeKind.HOLD for kind, _, _ in found):
+        try:
+            every = await pulse.client_list()
+        except pulsectl.PulseError as e:
+            _LOGGER.debug(f"the clients of the sound server: {describe(e)}")
+            every = []
         clients = {
-            client.proplist.get("object.id", ""): client
-            for client in await pulse.client_list()
-            if isinstance(getattr(client, "proplist", None), dict)
+            object_id: client for client in every if (object_id := getattr(client, "proplist", {}).get("object.id"))
         }
     result: list[OwnNode] = []
-    for kind, node in found:
+    for kind, direction, node in found:
         properties = getattr(node, "proplist", {})
         if kind == NodeKind.HOLD:
             module = getattr(node, "owner_module", None)
             owner = module if isinstance(module, int) and module != PA_INVALID_INDEX else None
-            result.append(OwnNode(kind, node.name, _hold_pid(node), module=owner))
+            result.append(OwnNode(kind, node.name, _hold_pid(node), index=node.index, module=owner))
             continue
-        client = clients.get(properties.get("client.id", ""))
-        program = client.proplist.get("application.process.binary") if client is not None else None
-        result.append(OwnNode(kind, node.name, _pid_of(client) if client is not None else None, program=program))
+        client_id = properties.get("client.id")
+        client = clients.get(client_id) if client_id else None
+        if direction == Direction.OUTPUT:
+            streams = tuple(each.index for each in sink_inputs if getattr(each, "sink", None) == node.index)
+        else:
+            streams = tuple(each.index for each in source_outputs if getattr(each, "source", None) == node.index)
+        result.append(
+            OwnNode(
+                kind,
+                node.name,
+                _pid_of(client) if client is not None else None,
+                index=node.index,
+                direction=direction,
+                streams=streams,
+                device=_boost_of(node),
+            )
+        )
     return tuple(result)
 
 
@@ -771,7 +792,9 @@ class PulseBackend:
                 *_boosts(Direction.OUTPUT, sinks, sink_inputs, default_output),
                 *_boosts(Direction.INPUT, sources, source_outputs, default_input),
             ),
-            nodes=await _own_nodes(pulse, sinks, [source for source in sources if not _is_monitor(source)]),
+            nodes=await _own_nodes(
+                pulse, sinks, [source for source in sources if not _is_monitor(source)], sink_inputs, source_outputs
+            ),
         )
 
     # -- commands -------------------------------------------------------------------------------------------------
@@ -969,6 +992,11 @@ class PulseBackend:
             await pulse.module_unload(module)
         except PULSE_ERRORS as e:
             _LOGGER.warning(f"the hold sink stays: {describe(e)}")
+
+    async def move_to_node(self, direction: Direction, index: int, node: int) -> None:
+        pulse = self._connected()
+        move = pulse.sink_input_move if direction == Direction.OUTPUT else pulse.source_output_move
+        await self._call(f"moving #{index} to node #{node}", move(index, node))
 
     async def unload_module(self, index: int) -> None:
         await self._call(f"unloading module #{index}", self._connected().module_unload(index))
