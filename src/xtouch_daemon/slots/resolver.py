@@ -375,6 +375,9 @@ class _Resolver:
                 shown[slot] = Shown(index, channel=channel_of(member), pool=stacks[slot][index].show, member=member)
         waiting: dict[str, tuple[Member, ...]] = {}
         for kind in sources:
+            if kind == DEVICES and DEVICES not in self.scene.named:
+                # outputs and inputs without a channel wait for nothing while no slot names the pool
+                continue
             if left := tuple(member for member in members[kind] if member not in taken[kind].values()):
                 waiting[kind] = left
         return waiting

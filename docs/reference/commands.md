@@ -366,9 +366,10 @@ The fader is in percent of its way up; the meter goes up to 14 and the ring to 1
 [X-Touch Extender](hardware.md). When the GUI runs the test, shows a situation of Simulate or previews a
 configuration, a line says so: the strips show that, not the slots of the file. It needs the running daemon.
 
-A pool can have more members than slots. Then the last line names those that wait, e.g.
-`No free slot of the pool devices for: alsa_input.usb-webcam (each slot that names devices shows something else)`.
-Nothing is wrong: each one comes onto a slot of the pool when that slot is free.
+A pool can have more members than slots. Then the last line names those that have no strip, e.g.
+`No strip for: mpv (pool apps: its slots show others, or no slot names it)`. Nothing is wrong: each one comes onto
+a slot of the pool when one is free. An application or a person has no strip either while no slot names `auto` or its
+pool; the outputs and inputs of `devices` are left out then.
 
 ## `mode`
 

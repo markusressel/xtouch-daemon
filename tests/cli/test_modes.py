@@ -172,7 +172,7 @@ def test_status_tells_what_each_strip_shows(live_socket: Path) -> None:
         "    fader: the volume",
         "Strip 2: people (none left, dark)",
         "    '' / '', off, fader unknown, meter 0/14, ring 0/11, LEDs: off",
-        "No free slot of the pool apps for: mpv (each slot that names apps shows something else)",
+        "No strip for: mpv (pool apps: its slots show others, or no slot names it)",
     ]
     fake.close()
     live_socket.unlink()
