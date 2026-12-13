@@ -317,8 +317,6 @@ class Boosts(Filters[Key]):
                 self._launch(key)
             elif before is not None and before.decibels != wanted.decibels:
                 _LOGGER.info(f"boost of {key[1]}: {decibels_text(wanted.decibels)}")
-                # for its next start, e.g. after PipeWire restarted
-                self._write(key)
                 self._start(self._set_gain(key), f"set the boost of {key[1]}")
 
     def runs(self, direction: Direction, device: str) -> bool:
@@ -339,8 +337,19 @@ class Boosts(Filters[Key]):
             key = (boost.direction, boost.device)
             # one that may be adopted (`_fresh`) took the volume already, with the daemon before
             if key in self._running and key not in self._busy and key not in self._seen and key not in self._fresh:
+                if not self._own_boost_in(state, key):
+                    continue
                 self._busy.add(key)
                 self._start(self._hand_over(key, boost), f"hand over to the boost of {boost.device}")
+
+    def _own_boost_in(self, state: AudioState, key: Key) -> bool:
+        """
+        Whether the sound server has the node of the boost that the daemon runs: not just one of a daemon before that
+        ends now, whose volume would be taken for its own. A node without its process told counts.
+        """
+        name, ours = node_name(key[1]), self.pids()
+        nodes = [node for node in state.nodes if node.name == name and node.direction == key[0]]
+        return any(node.pid in ours for node in nodes) or all(node.pid is None for node in nodes)
 
     async def _hand_over(self, key: Key, boost: Boost) -> None:
         """

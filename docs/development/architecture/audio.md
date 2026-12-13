@@ -54,9 +54,12 @@ the end (`_release()`), and the boost its handover of the volume.
   (`LEAVE_TIMEOUT`, `LEAVE_SETTLE`), and only then its program ends. A filter switched off and on again meanwhile
   (the mixer's Boost box, two quick reloads) starts only after that end (`_ends`): two programs would share their
   nodes' name, and the end would clear the new one's state.
-- A filter whose program runs but has no node in the snapshot for 5 s (`NODE_GRACE`, from its start or from the
-  snapshot that lost them, e.g. its filter-chain module unloaded itself) gets SIGTERM and starts again after the
-  backoff.
+- A filter whose program runs but whose nodes are gone from the snapshot for 5 s (`NODE_GRACE`, e.g. its
+  filter-chain module unloaded itself) gets SIGTERM and starts again at once, without the backoff of a failure. Its
+  first nodes may take 30 s from its start (`FIRST_NODE_GRACE`): the plugins load slowly at login. A node whose process
+  the snapshot doesn't tell counts as the filter's.
+- A filter that ends while the sound server is lost (its scope unit stops with PipeWire, see below) is no failure: it
+  starts again when the sound server is back.
 
 ### Filters outlive the daemon
 
@@ -70,19 +73,21 @@ reach; `filters.launcher()` picks one at the start:
   Each filter runs in a transient scope unit of its own instead:
 
     ```
-    systemd-run --user --scope --quiet --collect --unit=xtouch-filter-<file>-<hash>.scope \
+    systemd-run --user --scope --quiet --collect --unit=xtouch-filter-<file>-<daemon pid>-<n>.scope \
         --description="xtouch-daemon: boost of <device>" \
         --property=PartOf=pipewire.service --property=After=pipewire.service -- pipewire -c <file>
     ```
 
     `systemd-run` moves itself into the new scope and becomes `pipewire`, so the program is still the daemon's
-    child, with the same pid. `<hash>` is 8 hex digits of the SHA-256 of the file's path and contents: a filter with
-    another configuration is another unit, and the old one can run on until the reconciler moved its streams.
-    `PartOf=pipewire.service` stops the scope with PipeWire, whose restart takes the filter's nodes anyway; not
-    `BindsTo=`, which would pull in `pipewire.service` and fail where PipeWire is no unit. A scope has no
-    `Restart=`: starting the filter again stays the daemon's (`BACKOFF`). A unit of the same name left from before
-    (`$XDG_RUNTIME_DIR/systemd/transient/<unit>` exists: one without nodes, or one still going away) is stopped
-    with `systemctl --user stop` first.
+    child, with the same pid. `<n>` counts the starts of the daemon: each start is a unit of its own, so it never
+    needs the name of one that still runs. The daemon never stops a unit by its name: one of a daemon before that it
+    doesn't adopt (another configuration, or its node wasn't in the snapshot in time) still plays until the
+    reconciler moved its streams and ended it. `PartOf=pipewire.service` stops the scope with PipeWire, whose
+    restart takes the filter's nodes anyway; not `BindsTo=`, which would pull in `pipewire.service` and fail where
+    PipeWire is no unit. A scope has no `Restart=`: starting the filter again stays the daemon's (`BACKOFF`).
+    `systemd-run` that fails before it becomes the program (it ends, or still runs as itself after 5 s,
+    `EXEC_TIMEOUT`: the user manager is gone, its socket left behind) makes that start run the program as
+    `ChildLauncher` does, with the last line of its error output in the log.
 - `ChildLauncher` otherwise: the program runs in a session of its own (`start_new_session`, standard input and
   output on `/dev/null`), so a Ctrl+C or the end of the terminal doesn't reach it.
 
@@ -96,8 +101,8 @@ subprocesses, whose transport kills the process when it is closed or collected.
 running, independent of the launcher:
 
 1. Its file is there (an orderly end deletes it), and holds what the daemon would write now. The daemon writes the
-   file again for each change it sets by `pw-cli` (the decibels of a boost, the switch and profile of a loudness
-   filter), so the file of a running filter is what it plays.
+   file again (whole, through a temporary file) once `pw-cli` set a change (the decibels of a boost, the switch and
+   profile of a loudness filter), never before: the file of a running filter is what it plays.
 2. The snapshot has a node of the filter's node name whose process the daemon doesn't run (it waits up to 5 s for a
    connected snapshot, `ADOPT_WAIT`), newest first.
 3. `Launcher.adopt(pid, file)` opens a pidfd of the process and only then checks that it runs `pipewire -c <file>`
@@ -107,15 +112,18 @@ An adopted program gets the same `Running` interface: its pidfd tells its end (i
 child), `terminate()` and `end()` send signals through the pidfd. It is among `Filters.pids()` from the snapshot on
 that adopts it, so the reconciler sees it as the daemon's own. An adopted boost counts as settled (`Boosts._seen`):
 the daemon before handed the volume over, a second handover would divide it again; while its adoption is undecided
-no handover starts. A filter whose file holds another configuration, or whose process is not one of the daemon's
+no handover starts. A boost that starts anew hands over only once the snapshot has its own node (of a process in
+`pids()`): the boost of a daemon before that still plays has another volume. A filter whose file holds another configuration, or whose process is not one of the daemon's
 kind, is not adopted: a new one starts, and the reconciler moves the streams of the old one to it and ends it.
 
 **Stop and restart.** An orderly stop (SIGTERM, `close()`) still gives the streams back and ends the filters, also
 for `systemctl --user restart`: systemd stops the daemon with the same SIGTERM, and nothing tells it that a start
 follows, so a restart drops out briefly as before. A stop because the surface or the slots failed too often
-(`ComponentFailed`, after which systemd starts the daemon again) is that signal: `_shutdown(keep_filters=True)` calls
-`close(keep=True)`, which leaves the programs, their streams and their files for the next daemon. A crash that runs
-no shutdown at all (the watchdog's SIGABRT, a SIGKILL) leaves them too.
+(`ComponentFailed`) under systemd (`INVOCATION_ID` is set), which starts the daemon again, is that signal:
+`_shutdown(keep_filters=True)` calls `close(keep=True)`, which leaves the programs that are wanted, their streams and
+their files for the next daemon; one that ends right then still ends. In a terminal nothing starts the daemon again,
+so the filters end as at a stop. A crash that runs no shutdown at all (the watchdog's SIGABRT, a SIGKILL) leaves them
+too.
 
 After each snapshot the daemon runs `audio/reconcile.py`: `plan(state, wanted, ended, orphans)` is a pure function
 of the snapshot, the processes of the daemon's filters (`Filters.pids()`), the boosts that took their volume

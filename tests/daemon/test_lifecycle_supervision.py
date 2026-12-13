@@ -138,9 +138,17 @@ async def test_the_slots_start_again_after_a_failure(
     await task
 
 
+@pytest.mark.parametrize("under_systemd", [True, False])
 async def test_a_surface_that_keeps_failing_ends_the_daemon(
-    config_path: Path, surface: RecordingSurface, notifications: Notifications
+    config_path: Path,
+    surface: RecordingSurface,
+    notifications: Notifications,
+    monkeypatch: pytest.MonkeyPatch,
+    under_systemd: bool,
 ) -> None:
+    if under_systemd:
+        monkeypatch.setenv("INVOCATION_ID", "0123456789abcdef")
+
     async def broken() -> None:
         raise OSError("the device is broken")
 
@@ -157,8 +165,8 @@ async def test_a_surface_that_keeps_failing_ends_the_daemon(
     with pytest.raises(ComponentFailed, match="surface failed 5 times"):
         await daemon.run()
 
-    # systemd starts it again: the next daemon adopts the filters, the sound plays on
-    assert kept == [True, True]
+    # systemd starts it again: the next daemon adopts the filters, the sound plays on; in a terminal nothing does
+    assert kept == [under_systemd, under_systemd]
     assert ("STATUS=waiting for X-Touch-Ext, sound server connected, surface failed (5 restarts)",) in notifications
     assert notifications[-1] == ("STOPPING=1",)
 

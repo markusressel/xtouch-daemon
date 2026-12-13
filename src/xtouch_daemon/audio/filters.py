@@ -7,8 +7,9 @@ A filter runs as a component of the supervisor (`system.tasks.Supervisor`), name
 one that ends, or whose program can't start (an `OSError`), starts again after `BACKOFF`, longer each time in a row,
 and its health is in the status line, the live view and the metrics like that of every other part. When the sound
 server comes back after it was lost, every filter starts again at once: a filter keeps running when PipeWire
-restarts, but its nodes went with the old PipeWire. A filter whose program runs but whose nodes are gone (its
-filter-chain unloaded itself) starts again after `NODE_GRACE`.
+restarts, but its nodes went with the old PipeWire; also one that ended while the sound server was lost (its scope
+unit stops with PipeWire). A filter whose program runs but whose nodes are gone (its filter-chain unloaded itself)
+starts again at once after `NODE_GRACE` (`FIRST_NODE_GRACE` for its first nodes).
 
 At its end a filter first gives its streams back (`_release()`, a sink that goes away under a stream pauses a
 browser, a stream that moves does not), waits until they left it, and only then ends.
@@ -29,16 +30,17 @@ leaves them running for the next daemon.
 import abc
 import asyncio
 import contextlib
-import hashlib
+import itertools
 import logging
 import os
 import re
 import shutil
 import signal
 import subprocess
+import tempfile
 from collections.abc import Callable, Coroutine, Iterable, Mapping
 from pathlib import Path
-from typing import Any, Protocol
+from typing import IO, Any, Protocol
 
 from xtouch_daemon.audio.backend import AudioBackend
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
@@ -62,9 +64,16 @@ Seconds the first start of a filter waits for the sound server when a daemon bef
 that daemon may still run, to be adopted.
 """
 NODE_GRACE = 5.0
-"""Seconds a filter's program may run without a node in the sound server before it starts again."""
-STOP_TIMEOUT = 5.0
-"""Seconds `systemctl` may take to stop the scope unit of a filter left from before."""
+"""Seconds a filter's program may run without its nodes, after the sound server had them, before it starts again."""
+FIRST_NODE_GRACE = 30.0
+"""
+Seconds a filter's program may take for its first nodes before it starts again: loading the plugins can take long, at
+login.
+"""
+EXEC_TIMEOUT = 5.0
+"""Seconds `systemd-run` may take to make the scope unit and become the filter's program."""
+EXEC_POLL = 0.005
+"""Seconds between the looks whether `systemd-run` became the program."""
 UNIT_PREFIX = "xtouch-filter-"
 """The start of the names of the scope units of the filters (`SystemdLauncher`)."""
 
@@ -183,16 +192,24 @@ class ChildLauncher:
     def _argv(self, name: str, config: Path) -> list[str]:
         return [self.program, "-c", str(config)]
 
-    async def start(self, name: str, config: Path) -> FilterProcess:
+    def _popen(self, argv: list[str], stderr: int | IO[bytes] = subprocess.DEVNULL) -> subprocess.Popen[bytes]:
         # not asyncio's: its transport kills the process when it is closed or collected, the end of the daemon too
-        popen = subprocess.Popen(  # noqa: ASYNC220 (a fork and exec, as asyncio's does too)
-            self._argv(name, config),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
+        return subprocess.Popen(
+            argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=stderr, start_new_session=True
         )
-        return FilterProcess(popen.pid, os.pidfd_open(popen.pid), popen)
+
+    @staticmethod
+    def _process(popen: subprocess.Popen[bytes]) -> FilterProcess:
+        try:
+            return FilterProcess(popen.pid, os.pidfd_open(popen.pid), popen)
+        except OSError:
+            # e.g. out of file descriptors: the program must not run on unwaited
+            popen.kill()
+            popen.wait()
+            raise
+
+    async def start(self, name: str, config: Path) -> FilterProcess:
+        return self._process(self._popen(self._argv(name, config)))
 
     def adopt(self, pid: int, config: Path) -> FilterProcess | None:
         try:
@@ -218,13 +235,17 @@ class ChildLauncher:
         return Path(arguments[2].decode(errors="replace"))
 
 
+_starts = itertools.count(1)
+"""The starts of scope units by this daemon, for their names."""
+
+
 def unit_name(config: Path) -> str:
     """
-    The scope unit of the filter with the file `config`, e.g. `xtouch-filter-loudness-browser-1a2b3c4d.scope`: with a
-    hash of the file's path and what it holds, so a filter with another configuration gets another unit.
+    A new scope unit of the filter with the file `config`, e.g. `xtouch-filter-loudness-browser-4242-1.scope`: with the
+    daemon's process and a count, so it never takes the name of a unit that still runs (one of a daemon before that
+    was not adopted ends by `audio.reconcile`, after its streams moved).
     """
-    digest = hashlib.sha256(str(config).encode() + b"\0" + config.read_bytes()).hexdigest()[:8]
-    return f"{UNIT_PREFIX}{re.sub(r'[^A-Za-z0-9_.-]', '_', config.stem)}-{digest}.scope"
+    return f"{UNIT_PREFIX}{re.sub(r'[^A-Za-z0-9_.-]', '_', config.stem)}-{os.getpid()}-{next(_starts)}.scope"
 
 
 class SystemdLauncher(ChildLauncher):
@@ -232,23 +253,13 @@ class SystemdLauncher(ChildLauncher):
     Runs each filter in a scope unit of its own of the user manager of systemd (`systemd-run --user --scope`): out of
     the cgroup of the daemon's service, which systemd ends when the daemon stops or crashes. The program is still a
     child of the daemon (`systemd-run` becomes it). The unit stops with PipeWire (`PartOf=`): the filter's nodes are
-    gone then anyway. Starting it again is the daemon's, not systemd's.
+    gone then anyway. Starting it again is the daemon's, not systemd's. When `systemd-run` fails before it becomes the
+    program (the user manager is gone), that start runs the program as `ChildLauncher` does, with the error logged.
     """
 
-    def __init__(
-        self,
-        program: str = "pipewire",
-        proc: Path = PROC,
-        *,
-        runtime: Path,
-        systemd_run: str = "systemd-run",
-        systemctl: str = "systemctl",
-    ) -> None:
+    def __init__(self, program: str = "pipewire", proc: Path = PROC, *, systemd_run: str = "systemd-run") -> None:
         super().__init__(program, proc)
-        self.runtime = runtime
-        """The runtime directory of the user: the user manager keeps its transient units in it."""
         self.systemd_run = systemd_run
-        self.systemctl = systemctl
 
     def _argv(self, name: str, config: Path) -> list[str]:
         return [
@@ -266,32 +277,47 @@ class SystemdLauncher(ChildLauncher):
         ]
 
     async def start(self, name: str, config: Path) -> FilterProcess:
-        unit = unit_name(config)
-        if (self.runtime / "systemd" / "transient" / unit).exists():
-            # left from before (without its nodes, else it was adopted) or still going away: it holds the name
-            await self._stop(unit)
-        return await super().start(name, config)
+        with tempfile.TemporaryFile() as errors:
+            popen = self._popen(self._argv(name, config), stderr=errors)
+            try:
+                became = await self._became_program(popen)
+            except BaseException:
+                popen.kill()
+                popen.wait()
+                raise
+            if became:
+                return self._process(popen)
+            if popen.poll() is None:
+                popen.kill()
+            code = popen.wait()
+            errors.seek(0)
+            lines = errors.read().decode(errors="replace").strip().splitlines()
+        _LOGGER.warning(
+            f"{name}: {self.systemd_run} failed ({code}){': ' + lines[-1] if lines else ''}, the filter runs as a "
+            "process of the daemon this time (it ends with the daemon's unit)"
+        )
+        return self._process(self._popen(ChildLauncher._argv(self, name, config)))
 
-    async def _stop(self, unit: str) -> None:
-        try:
-            process = await asyncio.create_subprocess_exec(
-                self.systemctl,
-                "--user",
-                "stop",
-                unit,
-                stdin=asyncio.subprocess.DEVNULL,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
-            )
-        except OSError as e:
-            _LOGGER.warning(f"Can't stop {unit}: {e.strerror or e}")
-            return
-        try:
-            await asyncio.wait_for(process.wait(), STOP_TIMEOUT)
-        except TimeoutError:
-            _LOGGER.warning(f"Stopping {unit} took longer than {STOP_TIMEOUT:g} s")
-        finally:
-            await end(process)
+    async def _became_program(self, popen: subprocess.Popen[bytes]) -> bool:
+        """
+        Whether `systemd-run` became the program (its command line is no longer its own) within `EXEC_TIMEOUT`; False
+        when it ended before, or hangs.
+        """
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + EXEC_TIMEOUT
+        mine = self.systemd_run.encode()
+        while loop.time() < deadline:
+            if popen.poll() is not None:
+                return False
+            try:
+                # its own child: the real /proc (a script's interpreter is first, the script second)
+                arguments = (Path("/proc") / str(popen.pid) / "cmdline").read_bytes().split(b"\0")
+            except OSError:
+                arguments = [mine]
+            if mine not in arguments[:2]:
+                return True
+            await asyncio.sleep(EXEC_POLL)
+        return False
 
 
 def launcher(
@@ -305,7 +331,7 @@ def launcher(
     """
     runtime = environ.get("XDG_RUNTIME_DIR")
     if runtime and (Path(runtime) / "systemd" / "private").exists() and which("systemd-run") is not None:
-        return SystemdLauncher(program, runtime=Path(runtime))
+        return SystemdLauncher(program)
     return ChildLauncher(program)
 
 
@@ -353,6 +379,10 @@ class Filters[K](abc.ABC):
         """The filters whose adoption waits for the sound server, see `ADOPT_WAIT`."""
         self._missing: dict[K, float] = {}
         """Since when the sound server has no node of each filter's program (from its start), while it has none."""
+        self._had_nodes: set[K] = set()
+        """The filters whose program the sound server had nodes of (see `FIRST_NODE_GRACE`)."""
+        self._connected = asyncio.Event()
+        """Set while the sound server is connected."""
         self._node_timer: asyncio.TimerHandle | None = None
         self._tasks = Tasks()
         self._warned = False
@@ -360,8 +390,8 @@ class Filters[K](abc.ABC):
         """Whether the sound server was lost since the daemon was connected to it."""
         self._closing = False
         """Whether `close()` began: nothing starts any more (a command of Home Assistant, a new state)."""
-        self._keeping = False
-        """Whether `close()` leaves the programs running, for the next daemon."""
+        self._kept: set[K] = set()
+        """The filters `close(keep=True)` leaves running, for the next daemon."""
 
     # -- what a kind of filter tells ------------------------------------------------------------------------------
 
@@ -424,6 +454,10 @@ class Filters[K](abc.ABC):
             self._missing = dict.fromkeys(self._missing, now)
         self.state = state
         if state.connected:
+            self._connected.set()
+        else:
+            self._connected.clear()
+        if state.connected:
             for key, waiting in list(self._awaiting.items()):
                 if not waiting.done():
                     waiting.set_result(self._adoptable(key))
@@ -484,7 +518,10 @@ class Filters[K](abc.ABC):
         """Writes the configuration of the filter as it is wanted now, for its next start."""
         path = self._path(key)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(self._config(key))
+        # whole or not at all: the next daemon adopts a filter by it
+        temporary = path.with_name(f".{path.name}.tmp")
+        temporary.write_text(self._config(key))
+        temporary.replace(path)
         return path
 
     async def _adopt(self, key: K) -> Running | None:
@@ -512,7 +549,9 @@ class Filters[K](abc.ABC):
             if waiting.done() and not waiting.cancelled() and (adopted := waiting.result()) is not None:
                 if self._processes.get(key) is adopted:
                     del self._processes[key]
-                if not self._keeping:
+                if key in self._kept and isinstance(adopted, FilterProcess):
+                    adopted.close()
+                elif key not in self._kept:
                     await adopted.end()
             raise
         finally:
@@ -553,18 +592,25 @@ class Filters[K](abc.ABC):
                 process = await self.launcher.start(self._component(key), path)
                 self._processes[key] = process
             self._missing[key] = loop.time()
+            self._had_nodes.discard(key)
+            self._watch_nodes()
             try:
                 code = await process.wait()
             finally:
                 if self._processes.get(key) is process:
                     del self._processes[key]
                     self._missing.pop(key, None)
-                if self._keeping and isinstance(process, FilterProcess):
+                # only the wanted ones: one that ends right now ends
+                if key in self._kept and isinstance(process, FilterProcess):
                     process.close()
-                elif not self._keeping:
+                elif key not in self._kept:
                     await process.end()
             if key in self._restarting:
                 self._restarting.discard(key)
+                continue
+            if not self.state.connected:
+                # e.g. its scope unit stopped with PipeWire: no failure, it starts with the sound server
+                await self._connected.wait()
                 continue
             raise FilterEnded(f"the filter ended ({code})")
 
@@ -584,15 +630,18 @@ class Filters[K](abc.ABC):
         for key, process in self._processes.items():
             if process.pid in pids or self._node_name(key) in unknown:
                 self._missing.pop(key, None)
+                self._had_nodes.add(key)
                 continue
             since = self._missing.setdefault(key, now)
-            if now - since >= NODE_GRACE:
+            grace = NODE_GRACE if key in self._had_nodes else FIRST_NODE_GRACE
+            if now - since >= grace:
                 _LOGGER.warning(f"{self._name(key)}: its filter runs without its nodes, it starts again")
                 self._missing[key] = now
-                # with the backoff: it may lose them again at once
+                # at once, no failure: the grace keeps it from a loop
+                self._restarting.add(key)
                 process.terminate()
             else:
-                wake = since + NODE_GRACE if wake is None else min(wake, since + NODE_GRACE)
+                wake = since + grace if wake is None else min(wake, since + grace)
         if wake is not None:
             self._node_timer = loop.call_at(wake, self._watch_nodes)
 
@@ -639,8 +688,11 @@ class Filters[K](abc.ABC):
             await asyncio.sleep(0.05)
         await asyncio.sleep(LEAVE_SETTLE)
 
-    async def _set_params(self, key: K, node: str, pairs: str) -> None:
-        """Sets controls of the running filter (`"name" value` pairs) on its node, by `pw-cli`."""
+    async def _set_params(self, key: K, node: str, pairs: str) -> bool:
+        """
+        Sets controls of the running filter (`"name" value` pairs) on its node, by `pw-cli`; whether it did. Then its
+        file holds them (for the next daemon to adopt it), unless it ends meanwhile (its file is gone then).
+        """
         try:
             process = await asyncio.create_subprocess_exec(
                 self.pw_cli,
@@ -654,7 +706,7 @@ class Filters[K](abc.ABC):
             )
         except OSError as e:
             _LOGGER.warning(f"{self._name(key)}: can't start {self.pw_cli}: {e.strerror or e}")
-            return
+            return False
         try:
             code = await asyncio.wait_for(process.wait(), SET_TIMEOUT)
         except TimeoutError:
@@ -663,6 +715,10 @@ class Filters[K](abc.ABC):
             await end(process)
         if code != 0:
             _LOGGER.warning(f"{self._name(key)}: {self.pw_cli} could not set the filter ({code})")
+            return False
+        if key in self._running:
+            self._write(key)
+        return True
 
     def _start(self, coroutine: Coroutine[Any, Any, None], name: str) -> None:
         if self._closing:
@@ -681,7 +737,7 @@ class Filters[K](abc.ABC):
             self._node_timer.cancel()
             self._node_timer = None
         if keep:
-            self._keeping = True
+            self._kept = set(self._running)
             if self._running:
                 _LOGGER.info(f"Leaving {len(self._running)} filter(s) running for the next daemon")
             tasks = list(self._running.values())

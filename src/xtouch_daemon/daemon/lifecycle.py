@@ -13,6 +13,7 @@ import collections
 import contextlib
 import dataclasses
 import logging
+import os
 import signal
 import threading
 import time
@@ -1081,13 +1082,14 @@ class Daemon(Rig):
             f"Running with {channels} channel{'s' if channels != 1 else ''}, waiting for {self.config.device.name}"
         )
         stopped = asyncio.create_task(self._stop.wait())
-        failed = False
+        keep_filters = False
         try:
             done, _ = await asyncio.wait([stopped, *essential], return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 if task is not stopped:
-                    # an essential component failed too often (ComponentFailed): systemd starts the daemon again
-                    failed = True
+                    # an essential component failed too often (ComponentFailed): systemd starts the daemon again, so
+                    # the filters play on for the next daemon; in a terminal nothing starts it, they end as at a stop
+                    keep_filters = "INVOCATION_ID" in os.environ
                     task.result()
         finally:
             systemd.notify("STOPPING=1")
@@ -1099,7 +1101,7 @@ class Daemon(Rig):
             for signum in handlers:
                 loop.add_signal_handler(signum, self._stopping_already)
             try:
-                await self._shutdown(keep_filters=failed)
+                await self._shutdown(keep_filters=keep_filters)
             finally:
                 for signum in handlers:
                     loop.remove_signal_handler(signum)
