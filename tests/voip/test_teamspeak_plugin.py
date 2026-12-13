@@ -6,17 +6,16 @@ without cmake and a C compiler, and without TeamSpeak's plugin SDK (the first bu
 
 import asyncio
 import json
-import os
 import subprocess
 import tempfile
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
-from typing import Any
 
 import jsonschema
 import pytest
 
 from tests.support.leveling import CAN_LEVEL, leveled, peak
+from tests.support.plugins import PluginHost, RecordingBridge, bridged
 from tests.support.waiting import until
 from xtouch_daemon.audio.loudness import leveling
 from xtouch_daemon.config.loudness import SpeechConfig
@@ -49,46 +48,8 @@ def built() -> Iterator[Path]:
         yield build
 
 
-class FakeTeamSpeak:
-    """The fake TeamSpeak with the plugin, driven line by line."""
-
-    def __init__(self, process: asyncio.subprocess.Process):
-        self.process = process
-
-    async def line(self) -> str:
-        assert self.process.stdout is not None
-        return (await asyncio.wait_for(self.process.stdout.readline(), 5)).decode().strip()
-
-    async def do(self, command: str) -> list[str]:
-        """Runs a command of the script, returns what it printed."""
-        assert self.process.stdin is not None
-        self.process.stdin.write(command.encode() + b"\n")
-        await self.process.stdin.drain()
-        output: list[str] = []
-        while (line := await self.line()) != "ok":
-            output.append(line)
-        return output
-
-    async def collect(self, expected: list[str], seconds: float = 5) -> None:
-        """Runs `record` until all it printed together is `expected`."""
-        output: list[str] = []
-        for _ in range(int(seconds / 0.01)):
-            output += await self.do("record")
-            if output == expected:
-                return
-            await asyncio.sleep(0.01)
-        raise AssertionError(f"record: {output}")
-
-
-async def start(built: Path, path: Path) -> FakeTeamSpeak:
-    process = await asyncio.create_subprocess_exec(
-        str(built / "fake_teamspeak"),
-        str(built / teamspeak.LIBRARY_NAME),
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        env={**os.environ, "XTOUCH_DAEMON_VOIP_SOCKET": str(path)},
-    )
-    host = FakeTeamSpeak(process)
+async def start(built: Path, path: Path) -> PluginHost:
+    host = await PluginHost.start(built / "fake_teamspeak", built / teamspeak.LIBRARY_NAME, path)
     [name, version, api, number] = (await host.line()).split()[1:]
     assert (name, api, number) == ("xtouch-daemon", "api", "26")
     assert version.count(".") == 2
@@ -96,32 +57,10 @@ async def start(built: Path, path: Path) -> FakeTeamSpeak:
     return host
 
 
-class RecordingBridge(BridgeProvider):
-    """The bridge, keeping the lines of the plugin."""
-
-    def __init__(self, path: Path):
-        super().__init__(path)
-        self.lines: list[bytes] = []
-
-    def _receive(self, plugin: Any, line: bytes) -> bool:
-        self.lines.append(line)
-        return super()._receive(plugin, line)
-
-
 @pytest.fixture
-async def setup(built: Path) -> AsyncIterator[tuple[RecordingBridge, FakeTeamSpeak]]:
-    with tempfile.TemporaryDirectory(prefix="xtd-") as directory:
-        path = Path(directory) / "voip.sock"
-        provider = RecordingBridge(path)
-        task = asyncio.create_task(provider.run())
-        await until(path.exists, seconds=5)
-        host = await start(built, path)
-        yield provider, host
-        if host.process.returncode is None:
-            assert await host.do("quit") == []
-            assert await host.process.wait() == 0
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+async def setup(built: Path) -> AsyncIterator[tuple[RecordingBridge, PluginHost]]:
+    async with bridged(lambda socket: start(built, socket)) as result:
+        yield result
 
 
 def quiet(id: str, name: str, **values: object) -> Participant:
@@ -132,7 +71,7 @@ def names(provider: BridgeProvider) -> list[str]:
     return [each.name for each in provider.participants]
 
 
-async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[RecordingBridge, FakeTeamSpeak]):
+async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[RecordingBridge, PluginHost]):
     provider, host = setup
     seen: list[Participant | None] = []
     provider.subscribe(lambda: seen.append(provider.participant("teamspeak:2")))
@@ -225,7 +164,7 @@ async def test_the_plugin_tells_the_channel_and_takes_the_commands(setup: tuple[
         assert all(set(each) <= participant_keys for each in state["participants"]), line
 
 
-async def test_a_mute_or_volume_set_in_teamspeak_reaches_the_strip(setup: tuple[RecordingBridge, FakeTeamSpeak]):
+async def test_a_mute_or_volume_set_in_teamspeak_reaches_the_strip(setup: tuple[RecordingBridge, PluginHost]):
     provider, host = setup
     await host.do("connect 1 1 5")
     await host.do("user 1 2 5 Alice")
@@ -252,7 +191,7 @@ async def test_a_mute_or_volume_set_in_teamspeak_reaches_the_strip(setup: tuple[
     assert await host.do("record") == []
 
 
-async def test_a_mute_or_volume_teamspeak_refuses_goes_back(setup: tuple[RecordingBridge, FakeTeamSpeak]):
+async def test_a_mute_or_volume_teamspeak_refuses_goes_back(setup: tuple[RecordingBridge, PluginHost]):
     provider, host = setup
     await host.do("connect 1 1 5")
     await host.do("user 1 2 5 Alice")
@@ -275,7 +214,7 @@ async def test_a_mute_or_volume_teamspeak_refuses_goes_back(setup: tuple[Recordi
 
 
 @pytest.mark.skipif(not CAN_LEVEL, reason="needs lilv and lsp-plugins-lv2")
-async def test_the_plugin_levels_each_participant(setup: tuple[RecordingBridge, FakeTeamSpeak]):
+async def test_the_plugin_levels_each_participant(setup: tuple[RecordingBridge, PluginHost]):
     provider, host = setup
     provider.set_leveling(leveling(SpeechConfig()))
     await host.do("connect 1 1 5")
