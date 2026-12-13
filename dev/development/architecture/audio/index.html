@@ -1663,6 +1663,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#filters-and-the-reconciler" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Filters and the reconciler
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-meters" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3096,6 +3107,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#filters-and-the-reconciler" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Filters and the reconciler
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-meters" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3307,6 +3329,52 @@ stereo one limiting on the louder channel) as a peak limiter at -1 dBFS. For an 
 <li>The mixer writes <code>[boost]</code> itself (<code>gui/domain/boost_file.py</code>, debounced by <code>gui/quick/mixer/boost.py</code>): the
   daemon reloads the file and starts, stops or changes the boost.</li>
 </ul>
+<h2 id="filters-and-the-reconciler">Filters and the reconciler<a class="headerlink" href="#filters-and-the-reconciler" title="Permanent link">&para;</a></h2>
+<p>The loudness filters (<code>audio/loudness.py</code>) and the boosts (<code>audio/boost.py</code>) are both a <code>pipewire -c &lt;file&gt;</code> per
+filter. What they share is <code>Filters</code> in <code>audio/filters.py</code>; the two add their graph, what happens to the streams at
+the end (<code>_release()</code>), and the boost its handover of the volume.</p>
+<ul>
+<li>Each filter is a component of the daemon's <code>Supervisor</code>, named "loudness filter of browser" or "boost of
+  <device>": a filter that ends, or whose program can't start (an <code>OSError</code>, also writing its file), starts again
+  after 2 s, then 4, 8, ... up to 60 s (<code>BACKOFF</code>). It never stays dead, and one that backs off is in the status line,
+  <code>Snapshot.failing</code> and the metrics. When the sound server comes back, every filter starts again at once, without a
+  failure.</li>
+<li>At the end the streams go back first, then the filter waits until the sound server tells that they left
+  (<code>LEAVE_TIMEOUT</code>, <code>LEAVE_SETTLE</code>), and only then its program ends. A filter switched off and on again meanwhile
+  (the mixer's Boost box, two quick reloads) starts only after that end (<code>_ends</code>): two programs would share their
+  nodes' name, and the end would clear the new one's state.</li>
+<li>A <code>Launcher</code> starts the program; <code>ChildLauncher</code> runs it as a child of the daemon, so systemd ends it with the
+  daemon's unit. Its <code>config_of(pid)</code> tells the configuration file of a process from <code>/proc/&lt;pid&gt;/cmdline</code> if it is
+  <code>&lt;its program&gt; -c &lt;file&gt;</code>; <code>Filters.owns(pid)</code> holds when that file is one of its kind in this daemon's directory.
+  A launcher that runs each filter as a unit of its own and adopts the units of a daemon before can take its place
+  without a change to the rest.</li>
+</ul>
+<p>After each snapshot the daemon runs <code>audio/reconcile.py</code>: <code>plan(state, wanted, ended, orphans)</code> is a pure function
+of the snapshot, the processes of the daemon's filters (<code>Filters.pids()</code>), the boosts that took their volume
+(<code>Boosts.settled()</code>), and the processes of hold sinks that ended and of filters the daemon owns but doesn't run. The
+snapshot lists the daemon's nodes in <code>AudioState.nodes</code>: the sinks of the loudness filters, the sinks and sources of
+the boosts and the hold sinks, each with its index, its streams and its process (a filter's: the <code>pipewire.sec.pid</code>
+of its client, found by the node's <code>client.id</code>, never what the client tells itself; unknown without them). The plan
+repairs:</p>
+<ul>
+<li>a node of a filter whose process the daemon doesn't run, e.g. of a daemon that ended without its stop outside
+  systemd, or a second one of the same name, after the node stayed 3 s (<code>FOREIGN_GRACE</code>): its streams move by index
+  to the daemon's own node of that name (a move by name could land on either), else to the device itself (a boost)
+  or the default output (a loudness filter); its <code>pipewire</code> gets SIGTERM once they left, or 5 s later
+  (<code>EVACUATE_TIMEOUT</code>). Only a process that <code>Filters.owns()</code>, checked again right before the SIGTERM: the filters of
+  another daemon (another runtime directory), of another program or in another pid namespace are left alone and
+  logged once.</li>
+<li>a hold sink whose <code>xtouch.hold.pid</code> ended: it is unloaded. The hold sink of the daemon itself is the backend's,
+  which clears it when it connects (a switch may run now).</li>
+<li>a boosted device itself that is not at 100 %, is muted, or is the default, and streams that play to it past its
+  boost: back to 100 %, unmuted, the boost the default, the streams to the boost. Not before the boost took the
+  volume of its device (<code>Boosts._hand_over()</code>), and not while it ends.</li>
+</ul>
+<p><code>Repairs</code> keeps the reconciler from fighting another program, e.g. pavucontrol that sets the device itself: the
+first repair of a condition is at once and logged, one that comes back within a few seconds waits 1 s, then 2, 4,
+... up to 60 s (<code>REPAIR_BACKOFF</code>), and the third in a row logs a warning once. A condition that was gone for 5 s is
+new again (<code>QUIET</code>): WirePlumber makes the device itself the default each time your headphones connect, which is no
+fight. A repair that waits is planned again when it is due, with the snapshot then.</p>
 <h2 id="the-meters">The meters<a class="headerlink" href="#the-meters" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Passive, native captures.</strong> The meters use <code>pw-record</code> with <code>node.passive = true</code>: a capture never wakes a

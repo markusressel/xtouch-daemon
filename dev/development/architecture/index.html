@@ -3204,7 +3204,7 @@ section: <a href="audio/">Audio</a>, <a href="live-view/">Live view</a>, <a href
 </tr>
 <tr>
 <td><code>audio/</code></td>
-<td><code>model</code> (<code>AudioState</code>, an immutable snapshot of devices, streams and defaults), <code>backend</code> (<code>AudioBackend</code>, the interface of the strips), <code>pulse</code> (<code>PulseBackend</code>), <code>meter</code> (levels from passive <code>pw-record</code> captures, see <a href="audio/">Audio</a>), <code>media</code> (MPRIS players, for <code>encoder = "media"</code>).</td>
+<td><code>model</code> (<code>AudioState</code>, an immutable snapshot of devices, streams and defaults), <code>backend</code> (<code>AudioBackend</code>, the interface of the strips), <code>pulse</code> (<code>PulseBackend</code>), <code>filters</code> (the process manager of the loudness filters in <code>loudness</code> and the boosts in <code>boost</code>), <code>reconcile</code> (repairs what is left behind or drifted in the sound server, see <a href="audio/#filters-and-the-reconciler">Audio</a>), <code>meter</code> (levels from passive <code>pw-record</code> captures, see <a href="audio/">Audio</a>), <code>media</code> (MPRIS players, for <code>encoder = "media"</code>).</td>
 </tr>
 <tr>
 <td><code>config/</code></td>
@@ -3315,7 +3315,7 @@ every 100 ms), buttons publish events, which are not retained.</p>
   <code>run</code> enables <code>faulthandler</code>, so the watchdog's <code>SIGABRT</code> leaves the stacks in the journal.</li>
 <li><strong>Failures:</strong> every long-lived part runs under the <code>Supervisor</code> of <code>system/tasks.py</code>: the surface, the sound server,
   the meters, MQTT, the slots loop, the mixer, the voice chat, the file watch, the twins' watch, the media players, the
-  heartbeat and the live view. A part that raises starts again after 1 s, then 2, 4, ... up to 60 s; after 30 s of
+  heartbeat, the live view, and each loudness filter and boost (from 2 s, see <a href="audio/#filters-and-the-reconciler">Audio</a>). A part that raises starts again after 1 s, then 2, 4, ... up to 60 s; after 30 s of
   running the next failure starts at 1 s again. Only the surface and the slots loop (<code>ESSENTIAL</code>: 5 failures within
   60 s) end the daemon (<code>ComponentFailed</code>, exit code 1), because their state in memory may be broken; systemd starts
   it again. Every other part backs off and leaves the rest running. Where a producer calls consumers, a boundary
@@ -3336,7 +3336,8 @@ every 100 ms), buttons publish events, which are not retained.</p>
   people over by id, so slots that show the same keep it. systemd learns of it through <code>RELOADING=1</code> and <code>READY=1</code>.</li>
 <li><strong>Preview:</strong> a configuration of the GUI takes over like a reload, from memory instead of the file (see
   <a href="live-view/#live-preview">Live view</a>).</li>
-<li><strong>Stop (SIGTERM, SIGINT):</strong> <code>STOPPING=1</code>; first the loudness filters and the boosts end (their streams go back to
+<li><strong>Stop (SIGTERM, SIGINT):</strong> <code>STOPPING=1</code>; first the reconciler stops (it would hold the boosted devices at 100 %),
+  then the loudness filters and the boosts end (their streams go back to
   the output before), then everything stops that could show something (the sound server, MQTT, the mixer, the
   device's events), then the strips go dark and the faders down (<code>SHUTDOWN_TIMEOUT</code>), and only then the surface
   closes. A snapshot arriving during the reset would otherwise paint the strips again. A dark surface shows that
