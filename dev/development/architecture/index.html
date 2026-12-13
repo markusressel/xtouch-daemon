@@ -3336,10 +3336,23 @@ every 100 ms), buttons publish events, which are not retained.</p>
   people over by id, so slots that show the same keep it. systemd learns of it through <code>RELOADING=1</code> and <code>READY=1</code>.</li>
 <li><strong>Preview:</strong> a configuration of the GUI takes over like a reload, from memory instead of the file (see
   <a href="live-view/#live-preview">Live view</a>).</li>
-<li><strong>Stop (SIGTERM, SIGINT):</strong> <code>STOPPING=1</code>; first everything stops that could show something (the sound server, MQTT,
-  the mixer, the device's events), then the strips go dark and the faders down (waiting at most 2 s), and only then
-  the surface closes. A snapshot arriving during the reset would otherwise paint the strips again. A dark surface
-  shows that nothing drives it.</li>
+<li><strong>Stop (SIGTERM, SIGINT):</strong> <code>STOPPING=1</code>; first the loudness filters and the boosts end (their streams go back to
+  the output before), then everything stops that could show something (the sound server, MQTT, the mixer, the
+  device's events), then the strips go dark and the faders down (<code>SHUTDOWN_TIMEOUT</code>), and only then the surface
+  closes. A snapshot arriving during the reset would otherwise paint the strips again. A dark surface shows that
+  nothing drives it. Each step is one of <code>system.tasks.Steps</code>: its own deadline (<code>STEP_TIMEOUT</code>, <code>AUDIO_STEP_TIMEOUT</code>)
+  and all within <code>STOP_DEADLINE</code> (16 s); a step that hangs is logged by name and the stop goes on. The shutdown
+  sequence and closing the surface have <code>SURFACE_DEADLINE</code> (10 s) of their own, and <code>cli/daemon.py</code> gives the tasks
+  left <code>EXIT_GRACE</code> (2 s, <code>tasks.end_others()</code>) before <code>os._exit(1)</code>: 28 s, below the unit's <code>TimeoutStopSec=30</code>.
+  Loudness filters and boosts start nothing once their <code>close()</code> began (a command of Home Assistant meanwhile).</li>
+<li><strong>Deadlines:</strong> every call to another program has one, kept by its adapter, not by the callers. <code>audio/pulse.py</code>
+  wraps the pulsectl connection in <code>Deadlines</code> (<code>PULSE_TIMEOUT</code>, <code>DEADLINES</code> for the profile switch,
+  <code>CONNECT_TIMEOUT</code>); a call that misses it raises <code>PulseTimeout</code>, every later call on that connection
+  fails at once, and <code>run()</code> connects again, which also unloads a hold sink left behind: one whose <code>xtouch.hold.pid</code> is this process or one that
+  ended (one without it, of an older version, only the daemon's backend, <code>clears_unmarked_holds</code>). <code>MprisPlayers._call()</code> has
+  <code>CALL_TIMEOUT</code>. Home Assistant has <code>REQUEST_TIMEOUT</code>, aiomqtt its own 10 s, the programs of <code>system/commands.py</code>,
+  <code>pw-cli</code> and EasyEffects theirs. A timeout goes through <code>system.tasks.timed_out()</code>: logged at the first of a streak,
+  counted in <code>xtouch_timeouts_total</code>.</li>
 <li><strong>MQTT:</strong> the bridge connects (again) by itself. On every connect it publishes the discovery configurations,
   subscribes, and waits for the retained states with a ping on its own sync topic (the broker sends retained messages
   before later ones); entities without one get their defaults. A reload removes the entities of removed channels from

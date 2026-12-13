@@ -3352,6 +3352,12 @@ counter starts at 0 when the daemon starts.</p>
 <td><code>kind</code></td>
 <td>Exceptions the daemon caught and logged: <code>task</code> (work in the background), <code>boundary</code> (a part that another one called), <code>loop</code> (what reached the event loop).</td>
 </tr>
+<tr>
+<td><code>xtouch_timeouts_total</code></td>
+<td>counter</td>
+<td><code>program</code></td>
+<td>Calls to another program that got no answer within their deadline: <code>sound server</code> (the daemon then connects to it again), <code>media players</code> (the player is skipped), <code>stop</code> (a step of the daemon's stop that took too long). See <a href="../commands/#run"><code>run</code></a>.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="slots-states-and-modes">Slots, states and modes<a class="headerlink" href="#slots-states-and-modes" title="Permanent link">&para;</a></h2>
