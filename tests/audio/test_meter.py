@@ -197,3 +197,11 @@ def test_a_capture_is_passive_and_says_whose_it_is():
     assert "stream.capture.sink = true" in daemon
     assert 'application.name = "xtouch-mixer"' in mixer
     assert "stream.capture.sink" not in mixer
+
+
+def test_a_capture_records_at_a_low_rate_but_asks_the_graph_for_its_usual_one():
+    argv = capture_command(OUTPUT, stdbuf=None)
+
+    # the output must not start at a multiple of 8000 for the meter (e.g. 16000, an S/PDIF output at 32 kHz)
+    assert argv[argv.index("--rate") + 1] == "8000"
+    assert "node.rate = 1/48000" in argv[argv.index("-P") + 1]

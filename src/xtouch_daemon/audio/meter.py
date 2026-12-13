@@ -40,6 +40,14 @@ single clip would only flash.
 """
 CAPTURE_RATE = 8000
 """The audio is only looked at for its peaks, a low rate costs next to nothing."""
+GRAPH_RATE = 48000
+"""
+The rate a capture asks the graph for (`node.rate`): PipeWire resamples the audio down to CAPTURE_RATE for it. Without
+it, a capture that is the first stream of an output that starts asks for CAPTURE_RATE, and PipeWire runs the output at
+an allowed rate that is a multiple of it (e.g. 16000 with `default.clock.allowed-rates = [ 48000 16000 ]`): an S/PDIF
+receiver then gets 32 kHz and plays nothing. 48000 is PipeWire's default `clock.rate`; reading the setting of the
+machine would take another process per capture.
+"""
 CAPTURE_CHANNELS = 2
 CHUNK_BYTES = CAPTURE_RATE * CAPTURE_CHANNELS * 4 // 50
 """Read at once: 20 ms of float32 samples."""
@@ -157,6 +165,8 @@ def capture_command(
         'media.name = "X-Touch meter"',
         # not saved by WirePlumber (it would restore the volume of a capture it has not seen before as 0 %)
         "state.restore-props = false",
+        # the graph's rate, not CAPTURE_RATE: see GRAPH_RATE (pw-record keeps it over --rate)
+        f"node.rate = 1/{GRAPH_RATE}",
         *(["stream.capture.sink = true"] if target.monitor else []),
         # stays with its target: WirePlumber makes a stream whose target is the default when it is linked follow the
         # default from then on (like PulseAudio), so the meter of the default output would show the next default
