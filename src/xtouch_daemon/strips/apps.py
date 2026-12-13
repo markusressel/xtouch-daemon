@@ -286,6 +286,8 @@ class AppStrip(VolumeStrip):
         A stream goes to the loudness filter at 100 %: the strip sets the volume after the filter. It moves first: at
         100 % on the output, it would play louder for a moment. It keeps its Mute (the user may have muted this
         application), unless the strip muted it before the filter took over: the filter's output is muted then.
+        Once it moved, the next state that shows it elsewhere moves it again: something else moved it away meanwhile,
+        e.g. the daemon's repair of a boost (`audio.reconcile`) with a state from before this move.
         """
         backend = self.env.backend
         try:
@@ -294,11 +296,14 @@ class AppStrip(VolumeStrip):
             await self._move_failed(stream)
             raise
         self._move_failures.pop(stream.index, None)
-        await backend.set_stream_volume(stream.index, 100)
-        if stream.index in self._unmute_in:
-            self._unmute_in.discard(stream.index)
-            if stream.muted:
-                await backend.set_stream_mute(stream.index, False)
+        try:
+            await backend.set_stream_volume(stream.index, 100)
+            if stream.index in self._unmute_in:
+                self._unmute_in.discard(stream.index)
+                if stream.muted:
+                    await backend.set_stream_mute(stream.index, False)
+        finally:
+            self._moving.discard(stream.index)
 
     async def _move_failed(self, stream: Stream) -> None:
         """
