@@ -410,21 +410,25 @@ def test_the_sound_cards_are_the_last_section_set_apart_a_row_per_card_with_its_
         cards=(
             Card("onboard", "duplex", (Profile("duplex", "Duplex"), Profile("hdmi", "HDMI", available=False))),
             Card("gpu", "off", (Profile("off", "Off"),), description="Graphics card"),
+            Card("buds", "a2dp", (Profile("a2dp", "A2DP"),), description="Buds"),
         ),
+        outputs=(Device("bluez", "Buds", Direction.OUTPUT, 50, False, True, card="buds"),),
     )
 
     rows = mixer_strips(audio, DaemonView(), frozenset({Section.PLAYBACK}))
     shown = dict(rows)
 
-    assert [key for key, _ in rows][-3:] == ["h:cards", "k:onboard", "k:gpu"]
-    assert (shown["h:cards"]["apart"], shown["h:cards"]["count"], shown["h:inputs"]["apart"]) == (True, 2, False)
+    assert [key for key, _ in rows][-4:] == ["h:cards", "k:onboard", "k:gpu", "k:buds"]
+    assert (shown["h:cards"]["apart"], shown["h:cards"]["count"], shown["h:inputs"]["apart"]) == (True, 3, False)
+    # a device named as its card: by what it is, not the title again
+    assert shown["k:buds"]["subtitle"] == "Output"
     onboard, gpu = shown["k:onboard"], shown["k:gpu"]
     assert (onboard["card"], onboard["subtitle"], onboard["profile"]) == (True, "Microphone", 0)
     assert [profile["text"] for profile in onboard["profiles"]] == ["Duplex", "HDMI (unavailable)"]
     assert (gpu["title"], gpu["subtitle"]) == ("Graphics card", "No output or input in this profile")
     folded = dict(mixer_strips(audio, None, frozenset({Section.CARDS})))
     assert "k:onboard" not in folded
-    assert folded["h:cards"]["summary"] == "onboard, Graphics card"
+    assert folded["h:cards"]["summary"] == "onboard, Graphics card, Buds"
 
 
 def test_with_pins_known_a_stream_follows_the_default_or_shows_its_pin():

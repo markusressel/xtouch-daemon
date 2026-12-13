@@ -1200,8 +1200,13 @@ def card_rows(audio: AudioState) -> list[tuple[str, dict[str, Any]]]:
     rows = []
     for card in audio.cards:
         profiles, profile = _profiles(card)
-        devices = [d.description for d in (*audio.outputs, *audio.inputs) if d.card == card.name]
         title = card.description or card.name
+        # a device named as its card (one output of a Bluetooth headset): by what it is, not the title again
+        devices = [
+            d.description if d.description != title else d.direction.value.capitalize()
+            for d in (*audio.outputs, *audio.inputs)
+            if d.card == card.name
+        ]
         rows.append(
             (
                 f"k:{card.name}",
@@ -1209,7 +1214,7 @@ def card_rows(audio: AudioState) -> list[tuple[str, dict[str, Any]]]:
                     Section.CARDS,
                     title,
                     "expansion-card-variant",
-                    subtitle=", ".join(devices) if devices else "No output or input in this profile",
+                    subtitle=" · ".join(dict.fromkeys(devices)) if devices else "No output or input in this profile",
                     hasVolume=False,
                     profiles=profiles,
                     profile=profile,
