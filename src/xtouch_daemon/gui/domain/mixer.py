@@ -866,7 +866,7 @@ def stream_homes(audio: AudioState, daemon: DaemonView | None, before: Mapping[s
     return homes
 
 
-def mixer_strips(
+def mixer_strips(  # noqa: PLR0913  # the state of the mixer's view, one argument per part
     audio: AudioState,
     daemon: DaemonView | None,
     collapsed: frozenset[Section] = frozenset(),

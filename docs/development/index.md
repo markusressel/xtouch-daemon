@@ -9,6 +9,8 @@ How the daemon works inside and why. To set up the project and run the tests, se
   and [Testing](architecture/testing.md).
 - **[Writing QML](qt-quick.md)**: rules for the QML of the GUI, learned while building it: what makes a page slow, names
   that hide others, layout traps, and how to measure (`just probe`).
+- **[Code quality](quality.md)**: the tools that measure the code (complexity, layers, dependencies, dead code,
+  copied code, the QML), `just quality`, and the baselines that let CI fail only on new findings.
 - **Design documents**: why a feature works as it does, as it is now.
 - **History**: designs that were replaced, kept for their reasons and research.
 

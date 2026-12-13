@@ -317,7 +317,7 @@ def encode_request(request: Request) -> bytes:
     return json.dumps(data).encode() + b"\n"
 
 
-def decode_request(line: bytes) -> Request:
+def decode_request(line: bytes) -> Request:  # noqa: C901  # a dispatch: one case per request
     """A request of a client. Raises ValueError for a line that is none."""
     try:
         data = json.loads(line)

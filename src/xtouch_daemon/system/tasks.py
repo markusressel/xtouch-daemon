@@ -227,7 +227,7 @@ def contained(what: str) -> Iterator[None]:
     """A boundary around a block: an exception in it is logged and counted (see `report()`), not passed on."""
     try:
         yield
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001  # the boundary all others use
         report(what, e, BOUNDARY)
 
 
@@ -341,7 +341,7 @@ async def restarting(
         started = loop.time()
         try:
             await run()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001  # a supervisor: restarts what failed, see the docstring
             error = e
         else:
             return

@@ -109,7 +109,7 @@ def launch_button(config: StripConfig, identity: Identity, env: StripEnv) -> Lau
     return LaunchButton(config.launch, env.launcher, identity.name, always=config.launch_when_running)
 
 
-def build_strip(
+def build_strip(  # noqa: PLR0913  # the parts a strip is built from
     config: StripConfig,
     strip: Strip,
     env: StripEnv,

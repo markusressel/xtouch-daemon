@@ -224,7 +224,7 @@ class Daemon(Rig):
     its previews and its virtual twins.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913,PLR0915  # takes its collaborators and sets up all its parts
         self,
         config: Config,
         backend: AudioBackend,
@@ -485,7 +485,7 @@ class Daemon(Rig):
         before, voip = self.config, self.voip
         try:
             self._apply(config)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001  # a boundary: the configuration before runs again
             report("running the configuration", e, BOUNDARY)
             if before is not config:
                 with contained("running the configuration before again"):
@@ -622,7 +622,7 @@ class Daemon(Rig):
             # a preview, a mode, an override: the snapshot tells it
             self._changed()
 
-    def _answer(self, client: object, request: DaemonRequest) -> Reply | None:
+    def _answer(self, client: object, request: DaemonRequest) -> Reply | None:  # noqa: C901  # a dispatch: one case per request
         if self._stopping:
             return _refused(request)
         match request:

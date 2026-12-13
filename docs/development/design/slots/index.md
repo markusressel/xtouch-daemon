@@ -67,8 +67,8 @@ atom     := ID | "present" | "present(" ID ")" | "(" expr ")"
 - `ID`: a state or mode; `default` is on while no other mode is.
 - `present`: the candidate's own channel or pool is present; only in candidates (a state takes channels with its
   source `channels`). `present(spotify)`: that channel or pool is.
-- Errors point at the place: `slots.7[0]: "voip if cal": unknown state cal (did you mean call?)`, with a caret in the
-  GUI and `check-config`.
+- Errors point at the place: `slots.7[0]: "voip if cal": unknown state cal (did you mean call?)`; a condition that
+  can't be read says where (`(at 10)`), and the GUI marks the word.
 
 Conditions depend only on **inputs**, states and presence, never on what other slots show (the presence of a pool is
 counted before slots are assigned). That makes the resolver deterministic and Simulate truthful.

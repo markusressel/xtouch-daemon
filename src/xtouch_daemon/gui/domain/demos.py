@@ -523,19 +523,7 @@ def _buttons(strip: Strip) -> tuple[Frame, ...]:
             situations.append(("The default device", {"default"}))
         situations.append(("Muted", {"playing", "muted", "mute_led"}))
         situations.append(("Nothing plays", set()))
-    leds = [setup.led for setup in setups.values()]
-    for led in leds:
-        if isinstance(led, WatchBinding):
-            situations.append((f"{_program(led.feed.argv)} prints on", {"playing", "watch"}))
-            break
-    for led in leds:
-        if isinstance(led, EntityBinding):
-            situations.append((f"{led.entity} is on", {"playing", "entity"}))
-            break
-    if HOME_ASSISTANT in leds:
-        situations.append(("Home Assistant turns an LED on", {"playing", "homeassistant"}))
-    if any(isinstance(led, EasyEffectsBinding) for led in leds):
-        situations.append(("EasyEffects is on", {"playing", "easyeffects"}))
+    situations += _bound_situations([setup.led for setup in setups.values()])
     for name, setup in setups.items():
         for part, action in (("pressed", setup.press), ("held", setup.hold)):
             if action != "off":
@@ -555,6 +543,22 @@ def _buttons(strip: Strip) -> tuple[Frame, ...]:
         about = frozenset(flags & {*setups, "mute_led"})
         frames.append(Frame(f"{caption}: {', '.join(lit) if lit else 'all dark'}", replace(base, leds=leds), about))
     return tuple(frames)
+
+
+def _bound_situations(leds: list[Any]) -> list[tuple[str, set[str]]]:
+    """The situations the bindings of `leds` light them in: a program prints on, an entity is on, ..."""
+    situations: list[tuple[str, set[str]]] = []
+    watch = next((led for led in leds if isinstance(led, WatchBinding)), None)
+    if watch is not None:
+        situations.append((f"{_program(watch.feed.argv)} prints on", {"playing", "watch"}))
+    entity = next((led for led in leds if isinstance(led, EntityBinding)), None)
+    if entity is not None:
+        situations.append((f"{entity.entity} is on", {"playing", "entity"}))
+    if HOME_ASSISTANT in leds:
+        situations.append(("Home Assistant turns an LED on", {"playing", "homeassistant"}))
+    if any(isinstance(led, EasyEffectsBinding) for led in leds):
+        situations.append(("EasyEffects is on", {"playing", "easyeffects"}))
+    return situations
 
 
 def _muted_led(strip: Strip) -> str:

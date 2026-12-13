@@ -81,6 +81,39 @@ class Snapshot:
         return self.values
 
 
+@dataclass(frozen=True)
+class _Rename:
+    """A channel, pool or state renamed from `old` to `new`, in the values of the file that name it."""
+
+    old: str
+    new: str
+    word: re.Pattern[str]
+    """`old` as a word of a condition or a stack."""
+
+    def renamed(self, value: Any, keys: tuple[str, ...] = ("show", "when")) -> Any:
+        """`value` with the id in the texts of a candidate (or of the keys of a table), the same if it is not."""
+        if isinstance(value, str):
+            return self.word.sub(self.new, value)
+        if isinstance(value, list):
+            return [self.renamed(item, keys) for item in value]
+        if isinstance(value, dict):
+            return {key: self.renamed(item, keys) if key in keys else item for key, item in value.items()}
+        return value
+
+    def action(self, value: Any) -> Any:
+        """`value` with the actions that name the id (`toggle:old`, `mode:old`), and the conditions of its `when`."""
+        if isinstance(value, str):
+            return f"{value.split(':')[0]}:{self.new}" if value in (f"toggle:{self.old}", f"mode:{self.old}") else value
+        if isinstance(value, list):
+            return [self.action(item) for item in value]
+        if isinstance(value, dict):
+            return {
+                key: self.renamed(item, ("when",)) if key == "when" else self.action(item)
+                for key, item in value.items()
+            }
+        return value
+
+
 class SlotsDocument:
     """The configuration file at `path`, or an empty one (with the example's header) while there is none."""
 
@@ -178,27 +211,8 @@ class SlotsDocument:
         pools and states, and the actions of `[controls]`, of the buttons of channels and of the chord (`toggle:old`,
         `mode:old`).
         """
-        word = re.compile(rf"(?<![\w#@-]){re.escape(old)}(?![\w-])")
-
-        def renamed(value: Any, keys: tuple[str, ...] = ("show", "when")) -> Any:
-            """`value` with the id in the texts of a candidate (or of the keys of a table), the same if it is not."""
-            if isinstance(value, str):
-                return word.sub(new, value)
-            if isinstance(value, list):
-                return [renamed(item, keys) for item in value]
-            if isinstance(value, dict):
-                return {key: renamed(item, keys) if key in keys else item for key, item in value.items()}
-            return value
-
-        def action(value: Any) -> Any:
-            if isinstance(value, str):
-                return f"{value.split(':')[0]}:{new}" if value in (f"toggle:{old}", f"mode:{old}") else value
-            if isinstance(value, list):
-                return [action(item) for item in value]
-            if isinstance(value, dict):
-                return {key: renamed(item, ("when",)) if key == "when" else action(item) for key, item in value.items()}
-            return value
-
+        rename = _Rename(old, new, re.compile(rf"(?<![\w#@-]){re.escape(old)}(?![\w-])"))
+        renamed, action = rename.renamed, rename.action
         changes: list[tuple[OptionPath, Any]] = []
         for slot, stack in self.get(("slots",), {}).items():
             changes.append((("slots", slot), renamed(stack)))

@@ -91,7 +91,7 @@ class Change:
         return f"{self.key}/{self.control}"
 
 
-def write_of(change: Change, audio: AudioState) -> Write | None:
+def write_of(change: Change, audio: AudioState) -> Write | None:  # noqa: C901  # a dispatch: one case per kind of write
     """What `change` does to the sound server; None for a change that the strip can't make (or the daemon makes)."""
     kind, _, id = change.key.partition(":")
     value = change.value

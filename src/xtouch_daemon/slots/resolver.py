@@ -138,7 +138,7 @@ class _Resolver:
                     break
                 for slot in losers:
                     position[slot] = self._next(slot, position[slot] + 1)
-        for slot, index in position.items():
+        for slot, index in position.items():  # noqa: V201 (vulture: the `break` of the for-else ends the while)
             candidate = self.scene.stacks[slot][index]
             if candidate.show is None:
                 shown[slot] = Shown(index)
@@ -268,7 +268,7 @@ class _Resolver:
                         shown[slot] = Shown(index[slot], pool=pool)
                         del rest[slot]
 
-    def _contest(
+    def _contest(  # noqa: C901,PLR0915  # one algorithm, the contest of its docstring: split it only with a review of the resolver
         self, shown: dict[int, Shown], rest: Mapping[int, list[int]], with_slot: set[str], held: set[Member]
     ) -> dict[str, tuple[Member, ...]]:
         """

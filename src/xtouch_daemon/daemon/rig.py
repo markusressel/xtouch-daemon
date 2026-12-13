@@ -50,7 +50,7 @@ class Rig:
     (`_stepped()`).
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913  # takes its collaborators
         self,
         config: Config,
         surface: Surface,

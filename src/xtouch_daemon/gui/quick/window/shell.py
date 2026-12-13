@@ -142,7 +142,6 @@ class Shell(QObject):
     problemsChanged = pyqtSignal(arguments=[])
     barChanged = pyqtSignal(arguments=[])
     editableChanged = pyqtSignal(arguments=[])
-    zoomChanged = pyqtSignal(arguments=[])
     railLabelsChanged = pyqtSignal(arguments=[])
     diskChanged = pyqtSignal(arguments=[])
     outdatedChanged = pyqtSignal(arguments=[])
@@ -162,7 +161,7 @@ class Shell(QObject):
     """The menu Quit: QML closes the window (which asks about unsaved changes)."""
     windowAttached = pyqtSignal(arguments=[])
 
-    def __init__(self, app: App) -> None:
+    def __init__(self, app: App) -> None:  # noqa: PLR0915  # sets up all parts of the window
         super().__init__(app)  # pyright: ignore[reportArgumentType]  (PyQt6 types the parent as Self)
         self.app = app
         deps = app.deps
@@ -477,7 +476,7 @@ class Shell(QObject):
             self.disabledChanged.emit()
 
     @pyqtSlot(str)
-    def trigger(self, id: str) -> None:
+    def trigger(self, id: str) -> None:  # noqa: C901  # a dispatch: one case per action
         """Does the entry `id` of a menu (also the keys of the window)."""
         if id in self._disabled:
             return

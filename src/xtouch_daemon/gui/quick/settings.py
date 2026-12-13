@@ -49,19 +49,7 @@ def save_split(name: str, share: float) -> None:
 
 # -- the window ---------------------------------------------------------------------------------------------------
 
-_WINDOW_KEY = "window_state/2"
-"""Version 2: the rail is part of the window Configuration (a dock), no bar of its own; earlier layouts are dropped."""
 _RAIL_KEY = "rail_labels"
-
-
-def load_window_state() -> bytes | None:
-    """Where the docks of the window were (a window state saved as bytes), None at first."""
-    value = QSettings().value(_WINDOW_KEY)
-    return bytes(value) if isinstance(value, bytes | bytearray) else None
-
-
-def save_window_state(state: bytes) -> None:
-    QSettings().setValue(_WINDOW_KEY, state)
 
 
 def load_rail_labels() -> bool:

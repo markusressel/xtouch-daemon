@@ -185,7 +185,7 @@ widgets it replaced (pixmap caches in `painting.py`).
   and for each option of its sections; a row shows the icon of its `RowSpec` before its name (`OptionRow.qml`), and
   the column of names makes room for it. A test fails for an option of those sections without an icon.
 - **Screenshots.** `gui/quick/device/render.py` draws the strips without a window: `Scene` (one drawing at a scale,
-  pixel ratio and theme), `render_drawing` and `render_strip` return a `QImage`.
+  pixel ratio and theme) makes a `QImage` of the drawing, `render_strip` one of a strip.
 - **Not done here.** Esc ends Simulate only while a strip has the focus; the slots part owns Simulate and its Esc.
 - **No daemon.** The strips show `device_faces(None)`, dark strips with the "No type" badge,
   fainter. The strips do not show the file's looks until a daemon tells.
