@@ -3,9 +3,11 @@ The configuration file: writing the example (`init-config`), checking it and tel
 (`check-config`), and its JSON Schema for editors (`schema`, also the one of the voice chat bridge).
 """
 
+import dataclasses
 import shlex
+from importlib import resources
 from pathlib import Path
-from typing import assert_never
+from typing import TYPE_CHECKING, assert_never
 
 import click
 
@@ -17,6 +19,7 @@ from xtouch_daemon.config.bindings import describe_part, fill, placeholders_of
 from xtouch_daemon.config.buttons import BUTTON_NAMES, describe_action
 from xtouch_daemon.config.files import default_config_path, example_config, load_config
 from xtouch_daemon.config.json_schema import schema_text
+from xtouch_daemon.config.model import Config
 from xtouch_daemon.config.strips import (
     CUSTOM_BUTTONS,
     CustomStripConfig,
@@ -27,7 +30,7 @@ from xtouch_daemon.config.strips import (
 from xtouch_daemon.config.values import MeterPoint, default_encoder
 from xtouch_daemon.config.voip_strips import VoipStripConfig
 from xtouch_daemon.slots.model import DEFAULT
-from xtouch_daemon.slots.outcomes import notes, outcomes, table
+from xtouch_daemon.slots.outcomes import changes, notes, outcomes, table
 from xtouch_daemon.voip.protocol import schema_text as bridge_schema_text
 
 
@@ -154,19 +157,40 @@ def describe_targets(config: StripConfig) -> list[str]:
     ]
 
 
+if TYPE_CHECKING:
+    from xtouch_daemon.cli.machine import Finding
+
 ROWS_SHOWN = 12
 """The most rows of the table of outcomes that `check-config` shows without `--all`."""
+
+DIFF_LABELS = 3
+"""The most combinations `check-config --diff` names for one change without `--all`."""
 
 
 @click.command("check-config")
 @CONFIG_OPTION
-@click.option("--all", "every_row", is_flag=True, help="Show every combination of the table, however many there are.")
+@click.option(
+    "--all", "every_row", is_flag=True, help="Show every combination of the table and the diff, however many there are."
+)
+@click.option(
+    "--diff",
+    "before_path",
+    type=click.Path(path_type=Path, dir_okay=False, exists=True),
+    help="Also tell what changes against the configuration in this file, e.g. a copy from before an edit.",
+)
+@click.option(
+    "--live",
+    is_flag=True,
+    help="Also check the file against this machine: outputs, inputs, cards and profiles, applications that play.",
+)
 @JSON_OPTION
-def check_config(config_path: Path | None, every_row: bool, as_json: bool) -> None:
+def check_config(
+    config_path: Path | None, every_row: bool, before_path: Path | None, live: bool, as_json: bool
+) -> None:
     """Check the configuration and show what each strip does."""
     path = config_path or default_config_path()
     if as_json:
-        _check_config_json(config_path, path)
+        _check_config_json(config_path, path, before_path, live)
         return
     config = load_or_fail(config_path)
     source = str(path) if path.exists() else "No configuration file, the defaults"
@@ -175,8 +199,7 @@ def check_config(config_path: Path | None, every_row: bool, as_json: bool) -> No
     if setup.channels:
         click.echo("Channels:")
     for name, strip in setup.channels.items():
-        meter_point = getattr(strip, "meter_point", None) or config.behavior.meter_point
-        click.echo(f"  {name}: {describe_strip(strip, name, meter_point)}")
+        click.echo(f"  {name}: {_describe(config, name, strip)}")
         for line in describe_targets(strip):
             click.echo(f"    {line}")
     click.echo("What the slots show:")
@@ -192,9 +215,74 @@ def check_config(config_path: Path | None, every_row: bool, as_json: bool) -> No
         click.echo("Notes:")
         for note in found:
             click.echo(f"  {note}")
+    if before_path is not None:
+        _echo_diff(before_path, config, every_row)
+    if live:
+        click.echo("This machine:")
+        for finding in _live(config) or [None]:
+            click.echo(f"  {finding.message if finding else 'every output, input, card and profile is there'}")
 
 
-def _check_config_json(config_path: Path | None, path: Path) -> None:
+def _live(config: Config) -> list[Finding]:
+    """What `--live` finds: it asks the sound server (imported here, `check-config` alone doesn't need it)."""
+    from xtouch_daemon.cli import sound  # the sound server's library only for --live
+    from xtouch_daemon.cli.machine import findings
+
+    return findings(config, sound.audio_state(config))
+
+
+def _describe(config: Config, name: str, strip: StripConfig) -> str:
+    meter_point = getattr(strip, "meter_point", None) or config.behavior.meter_point
+    return describe_strip(strip, name, meter_point)
+
+
+def _load_before(before_path: Path) -> Config:
+    try:
+        return load_config(before_path)
+    except ConfigError as e:
+        raise click.ClickException(f"--diff: {e}") from e
+
+
+def channel_changes(before: Config, after: Config) -> dict[str, list[str]]:
+    """The channels `after` adds, removes and changes (by what `check-config` tells of them) against `before`."""
+    old = {name: _describe(before, name, strip) for name, strip in before.slots.channels.items()}
+    new = {name: _describe(after, name, strip) for name, strip in after.slots.channels.items()}
+    return {
+        "added": [name for name in new if name not in old],
+        "removed": [name for name in old if name not in new],
+        "changed": [name for name in new if name in old and old[name] != new[name]],
+    }
+
+
+def _echo_diff(before_path: Path, config: Config, every_row: bool) -> None:
+    """
+    The channels and the combinations of the table that changed against the file `before_path`: a change that is the
+    same in several combinations is one line, with the first of them (all with `--all`).
+    """
+    before = _load_before(before_path)
+    click.echo(f"Changes against {before_path}:")
+    channels = channel_changes(before, config)
+    grouped: dict[str, list[str]] = {}
+    for row in changes(before.slots.scene, config.slots.scene):
+        if row.before is None or row.after is None:
+            # a mode, state or channel that only one of them has
+            shown = row.after or row.before or ()
+            what = f"{'new' if row.before is None else 'gone'}, shows {', '.join(shown)}"
+        else:
+            what = ", ".join(f"slot {n} {row.before[n - 1]} -> {row.after[n - 1]}" for n in row.slots)
+        grouped.setdefault(what, []).append(row.label)
+    if not any(channels.values()) and not grouped:
+        click.echo("  none")
+    for kind, names in channels.items():
+        for name in names:
+            click.echo(f"  channel {name} {kind}")
+    for what, labels in grouped.items():
+        shown = labels if every_row or len(labels) <= DIFF_LABELS else labels[:DIFF_LABELS]
+        more = f" and {len(labels) - len(shown)} more" if len(shown) < len(labels) else ""
+        click.echo(f"  {what}: when {'; '.join(shown)}{more}")
+
+
+def _check_config_json(config_path: Path | None, path: Path, before_path: Path | None, live: bool) -> None:
     """`check-config --json`: every combination; a mistake is `"valid": false` with the error, and exit code 1."""
     file = str(path) if path.exists() or config_path is not None else None
     try:
@@ -204,22 +292,29 @@ def _check_config_json(config_path: Path | None, path: Path) -> None:
         raise SystemExit(1) from e
     channels: dict[str, object] = {}
     for name, strip in config.slots.channels.items():
-        meter_point = getattr(strip, "meter_point", None) or config.behavior.meter_point
         channels[name] = {
             "type": strip.type,
-            "description": describe_strip(strip, name, meter_point),
+            "description": _describe(config, name, strip),
             "targets": describe_targets(strip),
         }
     scene = config.slots.scene
-    echo_json(
-        {
-            "file": file,
-            "valid": True,
-            "channels": channels,
-            "outcomes": outcomes(scene),
-            "notes": notes(scene),
+    data: dict[str, object] = {
+        "file": file,
+        "valid": True,
+        "channels": channels,
+        "outcomes": outcomes(scene),
+        "notes": notes(scene),
+    }
+    if before_path is not None:
+        before = _load_before(before_path)
+        data["diff"] = {
+            "against": str(before_path),
+            "channels": channel_changes(before, config),
+            "outcomes": [{**dataclasses.asdict(row), "slots": row.slots} for row in changes(before.slots.scene, scene)],
         }
-    )
+    if live:
+        data["live"] = _live(config)
+    echo_json(data)
 
 
 @click.command("init-config")
@@ -243,3 +338,12 @@ def schema(bridge: bool) -> None:
     options from it, show their help and mark mistakes; the example configuration points to the published one.
     """
     click.echo(bridge_schema_text() if bridge else schema_text(), nl=False)
+
+
+@click.command("agent-guide")
+def agent_guide() -> None:
+    """
+    Print a guide for coding agents (Claude Code, Codex, ...) that edit the configuration for you: the words, the
+    commands to run before and after an edit, and the traps. Tell your agent to read it first.
+    """
+    click.echo(resources.files("xtouch_daemon").joinpath("agent_guide.md").read_text(encoding="utf-8"), nl=False)

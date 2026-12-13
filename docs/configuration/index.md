@@ -60,7 +60,8 @@ xtouch-daemon schema > ~/.config/xtouch-daemon/config.schema.json
 ```
 
 An AI assistant that edits the file finds the options and their help there too. The schema checks each option on its
-own; `check-config` checks the rest, e.g. that a slot names a channel that exists.
+own; `check-config` checks the rest, e.g. that a slot names a channel that exists. To let a coding agent set up the
+configuration for you, see [Coding agents](../guides/coding-agents.md).
 
 ## Sections
 
@@ -106,6 +107,9 @@ the file):
 ```shell
 xtouch-daemon check-config && systemctl --user reload xtouch-daemon
 ```
+
+[`xtouch-daemon reload`](../reference/commands.md#reload) does the same and says whether the daemon runs the file,
+or prints its errors. [`xtouch-daemon status`](../reference/commands.md#status) tells it too.
 
 One section needs a restart (`systemctl --user restart xtouch-daemon`): a changed `[mqtt]`. It blocks the whole
 reload: until the restart, the daemon ignores every change in the file, not only the ones in `[mqtt]`. The log says

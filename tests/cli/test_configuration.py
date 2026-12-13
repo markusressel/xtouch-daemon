@@ -3,8 +3,11 @@
 """
 
 import json
+import re
 from pathlib import Path
 
+import click
+import pytest
 from click.testing import CliRunner
 
 from tests.support.cli import CONFIG, invoke
@@ -126,3 +129,82 @@ def test_check_config_as_json(config_file: Path, tmp_path: Path) -> None:
     result = invoke("check-config", "--json", "-c", str(broken))
     assert result.exit_code == 1
     assert json.loads(result.output)["valid"] is False
+
+
+LIVE = """
+[channel.out]
+type = "output"
+choices = [
+  { label = "Speaker", device = "speakr" },
+  { label = "Digital", device = "digital", card = "alsa_card.pci", profile = "off" },
+  { label = "Optical", device = "optical", card = "alsa_card.pci", profile = "iec958" },
+  { label = "Usb", device = "usb", card = "usb_card", profile = "a" },
+]
+
+[channel.browser]
+type = "apps"
+match = ["brave"]
+label = "Web"
+
+[slots]
+1 = "out"
+2 = ["browser", "auto"]
+"""
+
+
+@pytest.mark.usefixtures("audio")
+def test_check_config_live_tells_what_is_not_there_and_what_has_no_channel(tmp_path: Path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text(LIVE)
+    found = json.loads(invoke("check-config", "-c", str(path), "--live", "--json").output)["live"]
+    assert [(each["kind"], each["message"]) for each in found] == [
+        ("no_device", "out: choice 'Speaker': device speakr matches no output now (did you mean speaker?)"),
+        # Digital: its device comes when Select switches the card to the profile off
+        ("no_profile", "out: choice 'Optical': alsa_card.pci has no profile iec958"),
+        ("no_card", "out: choice 'Usb': card usb_card matches no sound card now"),
+        ("device_without_channel", "output speaker (speaker description) has no channel; no slot shows it"),
+        ("device_without_channel", "output buds (buds description) has no channel; no slot shows it"),
+        ("device_without_channel", "input mic (mic description) has no channel; no slot shows it"),
+        ("app_without_channel", "WEBRTC VoiceEngine (part of @voip) plays and has no channel; goes to an auto slot"),
+    ]
+    assert "This machine:\n  out: choice 'Speaker'" in invoke("check-config", "-c", str(path), "--live").output
+
+
+def test_check_config_diff_tells_what_changes(tmp_path: Path) -> None:
+    before = tmp_path / "before.toml"
+    before.write_text(LIVE)
+    after = tmp_path / "config.toml"
+    after.write_text(
+        LIVE.replace('2 = ["browser", "auto"]', '2 = ["auto"]\n3 = ["browser if gaming", "-"]')
+        + '[channel.mic]\ntype = "input"\n[state.gaming]\nmode = true\n'
+    )
+    lines = invoke("check-config", "-c", str(after), "--diff", str(before)).output.splitlines()
+    assert lines[lines.index(f"Changes against {before}:") :] == [
+        f"Changes against {before}:",
+        "  channel mic added",
+        "  slot 2 browser -> auto, slot 3 auto -> -: when default",
+        "  new, shows out, auto, browser, auto, auto, auto, auto, auto: when gaming",
+    ]
+    diff = json.loads(invoke("check-config", "-c", str(after), "--diff", str(before), "--json").output)["diff"]
+    assert diff["channels"] == {"added": ["mic"], "removed": [], "changed": []}
+    assert diff["outcomes"][0] | {"before": None, "after": None} == {
+        "label": "default",
+        "mode": "default",
+        "on": [],
+        "flipped": [],
+        "before": None,
+        "after": None,
+        "slots": [2, 3],
+    }
+
+
+def test_the_agent_guide_names_only_commands_and_options_there_are() -> None:
+    guide = invoke("agent-guide").output
+    used = re.findall(r"`xtouch-daemon ([a-z][a-z-]*)([^`]*)`", guide)
+    assert len(used) > 10
+    for name, args in used:
+        command = cli.main.get_command(click.Context(cli.main), name)
+        assert command is not None, name
+        options = {option for param in command.params for option in getattr(param, "opts", ())}
+        for option in re.findall(r"(?<!\S)--?[a-z][a-z-]*", args):
+            assert option in options, f"{name} {option}"

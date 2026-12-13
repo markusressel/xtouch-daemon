@@ -11,7 +11,7 @@ from typing import Any, get_args
 import click
 
 from xtouch_daemon.audio.boost import decibels_text
-from xtouch_daemon.cli.modes import _connect, _live_lines
+from xtouch_daemon.cli.modes import NoDaemon, TooOld, _connect, _live_lines
 from xtouch_daemon.cli.options import JSON_OPTION, echo_json
 from xtouch_daemon.config.loudness import Profile
 from xtouch_daemon.live.codec import encode_request
@@ -31,18 +31,6 @@ class NoneThere(click.ClickException):
     """None of the choices to step through is there (exit code 3)."""
 
     exit_code = 3
-
-
-class NoDaemon(click.ClickException):
-    """No daemon runs, or it did not answer (exit code 4)."""
-
-    exit_code = 4
-
-
-class TooOld(click.ClickException):
-    """The daemon is older than this program and doesn't take actions (exit code 5)."""
-
-    exit_code = 5
 
 
 def _channel_option(only: str | None) -> list[str] | None:

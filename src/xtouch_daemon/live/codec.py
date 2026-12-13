@@ -35,6 +35,7 @@ from xtouch_daemon.live.messages import (
     PartChanged,
     Pending,
     Play,
+    Reload,
     Reply,
     Request,
     SetMode,
@@ -348,6 +349,7 @@ _REQUEST_NAMES: dict[type, str] = {
     EndPreview: "end_preview",
     SetMode: "mode",
     SetOverride: "override",
+    Reload: "reload",
     Act: "act",
     Play: "play",
     ForgetDevice: "forget_device",
@@ -426,6 +428,8 @@ def decode_request(line: bytes) -> Request:  # noqa: C901  # a dispatch: one cas
             return StartStream(version)
         case {"request": "mode", "mode": str(mode)}:
             return SetMode(mode)
+        case {"request": "reload"}:
+            return Reload()
         case {"request": "override", "state": str(state), "value": str(value)}:
             return SetOverride(state, value)
         case {"request": "act", "target": str(target), "action": str(action)}:

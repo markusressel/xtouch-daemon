@@ -32,6 +32,8 @@ from xtouch_daemon.live.codec import decode, decode_message, encode_request
 from xtouch_daemon.live.log import LogBuffer
 from xtouch_daemon.live.messages import (
     LogLines,
+    Reload,
+    Reply,
     Snapshot,
     WatchLog,
     text_hash,
@@ -283,6 +285,43 @@ async def test_a_configuration_with_errors_is_reported_and_the_current_one_kept(
     assert daemon.mixer is old
     assert "Keeping the current configuration" in caplog.text
     assert notifications[-1] == ("READY=1", "STATUS=Configuration has errors, see the log")
+
+
+async def test_a_reload_request_tells_whether_the_daemon_runs_the_file(
+    config_path: Path, surface: RecordingSurface, backend: FakeBackend, notifications: Notifications
+) -> None:
+    daemon = make(config_path, surface, backend)
+    file = str(config_path)
+    # the file it runs: not loaded again
+    old = daemon.mixer
+    assert daemon.on_request(object(), Reload()) == Reply(
+        "reload", True, "running", data={"file": file, "hash": text_hash(SPEAKER)}
+    )
+    assert daemon.mixer is old
+
+    broken = '[channel.x]\ntype = "loud"\n'
+    config_path.write_text(broken)
+    reply = daemon.on_request(object(), Reload())
+    assert reply is not None
+    assert not reply.ok
+    assert "channel.x" in reply.message
+    snapshot = daemon.snapshot()
+    assert (snapshot.config_file, snapshot.file_rejected, snapshot.file_error) == (
+        file,
+        text_hash(broken),
+        reply.message,
+    )
+
+    fixed = SPEAKER.replace('"Speaker"', '"Desk"')
+    config_path.write_text(fixed)
+    assert daemon.on_request(object(), Reload()) == Reply(
+        "reload", True, "loaded", data={"file": file, "hash": text_hash(fixed)}
+    )
+    assert daemon.snapshot().file_rejected is None
+    assert daemon.file_config == parse_config(fixed)
+    daemon.mixer.close()
+    daemon.stop()
+    await settle()
 
 
 async def test_a_configuration_other_users_can_change_is_reported_and_the_current_one_kept(

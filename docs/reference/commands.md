@@ -4,8 +4,10 @@
 |---|---|
 | [`xtouch-daemon run`](#run) | Runs the daemon in the foreground. |
 | [`xtouch-daemon check-config`](#check-config) | Validates the configuration, describes its channels and shows what the slots show when. |
+| [`xtouch-daemon reload`](#reload) | Loads the configuration file into the running daemon and says whether the daemon runs it. |
 | [`xtouch-daemon init-config`](#init-config) | Writes the example configuration. |
 | [`xtouch-daemon schema`](#schema) | Prints the JSON Schema of the configuration, for editors. |
+| [`xtouch-daemon agent-guide`](#agent-guide) | Prints a guide for coding agents that edit the configuration for you. |
 | [`xtouch-daemon list-devices`](#list-devices) | Lists outputs, inputs, and the sound cards with their profiles. |
 | [`xtouch-daemon list-apps`](#list-apps) | Lists the applications that play, and which channel or slot takes each one. |
 | [`xtouch-daemon test`](#test) | Tests the LCDs, LEDs, rings, meters and faders, then shows what happens on the control surface. |
@@ -27,8 +29,8 @@ Every command takes `-h`/`--help`. `xtouch-daemon -V` (`--version`) shows the ve
 (`xtouch-daemon check-config -c FILE`); the default is `~/.config/xtouch-daemon/config.toml`. Only `run`,
 `check-config`, `list-apps`, `test` and `gui` take it. (`simulate` and `init-config` take the file as an argument.)
 
-`--json` prints JSON instead of text, for scripts and coding agents. `check-config`, `list-devices`, `list-apps`,
-`status`, `mode`, `channel`, `why` and `simulate` take it; see [JSON output](#json-output).
+`--json` prints JSON instead of text, for scripts and coding agents. `check-config`, `reload`, `list-devices`,
+`list-apps`, `status`, `mode`, `channel`, `why` and `simulate` take it; see [JSON output](#json-output).
 
 As root, every command except `schema` and `simulate` fails: the daemon and the tools around it run as your user.
 A configuration file that other users can change is an error too, see
@@ -97,7 +99,7 @@ Signals:
 ## `check-config`
 
 ```shell
-xtouch-daemon check-config [-c FILE] [--all]
+xtouch-daemon check-config [-c FILE] [--all] [--diff OLD] [--live]
 ```
 
 Validates the configuration, describes each channel and shows a table of what the slots show in which states.
@@ -144,6 +146,60 @@ guessed (`browsr is no channel or pool (did you mean browser?)`), and the comman
 lists candidates that can never show and people with no slot to sit on. `["auto", "browser"]` is such a candidate:
 `auto` always has something for the slot, so `browser` below it never comes up.
 
+`--diff OLD` compares the file with the configuration in the file `OLD`, e.g. a copy from before an edit. It lists
+the channels that were added, removed or changed, and each slot that shows something else, with the situations in
+which it does. A change that is the same in several situations is one line that names the first three (`--all`
+names all of them):
+
+```
+$ cp ~/.config/xtouch-daemon/config.toml ~/.config/xtouch-daemon/config.before.toml
+$ # edit the file: slot 3 shows the microphone in a call
+$ xtouch-daemon check-config --diff ~/.config/xtouch-daemon/config.before.toml
+...
+Changes against /home/me/.config/xtouch-daemon/config.before.toml:
+  channel mic added
+  slot 3 auto -> mic: when call; call, browser absent
+  new, shows out, browser, auto, auto, auto, auto, auto, auto: when gaming
+```
+
+A `new` line is a situation that only the new file has, here the new mode `gaming`; `gone` is one that only `OLD`
+had.
+
+`--live` checks the file against this machine as well, with the sound server running, and lists the findings under
+`This machine:`:
+
+- an output or input that a `device` or a choice names and that isn't there now, with the name it likely means
+  (Bluetooth headphones that are off show up here too),
+- a `card` that isn't there, and a `profile` that its card doesn't have,
+- an output or input that no channel names, and which slot shows it all the same,
+- an application that plays now and has no channel of its own, and where it goes.
+
+```
+This machine:
+  out: choice 'Phones': device alsa_output.usb-headset matches no output now (did you mean alsa_output.usb-Headset?)
+  input alsa_input.usb-webcam (Webcam Microphone) has no channel; no slot shows it
+  Spotify plays and has no channel; goes to an auto slot
+```
+
+A choice with a `card` and a `profile` whose card runs another profile now is no finding: its output or input
+appears once Select switches the card to the profile.
+
+## `reload`
+
+```shell
+xtouch-daemon reload [--json]
+```
+
+Tells the running daemon to load the configuration file now, waits until it did, and says whether the daemon runs
+the file: `loaded`, or `running already, unchanged` for a file the daemon runs already (then it loads nothing, and a
+preview of the GUI goes on). A file with errors prints the errors, as `check-config` tells them, and the command fails
+with exit code 1: the daemon keeps the configuration it ran before. The daemon also loads a changed file by itself
+a moment after you save it (see [Applying changes](../configuration/index.md#applying-changes)); `reload` is for a
+script or a coding agent that has to know the result.
+
+The exit code tells what happened: 0 the daemon runs the file, 1 the file has errors, 4 no daemon runs, 5 the daemon
+is older than the command and needs a restart.
+
 ## `init-config`
 
 ```shell
@@ -164,6 +220,16 @@ xtouch-daemon schema --bridge
 Prints the [JSON Schema](../configuration/index.md#editors-and-ai-assistants) of the configuration of the installed
 version. Editors with a TOML language server complete the options from it and show their help. `--bridge` prints the
 schema of the [voice chat bridge](voice-chat-bridge.md) instead, for plugins of other voice chat clients.
+
+## `agent-guide`
+
+```shell
+xtouch-daemon agent-guide
+```
+
+Prints a guide for a coding agent (Claude Code, Codex, ...) that edits the configuration for you: the words of the
+configuration, the commands to run before and after an edit, what to ask you, and the common mistakes. It matches
+the installed version. See [Coding agents](../guides/coding-agents.md).
 
 ## `list-devices`
 
@@ -255,6 +321,7 @@ are lit and what each control does. Above the strips it prints the connections, 
 ```
 $ xtouch-daemon status
 Daemon 0.3.0: control surface connected, sound server connected, MQTT connected
+Configuration: /home/me/.config/xtouch-daemon/config.toml: running
 Mode: default (picked by the rules)
 States on: call (mumble runs)
 Strip 1: out
@@ -264,6 +331,16 @@ Strip 1: out
 Strip 2: people:Alice
 ...
 ```
+
+The line `Configuration` compares the file with what the daemon runs:
+
+- `running`: the daemon runs the file as it is now.
+- `changed, not loaded yet`: the file changed after the daemon loaded it. The daemon loads it a moment later by
+  itself, or now with [`reload`](#reload).
+- `has errors, the daemon runs the configuration before`: the daemon loaded the file and didn't take it. The errors
+  follow, indented.
+- `has errors, the daemon runs the last good configuration`: the daemon started with a file that has errors, see
+  [A file with errors at the start](../configuration/index.md#a-file-with-errors-at-the-start).
 
 The fader is in percent of its way up; the meter goes up to 14 and the ring to 11, as on the
 [X-Touch Extender](hardware.md). When the GUI runs the test, shows a situation of Simulate or previews a
@@ -405,17 +482,19 @@ With `--json`, a command prints one JSON object instead of its text. The keys:
 
 | Command | Keys |
 |---|---|
-| `check-config` | `file` (`null` without a file), `valid`, `channels` (per channel its `type`, `description` and `targets`), `outcomes` (every combination, also without `--all`: its `label`, `mode`, the states `on`, the `flipped` channels and pools, and what the `slots` show), `notes`. A configuration with a mistake prints `valid: false` and the `error`, and exits with 1. |
+| `check-config` | `file` (`null` without a file), `valid`, `channels` (per channel its `type`, `description` and `targets`), `outcomes` (every combination, also without `--all`: its `label`, `mode`, the states `on`, the `flipped` channels and pools, and what the `slots` show), `notes`. With `--diff`: `diff` with the file it compares `against`, the `channels` `added`, `removed` and `changed`, and the `outcomes` that changed (each with `label`, `mode`, `on`, `flipped`, what the slots showed `before` and show `after`, `null` for a situation one of the files doesn't have, and the numbers of the `slots` that changed). With `--live`: `live`, per finding its `kind` (`no_device`, `no_card`, `no_profile`, `device_without_channel`, `app_without_channel`), `message` and `channel` (`null` for an output, input or application without one). A configuration with a mistake prints `valid: false` and the `error`, and exits with 1. |
+| `reload` | `file`, `running` (whether the daemon runs the file now), `loaded` (whether it loaded it just now) and the `error` (`null` while it runs the file). |
 | `list-devices` | `outputs` and `inputs` (each with `name`, `description`, `default`, `volume`, `muted`, `running`, `card`, and the `boost` in dB, `null` without one), `cards` (`name`, `description`, the active `profile`, `profiles`). |
 | `list-apps` | `apps`: per application its `app`, `alias`, `binary`, `presets`, `volume`, `muted`, `paused` and where it `goes_to`. |
-| `status` | `daemon_version`, the connections (`control_surface`, `virtual`, `sound_server`, `mqtt`, `homeassistant`, `voip`; `null` for one the daemon does not have), `showing` (`configuration`, `test`, `simulation` or `preview`), `mode`, `mode_by_hand`, `states_on` (each state with what turned it on), `waiting`, and `strips`: per strip its `slot` (`channel`, `pool`, `member`), `lcd`, `color`, `leds`, `fader` (0 to 1), `touched`, `meter`, `ring`, `ring_mode` and `controls`. |
+| `status` | `daemon_version`, the connections (`control_surface`, `virtual`, `sound_server`, `mqtt`, `homeassistant`, `voip`; `null` for one the daemon does not have), `showing` (`configuration`, `test`, `simulation` or `preview`), `config` (the `file`, its `state`: `running`, `changed`, `rejected`, `last_good` or `unknown` for an older daemon, and the `error` of a file the daemon didn't take), `mode`, `mode_by_hand`, `states_on` (each state with what turned it on), `waiting`, and `strips`: per strip its `slot` (`channel`, `pool`, `member`), `lcd`, `color`, `leds`, `fader` (0 to 1), `touched`, `meter`, `ring`, `ring_mode` and `controls`. |
 | `mode` | `mode`, `by_hand`, `modes`; after a pick only the `mode` picked. |
 | `channel` | `channels`: per channel its `id`, `choices`, those `available`, the `choice` it shows and whether a switch to it is on its way (`choosing`), its `kind` (the type in the configuration), `label`, `color`, `volume` and `muted` (`null` while idle), the node names of its output or input (`devices`), the indexes of its playback `streams`, its even loudness (`loudness` on or off and `loudness_profile`, `null` without), the `boost` of its output or input in dB (`null` without), its `name` in the configuration (its `label`, else its id), the node name of the output or input of each choice (`choice_devices`, empty for a choice whose output or input isn't there), the `device` option of each choice in the configuration (`choice_patterns`), and of a custom channel its `value` (between `value_min` and `value_max`, `null` while not known), the value as its `format` writes it (`value_text`), the `level` of its meter (0 to 1, `null` without one) and the `buttons` whose press does something (`name`, `tip`, `led`); with a channel only that channel. After `choose`: the `channel` and the `choice`; after `volume` the `volume`, after `mute` `muted`, after `loudness` `loudness` and `profile`, after `loudness-profile` `profile`. |
 | `why` | For a slot: `slot`, `candidate`, `channel`, `pool`, `member` and the lines of `why`. For a channel: `channel`, `where` and `hold`. For a slot, `hold` (`subject`, `present`, `reasons`, `pending`) and `then` come with the rest. |
 | `simulate` | `slots` (per slot `slot`, `shows`, `channel`, `pool`, `member`, `why`) and `waiting`; with `--table` the `outcomes`; with `--replay` the `events`, the `summary` and the `flaps`. |
 
 A coding agent can change the configuration with the file alone: it edits the file, checks it with
-`check-config --json`, and the running daemon loads it by itself. `status --json` then shows what the strips show.
+`check-config --json` (with `--diff` and `--live`), confirms with `reload --json` that the daemon runs it, and reads
+what the strips show with `status --json`. [`agent-guide`](#agent-guide) tells an agent all of that.
 
 ## `mumble-plugin`
 
