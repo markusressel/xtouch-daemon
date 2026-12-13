@@ -245,6 +245,8 @@ def _channel(value: dict[str, Any]) -> ChannelView:
         value.get("boost"),
         # a daemon before the scale of custom channels in the mixer doesn't tell it
         value.get("value_format", ""),
+        # a daemon before descriptions of custom channels doesn't tell it
+        value.get("description", ""),
     )
 
 

@@ -718,7 +718,7 @@ def _custom_strip(channel: ChannelView, daemon: DaemonView) -> dict[str, Any]:
         name,
         "cog-outline",
         # what it is: the value stands at the right
-        subtitle="Custom · no sound" if usable else note,
+        subtitle=(channel.description or "Custom · no sound") if usable else note,
         detail=channel.value_text,
         lit=usable,
         hasVolume=known,
@@ -735,7 +735,7 @@ def _custom_strip(channel: ChannelView, daemon: DaemonView) -> dict[str, Any]:
         valueMax=channel.value_max,
         level=channel.level if channel.level is not None else -1.0,
         buttons=buttons,
-        tip=f"{channel.id}: no sound, programs of your own",
+        tip=f"{channel.id}: {channel.description or 'no sound, programs of your own'}",
         **_shown_on(daemon, channel.id),
     )
 

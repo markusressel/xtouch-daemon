@@ -242,6 +242,7 @@ def test_a_snapshot_goes_through_a_line(surface: RecordingSurface):
         value_text="70%",
         value_format="{value:.0%}",
         level=0.7,
+        description="Brightness of the left screen",
         buttons=(ButtonView("mute", "x", label="Black"),),
     )
     with_custom = Snapshot("abc", True, False, None, snapshot.strips, channels=(screen,))
