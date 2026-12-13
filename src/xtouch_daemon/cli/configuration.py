@@ -31,7 +31,7 @@ from xtouch_daemon.slots.outcomes import notes, outcomes, table
 from xtouch_daemon.voip.protocol import schema_text as bridge_schema_text
 
 
-def describe_strip(config: StripConfig, name: str, meter_point: MeterPoint = "pre_fader") -> str:
+def describe_strip(config: StripConfig, name: str, meter_point: MeterPoint = "pre_fader") -> str:  # noqa: C901  # a dispatch: one case per type of strip
     """
     What the strip of a channel does, for `check-config`; `name` is the channel's (that of its entities),
     `meter_point` where its meter takes the level.

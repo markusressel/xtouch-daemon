@@ -77,11 +77,6 @@ def countdown(pending: Pending | None, now: float) -> Countdown | None:
     return Countdown(pending.towards, done, left)
 
 
-def hold_of(slots: SlotsState, subject: str) -> HoldView | None:
-    """The hold of a channel or a member by its name, None for one the daemon tells nothing of."""
-    return next((hold for hold in slots.holds if hold.subject == subject), None)
-
-
 def span(seconds: float) -> str:
     """`12 s`, `1 min 5 s`, `2 h 3 min`: a time left, rounded up to the second."""
     whole = max(int(seconds) + (seconds % 1 > 0), 0)

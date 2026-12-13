@@ -22,7 +22,10 @@ just check       # runs everything CI runs
 | `just lint` | `ruff check`, `ruff format --check` and `codespell` (false positives go to `ignore-words-list` in `pyproject.toml`). |
 | `just fmt` | Fixes what ruff can fix and formats the code. |
 | `just typecheck` | `pyright`. |
-| `just check` | `lint`, `typecheck` and `coverage`, like CI. |
+| `just measure` | The measuring tools against their baselines: layers (import-linter), dependencies (deptry), dead code (vulture), copied code (jscpd, needs Node.js), the QML (qmllint, where Qt 6 has it). See [Code quality](docs/development/quality.md). |
+| `just quality` | A short report of all measuring tools, with the worst findings of each. |
+| `just diff-cover` | The coverage of the lines your branch changes (after `just coverage`); CI wants 80 % on a pull request. |
+| `just check` | `lint`, `typecheck`, `measure` and `coverage`, like CI. |
 | `just run [ARGS]` | Runs the daemon from the checkout, e.g. `just run -l debug`. |
 | `just docs` | Builds the documentation site into `site/`; broken links fail. |
 | `just release-build [OUT]` | Builds the release tarballs into `dist/` (see [RELEASING.md](RELEASING.md)). |
@@ -53,6 +56,8 @@ In PyCharm, use `.venv` as the interpreter. `.run/` holds run configurations for
   feature), not looks or code that rarely changes. Coverage stays at 92 % or above, and at 93 % or above without the
   Qt Quick window (`gui/quick`).
 - Type hints everywhere; `pyright` and `ruff` must pass.
+- New code adds no finding of the measuring tools, and code you touch loses its entries in their baseline (see
+  [Code quality](docs/development/quality.md)).
 - Add a line to `CHANGELOG.md` under the topmost version for anything a user notices.
 
 To try a change on the device, stop the service first (`systemctl --user stop xtouch-daemon`): only one program can

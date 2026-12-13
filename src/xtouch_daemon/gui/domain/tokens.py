@@ -444,8 +444,6 @@ LCD_COLORS = {
 
 LCD_TEXT = "#101215"
 """Dark marks on a backlight, e.g. the tick on a light color of the color picker."""
-LCD_TEXT_OFF = "#9aa0a6"
-"""Light marks on the dark "off": 6.5:1."""
 
 
 @dataclass(frozen=True)
@@ -494,8 +492,6 @@ class Hardware:
     """On the problems badge: 5.5:1."""
     lcd_text: str = LCD_TEXT
     """The characters of an LCD over its backlight."""
-    lcd_text_off: str = LCD_TEXT_OFF
-    """The characters of a dark LCD."""
 
 
 HARDWARE = Hardware()

@@ -11,7 +11,7 @@ from xtouch_daemon.slots.model import Launch
 type ButtonAction = str | LaunchAction | Launch | RunAction | ServiceAction | EasyEffectsBinding
 
 
-def action_text(action: ButtonAction) -> str | None:
+def action_text(action: ButtonAction) -> str | None:  # noqa: C901  # a dispatch: one case per action
     """What a button action does, in a clause that starts with a verb; None for one that does nothing."""
     match action:
         case LaunchAction() | Launch():

@@ -46,7 +46,7 @@ from xtouch_daemon.hardware.protocol import METER_MAX, Button, Color, Led, RingM
 from xtouch_daemon.hardware.strip import Strip
 from xtouch_daemon.homeassistant.parts import LineKind
 from xtouch_daemon.mqtt import MqttBridge
-from xtouch_daemon.strips.base import NOTICE_TIME, Identity, Look, StripController, StripEnv
+from xtouch_daemon.strips.base import NOTICE_TIME, Identity, Look, StripController, StripEnv, slot_action
 from xtouch_daemon.strips.describe import button_text
 from xtouch_daemon.strips.entity import EntityValue, Line, call_service, line_source, open_line, press_easyeffects
 from xtouch_daemon.strips.homeassistant import (
@@ -765,14 +765,7 @@ class CustomStrip(StripController):
                 if self.ha is not None:
                     self.ha.event(f"{BUTTONS[button]}_{'pressed' if down else 'released'}")
             case str() if action == "cycle_modes" or action.startswith(("mode:", "toggle:")):
-                if actions is None:
-                    _LOGGER.warning(f"{self.identity.name}: {action} needs the slots")
-                elif action == "cycle_modes":
-                    actions.cycle_modes()
-                elif action.startswith("mode:"):
-                    actions.choose_mode(action.removeprefix("mode:"))
-                else:
-                    actions.toggle(action.removeprefix("toggle:"))
+                slot_action(actions, action, self.identity.name)
             case _:
                 _LOGGER.debug(f"{self.identity.name}: a custom channel can't {action}")
         self.show()

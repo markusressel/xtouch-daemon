@@ -90,51 +90,60 @@ def split(data: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any] | Non
     return rest, slots or None
 
 
-def setup(config: Config, data: Mapping[str, Any]) -> Config:
-    """
-    `config` (today's sections of the file) with the slots of `data`; ConfigError for every problem, also of the
-    strips the candidates make.
-    """
-    scene = Scene.of(data, (config.switching.chord, config.switching.chord_action))
-    problems: list[str] = []
-    strips: dict[tuple[int, int, str | None], StripConfig] = {}
-    channels: Mapping[str, Mapping[str, Any]] = data.get("channel", {})
-    pools: Mapping[str, Mapping[str, Any]] = data.get("pool", {})
+@dataclass
+class _Strips:
+    """The strips the candidates make, each checked: the problems of those that are wrong."""
 
-    def check(where: str, options: Mapping[str, Any]) -> StripConfig | None:
+    problems: list[str] = field(default_factory=list)
+    strips: dict[tuple[int, int, str | None], StripConfig] = field(default_factory=dict)
+    broken: set[str] = field(default_factory=set)
+    """The channels whose own strip is wrong: their problems are told once, for the channel."""
+
+    def check(self, where: str, options: Mapping[str, Any]) -> StripConfig | None:
         try:
             return _STRIP.validate_python(dict(options))
         except ValidationError as e:
             for error in e.errors():
                 # the first part is the type of the strip
                 path = error_place(error["loc"][1:])
-                problems.append(f"{where}: {path + ': ' if path else ''}{error_message(error)}")
+                self.problems.append(f"{where}: {path + ': ' if path else ''}{error_message(error)}")
             return None
 
-    def add(key: tuple[int, int, str | None], where: str, options: Mapping[str, Any]) -> None:
-        if key[2] is not None and key[2] in broken:
+    def add(self, key: tuple[int, int, str | None], where: str, options: Mapping[str, Any]) -> None:
+        if key[2] is not None and key[2] in self.broken:
             # its problems are those of the channel
             return
-        strip = check(where, options)
+        strip = self.check(where, options)
         if strip is not None:
-            strips[key] = strip
+            self.strips[key] = strip
+
+
+def _channel_strip(channel: Mapping[str, Any]) -> dict[str, Any]:
+    """The options of the strip of a channel: those of `[channel.*]` but the ones of the channel alone."""
+    options = {key: value for key, value in channel.items() if key not in CHANNEL_ONLY}
+    if options["type"] == "person":
+        options["type"] = "voip"
+    return options
+
+
+def setup(config: Config, data: Mapping[str, Any]) -> Config:
+    """
+    `config` (today's sections of the file) with the slots of `data`; ConfigError for every problem, also of the
+    strips the candidates make.
+    """
+    scene = Scene.of(data, (config.switching.chord, config.switching.chord_action))
+    made = _Strips()
+    problems, strips, check, add = made.problems, made.strips, made.check, made.add
+    channels: Mapping[str, Mapping[str, Any]] = data.get("channel", {})
+    pools: Mapping[str, Mapping[str, Any]] = data.get("pool", {})
 
     def channel_strip(name: str) -> dict[str, Any]:
-        options = {key: value for key, value in channels[name].items() if key not in CHANNEL_ONLY}
-        if options["type"] == "person":
-            options["type"] = "voip"
-        return options
+        return _channel_strip(channels[name])
 
-    for name, channel in channels.items():
-        if "id" in channel:
-            problems.append(f"channel.{name}: id: a channel's id is its name, {name} ([channel.{name}])")
-        if channel.get("type") == "person" and ("launch" in channel or "launch_when_running" in channel):
-            problems.append(
-                f"channel.{name}: launch: the strips of people have none; a launch is a control of a slot ([controls])"
-            )
+    problems += _channel_problems(channels)
     # each channel on its own first: its problems once, not on every slot
     own_strips = {name: check(f"channel.{name}", channel_strip(name)) for name in scene.channels}
-    broken = {name for name, strip in own_strips.items() if strip is None}
+    made.broken = {name for name, strip in own_strips.items() if strip is None}
     for slot in SLOTS:
         add((slot, -1, None), f"slots.{slot}", {"type": "empty"})
         for index, candidate in enumerate(scene.stacks[slot]):
@@ -146,64 +155,24 @@ def setup(config: Config, data: Mapping[str, Any]) -> Config:
                 add((slot, index, candidate.show), where, over(channel_strip(candidate.show), own))
             else:
                 look = {key: value for key, value in pools.get(candidate.show, {}).items() if key not in POOL_ONLY}
-                if candidate.show in (APPS, AUTO):
-                    add((slot, index, None), where, over({"type": "auto"}, look, own))
-                elif candidate.show == DEVICES:
-                    # the devices on its slots: an output strip until a device comes (see `SlotsSetup.device()`)
-                    add((slot, index, None), where, over({"type": "output"}, look, own))
-                elif candidate.show in scene.apps_pools:
-                    # a pool of applications of your own: they act as `apps` channels do; `pick` only if asked for
-                    add((slot, index, None), where, over({"type": "auto", "encoder": "media"}, look, own))
-                elif candidate.show == PEOPLE or candidate.show in scene.people_pools:
-                    # the people on its slots: the look of [pool.people] and of the place (their names are theirs)
-                    add((slot, index, None), where, over({"type": "voip"}, look, own, {"person": "someone"}))
-                else:
-                    add((slot, index, None), where, {"type": "empty"})
-                # a pool hands out channels: `auto` the apps channels without a slot, the others their own; a channel
-                # looks and works as the channel, the pool's look only fills in what the channel leaves open (the
-                # options of the place are for applications without a channel)
-                members = (
-                    [name for name, channel in scene.channels.items() if channel.type == "apps"]
-                    if candidate.show in (APPS, AUTO)
-                    else scene.channels_of(candidate.show)
-                )
+                add((slot, index, None), where, _pool_place(candidate.show, scene, look, own))
+                # a channel looks and works as the channel, the pool's look only fills in what the channel leaves
+                # open (the options of the place are for applications without a channel)
+                members, people = _members(candidate.show, scene)
                 for member in members:
                     add((slot, index, member), f"{where} ({member})", over(look, channel_strip(member)))
-                if candidate.show in (PEOPLE, AUTO, *scene.people_pools):
-                    # the person channels among the people, as themselves
-                    for member in (name for name, channel in scene.channels.items() if channel.type == "person"):
-                        add((slot, index, member), f"{where} ({member})", channel_strip(member))
-    # the volume ranges: of each channel, and of the places of apps and auto (the only ones with a range of their own)
-    ranged = [(f"channel.{name}", strip) for name, strip in own_strips.items()]
-    ranged += [(f"slots.{slot}[{index}]", strip) for (slot, index, member), strip in strips.items() if member is None]
-    for where, strip in ranged:
-        if isinstance(strip, BaseStripConfig):
-            for part, bottom, top in strip.volume_ranges(config.behavior):
-                if bottom >= top:
-                    place = f"{where}.{part}" if part else where
-                    problems.append(f"{place}: min_volume ({bottom}) is not below max_volume ({top})")
+                for member in people:
+                    add((slot, index, member), f"{where} ({member})", channel_strip(member))
+    problems += _range_problems(own_strips, strips, config)
     people = {key: value for key, value in pools.get(PEOPLE, {}).items() if key not in POOL_ONLY}
     check("pool.people", {"type": "voip"} | people | {"person": "someone"})
     devices = {key: value for key, value in pools.get(DEVICES, {}).items() if key not in POOL_ONLY}
     check("pool.devices", {"type": "output"} | devices)
     if config.mqtt is None:
-        for name, strip in own_strips.items():
-            if isinstance(strip, HomeAssistantStripConfig) or (
-                isinstance(strip, BaseStripConfig | CustomStripConfig) and strip.uses_home_assistant
-            ):
-                problems.append(f"channel.{name}: Home Assistant needs an [mqtt] section")
-        for slot, entries in scene.controls.items():
-            for index, entry in enumerate(entries):
-                if entry.uses_home_assistant:
-                    where = f"controls.{slot}" + (f"[{index}]" if len(entries) > 1 else "")
-                    problems.append(f"{where}: Home Assistant needs an [mqtt] section")
+        problems += _mqtt_problems(own_strips, scene)
     entities = entity_places(own_strips, scene)
     if config.homeassistant is None:
-        problems += [
-            f"{where}.{'service' if isinstance(part, ServiceAction) else 'entity'}: an entity of Home Assistant "
-            "needs a [homeassistant] section"
-            for where, part in entities.items()
-        ]
+        problems += _homeassistant_problems(entities)
     if problems:
         raise ConfigError("\n".join(dict.fromkeys(problems)))
     # the people are members of auto in every configuration: the section has defaults for everything
@@ -211,6 +180,99 @@ def setup(config: Config, data: Mapping[str, Any]) -> Config:
     channel_strips = {name: strip for name, strip in own_strips.items() if strip is not None}
     result._slots = SlotsSetup(scene, data, strips, people, channel_strips, entities)
     return result
+
+
+def _pool_place(pool: str, scene: Scene, look: Mapping[str, Any], own: Mapping[str, Any]) -> dict[str, Any]:
+    """The options of the strip of a place of `pool`, with the look of the pool and the options of the place."""
+    if pool in (APPS, AUTO):
+        return over({"type": "auto"}, look, own)
+    if pool == DEVICES:
+        # the devices on its slots: an output strip until a device comes (see `SlotsSetup.device()`)
+        return over({"type": "output"}, look, own)
+    if pool in scene.apps_pools:
+        # a pool of applications of your own: they act as `apps` channels do; `pick` only if asked for
+        return over({"type": "auto", "encoder": "media"}, look, own)
+    if pool == PEOPLE or pool in scene.people_pools:
+        # the people on its slots: the look of [pool.people] and of the place (their names are theirs)
+        return over({"type": "voip"}, look, own, {"person": "someone"})
+    return {"type": "empty"}
+
+
+def _members(pool: str, scene: Scene) -> tuple[list[str], list[str]]:
+    """
+    The channels a pool hands out (`auto` the apps channels without a slot, the others their own), and the person
+    channels it has among the people, which look as themselves.
+    """
+    members = (
+        [name for name, channel in scene.channels.items() if channel.type == "apps"]
+        if pool in (APPS, AUTO)
+        else scene.channels_of(pool)
+    )
+    people = (
+        [name for name, channel in scene.channels.items() if channel.type == "person"]
+        if pool in (PEOPLE, AUTO, *scene.people_pools)
+        else []
+    )
+    return list(members), people
+
+
+def _channel_problems(channels: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """The options of `[channel.*]` that no channel takes: an id, a launch of a person."""
+    problems = []
+    for name, channel in channels.items():
+        if "id" in channel:
+            problems.append(f"channel.{name}: id: a channel's id is its name, {name} ([channel.{name}])")
+        if channel.get("type") == "person" and ("launch" in channel or "launch_when_running" in channel):
+            problems.append(
+                f"channel.{name}: launch: the strips of people have none; a launch is a control of a slot ([controls])"
+            )
+    return problems
+
+
+def _range_problems(
+    own_strips: Mapping[str, StripConfig | None],
+    strips: Mapping[tuple[int, int, str | None], StripConfig],
+    config: Config,
+) -> list[str]:
+    """
+    The volume ranges with a bottom not below their top: of each channel, and of the places of apps and auto (the only
+    ones with a range of their own).
+    """
+    ranged = [(f"channel.{name}", strip) for name, strip in own_strips.items()]
+    ranged += [(f"slots.{slot}[{index}]", strip) for (slot, index, member), strip in strips.items() if member is None]
+    problems = []
+    for where, strip in ranged:
+        if isinstance(strip, BaseStripConfig):
+            for part, bottom, top in strip.volume_ranges(config.behavior):
+                if bottom >= top:
+                    place = f"{where}.{part}" if part else where
+                    problems.append(f"{place}: min_volume ({bottom}) is not below max_volume ({top})")
+    return problems
+
+
+def _homeassistant_problems(entities: Mapping[str, object]) -> list[str]:
+    """The entities and services of Home Assistant, for a configuration without `[homeassistant]`."""
+    return [
+        f"{where}.{'service' if isinstance(part, ServiceAction) else 'entity'}: an entity of Home Assistant "
+        "needs a [homeassistant] section"
+        for where, part in entities.items()
+    ]
+
+
+def _mqtt_problems(own_strips: Mapping[str, StripConfig | None], scene: Scene) -> list[str]:
+    """The channels and controls that use Home Assistant, for a configuration without `[mqtt]`."""
+    problems = []
+    for name, strip in own_strips.items():
+        if isinstance(strip, HomeAssistantStripConfig) or (
+            isinstance(strip, BaseStripConfig | CustomStripConfig) and strip.uses_home_assistant
+        ):
+            problems.append(f"channel.{name}: Home Assistant needs an [mqtt] section")
+    for slot, entries in scene.controls.items():
+        for index, entry in enumerate(entries):
+            if entry.uses_home_assistant:
+                where = f"controls.{slot}" + (f"[{index}]" if len(entries) > 1 else "")
+                problems.append(f"{where}: Home Assistant needs an [mqtt] section")
+    return problems
 
 
 def entity_places(channels: Mapping[str, StripConfig | None], scene: Scene) -> dict[str, EntityBinding | ServiceAction]:

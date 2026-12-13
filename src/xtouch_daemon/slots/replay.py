@@ -5,7 +5,7 @@ often a slot went back and forth.
 
 import math
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
 from xtouch_daemon.slots.inputs import Observation
@@ -54,59 +54,77 @@ def clock(at: float) -> str:
 
 
 def replay(scene: Scene, log: Iterable[tuple[float, Observation]], simulation: Simulation | None = None) -> Report:
-    simulation = simulation or Simulation(scene)
-    report = Report()
-    history: dict[int, list[tuple[float, str]]] = {slot: [] for slot in SLOTS}
-    last_states: dict[str, bool] = {}
+    replayer = _Replayer(simulation or Simulation(scene))
+    for at, observation in log:
+        replayer.observe(observation, at)
+    if replayer.previous is not None:
+        # the delays and dwell times still pending at the end of the log
+        replayer.until(math.inf)
+    return replayer.report
+
+
+@dataclass
+class _Replayer:
+    """Steps a simulation through the observations of a log, and reports what changed."""
+
+    simulation: Simulation
+    report: Report = field(default_factory=Report)
+    history: dict[int, list[tuple[float, str]]] = field(default_factory=lambda: {slot: [] for slot in SLOTS})
+    """What each slot showed since when, as text."""
+    last_states: dict[str, bool] = field(default_factory=dict)
     previous: tuple[float, Observation] | None = None
 
-    def step(observation: Observation, at: float) -> None:
-        result = simulation.step(observation, at)
-        states = simulation.states
-        assert states is not None
-        for name, value in states.values.items():
-            if name in last_states and last_states[name] != value:
-                why = f" ({states.reasons[name]})" if value and states.reasons[name] else ""
-                report.events.append(Event(at, f"{name} {'on' if value else 'off'}{why}"))
-        if last_states and previous is not None:
-            for name, value in last_states.items():
-                if value:
-                    report.on_time[name] = report.on_time.get(name, 0.0) + at - previous[0]
-        last_states.clear()
-        last_states.update(states.values)
-        for slot, shown in result.slots.items():
-            text = str(shown)
-            past = history[slot]
-            if past and past[-1][1] != text:
-                report.changes[slot] += 1
-                report.events.append(Event(at, f"slot {slot}: {past[-1][1]} -> {text}"))
-                # back within the window since it changed away from it
-                if len(past) >= 2 and past[-2][1] == text and at - past[-1][0] <= FLAP_WINDOW:
-                    report.flaps.append(Event(at, f"slot {slot}: {past[-1][1]} and back to {text}"))
-            if not past or past[-1][1] != text:
-                past.append((at, text))
-
-    def until(end: float) -> None:
-        """Steps at the deadlines after the previous observation, before `end`."""
-        nonlocal previous
-        assert previous is not None
-        for _ in range(MAX_STEPS_BETWEEN):
-            deadline = simulation.deadline()
-            if deadline is None or deadline >= end or deadline <= previous[0]:
-                break
-            step(previous[1], deadline)
-            previous = (deadline, previous[1])
-            report.end = deadline
-
-    for at, observation in log:
-        if previous is None:
-            report.start = at
+    def observe(self, observation: Observation, at: float) -> None:
+        """The next observation of the log: the deadlines before it, then it."""
+        if self.previous is None:
+            self.report.start = at
         else:
-            until(at)
-        step(observation, at)
-        previous = (at, observation)
-        report.end = at
-    if previous is not None:
-        # the delays and dwell times still pending at the end of the log
-        until(math.inf)
-    return report
+            self.until(at)
+        self.step(observation, at)
+        self.previous = (at, observation)
+        self.report.end = at
+
+    def until(self, end: float) -> None:
+        """Steps at the deadlines after the previous observation, before `end`."""
+        assert self.previous is not None
+        for _ in range(MAX_STEPS_BETWEEN):
+            deadline = self.simulation.deadline()
+            if deadline is None or deadline >= end or deadline <= self.previous[0]:
+                break
+            self.step(self.previous[1], deadline)
+            self.previous = (deadline, self.previous[1])
+            self.report.end = deadline
+
+    def step(self, observation: Observation, at: float) -> None:
+        result = self.simulation.step(observation, at)
+        states = self.simulation.states
+        assert states is not None
+        self._states(states.values, states.reasons, at)
+        for slot, shown in result.slots.items():
+            self._slot(slot, str(shown), at)
+
+    def _states(self, values: Mapping[str, bool], reasons: Mapping[str, str], at: float) -> None:
+        """The states that went on or off, and how long each was on."""
+        report = self.report
+        for name, value in values.items():
+            if name in self.last_states and self.last_states[name] != value:
+                why = f" ({reasons[name]})" if value and reasons[name] else ""
+                report.events.append(Event(at, f"{name} {'on' if value else 'off'}{why}"))
+        if self.last_states and self.previous is not None:
+            for name, value in self.last_states.items():
+                if value:
+                    report.on_time[name] = report.on_time.get(name, 0.0) + at - self.previous[0]
+        self.last_states.clear()
+        self.last_states.update(values)
+
+    def _slot(self, slot: int, text: str, at: float) -> None:
+        """What a slot shows now (`text`): a change, and a flap if it went back to what it showed before."""
+        past = self.history[slot]
+        if past and past[-1][1] != text:
+            self.report.changes[slot] += 1
+            self.report.events.append(Event(at, f"slot {slot}: {past[-1][1]} -> {text}"))
+            # back within the window since it changed away from it
+            if len(past) >= 2 and past[-2][1] == text and at - past[-1][0] <= FLAP_WINDOW:
+                self.report.flaps.append(Event(at, f"slot {slot}: {past[-1][1]} and back to {text}"))
+        if not past or past[-1][1] != text:
+            past.append((at, text))

@@ -201,8 +201,6 @@ def inherited_part(place: Origin, button: str, part: str) -> str | None:
     return describe_action(shown) if isinstance(shown, str) else value_text(shown)
 
 
-BUTTON_TITLES = {"select": "Select", "rec": "Rec", "solo": "Solo"}
-
 PLACE_HELP = {
     "label": "The top line of the LCD while slot {slot} shows `{show}`.",
     "color": "The backlight of the LCD while slot {slot} shows `{show}`.",

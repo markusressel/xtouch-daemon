@@ -10,9 +10,6 @@ from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright:
 if TYPE_CHECKING:
     from xtouch_daemon.gui.quick.app import App
 
-EDIT_ACTIONS = ("cut", "copy", "paste", "duplicate", "remove", "rename")
-"""What the Edit menu does to the entry picked in a page's list (Ctrl+X, C, V, D, Delete, F2)."""
-
 
 class PageBackend(QObject):
     editableChanged = pyqtSignal(arguments=[])
@@ -23,7 +20,10 @@ class PageBackend(QObject):
 
     @pyqtProperty("QStringList", notify=editableChanged)
     def editable(self) -> list[str]:  # pyright: ignore[reportRedeclaration]
-        """The actions of `EDIT_ACTIONS` the Edit menu can do now (while the page's list has the focus)."""
+        """
+        The actions the Edit menu can do now to the entry picked in the page's list, while the list has the focus:
+        `cut`, `copy`, `paste`, `duplicate`, `remove`, `rename` (Ctrl+X, C, V, D, Delete, F2).
+        """
         return self.editable_actions()
 
     def editable_actions(self) -> list[str]:
@@ -32,7 +32,7 @@ class PageBackend(QObject):
 
     @pyqtSlot(str)
     def edit(self, action: str) -> None:
-        """Does an action of `EDIT_ACTIONS` to the entry picked in the page's list."""
+        """Does an action of `editable` to the entry picked in the page's list."""
 
     @pyqtSlot("QVariantList")
     def reveal(self, path: list[str]) -> None:

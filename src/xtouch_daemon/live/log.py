@@ -37,7 +37,7 @@ class LogBuffer(logging.Handler):
         # with the lock of the handler (`Handler.handle()`): one record at a time
         try:
             message = self.format(record)
-        except Exception:
+        except Exception:  # noqa: BLE001  # as logging.Handler.emit() does
             self.handleError(record)
             return
         self.last += 1

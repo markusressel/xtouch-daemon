@@ -63,6 +63,11 @@ dev = [
     "pytest-xdist>=3.8.0",
     "looptime>=0.9",
     "jsonschema>=4.26.0",
+    # the measuring tools of `just quality` (see docs/development/quality.md)
+    "vulture>=2.16",
+    "import-linter>=2.17",
+    "deptry>=0.25.1",
+    "diff-cover>=12.0",
 ]
 docs = [
     "zensical>=0.1.1",
@@ -104,17 +109,112 @@ line-length = 120
 target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "PT", "C4", "PIE", "RET"]
-ignore = ["RUF001", "RUF002", "RUF003"]
+# C90, PLR0913, PLR0915: functions too complex, with too many arguments, too long (thresholds below);
+# BLE: a bare `except Exception`; PERF: slow loops
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "PT", "C4", "PIE", "RET", "C90", "PLR0913", "PLR0915", "BLE", "PERF"]
+# PERF401: a loop that appends a message reads better than `extend()` with a generator, and the lists are short
+ignore = ["RUF001", "RUF002", "RUF003", "PERF401"]
+# the codes of vulture (`# noqa: V201`)
+external = ["V"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.pylint]
+max-args = 8
+max-statements = 60
 
 [tool.ruff.lint.per-file-ignores]
-# tests write their configuration files in place, blocking for a moment is fine there
-"tests/**" = ["ASYNC240"]
+# tests write their configuration files in place, blocking for a moment is fine there; fixtures come as arguments,
+# and a scenario reads best in one piece
+"tests/**" = ["ASYNC240", "PLR0913", "PLR0915"]
 
 [tool.pyright]
 include = ["src", "tests", "scripts"]
 pythonVersion = "3.14"
 typeCheckingMode = "standard"
+
+[tool.importlinter]
+# the layers of docs/development/architecture: `lint-imports` checks them
+root_package = "xtouch_daemon"
+include_external_packages = true
+# what runs: an import for the type checker only (`if TYPE_CHECKING:`) crosses no layer
+exclude_type_checking_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Only the CLI starts the daemon"
+type = "forbidden"
+source_modules = [
+    "xtouch_daemon.audio", "xtouch_daemon.config", "xtouch_daemon.gui", "xtouch_daemon.hardware",
+    "xtouch_daemon.homeassistant", "xtouch_daemon.live", "xtouch_daemon.metrics", "xtouch_daemon.mqtt",
+    "xtouch_daemon.simulator", "xtouch_daemon.slots", "xtouch_daemon.strips", "xtouch_daemon.system",
+    "xtouch_daemon.voip",
+]
+forbidden_modules = ["xtouch_daemon.daemon"]
+
+[[tool.importlinter.contracts]]
+name = "The GUI is a client, only the CLI opens it"
+type = "forbidden"
+source_modules = [
+    "xtouch_daemon.audio", "xtouch_daemon.config", "xtouch_daemon.daemon", "xtouch_daemon.hardware",
+    "xtouch_daemon.homeassistant", "xtouch_daemon.live", "xtouch_daemon.metrics", "xtouch_daemon.mqtt",
+    "xtouch_daemon.simulator", "xtouch_daemon.slots", "xtouch_daemon.strips", "xtouch_daemon.system",
+    "xtouch_daemon.voip",
+]
+forbidden_modules = ["xtouch_daemon.gui"]
+
+[[tool.importlinter.contracts]]
+name = "The GUI never imports the CLI"
+type = "forbidden"
+source_modules = ["xtouch_daemon.gui"]
+forbidden_modules = ["xtouch_daemon.cli"]
+
+[[tool.importlinter.contracts]]
+name = "gui/domain is toolkit-free"
+type = "forbidden"
+source_modules = ["xtouch_daemon.gui.domain"]
+forbidden_modules = ["PyQt6", "qtawesome", "xtouch_daemon.gui.quick", "xtouch_daemon.gui.splash"]
+
+[[tool.importlinter.contracts]]
+name = "hardware/protocol is pure, the codec imports nothing of the project"
+type = "forbidden"
+source_modules = ["xtouch_daemon.hardware.protocol"]
+forbidden_modules = [
+    "xtouch_daemon.audio", "xtouch_daemon.cli", "xtouch_daemon.config", "xtouch_daemon.daemon", "xtouch_daemon.gui",
+    "xtouch_daemon.hardware.midi", "xtouch_daemon.hardware.pacing", "xtouch_daemon.hardware.selftest",
+    "xtouch_daemon.hardware.strip", "xtouch_daemon.hardware.surface", "xtouch_daemon.hardware.touch_watch",
+    "xtouch_daemon.hardware.transport", "xtouch_daemon.homeassistant", "xtouch_daemon.live", "xtouch_daemon.metrics",
+    "xtouch_daemon.mqtt", "xtouch_daemon.simulator", "xtouch_daemon.slots", "xtouch_daemon.strips",
+    "xtouch_daemon.system", "xtouch_daemon.voip",
+]
+
+[[tool.importlinter.contracts]]
+name = "slots is pure but for the recorder (no device, sound server, processes or network)"
+type = "forbidden"
+source_modules = ["xtouch_daemon.slots"]
+forbidden_modules = [
+    "xtouch_daemon.audio.backend", "xtouch_daemon.audio.media", "xtouch_daemon.audio.meter",
+    "xtouch_daemon.audio.pulse", "xtouch_daemon.cli", "xtouch_daemon.gui", "xtouch_daemon.hardware.midi",
+    "xtouch_daemon.hardware.surface", "xtouch_daemon.hardware.transport", "xtouch_daemon.homeassistant.client",
+    "xtouch_daemon.metrics", "xtouch_daemon.mqtt", "xtouch_daemon.simulator.server", "xtouch_daemon.strips",
+    "xtouch_daemon.system", "xtouch_daemon.voip", "pulsectl", "pulsectl_asyncio", "dbus_fast", "aiomqtt", "websockets",
+]
+ignore_imports = [
+    # the recorder writes the media players it sees into a recording
+    "xtouch_daemon.slots.recording -> xtouch_daemon.audio.media",
+]
+
+[tool.deptry]
+known_first_party = ["xtouch_daemon"]
+
+[tool.deptry.per_rule_ignores]
+# pulsectl comes with pulsectl-asyncio (its types), annotated_types and pydantic_core with pydantic
+DEP003 = ["pulsectl", "annotated_types", "pydantic_core"]
+
+[tool.vulture]
+# `scripts/quality.py vulture` adds the names the QML uses; false positives go to quality/vulture_whitelist.py
+min_confidence = 60
+ignore_decorators = ["@field_validator", "@model_validator", "@click.*", "@*.command", "@pytest.fixture"]
 
 [tool.codespell]
 # integrations/mumble/include is Mumble's header, as it is upstream; integrations/teamspeak/sdk is TeamSpeak's SDK

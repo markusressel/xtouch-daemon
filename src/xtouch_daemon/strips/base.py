@@ -68,6 +68,18 @@ class SlotActions(Protocol):
         ...
 
 
+def slot_action(actions: SlotActions | None, action: str, name: str) -> None:
+    """Does an action of the slots (`cycle_modes`, `mode:<mode>`, `toggle:<state>`) of a button of the strip `name`."""
+    if actions is None:
+        _LOGGER.warning(f"{name}: {action} needs the slots")
+    elif action == "cycle_modes":
+        actions.cycle_modes()
+    elif action.startswith("mode:"):
+        actions.choose_mode(action.removeprefix("mode:"))
+    else:
+        actions.toggle(action.removeprefix("toggle:"))
+
+
 @dataclass(frozen=True)
 class StripEnv:
     """What every strip works with."""
@@ -883,14 +895,7 @@ class VolumeStrip(StripController):
             case "homeassistant":
                 self.ha_event(f"{button.name.lower()}_{'pressed' if down else 'released'}")
             case str() if action == "cycle_modes" or action.startswith(("mode:", "toggle:")):
-                if actions is None:
-                    _LOGGER.warning(f"{self.identity.name}: {action} needs the slots")
-                elif action == "cycle_modes":
-                    actions.cycle_modes()
-                elif action.startswith("mode:"):
-                    actions.choose_mode(action.removeprefix("mode:"))
-                else:
-                    actions.toggle(action.removeprefix("toggle:"))
+                slot_action(actions, action, self.identity.name)
             case _:
                 self.do(action)
 

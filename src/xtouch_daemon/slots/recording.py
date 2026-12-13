@@ -38,7 +38,7 @@ class Observer:
     paused video a few seconds after the pause, and its paused player keeps the application playing.
     """
 
-    def observe(
+    def observe(  # noqa: PLR0913  # one argument per thing the system shows
         self,
         audio: AudioState,
         processes: frozenset[str],
