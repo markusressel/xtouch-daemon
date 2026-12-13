@@ -3,11 +3,14 @@
 """
 
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
+import xtouch_daemon
+import xtouch_daemon.gui
 from tests.support.cli import invoke
 from xtouch_daemon import cli
 from xtouch_daemon.cli import editor
@@ -20,9 +23,20 @@ def no_splash(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(editor.Splash, "show", classmethod(lambda cls, version: Splash(None)))
 
 
-def _without_gui_modules(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture
+def without_gui_modules(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """
+    The modules of the GUI are not imported yet, and after the test they are the ones from before: the test imports new
+    ones, which would stay (in sys.modules and as attributes of their packages) beside the old ones of other tests.
+    """
+    before = set(sys.modules)
+    monkeypatch.setattr(xtouch_daemon, "gui", xtouch_daemon.gui)
     for name in [name for name in sys.modules if name.startswith("xtouch_daemon.gui")]:
         monkeypatch.delitem(sys.modules, name)
+    yield
+    for name in set(sys.modules) - before:
+        if name.startswith("xtouch_daemon.gui"):
+            del sys.modules[name]
 
 
 def test_the_gui_starts_with_the_configuration(config_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -52,8 +66,8 @@ def test_the_gui_reports_a_file_it_can_not_edit(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("package", ["PyQt6", "qtawesome", "tomlkit"])
+@pytest.mark.usefixtures("without_gui_modules")
 def test_without_the_gui_extra_it_says_how_to_install_it(monkeypatch: pytest.MonkeyPatch, package: str) -> None:
-    _without_gui_modules(monkeypatch)
     # as if it was not installed: its modules that are imported already too
     for name in [name for name in sys.modules if name.startswith(f"{package}.")]:
         monkeypatch.delitem(sys.modules, name)
