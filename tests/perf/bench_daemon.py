@@ -334,7 +334,9 @@ async def test_events(tmp_path: Path, socket_dir: Path, monkeypatch: pytest.Monk
         report_counts("reload", counts.since(mark))
 
         draining.cancel()
+        await asyncio.gather(draining, return_exceptions=True)
         writer.close()
+        await writer.wait_closed()
         daemon.stop()
         await task
 
@@ -413,7 +415,9 @@ async def test_live_view(tmp_path: Path, socket_dir: Path, monkeypatch: pytest.M
         await live_scenario(f"{SOUND_SECONDS} s of sound on every strip", counts, watcher, sound)
 
         reading.cancel()
+        await asyncio.gather(reading, return_exceptions=True)
         writer.close()
+        await writer.wait_closed()
         daemon.stop()
         await task
 

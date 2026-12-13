@@ -54,9 +54,9 @@ lines):
 | Scenario | Snapshots built | Lines sent | Bytes sent | CPU time |
 |---|---|---|---|---|
 | A volume that glides a fader, before | 52 | 7 | 56 905 | 79 ms |
-| ... after | 5 | 2 | 16 190 | 11 ms |
+| ... after | 3 | 2 | 16 191 | 11 ms |
 | A mode switch, before | 52 | 9 | 73 999 | 30 ms |
-| ... after | 6 | 4 | 32 406 | 14 ms |
+| ... after | 4 | 4 | 32 406 | 13 ms |
 | 10 s of sound on every strip, before and after | 112 | 100 | 814 478 | 105 ms |
 
 While sound plays, every new level of a meter sends the whole snapshot, about 8 KB, 10 times a second.

@@ -17,13 +17,19 @@ that on the Unix socket `$XDG_RUNTIME_DIR/xtouch-daemon.sock` (mode 0600, next t
   things change. One that tells nothing new (see below) is not sent. The views of the twins go out the same way, from
   their own surfaces and steps; reality reaches a twin when it changes.
 - **What moves by itself is told once.** A meter is sent with the level it was set to and when (`meter_at`), a fader
-  that glides with its position, speed and target then (`Glide`), as `time.monotonic()`, which is the same clock in
-  the GUI on this machine. The GUI draws the fall and the glide at the rate of the screen (`meter_now()`,
-  `fader_now()`, the same steps as the daemon's motor drive, `hardware.strip.glide_step()`); a snapshot that differs
-  only in where a glide is now (`steady()`: its position, speed and ramp) is not sent. The ticks of a glide don't
-  even build one: `Strip.step()` sends them to the device with `Surface.send(..., tell=False)`, and only a glide that
-  starts, gets a new target or speed, or arrives calls `changed()`. So a moving fader costs a line when it starts and
-  one when it arrives, a meter a line per peak (10 a second while it plays), a dark meter none.
+  that glides with its position, speed and target at a tick of its motor (`Glide`), as `time.monotonic()`
+  (`Surface.now()`), which is the same clock in the GUI on this machine. The GUI draws the fall and the glide at the
+  rate of the screen (`meter_now()`, `fader_now()`, the same steps as the daemon's motor drive,
+  `hardware.strip.glide_step()`, a FADER_TICK each).
+- **A glide is told at its first tick.** The first tick of a course (a start, a new target, smooth time or ease-in,
+  or a move from elsewhere: a hand, a connect, the wave of `show`) and the arrival call `changed()`. The ticks in
+  between go to the device with `Surface.send(..., tell=False)` and build no snapshot. Every snapshot until the next
+  one shows the glide from that told tick, so they are all the same and none is sent again. The motor follows the
+  same clock: a tick that comes late (a busy event loop) does the steps that are due since the told tick
+  (`Strip._due()`), so the fader is where the GUI draws it. The target sent again after the arrival
+  (FADER_CONFIRM_DELAYS) tells the live view only where the mirror shows the fader elsewhere (after a touch). So a
+  moving fader costs a line when it starts and one when it arrives, a meter a line per peak (10 a second while it
+  plays), a dark meter none.
 - **What it has:**
   - the strips: the LCD lines and backlight, the LEDs, the ring, the fader and whether it is touched, the meter. They
     are the `Surface`'s mirror of the device (a `SimulatedDevice`): what reached it, with the motors and meters moving

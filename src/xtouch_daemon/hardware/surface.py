@@ -308,11 +308,18 @@ class Surface:
         Sends a message to the device (and to the mirror). `tell` False keeps it from the live view: a tick of a glide
         it knows already, which the GUI draws by itself (see `Strip.step()`).
         """
-        self.mirror.receive(message, time.monotonic())
+        self.mirror.receive(message, self.now())
         if self._midi is not None:
             self._midi.write(message)
         if tell:
             self.on_change()
+
+    def now(self) -> float:
+        """
+        The clock of the mirror and of the live view: `time.monotonic()`, the same in the GUI on this machine, which
+        draws what moves by itself from the times it is told.
+        """
+        return time.monotonic()
 
     def send_colors(self) -> None:
         self.send(
@@ -339,8 +346,6 @@ class Surface:
         self._gliding.add(strip)
         if self._glider is None or self._glider.done():
             self._glider = spawn(self._glide(), "fader motors")
-        # a glide starts or gets a new target: the live view tells it once, its ticks it leaves to the GUI
-        self.on_change()
 
     async def _glide(self) -> None:
         loop = asyncio.get_running_loop()
