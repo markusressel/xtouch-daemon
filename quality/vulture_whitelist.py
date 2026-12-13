@@ -51,27 +51,3 @@ _.eventFilter
 __aexit__
 exc
 tb
-
-# BASELINE: dead code found when vulture came (docs/development/quality.md); remove the code, then its line here
-SLOT_ACTIONS  # config/buttons.py
-hold_of  # gui/domain/holds.py
-BUTTON_TITLES  # gui/domain/places.py
-lcd_text_off  # gui/domain/tokens.py
-_.stripSpacing  # gui/quick/device/drawing.py
-_.isPlaying  # gui/quick/device/drawing.py
-_.isSimulating  # gui/quick/device/drawing.py
-render_drawing  # gui/quick/device/render.py
-_.volumeScale  # gui/quick/mixer/backend.py
-EDIT_ACTIONS  # gui/quick/pages/base.py
-rowsChanged  # gui/quick/pages/settings.py
-shownEdit  # gui/quick/pages/slots.py
-HELP  # gui/quick/pages/slots_condition.py
-load_window_state  # gui/quick/settings.py
-save_window_state  # gui/quick/settings.py
-ENTRY_COPIED  # gui/quick/window/messages.py
-ENTRY_CUT  # gui/quick/window/messages.py
-ENTRY_REMOVED  # gui/quick/window/messages.py
-entry_pasted  # gui/quick/window/messages.py
-clipboard_empty  # gui/quick/window/messages.py
-zoomChanged  # gui/quick/window/shell.py
-_.caret  # slots/expressions.py

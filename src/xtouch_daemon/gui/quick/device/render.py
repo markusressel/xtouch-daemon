@@ -82,20 +82,6 @@ class Scene:
         return image
 
 
-def render_drawing(
-    faces: tuple[StripFace, ...],
-    scale: float = 1.0,
-    ratio: float = 1.0,
-    dark: bool = True,
-    selected: int | None = None,
-    simulating: bool = False,
-) -> QImage:
-    """The drawing of the device showing `faces`, at `scale` (pixels per logical unit) and the pixel ratio `ratio`."""
-    scene = Scene(scale, ratio, dark)
-    scene.show(faces, selected, simulating)
-    return scene.image()
-
-
 def render_strip(face: StripFace, scale: float = 1.0, ratio: float = 1.0, dark: bool = True) -> QImage:
     """One strip showing `face`, as in the drawing, at `scale` and `ratio`."""
     scene = Scene(scale, ratio, dark)

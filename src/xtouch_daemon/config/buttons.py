@@ -62,8 +62,6 @@ PATTERN_ACTIONS = re.compile(r"(mode|toggle):[a-z0-9_]+")
 """The actions that name a mode or a state."""
 WHILE_HELD = frozenset({"talk", "mute_others", "homeassistant"})
 """Actions that last while the button is held (and end when it is let go), rather than happening once."""
-SLOT_ACTIONS = frozenset({"cycle_modes"})
-"""Actions of the slots (with `mode:` and `toggle:`): they need `[slots]`."""
 
 LEDS = Meanings(
     {

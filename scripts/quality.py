@@ -56,7 +56,10 @@ def qml_names() -> Path:
     """A file that "uses" every name the QML mentions: vulture can't see that the QML calls a slot or a property."""
     names: set[str] = set()
     for path in list(SRC.rglob("*.qml")) + list(SRC.rglob("*.js")):
-        names.update(re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", path.read_text()))
+        found = re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", path.read_text())
+        names.update(found)
+        # a handler names its signal: `onRowsChanged` and `function onRowsChanged()` handle `rowsChanged`
+        names.update(n[2].lower() + n[3:] for n in found if re.match(r"on[A-Z]", n))
     BUILD.mkdir(parents=True, exist_ok=True)
     out = BUILD / "qml_names.py"
     used = sorted(n for n in names if not keyword.iskeyword(n) and not keyword.issoftkeyword(n))

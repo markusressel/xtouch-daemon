@@ -170,7 +170,6 @@ class Mixer(QObject):
         """The zoom the next window gets, None while the window closes for good."""
         self._status = CONNECTING
         self._levels: dict[str, int] = {}
-        self._volume_scale = volume_scale(self)
         self._balance_scale = balance_scale(self)
         self._level_map: dict[str, int] = {}
         """The level of every strip, 0 for those not metered: complete for QML."""
@@ -267,11 +266,6 @@ class Mixer(QObject):
     @pyqtProperty(bool, notify=viewChanged)
     def meters(self) -> bool:  # pyright: ignore[reportRedeclaration]
         return self._meters
-
-    @pyqtProperty(QObject, constant=True)
-    def volumeScale(self) -> BarScale:  # pyright: ignore[reportRedeclaration]
-        """What the bars of the volumes snap to and step by (`gui/domain/volume.py`)."""
-        return self._volume_scale
 
     @pyqtProperty(bool, notify=viewChanged)
     def aboveUnity(self) -> bool:  # pyright: ignore[reportRedeclaration]

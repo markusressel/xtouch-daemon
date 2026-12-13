@@ -3,9 +3,6 @@ What the status line of the footer says, the texts of the entries. The pages say
 `Shell.tell()` after they copied, cut, pasted or removed an entry.
 """
 
-ENTRY_COPIED = "Copied, as in the file: Ctrl+V pastes it after the one picked, or into a text editor."
-ENTRY_CUT = "Cut: Ctrl+V pastes it after the one picked, Ctrl+Z brings it back."
-ENTRY_REMOVED = "Removed. Ctrl+Z brings it back."
 UNDONE = "Undone."
 REDONE = "Redone."
 REVERTED = "Reverted to the file. Ctrl+Z brings the changes back."
@@ -23,14 +20,6 @@ DISK_CHANGED = (
 def reloaded(name: str) -> str:
     """The file `name` changed on disk, and the window read it again by itself."""
     return f"Reloaded {name}, which changed on disk. Ctrl+Z undoes it."
-
-
-def entry_pasted(count: int) -> str:
-    return f"Pasted {count}. Ctrl+Z takes {'them' if count > 1 else 'it'} out again."
-
-
-def clipboard_empty(entries: str) -> str:
-    return f"The clipboard has no {entries}: copy them here, or from the file."
 
 
 def slot_moved(source: int, target: int) -> str:

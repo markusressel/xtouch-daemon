@@ -112,7 +112,6 @@ class SlotsPage(PageBackend):
     """The card of a slot should be in view (a strip of the drawing was clicked)."""
     focusRequested = pyqtSignal(int, arguments=["slot"])
     """The list of the card of a slot gets the keyboard focus."""
-    shownEdit = pyqtSignal(arguments=[])
     focusShows = pyqtSignal(arguments=[])
     """The field Shows of the inspector should get the focus (F2) and select its text."""
 

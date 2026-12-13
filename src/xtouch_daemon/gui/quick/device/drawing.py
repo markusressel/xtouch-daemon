@@ -173,11 +173,6 @@ class Drawing(QObject):
         """The radius of the panel's corners in pixels."""
         return PANEL_RADIUS * self.scale
 
-    @pyqtProperty(float, notify=layoutChanged)
-    def stripSpacing(self) -> float:  # pyright: ignore[reportRedeclaration]
-        """The gap between two strips in pixels."""
-        return SPACING * self.scale
-
     @pyqtProperty("QVariantList", notify=layoutChanged)
     def gaps(self) -> list[float]:  # pyright: ignore[reportRedeclaration]
         """The middles of the gaps between the strips, in pixels from the left edge of the panel."""
@@ -234,14 +229,6 @@ class Drawing(QObject):
         return self.places()
 
     # -- what it shows -------------------------------------------------------------------------------------------
-
-    @pyqtProperty(bool, notify=modeChanged)
-    def isPlaying(self) -> bool:  # pyright: ignore[reportRedeclaration]
-        return self.playing
-
-    @pyqtProperty(bool, notify=simulatingChanged)
-    def isSimulating(self) -> bool:  # pyright: ignore[reportRedeclaration]
-        return self.simulating
 
     def set_playing(self, playing: bool) -> None:
         if self.dragging:

@@ -22,10 +22,6 @@ class ExpressionError(ValueError):
         self.position = position
         self.message = message
 
-    def caret(self) -> str:
-        """The text with a caret under the place, for the command line."""
-        return f"{self.text}\n{' ' * self.position}^ {self.message}"
-
 
 @dataclass(frozen=True)
 class Name:

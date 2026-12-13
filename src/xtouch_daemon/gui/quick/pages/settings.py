@@ -444,7 +444,6 @@ class AliasesBackend(QObject):
     each name once; the others stay here, marked, until they have one.
     """
 
-    rowsChanged = pyqtSignal(arguments=[])
     restChanged = pyqtSignal(arguments=[])
 
     def __init__(self, page: SettingsPage, context: FormContext) -> None:

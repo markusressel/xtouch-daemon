@@ -19,7 +19,6 @@ KEYWORDS = ("and", "or", "not", "present")
 _WORD = re.compile(r"[a-z0-9_]+|[()]")
 _PARTIAL = re.compile(r"[a-z0-9_(]*$")
 """The word being typed, up to the cursor: `pres`, `present(ga`."""
-HELP = "States and modes with `and`, `or`, `not`, parentheses and `present`"
 URI = "XTouch.Slots"
 """The module QML imports the types of this page from (`import XTouch.Slots`)."""
 

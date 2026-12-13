@@ -142,7 +142,6 @@ class Shell(QObject):
     problemsChanged = pyqtSignal(arguments=[])
     barChanged = pyqtSignal(arguments=[])
     editableChanged = pyqtSignal(arguments=[])
-    zoomChanged = pyqtSignal(arguments=[])
     railLabelsChanged = pyqtSignal(arguments=[])
     diskChanged = pyqtSignal(arguments=[])
     outdatedChanged = pyqtSignal(arguments=[])
