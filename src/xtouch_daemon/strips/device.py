@@ -56,7 +56,7 @@ class DeviceStrip(VolumeStrip):
     range of its own (e.g. up to 200 % for weak speakers).
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913  # takes its collaborators
         self,
         strip: Strip,
         env: StripEnv,
@@ -321,7 +321,7 @@ class ChoiceStrip(DeviceStrip):
     `choices`, a pattern's for all of its devices.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913  # takes its collaborators
         self,
         strip: Strip,
         env: StripEnv,

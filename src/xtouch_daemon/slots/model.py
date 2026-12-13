@@ -1021,30 +1021,33 @@ def _candidate(
     return Candidate(show, condition, options)
 
 
+def _why_not(show: str, option: str, allowed: frozenset[str]) -> str:
+    """Why a place of `show` doesn't take `option`, and where it goes instead: " (...)", or nothing."""
+    if not allowed:
+        return f" (its channels bring their own look: set it on them or in [pool.{show}])"
+    if show == PEOPLE and option == "label":
+        return " (only on a person channel; the strips of people show their names)"
+    if show == DEVICES and option == "label":
+        return " (its strips show the names of their devices)"
+    if option == "label":
+        return " (its strips show the names of their applications; [aliases] renames them)"
+    if show == PEOPLE and option in LOOK_OPTIONS | APP_OPTIONS:
+        return " (the strips of people show their names; people have no Rec, Solo or encoder of a place)"
+    if option in APP_OPTIONS:
+        return " (it belongs to the channel)"
+    if option in {*CONTROLS, "launch", "launch_when_running", "id"}:
+        return " (a control of the slot: [controls])"
+    return ""
+
+
 def _look_problems(show: str, options: Mapping[str, Any], allowed: frozenset[str], what: str) -> list[str]:
     """
     What is wrong with the options of a place of `show`, or of the built-in pool `show` (`what` says which): the
     `allowed` ones only, and no control of Home Assistant, which belongs to the slot.
     """
-    problems: list[str] = []
-    for option in sorted(set(options) - allowed):
-        if not allowed:
-            why = f" (its channels bring their own look: set it on them or in [pool.{show}])"
-        elif show == PEOPLE and option == "label":
-            why = " (only on a person channel; the strips of people show their names)"
-        elif show == DEVICES and option == "label":
-            why = " (its strips show the names of their devices)"
-        elif option == "label":
-            why = " (its strips show the names of their applications; [aliases] renames them)"
-        elif show == PEOPLE and option in LOOK_OPTIONS | APP_OPTIONS:
-            why = " (the strips of people show their names; people have no Rec, Solo or encoder of a place)"
-        elif option in APP_OPTIONS:
-            why = " (it belongs to the channel)"
-        elif option in {*CONTROLS, "launch", "launch_when_running", "id"}:
-            why = " (a control of the slot: [controls])"
-        else:
-            why = ""
-        problems.append(f"{option} is no option of {what}{why}")
+    problems = [
+        f"{option} is no option of {what}{_why_not(show, option, allowed)}" for option in sorted(set(options) - allowed)
+    ]
     if options.get("encoder") == "homeassistant":
         problems.append('encoder = "homeassistant" is a control of the slot: [controls]')
     # bindings belong to the channel (the encoder of the slot to [controls]): a place takes the words of a part
@@ -1179,16 +1182,7 @@ def _parse_controls(
                 problems.extend(f"{where}.{_message(error)}".replace(f"{where}.:", f"{where}:") for error in e.errors())
                 continue
             entries.append(config)
-            if not config.claimed:
-                problems.append(f"{where}: claims nothing ({', '.join(CONTROL_PARTS)})")
-            for name in CONTROL_BUTTONS:
-                action = config.press(name)
-                if isinstance(action, str):
-                    _check_action(f"{where}.{config.press_place(name)}", action, file, problems)
-            for name in ("fader", "encoder"):
-                knob = getattr(config, name)
-                if isinstance(knob, ChannelControl):
-                    _check_channel_control(f"{where}.{name}.channel", name, knob.channel, file, problems)
+            _check_control_parts(where, config, file, problems)
             if config.when is not None:
                 condition = _condition(f"{where}.when", config.when, problems)
                 if condition is not None:
@@ -1203,6 +1197,20 @@ def _parse_controls(
                         )
         controls[slot] = tuple(entries)
     return controls, conditions
+
+
+def _check_control_parts(where: str, config: ControlsConfig, file: _File, problems: list[str]) -> None:
+    """What a control of `[controls]` claims: something; the actions of its buttons, the channels of its knobs."""
+    if not config.claimed:
+        problems.append(f"{where}: claims nothing ({', '.join(CONTROL_PARTS)})")
+    for name in CONTROL_BUTTONS:
+        action = config.press(name)
+        if isinstance(action, str):
+            _check_action(f"{where}.{config.press_place(name)}", action, file, problems)
+    for name in ("fader", "encoder"):
+        knob = getattr(config, name)
+        if isinstance(knob, ChannelControl):
+            _check_channel_control(f"{where}.{name}.channel", name, knob.channel, file, problems)
 
 
 def _check_channel_control(where: str, part: str, name: str, file: _File, problems: list[str]) -> None:

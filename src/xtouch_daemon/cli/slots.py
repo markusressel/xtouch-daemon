@@ -22,9 +22,9 @@ from xtouch_daemon.slots.recording import (
     record,
     watched_processes,
 )
-from xtouch_daemon.slots.replay import clock
+from xtouch_daemon.slots.replay import Report, clock
 from xtouch_daemon.slots.replay import replay as replay_log
-from xtouch_daemon.slots.resolver import Inputs, resolve
+from xtouch_daemon.slots.resolver import Inputs, Result, resolve
 from xtouch_daemon.system import instance
 from xtouch_daemon.system.processes import running_processes
 
@@ -43,7 +43,7 @@ from xtouch_daemon.system.processes import running_processes
     help="Replay the observations of a log of `observe` instead: what the states and slots would have done.",
 )
 @JSON_OPTION
-def simulate(
+def simulate(  # noqa: PLR0913  # a click command: one argument per option
     file: Path,
     mode: str,
     states: tuple[str, ...],
@@ -67,28 +67,9 @@ def simulate(
             click.echo(table(rows))
         return
     if replay is not None:
-        report = replay_log(scene, read_log(replay))
-        if as_json:
-            echo_json({"events": report.events, "summary": report.summary(), "flaps": report.flaps})
-            return
-        for event in report.events:
-            click.echo(f"{clock(event.at)}  {event.text}")
-        click.echo()
-        for line in report.summary():
-            click.echo(line)
-        for event in report.flaps:
-            click.echo(f"flap at {clock(event.at)}: {event.text}")
+        _echo_replay(replay_log(scene, read_log(replay)), as_json)
         return
-    if mode != DEFAULT and mode not in scene.modes:
-        raise click.ClickException(f"--mode {mode}: no mode of {file} ({', '.join((DEFAULT, *scene.modes))})")
-    for name in states:
-        if name not in scene.states or name in scene.modes:
-            hint = ", a mode goes to --mode" if name in scene.modes else ""
-            raise click.ClickException(f"--state {name}: no state of {file}{hint}")
-    for name in absent:
-        if name not in scene.channels and (name not in scene.pools or name in BUILT_IN):
-            hint = ", use --playing or --person" if name in BUILT_IN else ""
-            raise click.ClickException(f"--absent {name}: no channel or pool of channels of {file}{hint}")
+    _check_inputs(scene, file, mode, states, absent)
     values = states_for(scene, mode, states)
     gone = {channel for name in absent for channel in (scene.channels_of(name) if name in scene.pools else (name,))}
     present = frozenset(name for name in scene.channels if name not in gone)
@@ -101,6 +82,39 @@ def simulate(
             order=people,
         ),
     )
+    _echo_result(result, as_json)
+
+
+def _echo_replay(report: Report, as_json: bool) -> None:
+    """What a replay of a log of `observe` did: its events, a summary and the flaps."""
+    if as_json:
+        echo_json({"events": report.events, "summary": report.summary(), "flaps": report.flaps})
+        return
+    for event in report.events:
+        click.echo(f"{clock(event.at)}  {event.text}")
+    click.echo()
+    for line in report.summary():
+        click.echo(line)
+    for event in report.flaps:
+        click.echo(f"flap at {clock(event.at)}: {event.text}")
+
+
+def _check_inputs(scene: Scene, file: Path, mode: str, states: tuple[str, ...], absent: tuple[str, ...]) -> None:
+    """ClickException for a mode, state or absent channel that `scene` doesn't have."""
+    if mode != DEFAULT and mode not in scene.modes:
+        raise click.ClickException(f"--mode {mode}: no mode of {file} ({', '.join((DEFAULT, *scene.modes))})")
+    for name in states:
+        if name not in scene.states or name in scene.modes:
+            hint = ", a mode goes to --mode" if name in scene.modes else ""
+            raise click.ClickException(f"--state {name}: no state of {file}{hint}")
+    for name in absent:
+        if name not in scene.channels and (name not in scene.pools or name in BUILT_IN):
+            hint = ", use --playing or --person" if name in BUILT_IN else ""
+            raise click.ClickException(f"--absent {name}: no channel or pool of channels of {file}{hint}")
+
+
+def _echo_result(result: Result, as_json: bool) -> None:
+    """What each slot shows and why, and what waits for a slot."""
     if as_json:
         slots = [
             {

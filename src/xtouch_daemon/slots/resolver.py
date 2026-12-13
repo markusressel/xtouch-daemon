@@ -268,7 +268,7 @@ class _Resolver:
                         shown[slot] = Shown(index[slot], pool=pool)
                         del rest[slot]
 
-    def _contest(
+    def _contest(  # noqa: C901,PLR0915  # one algorithm, the contest of its docstring: split it only with a review of the resolver
         self, shown: dict[int, Shown], rest: Mapping[int, list[int]], with_slot: set[str], held: set[Member]
     ) -> dict[str, tuple[Member, ...]]:
         """

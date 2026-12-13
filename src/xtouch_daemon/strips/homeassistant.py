@@ -287,7 +287,7 @@ class HomeAssistantControls:
     when Home Assistant changes them.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913  # takes its collaborators
         self,
         strip: Strip,
         env: StripEnv,

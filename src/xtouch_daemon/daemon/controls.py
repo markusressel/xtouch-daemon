@@ -135,7 +135,7 @@ class SlotClaim:
     color, the second line of the LCD. Its watches run for as long as the configuration.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913  # takes its collaborators
         self,
         slot: int,
         index: int,
@@ -520,7 +520,7 @@ class Controls:
     strip of the slot (`apply()`), and their entities.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913  # takes its collaborators
         self,
         scene: Scene,
         desk: Desk,

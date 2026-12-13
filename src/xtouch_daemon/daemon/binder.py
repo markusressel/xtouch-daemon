@@ -85,7 +85,7 @@ class SlotMixer:
     `SlotEngine` says (`apply()`).
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913  # takes its collaborators
         self,
         surface: Surface,
         backend: AudioBackend,

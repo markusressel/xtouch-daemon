@@ -395,7 +395,7 @@ class AppGroupStrip(AppStrip):
     `taken`: what the `apps` channels before this one take; their applications are theirs, not this strip's.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913  # takes its collaborators
         self,
         strip: Strip,
         env: StripEnv,
@@ -470,7 +470,7 @@ class AutoStrip(AppStrip):
     `encoder = "pick"`, the encoder picks the application (`slot`, which the binder gives it) and a push pins it.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913  # takes its collaborators
         self,
         strip: Strip,
         env: StripEnv,

@@ -143,7 +143,7 @@ class Mixer(QObject):
     """F1: the window opens its settings, with the list of keys."""
     quitAsked = pyqtSignal(arguments=[])
 
-    def __init__(self, deps: MixerDeps) -> None:
+    def __init__(self, deps: MixerDeps) -> None:  # noqa: PLR0915  # sets up all parts of the mixer
         super().__init__()
         self.deps = deps
         self.settings = MixerSettings()

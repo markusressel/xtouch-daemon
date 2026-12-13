@@ -394,7 +394,7 @@ def _ease(fraction: float) -> float:
     return (1 - math.cos(math.pi * max(0.0, min(1.0, fraction)))) / 2
 
 
-def main(argv: list[str]) -> None:
+def main(argv: list[str]) -> None:  # noqa: PLR0915  # builds the Tk window in one place
     """
     Shows the splash screen until its standard input ends, and at least until `show` is over. It opens from a line
     across the middle and closes back to one (`OPENING`): without a compositor (e.g. i3) a window can't fade; with one

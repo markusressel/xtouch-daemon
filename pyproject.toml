@@ -128,33 +128,6 @@ max-statements = 60
 # tests write their configuration files in place, blocking for a moment is fine there; fixtures come as arguments,
 # and a scenario reads best in one piece
 "tests/**" = ["ASYNC240", "PLR0913", "PLR0915"]
-# BASELINE (docs/development/quality.md): the findings these files had when the rules came; remove a file's entry
-# when you touch its code
-"scripts/screenshot.py" = ["PLR0915"]
-"src/xtouch_daemon/cli/configuration.py" = ["C901"]
-"src/xtouch_daemon/cli/slots.py" = ["C901", "PLR0913"]
-"src/xtouch_daemon/config/slots.py" = ["C901", "PLR0915"]
-"src/xtouch_daemon/daemon/binder.py" = ["PLR0913"]
-"src/xtouch_daemon/daemon/controls.py" = ["PLR0913"]
-"src/xtouch_daemon/daemon/lifecycle.py" = ["C901", "PLR0913", "PLR0915"]
-"src/xtouch_daemon/daemon/rig.py" = ["PLR0913"]
-"src/xtouch_daemon/gui/domain/demos.py" = ["C901"]
-"src/xtouch_daemon/gui/domain/mixer.py" = ["PLR0913"]
-"src/xtouch_daemon/gui/domain/mixer_writes.py" = ["C901"]
-"src/xtouch_daemon/gui/domain/slots_document.py" = ["C901"]
-"src/xtouch_daemon/gui/quick/mixer/backend.py" = ["PLR0915"]
-"src/xtouch_daemon/gui/quick/window/shell.py" = ["C901", "PLR0915"]
-"src/xtouch_daemon/gui/splash/screen.py" = ["PLR0915"]
-"src/xtouch_daemon/live/codec.py" = ["C901"]
-"src/xtouch_daemon/slots/model.py" = ["C901"]
-"src/xtouch_daemon/slots/recording.py" = ["PLR0913"]
-"src/xtouch_daemon/slots/replay.py" = ["C901"]
-"src/xtouch_daemon/slots/resolver.py" = ["C901", "PLR0915"]
-"src/xtouch_daemon/strips/__init__.py" = ["PLR0913"]
-"src/xtouch_daemon/strips/apps.py" = ["PLR0913"]
-"src/xtouch_daemon/strips/describe.py" = ["C901"]
-"src/xtouch_daemon/strips/device.py" = ["PLR0913"]
-"src/xtouch_daemon/strips/homeassistant.py" = ["PLR0913"]
 
 [tool.pyright]
 include = ["src", "tests", "scripts"]

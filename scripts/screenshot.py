@@ -105,7 +105,7 @@ def main(out: Path) -> None:
         shoot(home, out)
 
 
-def shoot(home: Path, out: Path) -> None:
+def shoot(home: Path, out: Path) -> None:  # noqa: PLR0915  # one screenshot after the other
     # after the environment: Qt reads it when it starts
     from PyQt6.QtCore import QCoreApplication, QSettings
     from PyQt6.QtNetwork import QLocalServer
