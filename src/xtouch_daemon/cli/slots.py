@@ -25,6 +25,7 @@ from xtouch_daemon.slots.recording import (
 from xtouch_daemon.slots.replay import Report, clock
 from xtouch_daemon.slots.replay import replay as replay_log
 from xtouch_daemon.slots.resolver import Inputs, Result, resolve
+from xtouch_daemon.slots.why import waiting_text
 from xtouch_daemon.system import instance
 from xtouch_daemon.system.processes import running_processes
 
@@ -141,7 +142,7 @@ def _echo_result(result: Result, as_json: bool) -> None:
         for line in result.why[slot][:-1]:
             click.echo(f"     {line}")
     for pool, members in result.waiting.items():
-        click.echo(f"waiting for a slot of {pool}: {', '.join(map(str, members))}")
+        click.echo(waiting_text(pool, map(str, members)))
 
 
 @click.command()

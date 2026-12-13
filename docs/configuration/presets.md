@@ -46,9 +46,12 @@ process of its presets runs, so Select does not start a second voice chat that i
 An unknown preset is an error, and the message lists the known ones. A preset in a list where it makes no sense is
 an error too, and the message says which lists accept it.
 
-To see what presets do (see [Commands](../reference/commands.md)): `xtouch-daemon check-config` shows what each preset
-in your file stands for, `xtouch-daemon list-apps` names the presets that match each application that plays, and the
-[GUI](../guides/gui.md) suggests the presets that fit each list.
+To see what presets do (see [Commands](../reference/commands.md)):
+
+- `xtouch-daemon presets spotify` lists the presets that take Spotify, with every name they stand for.
+- `xtouch-daemon check-config` shows what each preset in your file stands for.
+- `xtouch-daemon list-apps` names the presets that match each application that plays.
+- The [GUI](../guides/gui.md) suggests the presets that fit each list.
 
 ## Surprises to know about
 

@@ -353,3 +353,48 @@ def agent_guide() -> None:
         # the pages of this version: `latest` is a redirect, which an agent's web tool doesn't follow
         text = text.replace("/xtouch-daemon/latest/", f"/xtouch-daemon/{__version__}/")
     click.echo(text, nl=False)
+
+
+@click.command("presets")
+@click.argument("search", required=False)
+@JSON_OPTION
+def presets_command(search: str | None, as_json: bool) -> None:
+    """
+    List the presets (`@browsers`, ...) and the parts of names each one stands for, in `match` and `apps` (streams)
+    and in `processes`. With SEARCH, only those whose name, description or parts contain it, e.g. `presets spotify`.
+    """
+    found = [preset for preset in presets.PRESETS.values() if search is None or _preset_has(preset, search)]
+    if as_json:
+        echo_json(
+            {
+                "presets": [
+                    {
+                        "preset": preset.entry,
+                        "description": preset.description,
+                        "streams": preset.streams,
+                        "processes": preset.processes,
+                        "note": preset.note or None,
+                    }
+                    for preset in found
+                ]
+            }
+        )
+        return
+    if not found:
+        raise click.ClickException(
+            f'No preset has {search!r}: write a part of the name itself, e.g. match = ["{search}"]'
+        )
+    for preset in found:
+        click.echo(f"{preset.entry}: {preset.description}")
+        for kind, names in (("streams", preset.streams), ("processes", preset.processes)):
+            if names is not None:
+                click.echo(f"    {kind}: {', '.join(names)}")
+        if preset.note:
+            click.echo(f"    note: {preset.note}")
+
+
+def _preset_has(preset: presets.Preset, search: str) -> bool:
+    """Whether a preset's name, description or a part of a name it stands for contains `search` (any case)."""
+    needle = search.lower().removeprefix(presets.PREFIX)
+    texts = (preset.name, preset.description, *(preset.streams or ()), *(preset.processes or ()))
+    return any(needle in text.lower() or text.lower() in needle for text in texts if text)

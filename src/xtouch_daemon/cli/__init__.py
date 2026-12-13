@@ -23,6 +23,7 @@ COMMANDS = {
     "mode": "modes:mode",
     "mumble-plugin": "mumble:mumble_plugin",
     "observe": "slots:observe",
+    "presets": "configuration:presets_command",
     "reload": "modes:reload",
     "run": "daemon:run",
     "schema": "configuration:schema",
