@@ -3798,7 +3798,7 @@ on the daemon's features in the first version. See <a href="../../../guides/mixe
 </tr>
 <tr>
 <td><code>gui/quick/mixer/backend.py</code></td>
-<td><code>Mixer</code>, the root object of the QML: the rows (<code>KeyedListModel</code>, key per row), the cards, the folded sections, the held applications (<code>StreamHolds</code>, with a timer to its next deadline), the levels, the open details, the scales of the volume bars, and the slots for every change.</td>
+<td><code>Mixer</code>, the root object of the QML: the rows (<code>KeyedListModel</code>, key per row, the sound cards among them), the folded sections, the held applications (<code>StreamHolds</code>, with a timer to its next deadline), the levels, the open details, the scales of the volume bars (<code>customScale</code> for a custom channel), and the slots for every change.</td>
 </tr>
 <tr>
 <td><code>gui/quick/volume.py</code>, <code>gui/domain/volume.py</code></td>
@@ -3822,7 +3822,7 @@ on the daemon's features in the first version. See <a href="../../../guides/mixe
 </tr>
 <tr>
 <td><code>gui/domain/mixer.py</code></td>
-<td>Pure: <code>mixer_strips(audio, daemon, collapsed, expanded, held, folded, homes)</code> joins the sound server with the daemon (a stream's channel by <code>ChannelView.streams</code>, an output's by <code>devices</code>, the strip of the control surface by the slots), the heading of each section (its count, and the summary of a folded one), <code>card_rows</code>, <code>decibel_text</code> and <code>volume_text</code> (percent and dB of the cubic volume); <code>_finish</code> adds what a row shows that follows from the rest (the dropdown, the tips, <code>expanded</code>).</td>
+<td>Pure: <code>mixer_strips(audio, daemon, collapsed, expanded, held, folded, homes)</code> joins the sound server with the daemon (a stream's channel by <code>ChannelView.streams</code>, an output's by <code>devices</code>, the strip of the control surface by the slots), the heading of each section (its count, and the summary of a folded one), <code>card_rows</code> (the last section), <code>custom_text</code> (a custom channel's value at a place of its bar, in its <code>format</code>), <code>decibel_text</code> and <code>volume_text</code> (percent and dB of the cubic volume); <code>_finish</code> adds what a row shows that follows from the rest (the dropdown, the tips, <code>expanded</code>).</td>
 </tr>
 <tr>
 <td><code>gui/domain/mixer_writes.py</code></td>
@@ -3838,7 +3838,7 @@ on the daemon's features in the first version. See <a href="../../../guides/mixe
 </tr>
 <tr>
 <td><code>qml/XTouch/Mixer/</code></td>
-<td><code>MixerWindow</code>, <code>MixerToolbar</code> (the footer), <code>MixerList</code> (a vertical <code>ListView</code>: it builds only the rows in view, which are the ones metered), <code>MixerRow</code> with <code>LevelMeter</code>, <code>RouteBox</code>, <code>StripTag</code> and <code>RowDetails</code>; <code>SectionDivider</code> with <code>SectionHeading</code> (a button: it folds the section), <code>CardsPopover</code>. The volume bar is <code>XTouch.Controls/VolumeBar</code>.</td>
+<td><code>MixerWindow</code>, <code>MixerToolbar</code> (the footer), <code>MixerList</code> (a vertical <code>ListView</code>: it builds only the rows in view, which are the ones metered), <code>MixerRow</code> with <code>LevelMeter</code>, <code>RouteBox</code>, <code>StripTag</code> and <code>RowDetails</code>; <code>SectionDivider</code> with <code>SectionHeading</code> (a button: it folds the section), <code>CardRow</code> (a row of the section Sound cards). The volume bar is <code>XTouch.Controls/VolumeBar</code>.</td>
 </tr>
 <tr>
 <td><code>daemon/actions.py</code></td>

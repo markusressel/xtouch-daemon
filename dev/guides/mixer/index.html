@@ -740,6 +740,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sound-cards" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sound cards
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3178,6 +3189,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sound-cards" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sound cards
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3355,6 +3377,8 @@ of its rows:</p>
 <li><strong>Recording</strong>: the applications that record, e.g. a voice chat that hears your microphone.</li>
 <li><strong>Outputs</strong>: your headphones, speakers and other outputs.</li>
 <li><strong>Inputs</strong>: your microphones and other inputs.</li>
+<li><strong>Sound cards</strong>: each sound card with its profile, which decides the outputs and inputs it has (see
+  <a href="#sound-cards">Sound cards</a>).</li>
 </ul>
 <p>Click the heading of a section to fold it: its rows go, and the heading keeps the number of its rows and says in one
 line what it holds, e.g. "Firefox, Spotify" for Playback, or "Default: Headphones" for Outputs. Click it again to show
@@ -3442,9 +3466,12 @@ second after your last click, and keeps the comments of the file. It writes the 
 key. If a key with a wildcard, e.g. <code>"bluez_output.*"</code>, names this sound device and no other one that is there, the
 mixer changes that key instead. Without the daemon, the mixer still saves the boost, and the details say that it
 applies while the daemon runs.</p>
-<p><strong>The sound cards</strong> button in the bar at the bottom lists every sound card with its profile. The list also has the
-cards that have no output in the rows at the moment, e.g. the HDMI card of your graphics card while its profile is
-"Off".</p>
+<h3 id="sound-cards">Sound cards<a class="headerlink" href="#sound-cards" title="Permanent link">&para;</a></h3>
+<p>The last section, Sound cards, stands apart from the volumes, under a line across the list. It has a row per sound card:
+its name, the outputs and inputs it has now, and its profile in a dropdown, e.g. "Analog Stereo Duplex" or "Digital
+Stereo (HDMI) Output". Choose another profile to switch the card: its outputs and inputs in the sections above change
+with it. The section also has the cards that have no output or input at the moment, e.g. the HDMI card of your graphics
+card while its profile is "Off".</p>
 <h2 id="channels-from-the-daemon">Channels from the daemon<a class="headerlink" href="#channels-from-the-daemon" title="Permanent link">&para;</a></h2>
 <p>While the daemon runs, the mixer shows more:</p>
 <ul>
@@ -3485,7 +3512,8 @@ change it: the recording keeps its own volume bar. A row stands under one channe
 - <strong>Custom channels</strong> (see <a href="../../configuration/channels/custom/">Custom channels</a>), e.g. a channel <code>screen_left</code> that
   sets the brightness of your left screen, have a cog for an icon and no rows under them: they play no sound. Their
   volume bar sets their value as their fader does, from its <code>min</code> (empty bar) to its <code>max</code> (full bar), and the value
-  beside it is written as its <code>format</code> says, e.g. <code>72%</code>. The meter shows the level of its <code>meter</code>, if it has one. Its
+  beside it and in the tooltip of the bar is written as its <code>format</code> says, e.g. <code>72%</code>, also while you drag. A custom
+  channel shows no decibels: it plays no sound. The meter shows the level of its <code>meter</code>, if it has one. Its
   Mute, Solo, Rec and Select are buttons of the row, but only those with a <code>press</code>, named by their <code>label</code> if they
   have one. A click does what a press on the control surface does, and a button lights while its LED does.</p>
 </li>
