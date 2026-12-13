@@ -2,7 +2,12 @@
 The delays, and the presence of channels and pools in an observation.
 """
 
+from collections.abc import Iterable
+
+import pytest
+
 from tests.support.slots import attendees, scene
+from xtouch_daemon.slots import inputs as inputs_module
 from xtouch_daemon.slots.inputs import Observation, Presence, excluded, owner_of, pool_present, present_now
 from xtouch_daemon.slots.timing import Delayed
 
@@ -166,6 +171,25 @@ def test_which_channel_has_an_application_and_what_auto_never_takes():
     assert excluded(read, "discord")
     assert not excluded(read, "firefox")
     assert not excluded(read, "spotify")
+
+
+def test_the_channel_of_an_application_is_matched_once_per_scene(monkeypatch: pytest.MonkeyPatch):
+    # the resolver asks for each application many times a step: the scene keeps the answers
+    read = scene(SCENE)
+    calls: list[str] = []
+    matches = inputs_module.app_matches
+
+    def counted(app: str, parts: Iterable[str]) -> bool:
+        calls.append(app)
+        return matches(app, parts)
+
+    monkeypatch.setattr(inputs_module, "app_matches", counted)
+    answers = [(owner_of(read, app), excluded(read, app)) for app in ("firefox", "discord", "spotify")]
+    matched = len(calls)
+    assert [(owner_of(read, app), excluded(read, app)) for app in ("firefox", "discord", "spotify")] == answers
+    assert len(calls) == matched
+    # another scene (a reload) matches anew
+    assert owner_of(scene(SCENE.replace('match = ["firefox"]', 'match = ["chromium"]')), "firefox") == "voip"
 
 
 def test_pools_are_present_before_slots_are_assigned():
