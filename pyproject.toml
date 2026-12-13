@@ -112,7 +112,8 @@ target-version = "py314"
 # C90, PLR0913, PLR0915: functions too complex, with too many arguments, too long (thresholds below);
 # BLE: a bare `except Exception`; PERF: slow loops
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "PT", "C4", "PIE", "RET", "C90", "PLR0913", "PLR0915", "BLE", "PERF"]
-ignore = ["RUF001", "RUF002", "RUF003"]
+# PERF401: a loop that appends a message reads better than `extend()` with a generator, and the lists are short
+ignore = ["RUF001", "RUF002", "RUF003", "PERF401"]
 # the codes of vulture (`# noqa: V201`)
 external = ["V"]
 
@@ -132,21 +133,20 @@ max-statements = 60
 "scripts/screenshot.py" = ["PLR0915"]
 "src/xtouch_daemon/cli/configuration.py" = ["C901"]
 "src/xtouch_daemon/cli/slots.py" = ["C901", "PLR0913"]
-"src/xtouch_daemon/config/files.py" = ["PERF401"]
 "src/xtouch_daemon/config/slots.py" = ["C901", "PLR0915"]
 "src/xtouch_daemon/daemon/binder.py" = ["PLR0913"]
 "src/xtouch_daemon/daemon/controls.py" = ["PLR0913"]
 "src/xtouch_daemon/daemon/lifecycle.py" = ["C901", "PLR0913", "PLR0915"]
 "src/xtouch_daemon/daemon/rig.py" = ["PLR0913"]
-"src/xtouch_daemon/gui/domain/demos.py" = ["C901", "PERF401"]
+"src/xtouch_daemon/gui/domain/demos.py" = ["C901"]
 "src/xtouch_daemon/gui/domain/mixer.py" = ["PLR0913"]
 "src/xtouch_daemon/gui/domain/mixer_writes.py" = ["C901"]
-"src/xtouch_daemon/gui/domain/slots_document.py" = ["C901", "PERF401"]
+"src/xtouch_daemon/gui/domain/slots_document.py" = ["C901"]
 "src/xtouch_daemon/gui/quick/mixer/backend.py" = ["PLR0915"]
 "src/xtouch_daemon/gui/quick/window/shell.py" = ["C901", "PLR0915"]
 "src/xtouch_daemon/gui/splash/screen.py" = ["PLR0915"]
 "src/xtouch_daemon/live/codec.py" = ["C901"]
-"src/xtouch_daemon/slots/model.py" = ["C901", "PERF401"]
+"src/xtouch_daemon/slots/model.py" = ["C901"]
 "src/xtouch_daemon/slots/recording.py" = ["PLR0913"]
 "src/xtouch_daemon/slots/replay.py" = ["C901"]
 "src/xtouch_daemon/slots/resolver.py" = ["C901", "PLR0915"]
