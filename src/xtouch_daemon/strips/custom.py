@@ -498,7 +498,7 @@ class CustomStrip(StripController):
             return
         self.strip.set_color(self._color())
         self.strip.set_text(1, self.notice if self.notice is not None else self.lcd_text())
-        self.strip.set_ring(*self._ring())
+        self.strip.set_ring(*self._ring(), self._ring_ends())
         self._show_fader()
         for button, name in BUTTONS.items():
             self.strip.set_led(button, self._led(button, self.config.button(name)))
@@ -539,6 +539,11 @@ class CustomStrip(StripController):
             if link is not None and (current := link.out.current) is not None:
                 return ring_position(max(0.0, min(1.0, current / 100))), RingMode.WRAP
         return 0, RingMode.DOT
+
+    def _ring_ends(self) -> bool:
+        """Whether the two LEDs at the ends of the ring light: while the value of the encoder is at its `push`."""
+        knob = self.current.knob()
+        return knob is not None and knob.ends()
 
     def _show_fader(self) -> None:
         fader = self.current.fader

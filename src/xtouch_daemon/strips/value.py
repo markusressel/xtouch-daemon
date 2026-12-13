@@ -270,6 +270,14 @@ class BoundValue:
         fraction = self.fraction()
         return (0, RingMode.DOT) if fraction is None else (ring_position(fraction), RingMode.WRAP)
 
+    def ends(self) -> bool:
+        """
+        Whether the two LEDs at the ends of the ring light: while the value is at `push`, within half a step (a program
+        may tell it rounded, e.g. `1.00`).
+        """
+        push = self.binding.push
+        return push is not None and self.value is not None and abs(self.value - push) <= self.step / 2
+
     def text(self) -> str:
         """The value for the LCD, in `format`; empty while it is not known."""
         return "" if self.value is None else format_value(self.binding.format, self.value)

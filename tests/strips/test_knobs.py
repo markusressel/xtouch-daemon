@@ -158,14 +158,14 @@ def test_the_encoder_of_a_strip_by_default_and_configured(
     assert type(strip.knob) is knob  # type: ignore[attr-defined]
 
 
-def test_the_ring_of_the_balance_ends_only_all_the_way_over():
-    assert balance_ring(0.0) == (6, False)
+def test_the_ring_of_the_balance_lights_its_ends_only_centered():
+    assert balance_ring(0.0) == (6, True)
     # a hair off the center is a step
     assert balance_ring(0.01) == (7, False)
     assert balance_ring(0.25) == (7, False)
     assert balance_ring(-0.5) == (4, False)
     # almost all the way: one short of the end, so it doesn't look done
     assert balance_ring(0.95) == (10, False)
-    # all the way: the last position, and the LEDs at the ends
-    assert balance_ring(1.0) == (11, True)
-    assert balance_ring(-1.0) == (1, True)
+    # all the way: the last position, without the LEDs at the ends
+    assert balance_ring(1.0) == (11, False)
+    assert balance_ring(-1.0) == (1, False)

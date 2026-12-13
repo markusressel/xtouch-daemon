@@ -42,13 +42,13 @@ def balance_text(balance: float) -> str:
 def balance_ring(balance: float) -> tuple[int, bool]:
     """
     The position of the ring for a balance (`RingMode.BOOST_CUT`, from the center), and whether the two LEDs at the
-    ends light too. Each side has 5 positions: the first 4 split the way to the side, the last one is the side itself
-    (-1 or 1), with the two end LEDs lit: a ring that ends there is all the way over, not almost.
+    ends light too: only at the exact center, the default. Each side has 5 positions: the first 4 split the way to the
+    side, the last one is the side itself (-1 or 1): a ring that ends there is all the way over, not almost.
     """
     side = RING_CENTER - 1
     # up to a quarter the first step, ..., up to almost all the way the fourth one; only the exact center is none
     steps = side if abs(balance) >= 1 else math.ceil(abs(balance) * (side - 1) - 1e-9) if balance else 0
-    return RING_CENTER + (steps if balance > 0 else -steps), abs(balance) >= 1
+    return RING_CENTER + (steps if balance > 0 else -steps), balance == 0
 
 
 def clock(seconds: float) -> str:
@@ -152,7 +152,7 @@ class BalanceKnob(Knob):
         return balance_ring(current)[0], RingMode.BOOST_CUT
 
     def ends(self) -> bool:
-        """All the way to one side: the LEDs at the ends light too."""
+        """Centered, the default: the LEDs at the ends light too."""
         return (current := self.current) is not None and balance_ring(current)[1]
 
     def _set(self, balance: float) -> None:

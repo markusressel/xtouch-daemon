@@ -279,6 +279,33 @@ async def test_a_scope_unit_runs_the_filter_and_each_start_has_a_unit_of_its_own
 
 
 @pytest.mark.looptime(False)
+async def test_a_scope_unit_whose_program_runs_by_its_full_path_is_no_failure(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # `pipewire` by its name, and systemd-run runs it by its path, e.g. /usr/bin/pipewire
+    pipewire = script(tmp_path / "pipewire", f'echo "$@" > {tmp_path}/pipewire.log; exec sleep 60')
+    systemd_run = script(
+        tmp_path / "systemd-run", f'while [ "$1" != -- ]; do shift; done; shift; shift; exec {pipewire} "$@"'
+    )
+    config = tmp_path / "run" / "loudness-browser.conf"
+    launcher = SystemdLauncher("pipewire", systemd_run=str(systemd_run))
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+
+    process = await launcher.start("loudness filter of browser", config)
+    try:
+        assert loop.time() - started < filters_module.EXEC_TIMEOUT / 2
+        for _ in range(500):
+            if (tmp_path / "pipewire.log").exists():
+                break
+            await asyncio.sleep(0.01)
+        assert (tmp_path / "pipewire.log").read_text().split() == ["-c", str(config)]
+    finally:
+        await process.end()
+    assert "failed" not in caplog.text
+
+
+@pytest.mark.looptime(False)
 async def test_a_start_whose_systemd_run_fails_runs_the_program_itself(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

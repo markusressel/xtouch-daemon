@@ -2,9 +2,9 @@
 The mouse as a hand on the encoder of a strip of the device it plays (see `Hand`): the wheel turns it, a drag on the
 knob or the ring turns it (up or right is clockwise), a click on the knob pushes it and holding it holds it down, and a
 click on an LED of the ring turns the encoder until the ring lights that LED (holding it there turns it on with the
-mouse). The two LEDs at the ends stand for all the way: it turns until they light (the bit `center` of Mackie Control),
-or as far as it goes. A drag stops where they light (the balance all the way to one side): the encoder of the device
-turns on for ever, the value doesn't.
+mouse). The two LEDs at the ends stand for all the way: it turns until they light (the bit `center` of Mackie Control,
+e.g. a value whose `push` is its `max`), or as far as it goes. A drag stops where they light at an end of the ring: the
+encoder of the device turns on for ever, the value doesn't.
 """
 
 from collections.abc import Callable

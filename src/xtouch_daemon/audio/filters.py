@@ -235,6 +235,14 @@ class ChildLauncher:
         return Path(arguments[2].decode(errors="replace"))
 
 
+def _cmdline(pid: str) -> bytes:
+    """The command line of a process in the real /proc (`self`: of the daemon), empty when it can't be read."""
+    try:
+        return (Path("/proc") / pid / "cmdline").read_bytes()
+    except OSError:
+        return b""
+
+
 _starts = itertools.count(1)
 """The starts of scope units by this daemon, for their names."""
 
@@ -300,21 +308,21 @@ class SystemdLauncher(ChildLauncher):
 
     async def _became_program(self, popen: subprocess.Popen[bytes]) -> bool:
         """
-        Whether `systemd-run` became the program (its command line is no longer its own) within `EXEC_TIMEOUT`; False
-        when it ended before, or hangs.
+        Whether `systemd-run` became the program within `EXEC_TIMEOUT`: its command line is neither its own nor the
+        daemon's (the child between the fork and the exec still has that one). False when it ended before, or hangs.
+        The program may run by another path than `program` names, e.g. `/usr/bin/pipewire` for `pipewire`.
         """
         loop = asyncio.get_running_loop()
         deadline = loop.time() + EXEC_TIMEOUT
-        mine = self.systemd_run.encode()
+        mine = Path(self.systemd_run).name
+        own = _cmdline("self")
         while loop.time() < deadline:
             if popen.poll() is not None:
                 return False
-            try:
-                # its own child: the real /proc (a script's interpreter is first, the script second)
-                arguments = (Path("/proc") / str(popen.pid) / "cmdline").read_bytes().split(b"\0")
-            except OSError:
-                arguments = [mine]
-            if mine not in arguments[:2]:
+            # its own child: the real /proc (a script's interpreter is first, the script second)
+            cmdline = _cmdline(str(popen.pid)) or own
+            names = [Path(argument.decode(errors="replace")).name for argument in cmdline.split(b"\0")[:2]]
+            if cmdline != own and mine not in names:
                 return True
             await asyncio.sleep(EXEC_POLL)
         return False
