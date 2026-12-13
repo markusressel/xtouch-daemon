@@ -52,6 +52,14 @@ def _forget(context: FormContext, device: KnownDevice) -> None:
     context.send(ForgetDevice(device.name, device.direction))
 
 
+def _words(option: Option) -> Suggest | None:
+    """For a list of words (e.g. `loudness_profiles`): the words, with what each means; None for another option."""
+    if option.kind != Kind.LIST or not option.choices:
+        return None
+    found = tuple(Suggestion(word, option.meaning(word)) for word in option.choices)
+    return lambda: found
+
+
 def _suggestions(context: FormContext, strip: str) -> tuple[dict[str, Suggest], dict[str, TableSuggest]]:
     """What the options of a strip type suggest (the sound server, the voice chat, the channels of the file)."""
     document = context.editor.document
@@ -147,7 +155,7 @@ def strip_rows(context: FormContext, strip: str, form_options: tuple[Option, ...
             continue
         spec = RowSpec(
             option,
-            suggest=table_suggest.get(name) or suggest.get(name),
+            suggest=table_suggest.get(name) or suggest.get(name) or _words(option),
             placeholder=placeholders.get(name),
             link=docs.option_link("strip", name, strip, bound=option.kind == Kind.BINDING),
             **extra,

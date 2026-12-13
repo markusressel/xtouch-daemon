@@ -1,7 +1,9 @@
 """
 The loudness normalization of channels (`loudness` of an `apps` channel): a filter of its own per channel, the
 Autogain Stereo of LSP Plugins (`lsp-plugins-lv2`) in a filter-chain of PipeWire. It measures how loud what plays is
-and turns it up or down to the same loudness.
+and turns it up or down to the same loudness. After it, the Compressor Stereo of LSP Plugins turns a short scream or
+bang down at once, for the profile `night`; the other profiles have it too, with a ratio of 1 that turns nothing down,
+so a switch of the profile stays a change of controls.
 
 A filter is a sink (`sink_name()`) the streams of the channel play to, and a stream that plays what comes out of it to
 the default output. `PROPERTY` marks both: the snapshot of the sound server keeps them apart (`AudioState.filters`),
@@ -10,7 +12,7 @@ sets the volume of the filter's stream, after the filter (`strips.apps`).
 
 Each filter runs as a `pipewire -c <file>` of its own, for as long as the daemon wants it (`audio.filters`: it starts
 again when it ended, after a backoff, and at once when the sound server comes back after it was lost). A switch (the
-action `loudness`) turns the plugin off and on (`ag:enabled`), a profile (`[loudness]`, the action `loudness_profile`)
+action `loudness`) turns the plugins off and on (`SWITCHES`), a profile (`[loudness]`, the action `loudness_profile`)
 sets its controls, so no stream moves: a sink that goes away under a stream pauses a browser, a stream that moves does
 not. That is also why `close()` first moves the streams back to the output the filter played to, with the volume and
 Mute of the filter, and only then ends it.
@@ -26,7 +28,7 @@ from typing import NamedTuple, get_args
 
 from xtouch_daemon.audio.backend import AudioBackend, AudioCommandError
 from xtouch_daemon.audio.filters import Filters, Launcher
-from xtouch_daemon.config.loudness import LoudnessConfig, LoudnessProfileConfig, Profile
+from xtouch_daemon.config.loudness import LoudnessConfig, LoudnessProfileConfig, NightConfig, Profile
 from xtouch_daemon.system.tasks import Supervisor
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,16 +40,22 @@ PLUGIN_FILE = Path("lsp-plugins.lv2") / "autogain_stereo.ttl"
 """Where the plugin is, in a directory of LV2 plugins."""
 LV2_DIRS = ("~/.lv2", "/usr/local/lib/lv2", "/usr/lib/lv2")
 """Where LV2 plugins are without `LV2_PATH`."""
+COMPRESSOR = "http://lsp-plug.in/plugins/lv2/compressor_stereo"
+"""The compressor after the Autogain, in the same filter-chain."""
 ENABLED = "ag:enabled"
-"""The control of the plugin that turns it on (1) and off (0)."""
+"""The control of the Autogain that turns it on (1) and off (0)."""
+SWITCHES: tuple[str, ...] = (ENABLED, "comp:enabled")
+"""The controls that turn the filter on and off: the Autogain and the compressor."""
 AMOUNTS = (0.1, 0.5, 1.0, 3.0, 6.0, 9.0, 10.0, 12.0, 15.0, 18.0, 20.0, 21.0, 24.0)
 """The decibels the plugin's `vgrow_*` and `vfall_*` choose from, by index."""
 TIMES = (10.0, 10000.0)
 """The milliseconds its `tgrow_l` and `tfall_l` take, at least and at most."""
-FIXED: dict[str, float] = {"max_on": 1, "vfall_s": 7, "tfall_s": 10.0, "lkahead": 0.0}
+FIXED: dict[str, float] = {"max_on": 1, "vfall_s": 7, "tfall_s": 10.0, "speriod": 20.0, "lkahead": 0.0}
 """
-The controls of every profile: the lift is capped (`max_amp`), a sudden loud part goes down by 12 dB in 10 ms. The
-lookahead stays 0: the plugin's code delays the sound and then drops the delayed sound, so it does nothing.
+The controls of every profile: the lift is capped (`max_amp`), a sudden loud part goes down by 12 dB in 10 ms,
+measured over 20 ms (`speriod`, the plugin's default). The lookahead stays 0: the plugin's code delays the sound and
+then drops the delayed sound, so it does nothing. Each profile sets the same controls, so a switch leaves none of the
+last one behind.
 """
 EXTRA: dict[Profile, dict[str, float]] = {"speech": {"vfall_s": 4, "tfall_s": 20.0, "speriod": 30.0}}
 """
@@ -70,8 +78,34 @@ def speed(decibels_per_second: float) -> tuple[int, float]:
     return index, min(max(milliseconds, TIMES[0]), TIMES[1])
 
 
-def controls(profile: Profile, settings: LoudnessProfileConfig) -> dict[str, float]:
-    """All the controls of the plugin for a profile with its settings (`[loudness]`), but `enabled`."""
+COMPRESSING: dict[str, float] = {"cm": 0, "sct": 0, "scm": 1, "scr": 80.0, "scs": 5, "sla": 0.0, "at": 5.0, "rt": 200.0}
+"""
+The controls of the compressor in every profile: it turns down (`cm`) by the RMS (`scm`) over 80 ms (`scr`) of the
+louder side (`scs` Max: a scream on one side counts in full, not 6 dB low as in the middle), within 5 ms (`at`), and
+back up within 200 ms (`rt`). 80 ms catch a scream (0.3 to 0.8 s) and let the syllables of dialog pass more than 10 ms
+(scripts/loudness_lab.py: the same screams down for less of the dialog). No lookahead (`sla`): it would delay the
+sound.
+"""
+MAKEUP = 2.0
+"""
+Decibels the compressor of `night` turns everything up by after it, at a ratio of `MAKEUP_RATIO`: as much as it turns
+the dialog down, measured, so a switch between `movies` and `night` keeps the dialog as loud. Other ratios scale it by
+1 - 1/ratio (none at 1).
+"""
+MAKEUP_RATIO = 8.0
+"""The ratio `MAKEUP` was measured at (the default of `compress_ratio`)."""
+THRESHOLD_MIN = -60.0
+"""The lowest threshold of the compressor, in dBFS (its `al` takes 0.001 at least)."""
+COMPRESSOR_OFF: dict[str, float] = {"al": 1.0, "cr": 1.0, "mk": 1.0}
+"""
+The threshold (`al`, 0 dBFS), ratio (`cr`) and makeup gain (`mk`) of the compressor in a profile without it: a ratio
+of 1 turns nothing down, so the sound goes through as it is (in the lab, the difference to a filter without the
+compressor is below -110 dBFS).
+"""
+
+
+def autogain(profile: Profile, settings: LoudnessProfileConfig) -> dict[str, float]:
+    """The controls of the Autogain for a profile with its settings (`[loudness]`), but `enabled`."""
     grow, grow_time = speed(settings.rise)
     fall, fall_time = speed(settings.fall)
     return {
@@ -85,6 +119,30 @@ def controls(profile: Profile, settings: LoudnessProfileConfig) -> dict[str, flo
         "vfall_l": fall,
         "tfall_l": fall_time,
         **EXTRA.get(profile, {}),
+    }
+
+
+def compressor(settings: LoudnessProfileConfig) -> dict[str, float]:
+    """
+    The controls of the compressor for a profile with its settings, but `enabled`: those of `night`
+    (`compress_above`, `compress_ratio`), and `COMPRESSOR_OFF` for the others.
+    """
+    if not isinstance(settings, NightConfig):
+        return {**COMPRESSING, **COMPRESSOR_OFF}
+    threshold = min(max(settings.level + settings.compress_above, THRESHOLD_MIN), 0.0)
+    # what the compressor takes off a sound over the threshold grows with 1 - 1/ratio: none at a ratio of 1
+    makeup = MAKEUP * (1 - 1 / settings.compress_ratio) / (1 - 1 / MAKEUP_RATIO)
+    return {**COMPRESSING, "al": 10 ** (threshold / 20), "cr": settings.compress_ratio, "mk": 10 ** (makeup / 20)}
+
+
+def controls(profile: Profile, settings: LoudnessProfileConfig) -> dict[str, float]:
+    """
+    All the controls of the filter for a profile with its settings, but `enabled`, by their names in the graph: the
+    Autogain's start with `ag:`, the compressor's with `comp:`.
+    """
+    return {
+        **{f"ag:{name}": value for name, value in autogain(profile, settings).items()},
+        **{f"comp:{name}": value for name, value in compressor(settings).items()},
     }
 
 
@@ -102,7 +160,7 @@ def leveling(settings: LoudnessProfileConfig) -> dict[str, float]:
     `LEVELING_HEADROOM` below its level.
     """
     return {
-        **controls("speech", settings),
+        **autogain("speech", settings),
         "level": settings.level - LEVELING_HEADROOM,
         ENABLED.removeprefix("ag:"): 1.0,
     }
@@ -124,8 +182,16 @@ def plugin_installed(dirs: tuple[str, ...] | None = None, file: Path = PLUGIN_FI
 
 
 def filter_config(channel: str, description: str, enabled: bool, values: Mapping[str, float]) -> str:
-    """The configuration of the `pipewire` that runs the filter of a channel (SPA-JSON, of which JSON is a part)."""
+    """
+    The configuration of the `pipewire` that runs the filter of a channel (SPA-JSON, of which JSON is a part), with the
+    controls of `controls()`.
+    """
     name = sink_name(channel)
+    switch = 1 if enabled else 0
+
+    def of(node: str) -> dict[str, float]:
+        return {key.removeprefix(f"{node}:"): value for key, value in values.items() if key.startswith(f"{node}:")}
+
     modules = [
         {"name": "libpipewire-module-rt", "args": {}, "flags": ["ifexists", "nofail"]},
         {"name": "libpipewire-module-protocol-native"},
@@ -138,15 +204,20 @@ def filter_config(channel: str, description: str, enabled: bool, values: Mapping
                 "media.name": description,
                 "filter.graph": {
                     "nodes": [
+                        {"type": "lv2", "name": "ag", "plugin": PLUGIN, "control": {**of("ag"), "enabled": switch}},
                         {
                             "type": "lv2",
-                            "name": "ag",
-                            "plugin": PLUGIN,
-                            "control": {**values, "enabled": 1 if enabled else 0},
-                        }
+                            "name": "comp",
+                            "plugin": COMPRESSOR,
+                            "control": {**of("comp"), "enabled": switch},
+                        },
+                    ],
+                    "links": [
+                        {"output": "ag:out_l", "input": "comp:in_l"},
+                        {"output": "ag:out_r", "input": "comp:in_r"},
                     ],
                     "inputs": ["ag:in_l", "ag:in_r"],
-                    "outputs": ["ag:out_l", "ag:out_r"],
+                    "outputs": ["comp:out_l", "comp:out_r"],
                 },
                 "capture.props": {
                     "node.name": name,
@@ -176,12 +247,20 @@ def filter_config(channel: str, description: str, enabled: bool, values: Mapping
     )
 
 
+PROFILES: tuple[Profile, ...] = get_args(Profile)
+"""Every profile, in the order `next_profile()` steps through them by default."""
+
+
 class Wanted(NamedTuple):
-    """A filter a channel wants: the name its sink shows, whether it starts on, and its profile."""
+    """
+    A filter a channel wants: the name its sink shows, whether it starts on, its profile, and the profiles
+    `next_profile()` steps through (`loudness_profiles`).
+    """
 
     description: str
     on: bool
     profile: Profile
+    profiles: tuple[Profile, ...] = PROFILES
 
 
 LOUDNESS_FILE_NAME = "loudness.json"
@@ -205,7 +284,7 @@ def _read_memory(path: Path) -> dict[str, Remembered]:
     except (OSError, ValueError) as e:
         _LOGGER.warning(f"Can't read the loudness switched by hand from {path}: {e}")
         return {}
-    profiles: tuple[Profile, ...] = get_args(Profile)
+    profiles = PROFILES
     result: dict[str, Remembered] = {}
     try:
         for channel, kept in data.items():
@@ -254,6 +333,8 @@ class LoudnessFilters(Filters[str]):
         self._enabled: dict[str, bool] = {}
         self._profiles: dict[str, Profile] = {}
         """The profile each filter plays with now."""
+        self._cycles: dict[str, tuple[Profile, ...]] = {}
+        """The profiles `next_profile()` steps through, by channel."""
         self._configured: dict[str, Profile] = {}
         """The profile of each channel in the configuration."""
         self._configured_on: dict[str, bool] = {}
@@ -284,13 +365,16 @@ class LoudnessFilters(Filters[str]):
         for channel in [channel for channel in self._running if channel not in channels]:
             self._stop(channel)
         for channel, wanted in channels.items():
+            self._cycles[channel] = wanted.profiles
             if channel not in self._running:
                 kept = self._remembered.get(channel)
                 # what was switched by hand, unless the configuration changed since
                 use = kept if kept is not None and kept.configured == (wanted.on, wanted.profile) else None
                 self._configured[channel], self._configured_on[channel] = wanted.profile, wanted.on
                 self._enabled[channel] = use.on if use is not None else wanted.on
-                self._profiles[channel] = use.profile if use is not None else wanted.profile
+                # a profile switched by hand that is no longer among the channel's: the configured one
+                kept_profile = use.profile if use is not None and use.profile in wanted.profiles else None
+                self._profiles[channel] = kept_profile or wanted.profile
                 self._descriptions[channel] = wanted.description
                 self._launch(channel)
                 continue
@@ -299,7 +383,7 @@ class LoudnessFilters(Filters[str]):
             self._configured[channel], self._configured_on[channel] = wanted.profile, wanted.on
             if changed_on and self.is_on(channel) != wanted.on:
                 self.toggle(channel)
-            if changed_profile:
+            if changed_profile or self.profile(channel) not in wanted.profiles:
                 self.set_profile(channel, wanted.profile)
             else:
                 self._apply(channel)
@@ -319,16 +403,21 @@ class LoudnessFilters(Filters[str]):
         _LOGGER.info(f"loudness of {channel}: {'on' if on else 'off'}")
         self._remember(channel)
         if channel in self._running:
-            self._start(self._set(channel, {ENABLED: 1.0 if on else 0.0}), f"switch the loudness filter of {channel}")
+            switches = dict.fromkeys(SWITCHES, 1.0 if on else 0.0)
+            self._start(self._set(channel, switches), f"switch the loudness filter of {channel}")
 
     def profile(self, channel: str) -> Profile:
         """The profile the filter of the channel plays with."""
         return self._profiles.get(channel, "music")
 
     def next_profile(self, channel: str) -> Profile:
-        """Gives the filter of the channel the next profile (after `speech` the first), and tells it."""
-        names: tuple[Profile, ...] = get_args(Profile)
-        profile = names[(names.index(self.profile(channel)) + 1) % len(names)]
+        """
+        Gives the filter of the channel the next of its profiles (`Wanted.profiles`, after the last the first), and
+        tells it. From a profile not among them, the first.
+        """
+        names = self._cycles.get(channel, PROFILES)
+        now = self.profile(channel)
+        profile = names[(names.index(now) + 1) % len(names)] if now in names else names[0]
         self.set_profile(channel, profile)
         return profile
 
@@ -425,8 +514,6 @@ class LoudnessFilters(Filters[str]):
         return any(stream.sink == sink for stream in self.state.streams)
 
     async def _set(self, channel: str, values: Mapping[str, float]) -> None:
-        """Sets controls of the running filter (`enabled` or those of a profile), by `pw-cli`."""
-        pairs = " ".join(
-            f'"{name if name.startswith("ag:") else "ag:" + name}" {float(value)}' for name, value in values.items()
-        )
+        """Sets controls of the running filter (`SWITCHES` or those of a profile, see `controls()`), by `pw-cli`."""
+        pairs = " ".join(f'"{name}" {float(value)}' for name, value in values.items())
         await self._set_params(channel, sink_name(channel), pairs)

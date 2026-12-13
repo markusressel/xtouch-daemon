@@ -180,3 +180,15 @@ def test_each_sequence_has_its_own_pace_at_startup_and_shutdown() -> None:
     assert device.pace(startup=False) == Pace("show", delay=0.04, step=0.02, fader=1.0)
     with pytest.raises(ValidationError):
         DeviceConfig(startup_show_step=5)
+
+
+def test_the_loudness_profile_of_a_channel_is_one_rec_switches_through() -> None:
+    apps = channel('type = "apps"\nmatch = ["brave"]\nlabel = "Web"\nloudness = "on"\n')
+    day_night = 'loudness_profiles = ["movies", "night"]\n'
+    strip = parse_config(apps + day_night).slots.channels["c"]
+    assert strip.loudness_profiles == ("movies", "night")  # type: ignore[union-attr]
+
+    assert "loudness_profile: music is not in loudness_profiles (movies, night)" in errors_of(
+        apps + day_night + 'loudness_profile = "music"\n'
+    )
+    assert "loudness_profiles: each profile once" in errors_of(apps + 'loudness_profiles = ["movies", "movies"]\n')

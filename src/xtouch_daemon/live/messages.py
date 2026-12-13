@@ -360,7 +360,7 @@ class ChannelView:
     loudness: bool | None = None
     """Whether its even loudness is on; None for a channel without even loudness."""
     loudness_profile: str | None = None
-    """The profile of its even loudness (`music`, `movies`, `speech`); None without even loudness."""
+    """The profile of its even loudness (`music`, `movies`, `speech`, `night`); None without even loudness."""
     name: str = ""
     """
     Its name as the configuration gives it: the `label` of the channel, else its id (the label of a channel with
