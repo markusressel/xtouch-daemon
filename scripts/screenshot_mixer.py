@@ -234,6 +234,7 @@ def demo_daemon() -> Any:
             value_min=0.3,
             value_max=1.0,
             value_text="72%",
+            value_format="{value:.0%}",
             level=0.72,
             buttons=(ButtonView("mute", "Runs a program of your own."),),
         ),
@@ -326,7 +327,7 @@ def shoot(home: Path, out: Path) -> None:
         # the details of the headphones open: port, card profile, balance, decibels
         ("xtouch-mixer.png", demo_daemon(), False, (1180, 1120), "o:alsa_output.pci-0000_11_00.4.analog-stereo"),
         # the details of a stream with its channels unlocked: a bar each, and its format
-        ("xtouch-mixer-plain.png", None, False, (1180, 900), "s:418"),
+        ("xtouch-mixer-plain.png", None, False, (1180, 1060), "s:418"),
         ("xtouch-mixer-compact.png", demo_daemon(), True, (560, 640), ""),
     ]
     for name, daemon, compact, (width, height), expanded in shots:

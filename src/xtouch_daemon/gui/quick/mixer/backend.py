@@ -1,8 +1,9 @@
 """
-The mixer window's backend (`mixer` in `MixerWindow.qml`): the strips of the sound server and of the daemon's channels
-(`strips`, from `gui.domain.mixer`), the sound cards, the levels of the meters, and what a click, a drag or a turn of
-the wheel changes. Plain changes go to the sound server through the mixer's own connection (`MixerAudio`); a change of
-a channel goes to the daemon (`DaemonLink`), as a button of its strip, so the strip, its LCD and Home Assistant follow.
+The mixer window's backend (`mixer` in `MixerWindow.qml`): the strips of the sound server, of the daemon's channels
+and of the sound cards (`strips`, from `gui.domain.mixer`), the levels of the meters, and what a click, a drag or a
+turn of the wheel changes. Plain changes go to the sound server through the mixer's own connection (`MixerAudio`); a
+change of a channel goes to the daemon (`DaemonLink`), as a button of its strip, so the strip, its LCD and Home
+Assistant follow.
 """
 
 import math
@@ -10,6 +11,7 @@ import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -25,8 +27,8 @@ from xtouch_daemon.gui.domain.mixer import (
     MAX_VOLUME,
     DaemonView,
     Section,
-    card_rows,
     channel_volumes,
+    custom_text,
     decibel_text,
     mixer_strips,
     stream_homes,
@@ -36,7 +38,7 @@ from xtouch_daemon.gui.domain.mixer_holds import StreamHolds, hold_timer
 from xtouch_daemon.gui.domain.mixer_levels import level_targets
 from xtouch_daemon.gui.domain.mixer_writes import Change, Control, MixerBackend, act_of, write_of
 from xtouch_daemon.gui.domain.tokens import Size
-from xtouch_daemon.gui.domain.volume import FINE_STEP, PAGE_STEP, STEP
+from xtouch_daemon.gui.domain.volume import FINE_STEP, PAGE_STEP, STEP, Range
 from xtouch_daemon.gui.quick.mixer.audio import LOST, MixerAudio
 from xtouch_daemon.gui.quick.mixer.boost import BoostWriter
 from xtouch_daemon.gui.quick.mixer.link import DaemonLink
@@ -165,6 +167,8 @@ class Mixer(QObject):
         self._unlocked = self.settings.unlocked
         """The applications and devices whose channels are unlocked (see `mixer_strips`)."""
         self._scales: dict[tuple[int, int, int], BarScale] = {}
+        self._custom_scales: dict[str, BarScale] = {}
+        """The scale of the bar of each custom channel's row, by its key: it writes values in the channel's units."""
         self._zoom = load_zoom()
         self.rezoom: float | None = None
         """The zoom the next window gets, None while the window closes for good."""
@@ -175,7 +179,6 @@ class Mixer(QObject):
         """The level of every strip, 0 for those not metered: complete for QML."""
         self._in_view: set[str] = set()
         self._strips = KeyedListModel(self)
-        self._cards = KeyedListModel(self)
         self._daemon_key: object = None
         """What of the daemon's view the strips show: a change of a meter on the control surface changes none."""
         self._status_timer = QTimer(self)
@@ -239,11 +242,6 @@ class Mixer(QObject):
         """The strips of the sections shown, with a header per section (see `mixer_strips`): `key` and `row`."""
         return self._strips
 
-    @pyqtProperty(QObject, constant=True)
-    def cards(self) -> QObject:  # pyright: ignore[reportRedeclaration]
-        """The sound cards with their profiles (see `card_rows`)."""
-        return self._cards
-
     @pyqtProperty("QVariantMap", notify=levelsChanged)
     def levels(self) -> dict[str, int]:  # pyright: ignore[reportRedeclaration]
         """The LEDs lit of the meter of each strip, as the device lights them (`looks.meter_leds`); 0: not metered."""
@@ -286,6 +284,19 @@ class Mixer(QObject):
         scale = self._scales.get(key)
         if scale is None:
             scale = self._scales[key] = volume_scale(self, maximum, minimum, end)
+            QQmlEngine.setObjectOwnership(scale, QQmlEngine.ObjectOwnership.CppOwnership)
+        return scale
+
+    @pyqtSlot(str, result=QObject)  # pyright: ignore[reportArgumentType]
+    def customScale(self, key: str) -> BarScale:
+        """
+        The scale of the bar of a custom channel's row: the bar is its value in percent of its range, and the scale
+        writes it in the channel's own units and `format` (`custom_text`), also where a drag is.
+        """
+        scale = self._custom_scales.get(key)
+        if scale is None:
+            text = partial(self._custom_text, key)
+            scale = self._custom_scales[key] = BarScale(Range(0, 100, 100, 0, 100), text, 0, 100, self)
             QQmlEngine.setObjectOwnership(scale, QQmlEngine.ObjectOwnership.CppOwnership)
         return scale
 
@@ -568,7 +579,11 @@ class Mixer(QObject):
         return key
 
     def _row(self, key: str) -> dict[str, Any] | None:
-        return next((dict(values) for k, values in self._strips.rows + self._cards.rows if k == key), None)
+        return next((dict(values) for k, values in self._strips.rows if k == key), None)
+
+    def _custom_text(self, key: str, percent: float) -> str:
+        row = self._row(key)
+        return custom_text(percent, row) if row is not None and row["custom"] else ""
 
     def _change(self, change: Change) -> None:
         act = act_of(change)
@@ -695,7 +710,6 @@ class Mixer(QObject):
         )
         self._strips.show(strips)
         self._carry(dict(strips))
-        self._cards.show(card_rows(self.audio))
         self._map_levels()
         self.stripsChanged.emit()
         self._watch_soon()

@@ -176,6 +176,8 @@ def _channel(value: dict[str, Any]) -> ChannelView:
         int(value.get("min_volume", 0)),
         # a daemon before boosts doesn't tell them
         value.get("boost"),
+        # a daemon before the scale of custom channels in the mixer doesn't tell it
+        value.get("value_format", ""),
     )
 
 

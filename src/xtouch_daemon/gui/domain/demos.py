@@ -22,6 +22,7 @@ from xtouch_daemon.config.bindings import (
     ServiceAction,
     ValueBinding,
     WatchBinding,
+    format_value,
 )
 from xtouch_daemon.config.buttons import (
     BUTTON_NAMES,
@@ -283,7 +284,7 @@ class Knob:
 def value_text(binding: ValueBinding | Knob, value: float) -> str:
     """A value as the LCD shows it, in the `format` of the binding."""
     try:
-        return binding.format.format(value=value)[: protocol.LCD_CELL_WIDTH]
+        return format_value(binding.format, value)[: protocol.LCD_CELL_WIDTH]
     except ValueError, KeyError, IndexError:
         return f"{value:g}"
 

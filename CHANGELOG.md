@@ -61,6 +61,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `install-service` again to get them.
 - The desktop entry of the GUI says "Hardware configuration" and leaves the word mixer out, in the settings of the
   menu: a search for "mixer" in an app launcher finds only the mixer.
+- The mixer shows the sound cards and their profiles as its last section, Sound cards, a row per card with its
+  profile in a dropdown, instead of behind a button in the bar at the bottom.
+
+### Fixed
+
+- The tooltip of the bar of a custom channel in the mixer says its value as its `format` writes it, from its `min` to
+  its `max` (e.g. `65%` for a brightness from 0.3 to 1.0), also while you drag, instead of a volume with decibels
+  (`0 % · −∞ dB` at the bottom). The value beside the bar follows a drag too. A daemon of an older version shows its
+  current value; restart it for the rest.
 
 ## [0.8.0] - 2026-12-12
 
