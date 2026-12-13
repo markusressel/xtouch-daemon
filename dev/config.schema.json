@@ -294,6 +294,9 @@
           "loudness_profiles": {
             "$ref": "#/$defs/strip.loudness_profiles"
           },
+          "description": {
+            "$ref": "#/$defs/strip.description"
+          },
           "mute": {
             "$ref": "#/$defs/strip.mute"
           },
@@ -396,6 +399,9 @@
             "loudness_profiles": {
               "$ref": "#/$defs/strip.loudness_profiles"
             },
+            "description": {
+              "$ref": "#/$defs/strip.description"
+            },
             "mute": {
               "$ref": "#/$defs/strip.mute"
             },
@@ -486,6 +492,9 @@
             },
             "loudness_profiles": {
               "$ref": "#/$defs/strip.loudness_profiles"
+            },
+            "description": {
+              "$ref": "#/$defs/strip.description"
             },
             "mute": {
               "$ref": "#/$defs/strip.mute"
@@ -605,6 +614,9 @@
             "loudness_profiles": {
               "$ref": "#/$defs/strip.loudness_profiles"
             },
+            "description": {
+              "$ref": "#/$defs/strip.description"
+            },
             "mute": {
               "$ref": "#/$defs/strip.mute"
             },
@@ -714,6 +726,9 @@
             },
             "loudness_profiles": {
               "$ref": "#/$defs/strip.loudness_profiles"
+            },
+            "description": {
+              "$ref": "#/$defs/strip.description"
             },
             "mute": {
               "$ref": "#/$defs/strip.mute"
@@ -841,6 +856,9 @@
               "loudness_profiles": {
                 "$ref": "#/$defs/strip.loudness_profiles"
               },
+              "description": {
+                "$ref": "#/$defs/strip.description"
+              },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
               },
@@ -950,6 +968,9 @@
               },
               "loudness_profiles": {
                 "$ref": "#/$defs/strip.loudness_profiles"
+              },
+              "description": {
+                "$ref": "#/$defs/strip.description"
               },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
@@ -1084,6 +1105,9 @@
               },
               "loudness_profiles": {
                 "$ref": "#/$defs/strip.loudness_profiles"
+              },
+              "description": {
+                "$ref": "#/$defs/strip.description"
               },
               "mute": {
                 "$ref": "#/$defs/strip.mute"
@@ -3580,6 +3604,18 @@
         }
       ],
       "description": "The backlight of the LCD, dark while the strip has nothing to control unless `lit_when_idle` is on. A `watch` sets\nit by color name. An entity sets its own color: a light that is off makes it dark."
+    },
+    "strip.description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The line under the name of the channel in the mixer, e.g. \"Brightness of the left screen\". By default \"Custom ·\nno sound\"."
     },
     "strip.device": {
       "anyOf": [
