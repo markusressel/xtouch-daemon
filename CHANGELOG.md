@@ -10,16 +10,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The mixer: a click on the icon of an application plays or pauses its media player (MPRIS), also on a row that
   stays because its player is paused ("Paused · 4:12").
+- `description` of a `custom` channel: the line under its name in the mixer (and its tooltip), e.g. "Brightness of
+  the left screen", instead of "Custom · no sound".
 
 ### Changed
 
+- A `custom` channel with a fader and an encoder of its own shows the encoder's value on the second line of the LCD
+  for a moment when you turn or push the encoder, e.g. the gamma of a screen next to its brightness, as the balance
+  shows on audio channels. Before, only a channel with `lcd` did.
 - The mixer: the badge of a row that stays a while ("Paused · 4:12") is a bar with rounded corners instead of a pill,
   and its fill drains with a straight edge that fits the bar.
-
-### Added
-
-- `description` of a `custom` channel: the line under its name in the mixer (and its tooltip), e.g. "Brightness of
-  the left screen", instead of "Custom · no sound".
 
 ### Fixed
 
