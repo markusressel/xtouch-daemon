@@ -189,6 +189,17 @@ class AppStrip(VolumeStrip):
             return None
         return state.filter_of(self.loudness)
 
+    def filter_bound(self, state: AudioState) -> frozenset[int]:
+        """
+        The streams that go to the loudness filter of the strip with `state`: its streams while its filter plays, but
+        not those that gave up after `MOVE_TRIES`. A repair of the sound server leaves them to the strip.
+        """
+        if self.filter_output(state) is None:
+            return frozenset()
+        return frozenset(
+            stream.index for stream in self.streams_in(state) if self._move_failures.get(stream.index, 0) < MOVE_TRIES
+        )
+
     def current(self, state: AudioState) -> tuple[Level | None, bool]:
         output = self.filter_output(state)
         if output is not None:

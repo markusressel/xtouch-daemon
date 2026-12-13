@@ -15,7 +15,7 @@ from xtouch_daemon.config.audio_strips import AppsStripConfig, AutoStripConfig
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.strips import look_of
-from xtouch_daemon.strips.apps import MOVE_RETRY, AppGroupStrip, AutoStrip
+from xtouch_daemon.strips.apps import MOVE_RETRY, MOVE_TRIES, AppGroupStrip, AutoStrip
 from xtouch_daemon.strips.base import Look, StripController, StripEnv
 
 BROWSERS = ("brave", "firefox")
@@ -823,6 +823,28 @@ async def test_a_stream_the_loudness_filter_did_not_take_plays_at_the_strips_vol
     await settle()
     # again, by itself, without a new state
     assert backend.calls == [("move_stream", 1, sink), ("set_stream_volume", 1, 100)]
+
+
+async def test_the_streams_bound_for_the_loudness_filter_are_the_strips_while_its_filter_plays(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    # the repair of a boost leaves them alone (`reconcile.Wanted.filtered`): it sees a state before the strip does
+    filters = Filters()
+    env.commands.loudness = filters  # type: ignore[assignment]
+    strip = group(surface, env)
+    strip.loudness = ID.id
+    output = replace(stream(50, "pipewire", "pipewire", volume=40), sink="speaker", loudness=ID.id)
+    on_speaker = replace(stream(1, volume=100), sink="speaker")
+    assert strip.filter_bound(state(on_speaker)) == frozenset()  # no filter plays yet
+    playing = replace(state(on_speaker), filters=(output,))
+    assert strip.filter_bound(playing) == {1}
+    # one that gave up stays out of the filter: the repair may move it
+    backend.failing.add("move_stream")
+    strip.update(playing)
+    for _ in range(MOVE_TRIES):
+        await asyncio.sleep(MOVE_RETRY)
+        await settle()
+    assert strip.filter_bound(playing) == frozenset()
 
 
 async def test_through_the_loudness_filter_all_streams_muted_elsewhere_mute_the_strip_and_mute_unmutes_them(

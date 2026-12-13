@@ -12,7 +12,9 @@ behind, the next snapshot repairs it:
 - A hold sink of a profile switch (`PulseBackend.set_card_profile`) whose process ended: it would stay the default,
   and nothing would play. The hold sink of this process is the backend's to clear (it may switch right now).
 - A boosted device itself not at 100 %, muted, or the default, or a stream that plays to it past its boost (`audio.
-  boost`): the device goes back to 100 % and unmuted, its boost becomes the default and gets the stream.
+  boost`): the device goes back to 100 % and unmuted, its boost becomes the default and gets the stream. Not a stream
+  that a channel moves into its loudness filter with the same snapshot (`Wanted.filtered`): the strips see the snapshot
+  after the repairs, and a move to the boost would take it out of the filter again.
 
 Another program may want otherwise (pavucontrol, a script that sets the volume of the device itself). `Repairs` makes
 sure that the daemon doesn't fight it in a loop: the first repair is at once and logged, a condition that comes back
@@ -62,6 +64,8 @@ class Wanted:
     """The processes of the filters the daemon runs."""
     boosts: frozenset[Key] = frozenset()
     """The boosts that took the volume of their device, and that nothing else is done to (`Boosts.settled()`)."""
+    filtered: frozenset[int] = frozenset()
+    """The playback streams that channels move into their loudness filters with this snapshot (`filter_bound()`)."""
 
 
 @dataclass(frozen=True)
@@ -259,7 +263,12 @@ def plan(state: AudioState, wanted: Wanted, ended: Collection[int], orphans: Col
             actions.append(Unmute(boost.direction, boost.device))
         if boost.default:
             actions.append(BoostDefault(boost.direction, boost.device))
-        actions.extend(ToBoost(boost.direction, boost.device, index) for index in boost.streams)
+        actions.extend(
+            ToBoost(boost.direction, boost.device, index)
+            for index in boost.streams
+            # a channel moves it into its loudness filter, which plays to the boost
+            if boost.direction != Direction.OUTPUT or index not in wanted.filtered
+        )
     return actions
 
 
@@ -322,7 +331,7 @@ def terminate(pid: int) -> None:
 class Reconciler:
     """
     Plans after each snapshot (`update()`) and carries out what is due through `backend`, one batch at a time; a
-    condition that waits for its repair is planned again when it is due. `wanted()` tells what the daemon runs now,
+    condition that waits for its repair is planned again when it is due. `wanted(state)` tells what the daemon runs now,
     `owns()` whether a process is a filter of this daemon's kind (`Filters.owns()`). `alive` and `kill` reach the
     processes (the tests replace them).
     """
@@ -330,7 +339,7 @@ class Reconciler:
     def __init__(
         self,
         backend: AudioBackend,
-        wanted: Callable[[], Wanted],
+        wanted: Callable[[AudioState], Wanted],
         owns: Callable[[int], bool],
         alive: Callable[[int], bool] = alive,
         kill: Callable[[int], None] = terminate,
@@ -374,7 +383,7 @@ class Reconciler:
             and node.pid != os.getpid()
             and not self._alive(node.pid)
         }
-        wanted = self.wanted()
+        wanted = self.wanted(state)
         orphans = {pid for pid in self._foreign(state, wanted) if self._orphan(pid)}
         loop = asyncio.get_running_loop()
         due, wake = self.repairs.due(plan(state, wanted, ended, orphans), loop.time())

@@ -85,6 +85,7 @@ from xtouch_daemon.slots.recording import Observer
 from xtouch_daemon.slots.resolver import Result
 from xtouch_daemon.slots.sounding import sounding
 from xtouch_daemon.slots.world import Names
+from xtouch_daemon.strips.apps import AppStrip
 from xtouch_daemon.system import instance, systemd
 from xtouch_daemon.system.code import running_code
 from xtouch_daemon.system.commands import Commands, SimulatedCommands
@@ -537,9 +538,17 @@ class Daemon(Rig):
             self.config.loudness,
         )
 
-    def _owned(self) -> reconcile.Wanted:
-        """What the daemon runs in the sound server, for `audio.reconcile`."""
-        return reconcile.Wanted(ours=self.loudness.pids() | self.boosts.pids(), boosts=self.boosts.settled())
+    def _owned(self, state: AudioState) -> reconcile.Wanted:
+        """What the daemon runs in the sound server, and the streams its channels move with `state`, for `reconcile`."""
+        filtered = frozenset(
+            index
+            for strip in self.mixer.channels.values()
+            if isinstance(strip, AppStrip)
+            for index in strip.filter_bound(state)
+        )
+        return reconcile.Wanted(
+            ours=self.loudness.pids() | self.boosts.pids(), boosts=self.boosts.settled(), filtered=filtered
+        )
 
     def _want_boosts(self, state: AudioState, reload: bool = False) -> None:
         """Runs the boosts of `[boost]` (see `audio.boost.wanted()`); a reload warns again."""
