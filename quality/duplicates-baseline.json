@@ -15,7 +15,7 @@
   "src/xtouch_daemon/gui/quick/qml/XTouchStyle/TextArea.qml | src/xtouch_daemon/gui/quick/qml/XTouchStyle/TextField.qml": 2,
   "src/xtouch_daemon/strips/apps.py | src/xtouch_daemon/strips/base.py": 2,
   "src/xtouch_daemon/strips/apps.py | src/xtouch_daemon/strips/device.py": 1,
-  "src/xtouch_daemon/strips/base.py | src/xtouch_daemon/strips/custom.py": 2,
+  "src/xtouch_daemon/strips/base.py | src/xtouch_daemon/strips/custom.py": 1,
   "src/xtouch_daemon/strips/entity.py | src/xtouch_daemon/strips/entity.py": 1,
   "src/xtouch_daemon/system/focus.py | src/xtouch_daemon/system/windows.py": 4,
   "src/xtouch_daemon/voip/mumble.py | src/xtouch_daemon/voip/teamspeak.py": 2
