@@ -22,6 +22,7 @@ uv, src layout. Start with [docs/development/architecture/index.md](docs/develop
 | `src/xtouch_daemon/gui/` | Optional `xtouch-daemon gui` (extra `gui`, PyQt6): `domain/` is toolkit-free and fully tested; `quick/` is the Qt Quick window: backends in Python (`window/`, `device/`, `forms/`, `pages/`) and the QML in `quick/qml/`. Forms come from the pydantic models, so new options need no GUI code. |
 | `tests/` | Mirrors the source: `tests/<package>/test_<module>.py`. Fixtures in the `conftest.py` files (the guards in `tests/conftest.py`), fakes and helpers that tests import in `tests/support/` (e.g. the in-memory MQTT broker in `tests/support/mqtt.py`). |
 | `docs/`, `zensical.toml` | The documentation site (Zensical, published to GitHub Pages by `.github/workflows/docs.yml`): sections as folders, as in the navigation: `getting-started/` (install, first steps, without a device), `guides/` (GUI, Home Assistant, Mumble, troubleshooting), `configuration/` (an overview, `slots.md`, `channels/` with a page per type, `strip/` for encoders and LEDs, presets, behavior), `reference/` (commands, hardware and protocol, the voice chat bridge), `development/` (an index, `architecture/` with a page per topic, `design/` with `slots/`, `history/` for replaced designs). A new page goes into the section of its kind, and into `nav` of `zensical.toml`. Build it with `just docs`. |
+| `quality/`, `scripts/quality.py` | The measuring tools (`just quality`, `just measure`): the baselines of jscpd and qmllint, vulture's whitelist. See [docs/development/quality.md](docs/development/quality.md). |
 | `packaging/` | Release tarballs (`build-release.sh`), the pinned commit of haad-mqtt-autodiscovery, the GUI's `.desktop` file, the AUR packages (`aur/`, `aur/publish.sh`). See [RELEASING.md](RELEASING.md). |
 
 ## Commands
@@ -30,9 +31,12 @@ uv, src layout. Start with [docs/development/architecture/index.md](docs/develop
 uv sync
 just test            # uv run pytest -n auto --dist worksteal (in parallel); one test: uv run pytest tests/<package>/test_x.py -k name
 just coverage        # in parallel too, fails below 92 %, or below 93 % without gui/quick (the QML window)
-just lint            # ruff check + ruff format --check + codespell
+just lint            # ruff check (with complexity, arguments, length, blind except, slow loops) + ruff format --check + codespell
 just typecheck       # pyright
-just check           # all of the above, like CI
+just measure         # import-linter (layers), deptry, vulture (dead code), jscpd (copied code), qmllint where installed: new findings fail
+just quality         # a compact report of all measuring tools with the worst findings: start improvements from it, don't guess
+just diff-cover      # coverage of the lines this branch changes, ≥ 80 % (after `just coverage`; CI checks it on pull requests)
+just check           # lint, typecheck, measure, coverage, like CI
 just docs            # builds the documentation site (strict: broken links fail)
 just screenshot      # renders docs/images/ (README and docs) offscreen from scripts/screenshot.py: after changes to the look of the GUI
 just probe           # the time to open each page and form of the GUI the first time, and the longest stall meanwhile
@@ -64,6 +68,11 @@ just probe           # the time to open each page and form of the GUI the first 
   `conftest.no_host` fails a test that touches the processes, sound devices, the user's files, the session bus or the
   runtime directory of the machine; a test that does so on purpose is marked `host`.
 - Type hints everywhere; `ruff` and `pyright` must pass.
+- Code quality is measured ([docs/development/quality.md](docs/development/quality.md)): the existing findings are a
+  baseline (entries marked `BASELINE` in `pyproject.toml`, `quality/`), CI fails on new ones. New code must not add
+  violations; fix a baseline entry when you touch its code, and remove it. A finding the code needs gets an
+  exception at its place with the reason (`# noqa: C901` and why). The layers are contracts of import-linter in
+  `pyproject.toml`: a new rule of the architecture becomes a contract.
 - GUI: never show a popup window (`Qt.WindowType.Popup`): it grabs the keyboard and the mouse, on X11 the whole
   display, so screenshot tools and the keys of the window manager stop working. Everything opens inside the window:
   `Popup`, `Menu`, `ComboBox` lists and `ToolTip` are items (`popupType: Popup.Item`, which our style in

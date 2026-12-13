@@ -138,7 +138,7 @@ class _Resolver:
                     break
                 for slot in losers:
                     position[slot] = self._next(slot, position[slot] + 1)
-        for slot, index in position.items():
+        for slot, index in position.items():  # noqa: V201 (vulture: the `break` of the for-else ends the while)
             candidate = self.scene.stacks[slot][index]
             if candidate.show is None:
                 shown[slot] = Shown(index)

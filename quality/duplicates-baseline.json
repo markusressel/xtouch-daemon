@@ -1,0 +1,22 @@
+{
+  "src/xtouch_daemon/audio/backend.py | src/xtouch_daemon/gui/domain/mixer_writes.py": 1,
+  "src/xtouch_daemon/audio/boost.py | src/xtouch_daemon/audio/loudness.py": 3,
+  "src/xtouch_daemon/audio/meter.py | src/xtouch_daemon/system/commands.py": 1,
+  "src/xtouch_daemon/config/bindings.py | src/xtouch_daemon/config/bindings.py": 3,
+  "src/xtouch_daemon/gui/quick/device/items.py | src/xtouch_daemon/gui/quick/device/items.py": 1,
+  "src/xtouch_daemon/gui/quick/forms/command_field.py | src/xtouch_daemon/gui/quick/pages/slots_condition.py": 3,
+  "src/xtouch_daemon/gui/quick/forms/model.py | src/xtouch_daemon/gui/quick/models.py": 2,
+  "src/xtouch_daemon/gui/quick/qml/XTouch/Controls/HelpText.qml | src/xtouch_daemon/gui/quick/qml/XTouch/Forms/HelpLabel.qml": 1,
+  "src/xtouch_daemon/gui/quick/qml/XTouch/Forms/CommandLine.qml | src/xtouch_daemon/gui/quick/qml/XTouch/Pages/ConditionField.qml": 2,
+  "src/xtouch_daemon/gui/quick/qml/XTouch/Pages/SettingsPage.qml | src/xtouch_daemon/gui/quick/qml/XTouch/Window/Rail.qml": 1,
+  "src/xtouch_daemon/gui/quick/qml/XTouch/Pages/SlotCrumb.qml | src/xtouch_daemon/gui/quick/qml/XTouch/Pages/SlotStateButton.qml": 1,
+  "src/xtouch_daemon/gui/quick/qml/XTouchStyle/CheckBox.qml | src/xtouch_daemon/gui/quick/qml/XTouchStyle/Switch.qml": 2,
+  "src/xtouch_daemon/gui/quick/qml/XTouchStyle/ItemDelegate.qml | src/xtouch_daemon/gui/quick/qml/XTouchStyle/Switch.qml": 1,
+  "src/xtouch_daemon/gui/quick/qml/XTouchStyle/TextArea.qml | src/xtouch_daemon/gui/quick/qml/XTouchStyle/TextField.qml": 2,
+  "src/xtouch_daemon/strips/apps.py | src/xtouch_daemon/strips/base.py": 2,
+  "src/xtouch_daemon/strips/apps.py | src/xtouch_daemon/strips/device.py": 1,
+  "src/xtouch_daemon/strips/base.py | src/xtouch_daemon/strips/custom.py": 2,
+  "src/xtouch_daemon/strips/entity.py | src/xtouch_daemon/strips/entity.py": 1,
+  "src/xtouch_daemon/system/focus.py | src/xtouch_daemon/system/windows.py": 4,
+  "src/xtouch_daemon/voip/mumble.py | src/xtouch_daemon/voip/teamspeak.py": 2
+}

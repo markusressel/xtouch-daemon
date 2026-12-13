@@ -11,7 +11,7 @@ test *ARGS:
 
 # run the tests in parallel with coverage: fails below 92 %, or below 93 % without the GUI's Qt Quick part (gui/quick)
 coverage:
-    uv run pytest -n auto --dist worksteal --cov --cov-report=term-missing
+    uv run pytest -n auto --dist worksteal --cov --cov-report=term-missing --cov-report=xml:.build/coverage/coverage.xml
     uv run coverage report --omit="*/gui/quick/*" --fail-under=93 --format=total
 
 # how long the window takes to open each page and form the first time, and the longest it stands still meanwhile
@@ -34,8 +34,24 @@ fmt:
 typecheck:
     uv run pyright
 
+# the measuring tools against their baselines (docs/development/quality.md): layers, dependencies, dead code, copied
+# code, and the QML where Qt 6's qmllint is installed (CI has none); fails only on new findings
+measure:
+    uv run lint-imports
+    uv run deptry src
+    uv run python scripts/quality.py check
+    uv run python scripts/quality.py qml
+
+# a compact report of all measuring tools, with the worst findings of each (`--top 20` lists more)
+quality *ARGS:
+    uv run python scripts/quality.py report {{ARGS}}
+
+# the coverage of the lines this branch changes against `base`, as CI checks a pull request (run `just coverage` first)
+diff-cover base="origin/main":
+    uv run diff-cover .build/coverage/coverage.xml --compare-branch={{base}} --fail-under=80
+
 # everything CI checks
-check: lint typecheck coverage
+check: lint typecheck measure coverage
 
 # build the documentation site into site/ (strict: broken links fail)
 docs: docs-icon

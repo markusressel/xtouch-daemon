@@ -70,6 +70,7 @@ nav = [
       { "Testing" = "development/architecture/testing.md" },
     ] },
     { "Writing QML" = "development/qt-quick.md" },
+    { "Code quality" = "development/quality.md" },
     { "Mumble plugin" = "development/mumble-plugin.md" },
     { "TeamSpeak plugin" = "development/teamspeak-plugin.md" },
     { "Home Assistant controller" = "development/haad-controller.md" },
