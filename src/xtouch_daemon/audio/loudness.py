@@ -8,29 +8,26 @@ the default output. `PROPERTY` marks both: the snapshot of the sound server keep
 so no channel and no pool shows them. The strip of the channel moves its streams to the sink, at 100 %, and its fader
 sets the volume of the filter's stream, after the filter (`strips.apps`).
 
-Each filter runs as a `pipewire -c <file>` of its own, for as long as the daemon wants it; it starts again when it
-ended, and at once when the sound server comes back after it was lost: a filter keeps running when PipeWire restarts,
-but its sink went with the old PipeWire. A switch (the action `loudness`) turns the plugin off and on
-(`ag:enabled`), a profile (`[loudness]`, the action `loudness_profile`) sets its controls, so no stream moves: a sink
-that goes away under a stream pauses a browser, a stream that moves does not. That is also why `close()` first moves the
-streams back to the output the filter played to, with the volume and Mute of the filter, and only then ends it.
+Each filter runs as a `pipewire -c <file>` of its own, for as long as the daemon wants it (`audio.filters`: it starts
+again when it ended, after a backoff, and at once when the sound server comes back after it was lost). A switch (the
+action `loudness`) turns the plugin off and on (`ag:enabled`), a profile (`[loudness]`, the action `loudness_profile`)
+sets its controls, so no stream moves: a sink that goes away under a stream pauses a browser, a stream that moves does
+not. That is also why `close()` first moves the streams back to the output the filter played to, with the volume and
+Mute of the filter, and only then ends it.
 """
 
-import asyncio
-import contextlib
 import json
 import logging
 import math
 import os
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any, NamedTuple, get_args
+from typing import NamedTuple, get_args
 
 from xtouch_daemon.audio.backend import AudioBackend, AudioCommandError
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.audio.filters import Filters, Launcher
 from xtouch_daemon.config.loudness import LoudnessConfig, LoudnessProfileConfig, Profile
-from xtouch_daemon.system.commands import end
-from xtouch_daemon.system.tasks import Tasks, spawn
+from xtouch_daemon.system.tasks import Supervisor
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,14 +40,6 @@ LV2_DIRS = ("~/.lv2", "/usr/local/lib/lv2", "/usr/lib/lv2")
 """Where LV2 plugins are without `LV2_PATH`."""
 ENABLED = "ag:enabled"
 """The control of the plugin that turns it on (1) and off (0)."""
-RESTART_DELAY = 2.0
-"""Seconds before a filter that ended starts again."""
-LEAVE_TIMEOUT = 2.0
-"""Seconds a filter waits at its end for its streams to leave it."""
-LEAVE_SETTLE = 0.5
-"""Seconds a filter waits after its streams left it, before it ends: PipeWire links them anew meanwhile."""
-SWITCH_TIMEOUT = 5.0
-"""Seconds `pw-cli` may take to switch a filter."""
 AMOUNTS = (0.1, 0.5, 1.0, 3.0, 6.0, 9.0, 10.0, 12.0, 15.0, 18.0, 20.0, 21.0, 24.0)
 """The decibels the plugin's `vgrow_*` and `vfall_*` choose from, by index."""
 TIMES = (10.0, 10000.0)
@@ -229,11 +218,11 @@ def _read_memory(path: Path) -> dict[str, Remembered]:
     return result
 
 
-class LoudnessFilters:
+class LoudnessFilters(Filters[str]):
     """
     The filters the channels with `loudness` want (`want()`), each a `pipewire` in `directory` (where its configuration
-    is written). `update()` tells it the state of the sound server, `toggle()` switches a filter off and on,
-    `next_profile()` gives it the next profile, `close()` ends them all, the streams moved back first.
+    is written, see `audio.filters`). `update()` tells it the state of the sound server, `toggle()` switches a filter
+    off and on, `next_profile()` gives it the next profile, `close()` ends them all, the streams moved back first.
     """
 
     def __init__(
@@ -244,19 +233,24 @@ class LoudnessFilters:
         pw_cli: str = "pw-cli",
         installed: Callable[[], bool] = plugin_installed,
         memory: Path | None = None,
+        supervisor: Supervisor | None = None,
+        launcher: Launcher | None = None,
     ) -> None:
         """`memory` keeps what was switched by hand across restarts (None: nowhere), see `_remember()`."""
-        self.directory = directory
+        super().__init__(
+            directory,
+            backend,
+            pipewire=pipewire,
+            pw_cli=pw_cli,
+            installed=installed,
+            supervisor=supervisor,
+            launcher=launcher,
+        )
         self.memory = memory
         self._remembered: dict[str, Remembered] = _read_memory(memory) if memory is not None else {}
         """What was switched by hand, by channel, and the configuration it was switched from."""
-        self.backend = backend
-        self.pipewire = pipewire
-        self.pw_cli = pw_cli
-        self._installed = installed
-        self.state: AudioState = DISCONNECTED
-        """The state of the sound server, as `update()` told it last."""
-        self._running: dict[str, asyncio.Task[None]] = {}
+        self._descriptions: dict[str, str] = {}
+        """The name the sink of each filter shows."""
         self._enabled: dict[str, bool] = {}
         self._profiles: dict[str, Profile] = {}
         """The profile each filter plays with now."""
@@ -268,16 +262,6 @@ class LoudnessFilters:
         """The settings of the profiles (`[loudness]`)."""
         self._applied: dict[str, dict[str, float]] = {}
         """The controls each running filter got last."""
-        self._tasks = Tasks()
-        self._warned = False
-        self._processes: dict[str, asyncio.subprocess.Process] = {}
-        """The `pipewire` of each filter that runs now."""
-        self._restarting: set[str] = set()
-        """The filters ended to start again at once, with the sound server that came back."""
-        self._lost = False
-        """Whether the sound server was lost since the daemon was connected to it."""
-        self._closing = False
-        """Whether `close()` began: nothing starts any more (a command of Home Assistant, a new state)."""
 
     def want(self, channels: Mapping[str, Wanted], settings: LoudnessConfig | None = None) -> None:
         """
@@ -289,16 +273,16 @@ class LoudnessFilters:
             return
         if settings is not None:
             self.settings = settings
-        if channels and not self._installed():
-            if not self._warned:
-                _LOGGER.warning(
-                    f"loudness of {', '.join(channels)}: the Autogain of LSP Plugins is not installed "
-                    "(lsp-plugins-lv2): the channels play without it"
-                )
-                self._warned = True
+        if not self._usable(
+            channels,
+            lambda: (
+                f"loudness of {', '.join(channels)}: the Autogain of LSP Plugins is not installed "
+                "(lsp-plugins-lv2): the channels play without it"
+            ),
+        ):
             channels = {}
         for channel in [channel for channel in self._running if channel not in channels]:
-            self._start(self._end(channel), f"end the loudness filter of {channel}")
+            self._stop(channel)
         for channel, wanted in channels.items():
             if channel not in self._running:
                 kept = self._remembered.get(channel)
@@ -307,7 +291,8 @@ class LoudnessFilters:
                 self._configured[channel], self._configured_on[channel] = wanted.profile, wanted.on
                 self._enabled[channel] = use.on if use is not None else wanted.on
                 self._profiles[channel] = use.profile if use is not None else wanted.profile
-                self._running[channel] = spawn(self._run(channel, wanted.description), f"loudness filter of {channel}")
+                self._descriptions[channel] = wanted.description
+                self._launch(channel)
                 continue
             changed_on = self._configured_on.get(channel) != wanted.on
             changed_profile = self._configured.get(channel) != wanted.profile
@@ -319,22 +304,9 @@ class LoudnessFilters:
             else:
                 self._apply(channel)
 
-    def update(self, state: AudioState) -> None:
-        if self.state.connected and not state.connected:
-            self._lost = True
-        elif state.connected and self._lost:
-            # a new PipeWire: the filters still run, but their sinks were the old one's
-            self._lost = False
-            for channel, process in self._processes.items():
-                _LOGGER.info(f"loudness of {channel}: the sound server is back, the filter starts again")
-                self._restarting.add(channel)
-                with contextlib.suppress(ProcessLookupError):
-                    process.terminate()
-        self.state = state
-
     def runs(self, channel: str) -> bool:
         """Whether the daemon runs a filter for the channel (its stream may not be there yet)."""
-        return channel in self._running
+        return self.is_running(channel)
 
     def is_on(self, channel: str) -> bool:
         """Whether the filter of the channel normalizes; off, the sound goes through it as it is."""
@@ -402,73 +374,36 @@ class LoudnessFilters:
             self._applied[channel] = values
             self._start(self._set(channel, values), f"set the loudness profile of {channel}")
 
-    async def close(self) -> None:
-        """Ends every filter, each after its streams went back to the output it played to."""
-        self._closing = True
-        await asyncio.gather(*(self._end(channel) for channel in list(self._running)), return_exceptions=True)
-        await self._tasks.wait_closed()
+    def _name(self, key: str) -> str:
+        return f"loudness of {key}"
 
-    def _start(self, coroutine: Coroutine[Any, Any, None], name: str) -> None:
-        if self._closing:
-            # it would run past `close()`, unwaited
-            coroutine.close()
-            return
-        self._tasks.spawn(coroutine, name)
+    def _component(self, key: str) -> str:
+        return f"loudness filter of {key}"
 
-    async def _run(self, channel: str, description: str) -> None:
-        path = self.directory / f"loudness-{channel}.conf"
-        while True:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            self._applied[channel] = self._values(channel)
-            path.write_text(filter_config(channel, description, self.is_on(channel), self._applied[channel]))
-            try:
-                process = await asyncio.create_subprocess_exec(
-                    self.pipewire,
-                    "-c",
-                    str(path),
-                    stdin=asyncio.subprocess.DEVNULL,
-                    stdout=asyncio.subprocess.DEVNULL,
-                    stderr=asyncio.subprocess.DEVNULL,
-                )
-            except OSError as e:
-                _LOGGER.warning(f"loudness of {channel}: can't start {self.pipewire}: {e.strerror or e}")
-                return
-            self._processes[channel] = process
-            try:
-                code = await process.wait()
-            finally:
-                self._processes.pop(channel, None)
-                await end(process)
-            if channel in self._restarting:
-                self._restarting.discard(channel)
-                continue
-            _LOGGER.warning(f"loudness of {channel}: the filter ended ({code}), it starts again in {RESTART_DELAY:g} s")
-            await asyncio.sleep(RESTART_DELAY)
+    def _path(self, key: str) -> Path:
+        return self.directory / f"loudness-{key}.conf"
 
-    async def _end(self, channel: str) -> None:
-        # it runs no more from now on: the strip stops moving streams into it while they move out
-        task = self._running.pop(channel, None)
-        if task is None:
-            return
-        self._applied.pop(channel, None)
-        if await self._release(channel):
-            await self._left(channel)
-        task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await task
-        with contextlib.suppress(OSError):
-            (self.directory / f"loudness-{channel}.conf").unlink()
+    def _is_file(self, name: str) -> bool:
+        return name.startswith("loudness-") and name.endswith(".conf")
 
-    async def _release(self, channel: str) -> bool:
+    def _config(self, key: str) -> str:
+        """Its configuration, with the controls of its profile now (which it got last, see `_apply()`)."""
+        self._applied[key] = self._values(key)
+        return filter_config(key, self._descriptions.get(key, key), self.is_on(key), self._applied[key])
+
+    def _ending(self, key: str) -> None:
+        self._applied.pop(key, None)
+
+    async def _release(self, key: str) -> bool:
         """
         Moves the streams of the filter to the output it plays to, with its volume, and muted if it is: nothing
         pauses. Whether it moved any.
         """
         state = self.state
-        output = state.filter_of(channel)
+        output = state.filter_of(key)
         if output is None or output.sink is None:
             return False
-        sink = sink_name(channel)
+        sink = sink_name(key)
         moved = False
         for stream in [stream for stream in state.streams if stream.sink == sink]:
             try:
@@ -479,47 +414,16 @@ class LoudnessFilters:
                 await self.backend.move_stream(stream.index, output.sink)
                 moved = True
             except AudioCommandError as e:
-                _LOGGER.warning(f"loudness of {channel}: {stream.app} stays on the filter: {e}")
+                _LOGGER.warning(f"loudness of {key}: {stream.app} stays on the filter: {e}")
         return moved
 
-    async def _left(self, channel: str) -> None:
-        """
-        Waits until the sound server tells that no stream plays to the filter any more, and then a moment for PipeWire
-        to link them anew (at most `LEAVE_TIMEOUT`): a filter ended before that still pauses a browser.
-        """
-        sink = sink_name(channel)
-        deadline = asyncio.get_running_loop().time() + LEAVE_TIMEOUT
-        while any(stream.sink == sink for stream in self.state.streams):
-            if asyncio.get_running_loop().time() >= deadline:
-                return
-            await asyncio.sleep(0.05)
-        await asyncio.sleep(LEAVE_SETTLE)
+    def _occupied(self, key: str) -> bool:
+        sink = sink_name(key)
+        return any(stream.sink == sink for stream in self.state.streams)
 
     async def _set(self, channel: str, values: Mapping[str, float]) -> None:
         """Sets controls of the running filter (`enabled` or those of a profile), by `pw-cli`."""
         pairs = " ".join(
             f'"{name if name.startswith("ag:") else "ag:" + name}" {float(value)}' for name, value in values.items()
         )
-        params = f"{{ params = [ {pairs} ] }}"
-        try:
-            process = await asyncio.create_subprocess_exec(
-                self.pw_cli,
-                "set-param",
-                sink_name(channel),
-                "Props",
-                params,
-                stdin=asyncio.subprocess.DEVNULL,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
-            )
-        except OSError as e:
-            _LOGGER.warning(f"loudness of {channel}: can't start {self.pw_cli}: {e.strerror or e}")
-            return
-        try:
-            code = await asyncio.wait_for(process.wait(), SWITCH_TIMEOUT)
-        except TimeoutError:
-            code = None
-        finally:
-            await end(process)
-        if code != 0:
-            _LOGGER.warning(f"loudness of {channel}: {self.pw_cli} could not set the filter ({code})")
+        await self._set_params(channel, sink_name(channel), pairs)

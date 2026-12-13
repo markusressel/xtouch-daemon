@@ -39,6 +39,54 @@ stereo one limiting on the louder channel) as a peak limiter at -1 dBFS. For an 
 - The mixer writes `[boost]` itself (`gui/domain/boost_file.py`, debounced by `gui/quick/mixer/boost.py`): the
   daemon reloads the file and starts, stops or changes the boost.
 
+## Filters and the reconciler
+
+The loudness filters (`audio/loudness.py`) and the boosts (`audio/boost.py`) are both a `pipewire -c <file>` per
+filter. What they share is `Filters` in `audio/filters.py`; the two add their graph, what happens to the streams at
+the end (`_release()`), and the boost its handover of the volume.
+
+- Each filter is a component of the daemon's `Supervisor`, named "loudness filter of browser" or "boost of
+  <device>": a filter that ends, or whose program can't start (an `OSError`, also writing its file), starts again
+  after 2 s, then 4, 8, ... up to 60 s (`BACKOFF`). It never stays dead, and one that backs off is in the status line,
+  `Snapshot.failing` and the metrics. When the sound server comes back, every filter starts again at once, without a
+  failure.
+- At the end the streams go back first, then the filter waits until the sound server tells that they left
+  (`LEAVE_TIMEOUT`, `LEAVE_SETTLE`), and only then its program ends. A filter switched off and on again meanwhile
+  (the mixer's Boost box, two quick reloads) starts only after that end (`_ends`): two programs would share their
+  nodes' name, and the end would clear the new one's state.
+- A `Launcher` starts the program; `ChildLauncher` runs it as a child of the daemon, so systemd ends it with the
+  daemon's unit. Its `config_of(pid)` tells the configuration file of a process from `/proc/<pid>/cmdline` if it is
+  `<its program> -c <file>`; `Filters.owns(pid)` holds when that file is one of its kind in this daemon's directory.
+  A launcher that runs each filter as a unit of its own and adopts the units of a daemon before can take its place
+  without a change to the rest.
+
+After each snapshot the daemon runs `audio/reconcile.py`: `plan(state, wanted, ended, orphans)` is a pure function
+of the snapshot, the processes of the daemon's filters (`Filters.pids()`), the boosts that took their volume
+(`Boosts.settled()`), and the processes of hold sinks that ended and of filters the daemon owns but doesn't run. The
+snapshot lists the daemon's nodes in `AudioState.nodes`: the sinks of the loudness filters, the sinks and sources of
+the boosts and the hold sinks, each with its index, its streams and its process (a filter's: the `pipewire.sec.pid`
+of its client, found by the node's `client.id`, never what the client tells itself; unknown without them). The plan
+repairs:
+
+- a node of a filter whose process the daemon doesn't run, e.g. of a daemon that ended without its stop outside
+  systemd, or a second one of the same name, after the node stayed 3 s (`FOREIGN_GRACE`): its streams move by index
+  to the daemon's own node of that name (a move by name could land on either), else to the device itself (a boost)
+  or the default output (a loudness filter); its `pipewire` gets SIGTERM once they left, or 5 s later
+  (`EVACUATE_TIMEOUT`). Only a process that `Filters.owns()`, checked again right before the SIGTERM: the filters of
+  another daemon (another runtime directory), of another program or in another pid namespace are left alone and
+  logged once.
+- a hold sink whose `xtouch.hold.pid` ended: it is unloaded. The hold sink of the daemon itself is the backend's,
+  which clears it when it connects (a switch may run now).
+- a boosted device itself that is not at 100 %, is muted, or is the default, and streams that play to it past its
+  boost: back to 100 %, unmuted, the boost the default, the streams to the boost. Not before the boost took the
+  volume of its device (`Boosts._hand_over()`), and not while it ends.
+
+`Repairs` keeps the reconciler from fighting another program, e.g. pavucontrol that sets the device itself: the
+first repair of a condition is at once and logged, one that comes back within a few seconds waits 1 s, then 2, 4,
+... up to 60 s (`REPAIR_BACKOFF`), and the third in a row logs a warning once. A condition that was gone for 5 s is
+new again (`QUIET`): WirePlumber makes the device itself the default each time your headphones connect, which is no
+fight. A repair that waits is planned again when it is due, with the snapshot then.
+
 ## The meters
 
 - **Passive, native captures.** The meters use `pw-record` with `node.passive = true`: a capture never wakes a

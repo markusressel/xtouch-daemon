@@ -30,6 +30,8 @@ from xtouch_daemon.audio.model import (
     Card,
     Device,
     Direction,
+    NodeKind,
+    OwnNode,
     Port,
     Profile,
     Stream,
@@ -331,6 +333,77 @@ def _boost_of(info: Any) -> str | None:
     return getattr(info, "proplist", {}).get(BOOST_PROPERTY) or None
 
 
+def _hold_pid(sink: Any) -> int | None:
+    """The process that loaded a hold sink (`HOLD_PID`), None for one without it (of an older version)."""
+    pid = getattr(sink, "proplist", {}).get(HOLD_PID, "")
+    return int(pid) if pid.isdigit() else None
+
+
+def _pid_of(client: Any) -> int | None:
+    """
+    The process of a client of the sound server, as PipeWire checked it (`pipewire.sec.pid`, from the socket); None
+    without it. Not what the client tells itself (`application.process.id`).
+    """
+    pid = getattr(client, "proplist", {}).get("pipewire.sec.pid", "")
+    return int(pid) if pid.isdigit() else None
+
+
+async def _own_nodes(
+    pulse: Any, sinks: list[Any], sources: list[Any], sink_inputs: list[Any], source_outputs: list[Any]
+) -> tuple[OwnNode, ...]:
+    """
+    The nodes of the daemon's filters and hold sinks (see `OwnNode`): `sources` without the monitors. The clients
+    are asked for only when there is a filter: its node tells the id of its client in PipeWire (`client.id`), whose
+    index in the PulseAudio interface is another number (`object.serial`). Without the clients (an error), the
+    filters' processes are not known.
+    """
+    found: list[tuple[NodeKind, Direction, Any]] = []
+    for direction, nodes in ((Direction.OUTPUT, sinks), (Direction.INPUT, sources)):
+        for node in nodes:
+            if node.name == HOLD_SINK and direction == Direction.OUTPUT:
+                found.append((NodeKind.HOLD, direction, node))
+            elif _is_filter(node):
+                found.append((NodeKind.LOUDNESS, direction, node))
+            elif _boost_of(node):
+                found.append((NodeKind.BOOST, direction, node))
+    clients: dict[str, Any] = {}
+    if any(kind != NodeKind.HOLD for kind, _, _ in found):
+        try:
+            every = await pulse.client_list()
+        except pulsectl.PulseError as e:
+            _LOGGER.debug(f"the clients of the sound server: {describe(e)}")
+            every = []
+        clients = {
+            object_id: client for client in every if (object_id := getattr(client, "proplist", {}).get("object.id"))
+        }
+    result: list[OwnNode] = []
+    for kind, direction, node in found:
+        properties = getattr(node, "proplist", {})
+        if kind == NodeKind.HOLD:
+            module = getattr(node, "owner_module", None)
+            owner = module if isinstance(module, int) and module != PA_INVALID_INDEX else None
+            result.append(OwnNode(kind, node.name, _hold_pid(node), index=node.index, module=owner))
+            continue
+        client_id = properties.get("client.id")
+        client = clients.get(client_id) if client_id else None
+        if direction == Direction.OUTPUT:
+            streams = tuple(each.index for each in sink_inputs if getattr(each, "sink", None) == node.index)
+        else:
+            streams = tuple(each.index for each in source_outputs if getattr(each, "source", None) == node.index)
+        result.append(
+            OwnNode(
+                kind,
+                node.name,
+                _pid_of(client) if client is not None else None,
+                index=node.index,
+                direction=direction,
+                streams=streams,
+                device=_boost_of(node),
+            )
+        )
+    return tuple(result)
+
+
 def _stays(info: Any) -> bool:
     """
     Whether a stream stays where it plays in a profile switch: the stream of a boost, or another one that must never
@@ -560,11 +633,11 @@ class PulseBackend:
 
     def _left_behind(self, sink: Any) -> bool:
         """Whether a hold sink is one nobody switches with: of a process that ended, or of this one."""
-        pid = getattr(sink, "proplist", {}).get(HOLD_PID, "")
-        if not pid.isdigit():
+        pid = _hold_pid(sink)
+        if pid is None:
             return self._clears_unmarked_holds
         # this process: a switch whose connection was lost (a new one starts only on the new connection)
-        return int(pid) == os.getpid() or not self._alive(int(pid))
+        return pid == os.getpid() or not self._alive(pid)
 
     async def _clear_hold(self, pulse: Any) -> None:
         """
@@ -718,6 +791,9 @@ class PulseBackend:
             boosts=(
                 *_boosts(Direction.OUTPUT, sinks, sink_inputs, default_output),
                 *_boosts(Direction.INPUT, sources, source_outputs, default_input),
+            ),
+            nodes=await _own_nodes(
+                pulse, sinks, [source for source in sources if not _is_monitor(source)], sink_inputs, source_outputs
             ),
         )
 
@@ -916,6 +992,14 @@ class PulseBackend:
             await pulse.module_unload(module)
         except PULSE_ERRORS as e:
             _LOGGER.warning(f"the hold sink stays: {describe(e)}")
+
+    async def move_to_node(self, direction: Direction, index: int, node: int) -> None:
+        pulse = self._connected()
+        move = pulse.sink_input_move if direction == Direction.OUTPUT else pulse.source_output_move
+        await self._call(f"moving #{index} to node #{node}", move(index, node))
+
+    async def unload_module(self, index: int) -> None:
+        await self._call(f"unloading module #{index}", self._connected().module_unload(index))
 
     async def set_stream_volume(self, index: int, percent: int) -> None:
         info = await self._stream_info(index)

@@ -37,7 +37,7 @@ The packages of `src/xtouch_daemon/`, from the device up. Tests mirror them: `te
 | `hardware/strip.py` | `Strip`: what a strip shows, sending only what changed; the motor fader glides to its target and stays still while touched. `VirtualStrip`: a strip that waits off the device. |
 | `hardware/surface.py` | `Surface`: the connection to the device (again after it was unplugged), its events, touches, the startup and shutdown sequences. Keeps a `SimulatedDevice` as the mirror of the device, which the live view shows. |
 | `hardware/selftest.py` | The test of the device: the sweep, then the `TestBench` (every strip answers its controls), for `xtouch-daemon test` and the daemon (`StartTest`). |
-| `audio/` | `model` (`AudioState`, an immutable snapshot of devices, streams and defaults), `backend` (`AudioBackend`, the interface of the strips), `pulse` (`PulseBackend`), `meter` (levels from passive `pw-record` captures, see [Audio](audio.md)), `media` (MPRIS players, for `encoder = "media"`). |
+| `audio/` | `model` (`AudioState`, an immutable snapshot of devices, streams and defaults), `backend` (`AudioBackend`, the interface of the strips), `pulse` (`PulseBackend`), `filters` (the process manager of the loudness filters in `loudness` and the boosts in `boost`), `reconcile` (repairs what is left behind or drifted in the sound server, see [Audio](audio.md#filters-and-the-reconciler)), `meter` (levels from passive `pw-record` captures, see [Audio](audio.md)), `media` (MPRIS players, for `encoder = "media"`). |
 | `config/` | The TOML configuration, validated with pydantic: `files`, `model` (`Config`), `sections`, `slots` (the strip of every candidate), the strip types (`strip`, `strips`, `audio_strips`, `voip_strips`), `values`, `names` and `presets` ([Design: presets](../design/presets.md)). |
 | `strips/` | The controllers of a strip: `DeviceStrip` (`ChoiceStrip` for `choices`), `AppGroupStrip`, `AutoStrip`, `VoipStrip` (a person), `HomeAssistantStrip`, `EmptyStrip`, on the base `VolumeStrip`. A controller gets its `Identity` (entity ids and names) and its `Look` (label, color, meter, LEDs) from the binder (`look_of()`). |
 | `slots/` | [Channels, states and slots](../design/slots/index.md) without the device: `model`, `expressions`, `inputs` (presence), `timing`, `states`, `resolver`, `simulation`, `outcomes`, `why`, `recording` and `replay`. Pure but for the recorder. |
@@ -87,7 +87,7 @@ every 100 ms), buttons publish events, which are not retained.
   `run` enables `faulthandler`, so the watchdog's `SIGABRT` leaves the stacks in the journal.
 - **Failures:** every long-lived part runs under the `Supervisor` of `system/tasks.py`: the surface, the sound server,
   the meters, MQTT, the slots loop, the mixer, the voice chat, the file watch, the twins' watch, the media players, the
-  heartbeat and the live view. A part that raises starts again after 1 s, then 2, 4, ... up to 60 s; after 30 s of
+  heartbeat, the live view, and each loudness filter and boost (from 2 s, see [Audio](audio.md#filters-and-the-reconciler)). A part that raises starts again after 1 s, then 2, 4, ... up to 60 s; after 30 s of
   running the next failure starts at 1 s again. Only the surface and the slots loop (`ESSENTIAL`: 5 failures within
   60 s) end the daemon (`ComponentFailed`, exit code 1), because their state in memory may be broken; systemd starts
   it again. Every other part backs off and leaves the rest running. Where a producer calls consumers, a boundary
@@ -108,7 +108,8 @@ every 100 ms), buttons publish events, which are not retained.
   people over by id, so slots that show the same keep it. systemd learns of it through `RELOADING=1` and `READY=1`.
 - **Preview:** a configuration of the GUI takes over like a reload, from memory instead of the file (see
   [Live view](live-view.md#live-preview)).
-- **Stop (SIGTERM, SIGINT):** `STOPPING=1`; first the loudness filters and the boosts end (their streams go back to
+- **Stop (SIGTERM, SIGINT):** `STOPPING=1`; first the reconciler stops (it would hold the boosted devices at 100 %),
+  then the loudness filters and the boosts end (their streams go back to
   the output before), then everything stops that could show something (the sound server, MQTT, the mixer, the
   device's events), then the strips go dark and the faders down (`SHUTDOWN_TIMEOUT`), and only then the surface
   closes. A snapshot arriving during the reset would otherwise paint the strips again. A dark surface shows that
