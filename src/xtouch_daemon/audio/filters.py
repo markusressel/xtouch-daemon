@@ -314,7 +314,8 @@ class SystemdLauncher(ChildLauncher):
                 arguments = (Path("/proc") / str(popen.pid) / "cmdline").read_bytes().split(b"\0")
             except OSError:
                 arguments = [mine]
-            if mine not in arguments[:2]:
+            # an empty command line: it ended between poll() and the read (a zombie has none), not the program yet
+            if arguments[0] and mine not in arguments[:2]:
                 return True
             await asyncio.sleep(EXEC_POLL)
         return False
