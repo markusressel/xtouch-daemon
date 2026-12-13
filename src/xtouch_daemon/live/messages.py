@@ -39,6 +39,7 @@ FEATURES = (
     "mix",
     "custom",
     "stream",
+    "reload",
 )
 """The requests this daemon takes. An older daemon tells none, so the GUI knows that it can't preview."""
 
@@ -472,6 +473,15 @@ class Snapshot:
     The `text_hash()` of the configuration file the daemon took last, None for none (or an older daemon). The GUI
     tells by it that the daemon runs a file the GUI finds problems in: the GUI runs older code then.
     """
+    config_file: str | None = None
+    """The path of the configuration file the daemon loads; None from an older daemon."""
+    file_rejected: str | None = None
+    """
+    The `text_hash()` of the configuration file the daemon loaded last and did not take (it had errors, or could not
+    run), None while it runs the file it loaded last (or from an older daemon). `file_error` says why.
+    """
+    file_error: str | None = None
+    """Why the daemon did not take the file of `file_rejected`: the errors as `check-config` tells them."""
     channels: tuple[ChannelView, ...] = ()
     """The channels of the configuration, in the order of the file; empty from an older daemon."""
     hide_streams: HideStreams = "filters"
@@ -541,6 +551,15 @@ class SetOverride:
 
     state: str
     value: str
+
+
+@dataclass(frozen=True)
+class Reload:
+    """
+    Load the configuration file now, like SIGHUP. The daemon answers with a `Reply` of kind "reload": whether it runs
+    the file (`message` has the errors if not), `data` the `file` and its `hash` (`text_hash()`). A file the daemon
+    runs already is not loaded again (a preview of the GUI goes on).
+    """
 
 
 @dataclass(frozen=True)
@@ -627,6 +646,7 @@ type DaemonRequest = (
     | EndPreview
     | SetMode
     | SetOverride
+    | Reload
     | Act
     | Play
     | ForgetDevice
@@ -665,6 +685,9 @@ PARTS: dict[str, tuple[str, ...]] = {
         "broken_touch",
         "daemon_code",
         "file_taken",
+        "config_file",
+        "file_rejected",
+        "file_error",
         "last_good",
         "failing",
     ),
@@ -773,7 +796,7 @@ class LogLines:
     """The records the daemon kept, the answer to `WatchLog`: the client starts over with them."""
 
 
-type ReplyKind = Literal["preview", "ended", "mode", "override", "act", "test", "test_ended", "error"]
+type ReplyKind = Literal["preview", "ended", "mode", "override", "reload", "act", "test", "test_ended", "error"]
 
 
 @dataclass(frozen=True)
@@ -782,9 +805,10 @@ class Reply:
     An answer of the daemon, or news for a client. "preview": whether a `StartPreview` runs now (`message` says why
     not, e.g. the errors of the configuration, as `check-config` tells them). "ended": the preview of this client
     ended, `message` says why. "mode" and "override": whether a `SetMode` (`message` is the mode then,
-    or why not) or a `SetOverride` was carried out. "test": whether a `StartTest` runs now (`message` says why not).
-    "test_ended": the test of this client ended, `message` says why. "act": whether an `Act` was carried out (`code`
-    says why not, for programs, `data` what it did). "error": a request could not be read, or is not allowed.
+    or why not) or a `SetOverride` was carried out. "reload": whether the daemon runs the file after a `Reload`.
+    "test": whether a `StartTest` runs now (`message` says why not). "test_ended": the test of this client ended,
+    `message` says why. "act": whether an `Act` was carried out (`code` says why not, for programs, `data` what it
+    did). "error": a request could not be read, or is not allowed.
     """
 
     kind: ReplyKind

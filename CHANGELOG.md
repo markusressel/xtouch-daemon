@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `xtouch-daemon agent-guide` prints a guide for a coding agent (Claude Code, Codex, ...) that edits the
+  configuration for you: the words, the commands to run before and after an edit, what to ask you, and the common
+  mistakes. The page [Coding agents](docs/guides/coding-agents.md) shows how to use it.
+- `check-config --diff OLD` tells what an edit changes: the channels added, removed or changed, and each slot that
+  shows something else, with the situations in which it does.
+- `check-config --live` checks the file against this machine: outputs, inputs, cards and profiles that it names and
+  that aren't there (with the name it likely means), and the outputs, inputs and applications that no channel takes.
+- `xtouch-daemon reload` loads the file into the running daemon and says whether the daemon runs it, or prints its
+  errors (exit code 1). `status` tells it too, in the new line `Configuration` (`config` with `--json`).
 - The mixer: a click on the icon of an application plays or pauses its media player (MPRIS), also on a row that
   stays because its player is paused ("Paused · 4:12").
 - `description` of a `custom` channel: the line under its name in the mixer (and its tooltip), e.g. "Brightness of

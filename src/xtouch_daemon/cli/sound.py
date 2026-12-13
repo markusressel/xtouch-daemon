@@ -18,7 +18,7 @@ from xtouch_daemon.config.model import Config
 from xtouch_daemon.slots.model import APPS, AUTO
 
 
-def _audio_state(config: Config | None = None) -> AudioState:
+def audio_state(config: Config | None = None) -> AudioState:
     """The state of the sound server, without the streams `behavior.hide_streams` of `config` hides."""
     try:
         return read_state("xtouch-daemon-cli", hide_streams=config.behavior.hide_streams if config else "filters")
@@ -55,7 +55,7 @@ def list_devices(as_snippet: bool, as_json: bool) -> None:
     their profiles (* marks the active ones), for `card` and `profile` of `choices`. With `--snippet`: a channel for
     each device instead.
     """
-    state = _audio_state()
+    state = audio_state()
     if as_snippet:
         click.echo(snippet(state))
         return
@@ -130,7 +130,7 @@ def strip_for(app_matches: Any, config: Config) -> str:
 def list_apps(config_path: Path | None, as_json: bool) -> None:
     """List the applications that play now, and which channel or slot takes them."""
     config = load_or_fail(config_path)
-    state = _audio_state(config)
+    state = audio_state(config)
     if as_json:
         apps = [
             {

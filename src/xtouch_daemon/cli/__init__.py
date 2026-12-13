@@ -11,6 +11,7 @@ from xtouch_daemon import __version__
 from xtouch_daemon.cli.root import ALLOWED_AS_ROOT, not_as_root
 
 COMMANDS = {
+    "agent-guide": "configuration:agent_guide",
     "channel": "channels:channel",
     "check-config": "configuration:check_config",
     "gui": "editor:gui",
@@ -22,6 +23,7 @@ COMMANDS = {
     "mode": "modes:mode",
     "mumble-plugin": "mumble:mumble_plugin",
     "observe": "slots:observe",
+    "reload": "modes:reload",
     "run": "daemon:run",
     "schema": "configuration:schema",
     "simulate": "slots:simulate",

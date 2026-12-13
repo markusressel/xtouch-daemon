@@ -697,5 +697,24 @@
       "src/xtouch_daemon/config/audio_strips.py",
       "src/xtouch_daemon/audio/loudness.py"
     ]
+  },
+  {
+    "id": "q40",
+    "topic": "configuration",
+    "question": "I want Claude Code to set up my config for me. How do I get it to understand the configuration, and how can it check that what it wrote works before my control surface changes?",
+    "answer": "Tell the agent to run `xtouch-daemon agent-guide` first: it prints a guide for agents that matches the installed version (the words, what to ask, the commands, the traps). The agent writes a draft next to the file (e.g. `config.draft.toml`, not in /tmp) and checks it with `xtouch-daemon check-config -c config.draft.toml --diff config.toml --live`: errors with their line, `--diff` lists the channels and the slots that change and in which situations, `--live` lists outputs, inputs, cards and profiles that aren't there and the devices and applications no channel takes. The daemon loads only `config.toml`, so the draft changes nothing until it replaces the file. Then `xtouch-daemon reload` says whether the daemon runs the file (exit code 1 with the errors if not), and `status` shows the strips.",
+    "facts": [
+      "`xtouch-daemon agent-guide` prints a guide for coding agents",
+      "`check-config --diff OLD` lists what changes against another file",
+      "`check-config --live` checks the file against the outputs, inputs, cards and applications of the machine",
+      "a draft next to the file changes nothing: the daemon loads only its configuration file",
+      "`xtouch-daemon reload` says whether the daemon runs the file, exit code 1 on errors"
+    ],
+    "code": [
+      "src/xtouch_daemon/agent_guide.md",
+      "src/xtouch_daemon/cli/configuration.py",
+      "src/xtouch_daemon/cli/machine.py",
+      "src/xtouch_daemon/cli/modes.py"
+    ]
   }
 ]

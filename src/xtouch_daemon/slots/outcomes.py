@@ -97,6 +97,53 @@ def outcomes(scene: Scene) -> list[Outcome]:
     return rows
 
 
+@dataclass(frozen=True)
+class Change:
+    """A combination in which two configurations show something else (see `changes()`)."""
+
+    label: str
+    mode: str
+    on: tuple[str, ...]
+    flipped: tuple[str, ...]
+    before: tuple[str, ...] | None
+    """What each slot showed; None where the combination names a mode, state or channel the old one doesn't have."""
+    after: tuple[str, ...] | None
+    """What each slot shows now; None where the new configuration doesn't have one of its names any more."""
+
+    @property
+    def slots(self) -> tuple[int, ...]:
+        """The slots (from 1) that show something else; all of them where one side has no such combination."""
+        if self.before is None or self.after is None:
+            return tuple(range(1, len(SLOTS) + 1))
+        return tuple(n for n, (old, new) in enumerate(zip(self.before, self.after, strict=True), start=1) if old != new)
+
+
+def changes(before: Scene, after: Scene) -> list[Change]:
+    """
+    Where `after` shows something else than `before`: each combination of either table (`outcomes()`) in both, in the
+    order of the new table, then those only the old one has.
+    """
+    rows = {(row.mode, row.on, row.flipped): row.label for row in outcomes(after)}
+    for row in outcomes(before):
+        rows.setdefault((row.mode, row.on, row.flipped), row.label)
+    result: list[Change] = []
+    for (mode, on, flipped), label in rows.items():
+        old = _outcome(before, mode, set(on), set(flipped)) if _knows(before, mode, on, flipped) else None
+        new = _outcome(after, mode, set(on), set(flipped)) if _knows(after, mode, on, flipped) else None
+        if old != new:
+            result.append(Change(label, mode, on, flipped, old, new))
+    return result
+
+
+def _knows(scene: Scene, mode: str, on: tuple[str, ...], flipped: tuple[str, ...]) -> bool:
+    """Whether the scene has the mode, the states and the channels or pools of a combination."""
+    return (
+        (mode == DEFAULT or mode in scene.modes)
+        and all(name in scene.states for name in on)
+        and all(name in scene.channels or name in scene.pools for name in flipped)
+    )
+
+
 def notes(scene: Scene) -> list[str]:
     """
     What `check-config` points out in a valid configuration: candidates that never show, and people that can sit

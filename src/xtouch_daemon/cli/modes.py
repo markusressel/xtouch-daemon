@@ -4,9 +4,11 @@ the mode (`mode`), and why a slot or channel shows what it does (`why`).
 """
 
 import socket
+import textwrap
 import time
 from collections.abc import Iterator
-from typing import BinaryIO
+from pathlib import Path
+from typing import BinaryIO, Literal, cast
 
 import click
 
@@ -14,6 +16,7 @@ from xtouch_daemon.cli.options import JSON_OPTION, echo_json
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.codec import decode_message, encode_request
 from xtouch_daemon.live.messages import (
+    Reload,
     Reply,
     SetMode,
     SlotsState,
@@ -22,6 +25,7 @@ from xtouch_daemon.live.messages import (
     TwinView,
     fader_now,
     meter_now,
+    text_hash,
 )
 from xtouch_daemon.slots.why import member_name, where
 from xtouch_daemon.slots.why import why as explain
@@ -102,6 +106,65 @@ def mode(name: str | None, step: str | None, as_json: bool) -> None:
             click.echo(f"Mode {reply.message}")
 
 
+RELOAD_TIMEOUT = 30.0
+"""Seconds `reload` waits for the daemon to load the file (a new voice chat or Home Assistant takes a moment)."""
+
+
+@click.command("reload")
+@JSON_OPTION
+def reload(as_json: bool) -> None:
+    """
+    Load the configuration file into the running daemon now, and tell whether the daemon runs it. Exit codes: 1 the
+    file has errors (the daemon runs the configuration before), 4 no daemon runs, 5 the daemon is older.
+    """
+    try:
+        sock = _connect()
+    except click.ClickException as e:
+        raise NoDaemon(e.message) from e
+    with sock, sock.makefile("rb") as lines:
+        messages = _live_lines(lines)
+        try:
+            snapshot = _snapshot(messages)
+        except click.ClickException as e:
+            raise NoDaemon(e.message) from e
+        if "reload" not in snapshot.features:
+            raise TooOld("the daemon is older than this program, restart it")
+        sock.settimeout(RELOAD_TIMEOUT)
+        sock.sendall(encode_request(Reload()))
+        try:
+            reply = next(message for message in messages if isinstance(message, Reply) and message.kind == "reload")
+        except (StopIteration, TimeoutError) as e:
+            raise NoDaemon("the daemon did not answer") from e
+    file = str((reply.data or {}).get("file", ""))
+    if as_json:
+        echo_json(
+            {
+                "file": file,
+                "running": reply.ok,
+                "loaded": reply.message == "loaded",
+                "error": None if reply.ok else reply.message,
+            }
+        )
+        if not reply.ok:
+            raise SystemExit(1)
+    elif reply.ok:
+        click.echo(f"{file}: {'loaded' if reply.message == 'loaded' else 'running already, unchanged'}")
+    else:
+        raise click.ClickException(f"{file} has errors, the daemon runs the configuration before:\n{reply.message}")
+
+
+class NoDaemon(click.ClickException):
+    """No daemon runs, or it did not answer (exit code 4)."""
+
+    exit_code = 4
+
+
+class TooOld(click.ClickException):
+    """The daemon is older than this program and doesn't take the request (exit code 5)."""
+
+    exit_code = 5
+
+
 @click.command()
 @click.argument("target")
 @JSON_OPTION
@@ -159,12 +222,51 @@ def status_data(snapshot: Snapshot, now: float) -> dict[str, object]:
         "homeassistant": None if snapshot.homeassistant is None else snapshot.homeassistant.connected,
         "voip": None if snapshot.voip is None else snapshot.voip.connected,
         "showing": _showing(snapshot),
+        "config": config_state(snapshot),
         "mode": None if slots is None else slots.mode,
         "mode_by_hand": None if slots is None else slots.mode_pick is not None,
         "states_on": {} if slots is None else {state.name: state.source for state in slots.states if state.value},
         "waiting": {} if slots is None else slots.waiting,
         "strips": strips,
     }
+
+
+ConfigState = Literal["running", "changed", "rejected", "last_good", "unknown"]
+
+
+def config_state(snapshot: Snapshot) -> dict[str, object]:
+    """
+    The configuration file against what the daemon runs: `running` (it runs the file as it is), `changed` (the file
+    changed and the daemon has not loaded it yet), `rejected` (the daemon loaded it and runs the configuration
+    before, `error` says why), `last_good` (it started with a file that had errors and runs the last good
+    configuration), `unknown` (an older daemon).
+    """
+    path = snapshot.config_file
+    state: ConfigState
+    if path is None:
+        state = "unknown"
+    else:
+        try:
+            now = text_hash(Path(path).read_text(encoding="utf-8"))
+        except OSError:
+            now = None
+        if now is not None and now == snapshot.file_rejected:
+            state = "last_good" if snapshot.last_good else "rejected"
+        elif now == snapshot.file_taken:
+            state = "running"
+        else:
+            state = "changed"
+    error = snapshot.file_error if state in ("rejected", "last_good") else None
+    return {"file": path, "state": state, "error": error}
+
+
+_CONFIG_TEXT: dict[ConfigState, str] = {
+    "running": "running",
+    "changed": "changed, not loaded yet (the daemon loads it within seconds, or: xtouch-daemon reload)",
+    "rejected": "has errors, the daemon runs the configuration before",
+    "last_good": "has errors, the daemon runs the last good configuration",
+    "unknown": "unknown",
+}
 
 
 def _connections(snapshot: Snapshot) -> str:
@@ -230,6 +332,12 @@ def status(as_json: bool) -> None:
         return
     version = f" {snapshot.daemon_version}" if snapshot.daemon_version else ""
     click.echo(f"Daemon{version}: {_connections(snapshot)}")
+    config = config_state(snapshot)
+    if config["file"] is not None:
+        # an older daemon doesn't tell its file
+        click.echo(f"Configuration: {config['file']}: {_CONFIG_TEXT[cast('ConfigState', config['state'])]}")
+    if config["error"]:
+        click.echo(textwrap.indent(str(config["error"]), "    "))
     slots = snapshot.slots
     if slots is not None:
         click.echo(f"Mode: {slots.mode} ({'picked by hand' if slots.mode_pick else 'picked by the rules'})")

@@ -66,6 +66,7 @@ from xtouch_daemon.live.messages import (
     KeepTest,
     MqttState,
     Play,
+    Reload,
     Reply,
     SetMode,
     SetOverride,
@@ -290,6 +291,13 @@ class Daemon(Rig):
         self._file_stamp = self._stamp()
         self.file_taken = None if last_good is not None else self._file_text()
         """The `text_hash()` of the text of the file `file_config` comes from; None for none (e.g. no file)."""
+        self.file_rejected: tuple[str | None, str] | None = (
+            (self._file_text(), last_good) if last_good is not None else None
+        )
+        """
+        The `text_hash()` of the file the daemon loaded last but did not take, and why; None while it runs the file it
+        loaded last.
+        """
         self.supervisor = Supervisor(self._health_changed)
         """The components that run as long as the daemon, started again when they fail (see `system.tasks`)."""
         self._tasks = Tasks()
@@ -443,6 +451,20 @@ class Daemon(Rig):
         self.reloads[taken] += 1
         return taken
 
+    def request_reload(self) -> Reply:
+        """
+        A `Reload` of the live view: loads the file unless the daemon runs it already, and tells whether it runs it
+        then, or why not.
+        """
+        now = self._file_text()
+        load = now is None or now != self.file_taken or self.last_good is not None
+        if load:
+            self.reload()
+        data = {"file": str(self.config_path or default_config_path()), "hash": self._file_text()}
+        if self.file_rejected is not None:
+            return Reply("reload", False, self.file_rejected[1], data=data)
+        return Reply("reload", True, "loaded" if load else "running", data=data)
+
     def _reload(self) -> bool:
         systemd.reloading()
         # also for a file with errors: the watch of a preview loads a changed file once
@@ -451,12 +473,14 @@ class Daemon(Rig):
             config, text = read_config(self.config_path)
         except ConfigError as e:
             _LOGGER.error(f"Keeping the current configuration: {e}")
+            self.file_rejected = (self._file_text(), str(e))
             self._back_to_file("the configuration file has errors, the device runs the one before")
             systemd.notify("READY=1", "STATUS=Configuration has errors, see the log")
             return False
         if config.mqtt != self.config.mqtt:
             # the connection and the entities of the strips depend on it
             _LOGGER.error("Keeping the current configuration: the [mqtt] section changed, restart the daemon instead")
+            self.file_rejected = (_hash_of(text), "the [mqtt] section changed: restart the daemon to use it")
             self._back_to_file("the [mqtt] section of the file changed, the device runs the file before")
             systemd.notify("READY=1", "STATUS=The [mqtt] section changed, restart the daemon")
             return False
@@ -468,6 +492,7 @@ class Daemon(Rig):
                 # it went back to the preview's
                 self._use(self.file_config)
             _LOGGER.error("Keeping the current configuration: the new one could not be used")
+            self.file_rejected = (_hash_of(text), "the configuration could not be used, see the log of the daemon")
             self._tell_ended(previewer, "the configuration file changed but could not be used, the file before runs")
             systemd.notify("READY=1", "STATUS=The configuration could not be used, see the log")
             return False
@@ -478,7 +503,8 @@ class Daemon(Rig):
             port = device_port(config.device.name, config.device.virtual)
             self._device_switch = spawn(self.surface.use(port), "device switch")
         self.file_config = config
-        self.file_taken = text_hash(text) if text is not None else None
+        self.file_taken = _hash_of(text)
+        self.file_rejected = None
         if self.last_good is not None:
             _LOGGER.info("The configuration file loads again: it replaces the last good configuration")
             self.last_good = None
@@ -668,6 +694,8 @@ class Daemon(Rig):
                 return self.request_mode(name)
             case SetOverride(state=name, value=value):
                 return self.request_override(name, value)
+            case Reload():
+                return self.request_reload()
             case Act():
                 return self.act(request)
             case Play(event=event, preview=True):
@@ -1247,6 +1275,9 @@ class Daemon(Rig):
             daemon_version=__version__,
             daemon_code=self.code,
             file_taken=self.file_taken,
+            config_file=str(self.config_path or default_config_path()),
+            file_rejected=None if self.file_rejected is None else self.file_rejected[0],
+            file_error=None if self.file_rejected is None else self.file_rejected[1],
             preview=self.previewing,
             features=FEATURES,
             voip=voip_state(self.voip),
@@ -1291,6 +1322,11 @@ class Daemon(Rig):
         return f"STATUS={surface}, {sound}{mqtt}{preview}{test}{last_good}{failing}"
 
 
+def _hash_of(text: str | None) -> str | None:
+    """The `text_hash()` of a file's text; None for the example configuration (no file)."""
+    return text_hash(text) if text is not None else None
+
+
 def _refused(request: DaemonRequest) -> Reply | None:
     """The answer to a request of the live view while the daemon stops: no to what would start something."""
     why = "The daemon stops."
@@ -1303,6 +1339,8 @@ def _refused(request: DaemonRequest) -> Reply | None:
             return Reply("mode", False, why)
         case SetOverride():
             return Reply("override", False, why)
+        case Reload():
+            return Reply("reload", False, why)
         case Act():
             return Reply("act", False, why, code="stopping")
         case _:

@@ -29,6 +29,7 @@ nav = [
   { "Concepts" = "concepts.md" },
   { "Guides" = [
     { "GUI" = "guides/gui.md" },
+    { "Coding agents" = "guides/coding-agents.md" },
     { "Home Assistant" = "guides/home-assistant.md" },
     { "Loudness normalization" = "guides/loudness.md" },
     { "Mixer" = "guides/mixer.md" },

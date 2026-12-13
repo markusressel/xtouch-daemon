@@ -15,8 +15,20 @@ from tests.support.cli import invoke
 from tests.support.strips import strips_of
 from xtouch_daemon import cli
 from xtouch_daemon.cli.configuration import describe_strip
+from xtouch_daemon.cli.modes import config_state
 from xtouch_daemon.live.codec import decode_request, encode, encode_reply
-from xtouch_daemon.live.messages import Reply, Request, SetMode, SlotsState, SlotView, Snapshot, StateView, StripState
+from xtouch_daemon.live.messages import (
+    Reload,
+    Reply,
+    Request,
+    SetMode,
+    SlotsState,
+    SlotView,
+    Snapshot,
+    StateView,
+    StripState,
+    text_hash,
+)
 
 
 def test_check_config_shows_what_select_launches() -> None:
@@ -205,3 +217,72 @@ def test_why_and_mode_as_json(live_socket: Path) -> None:
         assert json.loads(invoke(*args).output) == expected
         fake.close()
         live_socket.unlink()
+
+
+class FakeReload:
+    """A daemon that answers a `Reload` with `reply` (or tells no features, like an older daemon)."""
+
+    def __init__(self, path: Path, reply: Reply | None):
+        self.reply = reply
+        self.server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.server.bind(str(path))
+        self.server.listen(1)
+        self.thread = threading.Thread(target=self._serve, daemon=True)
+        self.thread.start()
+
+    def _serve(self) -> None:
+        connection, _ = self.server.accept()
+        with connection, connection.makefile("rb") as lines:
+            features = ("reload",) if self.reply is not None else ()
+            connection.sendall(encode(Snapshot("abc", True, True, None, (), features=features)))
+            for line in lines:
+                assert isinstance(decode_request(line), Reload)
+                assert self.reply is not None
+                with contextlib.suppress(OSError):
+                    connection.sendall(encode_reply(self.reply))
+
+    def close(self) -> None:
+        self.server.close()
+        self.thread.join(2)
+
+
+def test_reload_tells_whether_the_daemon_runs_the_file(live_socket: Path) -> None:
+    data = {"file": "/home/me/config.toml", "hash": "abc"}
+    for reply, code, output in (
+        (Reply("reload", True, "loaded", data=data), 0, "/home/me/config.toml: loaded"),
+        (Reply("reload", True, "running", data=data), 0, "/home/me/config.toml: running already, unchanged"),
+        (Reply("reload", False, "channel.x.type: wrong", data=data), 1, "channel.x.type: wrong"),
+        (None, 5, "older than this program"),
+    ):
+        with contextlib.suppress(FileNotFoundError):
+            live_socket.unlink()
+        fake = FakeReload(live_socket, reply)
+        result = CliRunner().invoke(cli.main, ["reload"])
+        assert (result.exit_code, output in result.output) == (code, True), result.output
+        fake.close()
+    live_socket.unlink()
+    fake = FakeReload(live_socket, Reply("reload", False, "channel.x.type: wrong", data=data))
+    result = CliRunner().invoke(cli.main, ["reload", "--json"])
+    assert result.exit_code == 1
+    assert json.loads(result.output) == {
+        "file": "/home/me/config.toml",
+        "running": False,
+        "loaded": False,
+        "error": "channel.x.type: wrong",
+    }
+    fake.close()
+    live_socket.unlink()
+    assert CliRunner().invoke(cli.main, ["reload"]).exit_code == 4
+
+
+def test_status_tells_whether_the_daemon_runs_the_file(tmp_path: Path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text("running")
+    snapshot = Snapshot("abc", True, True, None, (), config_file=str(path), file_taken=text_hash("running"))
+    assert config_state(snapshot) == {"file": str(path), "state": "running", "error": None}
+    path.write_text("edited")
+    assert config_state(snapshot)["state"] == "changed"
+    rejected = dataclasses.replace(snapshot, file_rejected=text_hash("edited"), file_error="line 1: wrong")
+    assert config_state(rejected) == {"file": str(path), "state": "rejected", "error": "line 1: wrong"}
+    assert config_state(dataclasses.replace(rejected, last_good=True))["state"] == "last_good"
+    assert config_state(dataclasses.replace(snapshot, config_file=None))["state"] == "unknown"

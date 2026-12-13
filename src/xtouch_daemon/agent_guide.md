@@ -1,0 +1,98 @@
+# xtouch-daemon: a guide for coding agents
+
+xtouch-daemon drives a control surface (a Behringer X-Touch Extender: 8 strips, each with a motor fader, an encoder,
+a small LCD, a meter and the buttons Rec, Solo, Mute and Select) as a mixer for PipeWire. You change what the strips
+do by editing one TOML file. This guide is for an AI agent that does that for a user. It matches the installed
+version of xtouch-daemon; `xtouch-daemon --version` prints it.
+
+## The file
+
+- The file is `~/.config/xtouch-daemon/config.toml`. The commands that read it take another one with `-c FILE`.
+- `xtouch-daemon schema` prints the JSON Schema of every option, with its help text. Read the help of an option
+  there before you use it; don't guess option names.
+- The running daemon loads the file by itself a second or two after it changes. A file with errors is not taken:
+  the daemon keeps running the configuration before.
+- Without a file, the daemon runs the example configuration. `xtouch-daemon init-config` writes it to the file, to
+  start from.
+- Keep drafts and copies in the directory of the file, not in `/tmp`: the daemon and the commands refuse a file in
+  a directory that other users can write to.
+
+## The words
+
+- A **channel** (`[channel.<id>]`) is something a strip can control. Its `type` is `output` (headphones,
+  speakers), `input` (a microphone), `apps` (a group of applications, e.g. every browser), `person` (someone in the
+  voice chat), `homeassistant` (entities in Home Assistant) or `custom` (each part runs a program of the user's).
+- A **slot** is the place of one strip, numbered 1 to 8 from the left. `[slots]` gives each slot a list of
+  candidates, best first: `2 = ["voip if call", "auto"]`. The slot shows the first candidate whose condition holds.
+  A channel shows on one strip at a time.
+- A **pool** hands out members to the slots that name it: `auto` (the next application that plays, and people),
+  `apps` (applications only), `people` (the voice chat), `devices` (outputs without a channel), and pools of the
+  user's own (`[pool.<id>]`).
+- A **state** (`[state.<id>]`) is on or off, e.g. while a call runs or a game plays. A state with `mode = true` is a
+  **mode**: one mode at a time, else `default`. Conditions in slots name states and modes, with `and`, `or`, `not`
+  and `present`.
+- **Presets** like `@browsers`, `@voip` or `@games` stand for lists of application names in `match` and `apps`.
+
+## Before you edit: find out what is there
+
+Run these first; all of them take `--json`:
+
+| Command | What it tells |
+|---|---|
+| `xtouch-daemon check-config --live` | The channels and what each slot shows in each state, the mistakes of the file, and how the file fits this machine: outputs, inputs, cards and profiles it names that aren't there, and the sound devices and applications that no channel takes yet. |
+| `xtouch-daemon list-devices` | The outputs and inputs with their node names (for `device`), the sound cards and their profiles. `--snippet` prints a channel for each, to paste. |
+| `xtouch-daemon list-apps` | The applications that play now, their presets, and where each one goes. |
+| `xtouch-daemon status` | What each strip of the control surface shows now, the mode, the states that are on, and whether the daemon runs the file as it is. |
+| `xtouch-daemon why SLOT` | Why a slot (1 to 8) shows what it shows; `why CHANNEL` tells where a channel is and why. |
+
+An output or input that isn't connected now (Bluetooth headphones that are off) is no mistake: tell the user, and
+ask whether it should stay.
+
+## Ask the user
+
+Ask about what they do, not about options. A newcomer doesn't know the words above. Useful questions:
+
+- Which outputs and inputs do you use: headphones, speakers, Bluetooth headphones, a microphone?
+- Which applications do you want on a strip of their own: a browser, a music player, games, a voice chat?
+- Do you use a voice chat (Mumble, TeamSpeak, Discord)? Should the people in a call get strips?
+- Which strips should always show the same thing, and which may change with what runs?
+- Should something change while you game, are in a call or watch a video?
+- Do you use Home Assistant, and should strips control something there?
+
+## Change the file safely
+
+1. Copy the file next to itself first, e.g. `config.before.toml`. For a bigger change, edit a draft next to it
+   (`config.draft.toml`): the daemon only loads `config.toml`.
+2. Edit the draft (or the file). Change only what the user asked for, and keep their comments.
+3. Check it: `xtouch-daemon check-config -c config.draft.toml --diff config.toml --live`. It fails on a mistake and
+   names its place and line, often with what was likely meant. `--diff` lists the channels and the slots that
+   change, and in which states. Show those changes to the user before the draft replaces the file.
+4. Move the draft over the file. Then run `xtouch-daemon reload`: it waits until the daemon loaded the file and
+   says whether the daemon runs it. Exit code 1 means the file has errors and the daemon runs the configuration
+   before.
+5. Verify with `xtouch-daemon status` or `xtouch-daemon why SLOT` that the strips show what the user wanted.
+
+To test a situation without waiting for it, `xtouch-daemon simulate FILE --state call --playing firefox` shows
+what the 8 slots show then, and `--table` shows every combination.
+
+## Traps
+
+- Labels are at most 7 characters: that is all the LCD of a strip has room for.
+- A pool without a condition (`auto`, `apps`) always has a member for its slot, so a candidate below it never
+  shows. `check-config` lists such candidates under `Notes:`.
+- A channel shows on one strip at a time. When several slots offer it, the slot that lists it higher gets it (on a
+  tie, the left one).
+- Name outputs and inputs by the node names of `list-devices`. A Bluetooth address changes with each pair of
+  headphones: use a wildcard like `bluez_output.*`.
+- The file may hold the `password` of `[mqtt]` or the `token` of `[homeassistant]`. Never repeat them in your answers;
+  `password_file` and `token_file` keep them out of the file.
+- A change of `[mqtt]` needs a restart of the daemon (`systemctl --user restart xtouch-daemon`); a reload doesn't
+  take it.
+- For flicker ("the strip keeps changing"), record with `xtouch-daemon observe LOG` while it happens, then replay
+  it with `xtouch-daemon simulate FILE --replay LOG`: it shows how often each slot changed, and why.
+
+## Learn more
+
+The documentation: https://markusressel.github.io/xtouch-daemon/latest/. The pages
+`configuration/slots/` (channels, states and slots), `configuration/channels/` and `reference/commands/` (every
+command and its `--json`) answer most questions.
