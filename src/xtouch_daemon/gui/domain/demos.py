@@ -345,21 +345,15 @@ def _encoder(strip: Strip) -> tuple[Frame, ...]:
             frames.append(Frame(f"Pushed: back to {reset} %", strip.playing(reset)))
             return tuple(frames)
         case "balance":
-            frames = [
-                Frame("Centered", replace(base, ring=RING_CENTER, ring_mode="boost_cut", text=(strip.label, "center")))
-            ]
+            centered = replace(
+                base, ring=RING_CENTER, ring_mode="boost_cut", ring_center=True, text=(strip.label, "center")
+            )
+            frames = [Frame("Centered", centered)]
             for balance in (0.2, 0.4, 0.6, 1.0):
-                position, end = balance_ring(balance)
-                state = replace(
-                    base,
-                    ring=position,
-                    ring_mode="boost_cut",
-                    ring_center=end,
-                    text=(strip.label, balance_text(balance)),
-                )
-                caption = "all the way, the LEDs at the ends lit" if end else balance_text(balance)
+                position, _ = balance_ring(balance)
+                state = replace(base, ring=position, ring_mode="boost_cut", text=(strip.label, balance_text(balance)))
+                caption = "all the way" if balance == 1.0 else balance_text(balance)
                 frames.append(Frame(f"Turned right: {caption}", state))
-            centered = replace(base, ring=RING_CENTER, ring_mode="boost_cut", text=(strip.label, "center"))
             frames.append(Frame("Pushed: centered", centered))
             return tuple(frames)
         case "pick":

@@ -27,7 +27,7 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class Balance:
-    """An encoder on the balance, in steps of 5 % (as the daemon turns it): the ring as the daemon shows it."""
+    """An encoder on the balance, in steps of 5 % (as the daemon turns it), its ring lit to the ends all the way."""
 
     def __init__(self, steps_per_side: int = 20, ends: bool = True) -> None:
         self.value = 0
@@ -44,7 +44,8 @@ class Balance:
         return balance_ring(self.value / self.side)[0]
 
     def ends(self) -> bool:
-        return self.lights_ends and balance_ring(self.value / self.side)[1]
+        # a ring that lights its ends all the way over (a value whose `push` is its end), unless `ends` is off
+        return self.lights_ends and abs(self.value) == self.side
 
 
 def hand_on(balance: Balance) -> EncoderHand:
