@@ -32,8 +32,8 @@ version of xtouch-daemon; `xtouch-daemon --version` prints it.
   **mode**: one mode at a time, else `default`. Conditions in slots name states and modes, with `and`, `or`, `not`
   and `present`.
 - **Presets** like `@browsers`, `@voip` or `@games` stand for lists of application names in `match` and `apps`.
-  The page `configuration/presets/` of the documentation (below) lists them with their names; `list-apps` shows the
-  presets of each application that plays.
+  `xtouch-daemon presets` lists them with the names they stand for; `xtouch-daemon presets spotify` shows the
+  presets that take Spotify. `list-apps` shows the presets of each application that plays.
 
 ## Before you edit: find out what is there
 

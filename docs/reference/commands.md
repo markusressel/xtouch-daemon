@@ -7,6 +7,7 @@
 | [`xtouch-daemon reload`](#reload) | Loads the configuration file into the running daemon and says whether the daemon runs it. |
 | [`xtouch-daemon init-config`](#init-config) | Writes the example configuration. |
 | [`xtouch-daemon schema`](#schema) | Prints the JSON Schema of the configuration, for editors. |
+| [`xtouch-daemon presets`](#presets) | Lists the presets and the names each one stands for. |
 | [`xtouch-daemon agent-guide`](#agent-guide) | Prints a guide for coding agents that edit the configuration for you. |
 | [`xtouch-daemon list-devices`](#list-devices) | Lists outputs, inputs, and the sound cards with their profiles. |
 | [`xtouch-daemon list-apps`](#list-apps) | Lists the applications that play, and which channel or slot takes each one. |
@@ -29,7 +30,7 @@ Every command takes `-h`/`--help`. `xtouch-daemon -V` (`--version`) shows the ve
 (`xtouch-daemon check-config -c FILE`); the default is `~/.config/xtouch-daemon/config.toml`. Only `run`,
 `check-config`, `list-apps`, `test` and `gui` take it. (`simulate` and `init-config` take the file as an argument.)
 
-`--json` prints JSON instead of text, for scripts and coding agents. `check-config`, `reload`, `list-devices`,
+`--json` prints JSON instead of text, for scripts and coding agents. `check-config`, `reload`, `presets`, `list-devices`,
 `list-apps`, `status`, `mode`, `channel`, `why` and `simulate` take it; see [JSON output](#json-output).
 
 As root, every command except `schema` and `simulate` fails: the daemon and the tools around it run as your user.
@@ -221,6 +222,25 @@ Prints the [JSON Schema](../configuration/index.md#editors-and-ai-assistants) of
 version. Editors with a TOML language server complete the options from it and show their help. `--bridge` prints the
 schema of the [voice chat bridge](voice-chat-bridge.md) instead, for plugins of other voice chat clients.
 
+## `presets`
+
+```shell
+xtouch-daemon presets [SEARCH] [--json]
+```
+
+Lists the [presets](../configuration/presets.md) and the parts of names each one stands for: `streams` in `match`
+and `apps`, `processes` in `processes`. With `SEARCH`, it lists only the presets whose name, description or parts
+contain it, ignoring case. That tells you whether a preset takes an application:
+
+```
+$ xtouch-daemon presets spotify
+@music: Music players
+    streams: spotify, rhythmbox, strawberry, ...
+    processes: spotify, rhythmbox, strawberry, ...
+```
+
+When no preset has it, the command fails and suggests the name itself, e.g. `match = ["spotify"]`.
+
 ## `agent-guide`
 
 ```shell
@@ -345,6 +365,10 @@ The line `Configuration` compares the file with what the daemon runs:
 The fader is in percent of its way up; the meter goes up to 14 and the ring to 11, as on the
 [X-Touch Extender](hardware.md). When the GUI runs the test, shows a situation of Simulate or previews a
 configuration, a line says so: the strips show that, not the slots of the file. It needs the running daemon.
+
+A pool can have more members than slots. Then the last line names those that wait, e.g.
+`No free slot of the pool devices for: alsa_input.usb-webcam (each slot that names devices shows something else)`.
+Nothing is wrong: each one comes onto a slot of the pool when that slot is free.
 
 ## `mode`
 
@@ -483,6 +507,7 @@ With `--json`, a command prints one JSON object instead of its text. The keys:
 | Command | Keys |
 |---|---|
 | `check-config` | `file` (`null` without a file), `valid`, `channels` (per channel its `type`, `description` and `targets`), `outcomes` (every combination, also without `--all`: its `label`, `mode`, the states `on`, the `flipped` channels and pools, and what the `slots` show), `notes`. With `--diff`: `diff` with the file it compares `against`, the `channels` `added`, `removed` and `changed`, and the `outcomes` that changed (each with `label`, `mode`, `on`, `flipped`, what the slots showed `before` and show `after`, `null` for a situation one of the files doesn't have, and the numbers of the `slots` that changed). With `--live`: `live`, per finding its `kind` (`no_device`, `no_card`, `no_profile`, `device_without_channel`, `app_without_channel`), `message` and `channel` (`null` for an output, input or application without one). A configuration with a mistake prints `valid: false` and the `error`, and exits with 1. |
+| `presets` | `presets`: per preset its `preset` (`@music`), `description`, `streams` and `processes` (`null` where it can't be used) and `note`. |
 | `reload` | `file`, `running` (whether the daemon runs the file now), `loaded` (whether it loaded it just now) and the `error` (`null` while it runs the file). |
 | `list-devices` | `outputs` and `inputs` (each with `name`, `description`, `default`, `volume`, `muted`, `running`, `card`, and the `boost` in dB, `null` without one), `cards` (`name`, `description`, the active `profile`, `profiles`). |
 | `list-apps` | `apps`: per application its `app`, `alias`, `binary`, `presets`, `volume`, `muted`, `paused` and where it `goes_to`. |

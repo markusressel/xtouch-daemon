@@ -4,6 +4,7 @@ why line of the GUI and `xtouch-daemon why`.
 """
 
 import time
+from collections.abc import Iterable
 
 from xtouch_daemon.live.messages import HoldReason, HoldView, Pending, SlotsState, SlotView
 from xtouch_daemon.slots.model import APPS, AUTO, DEVICES, PEOPLE
@@ -102,6 +103,15 @@ def member_name(member: str) -> str:
     """A member of a pool by its name: `app:Spotify` is `Spotify`, `person:Alice` `Alice`."""
     kind, _, named = member.partition(":")
     return named if kind in ("app", "person", "device") and named else member
+
+
+def waiting_text(pool: str, members: Iterable[str]) -> str:
+    """
+    What `status` and `simulate` say about the members of a pool that have no slot: every slot that names the pool
+    shows something already (e.g. three inputs without a channel and one slot of `devices`). Nothing is wrong then.
+    """
+    names = ", ".join(member_name(member) for member in members)
+    return f"No free slot of the pool {pool} for: {names} (each slot that names {pool} shows something else)"
 
 
 def why(slots: SlotsState, target: str) -> str:

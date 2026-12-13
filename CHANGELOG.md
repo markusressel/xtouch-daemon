@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   shows something else, with the situations in which it does.
 - `check-config --live` checks the file against this machine: outputs, inputs, cards and profiles that it names and
   that aren't there (with the name it likely means), and the outputs, inputs and applications that no channel takes.
+- `xtouch-daemon presets [SEARCH]` lists the presets and the names each one stands for; `presets spotify` shows
+  the presets that take Spotify.
 - `xtouch-daemon reload` loads the file into the running daemon and says whether the daemon runs it, or prints its
   errors (exit code 1). `status` tells it too, in the new line `Configuration` (`config` with `--json`).
 - The mixer: a click on the icon of an application plays or pauses its media player (MPRIS), also on a row that
@@ -24,6 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `status` and `simulate` explain the members of a pool that wait for a slot: `No free slot of the pool devices
+  for: ... (each slot that names devices shows something else)`, instead of `Waiting for a slot of devices: ...`.
 - A `custom` channel with a fader and an encoder of its own shows the encoder's value on the second line of the LCD
   for a moment when you turn or push the encoder, e.g. the gamma of a screen next to its brightness, as the balance
   shows on audio channels. Before, only a channel with `lcd` did.

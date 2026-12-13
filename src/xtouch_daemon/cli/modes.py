@@ -27,7 +27,7 @@ from xtouch_daemon.live.messages import (
     meter_now,
     text_hash,
 )
-from xtouch_daemon.slots.why import member_name, where
+from xtouch_daemon.slots.why import member_name, waiting_text, where
 from xtouch_daemon.slots.why import why as explain
 from xtouch_daemon.system import instance
 
@@ -354,7 +354,7 @@ def status(as_json: bool) -> None:
         for control, what in (strip.controls or {}).items():
             click.echo(f"    {control}: {what}")
     for pool, members in (slots.waiting if slots is not None else {}).items():
-        click.echo(f"Waiting for a slot of {pool}: {', '.join(members)}")
+        click.echo(waiting_text(pool, members))
 
 
 def where_shown(channel: str | None, pool: str | None, member: str | None) -> str:

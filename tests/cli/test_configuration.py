@@ -208,3 +208,12 @@ def test_the_agent_guide_names_only_commands_and_options_there_are() -> None:
         options = {option for param in command.params for option in getattr(param, "opts", ())}
         for option in re.findall(r"(?<!\S)--?[a-z][a-z-]*", args):
             assert option in options, f"{name} {option}"
+
+
+def test_presets_finds_the_presets_that_take_an_application() -> None:
+    assert invoke("presets", "Spotify").output.splitlines()[0] == "@music: Music players"
+    data = json.loads(invoke("presets", "@browsers", "--json").output)
+    assert [preset["preset"] for preset in data["presets"]] == ["@browsers"]
+    result = CliRunner().invoke(cli.main, ["presets", "my-own-app"])
+    assert result.exit_code == 1
+    assert 'match = ["my-own-app"]' in result.output
