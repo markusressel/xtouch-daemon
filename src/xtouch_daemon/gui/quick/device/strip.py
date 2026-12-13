@@ -172,7 +172,7 @@ class Hover:
 HOVER_TIPS = {
     "knob": "Encoder: drag or turn the wheel to turn it, click to push it, hold to hold it down",
     "led": "Click: the encoder turns until the ring lights this LED. Hold: it turns on with the mouse",
-    "ends": "Click: the encoder turns all the way, until the LEDs at both ends light (or as far as it goes)",
+    "ends": "Click: the encoder turns all the way, as far as it goes",
     "button": "Click to press, hold to hold it down",
     "fader": "Drag the fader; with Alt it moves without a touch, as the device moves it by itself",
 }

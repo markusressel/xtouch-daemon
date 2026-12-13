@@ -43,6 +43,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The two LEDs at the ends of the ring of a `balance` encoder light while the balance is exactly centered, its
+  default, instead of all the way to one side (the outermost position still means all the way over). The two LEDs
+  mean "at the default" now, as on a `custom` encoder at `push`.
 - A loudness filter or a boost that ends, or whose program can't start, starts again after 2 s, then up to 60 s
   between tries, instead of every 2 s forever, or never after a failed start. Each is in the status line and the
   metrics like the other parts of the daemon.

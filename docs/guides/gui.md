@@ -209,7 +209,7 @@ A bar above the drawing switches what the mouse does on it:
     | ![Fader](../images/controls/fader.png){ .xt-icon } Fader | Press to touch it, drag to move it, release to let go. The fader of the control surface follows at once. Alt-drag moves it without a touch, as the motor does. |
     | ![Select](../images/controls/select.png){ .xt-icon } Button | Held while the mouse button is down. |
     | ![Encoder](../images/controls/encoder.png){ .xt-icon } Encoder | The wheel turns it, and so does a drag on the knob or the ring (up or right is clockwise). A click on the knob pushes it; holding the knob still holds it down. |
-    | ![Encoder](../images/controls/encoder.png){ .xt-icon } LED of the ring | A click turns the encoder step by step until the ring lights that LED. The LEDs at the two ends mean "all the way": it turns until they light, e.g. the balance at 100 %, or as far as it goes. Holding an LED still turns the encoder with the mouse; a drag that starts on an LED turns it like a drag on the knob. |
+    | ![Encoder](../images/controls/encoder.png){ .xt-icon } LED of the ring | A click turns the encoder step by step until the ring lights that LED. A click on one of the two LEDs at the ends turns it all the way, as far as it goes. Holding an LED still turns the encoder with the mouse; a drag that starts on an LED turns it like a drag on the knob. |
 
     What the mouse can take glows under it, and its tooltip says what a click, a drag and a hold do. With a running
     daemon, the first line of the tooltip also says what the control does on that strip right now, e.g. "Turn: the
@@ -218,7 +218,7 @@ A bar above the drawing switches what the mouse does on it:
     nothing at the moment says so, e.g. "Rec does nothing right now.": what it does changes with what the strip
     shows, e.g. once an application plays on it. While a drag turns the encoder, a pointer on the knob points at
     the LED where the lit part of the ring ends (the balance, the volume): it goes where the value goes, at the top for
-    a centered balance. At 100 % it points at an LED of the ends, and the drag turns nothing further. On a ring that
+    a centered balance. At 100 % it points at the last LED of the arc. On a ring that
     shows no value, ticks around the knob show the steps of the encoder, and the pointer passes one per step.
 
 Play works on the [virtual device](#the-virtual-device) the window hosts, and on the control surface of a running daemon, which
