@@ -39,6 +39,6 @@ def not_as_root(command: click.Command) -> click.Command:
         refuse_root()
         return callback(*args, **kwargs)
 
-    guarded.refuses_root = True  # pyright: ignore[reportFunctionMemberAccess]
+    guarded.__dict__["refuses_root"] = True
     command.callback = guarded
     return command
