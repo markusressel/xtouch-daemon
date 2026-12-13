@@ -179,8 +179,12 @@ def test_night_turns_screams_down_with_its_compressor() -> None:
     assert values["comp:al"] == pytest.approx(0.501187, abs=1e-6)
     assert values["comp:cr"] == 6.0
     assert values["ag:level"] == -10.0
-    # a threshold over full scale is full scale
+    # a threshold over full scale is full scale, one under the compressor's lowest (-60 dB) its lowest
     assert controls("night", NightConfig(level=-2.0, compress_above=6.0))["comp:al"] == 1.0
+    assert controls("night", NightConfig(level=-40.0, compress_above=-24.0))["comp:al"] == pytest.approx(0.001)
+    # the makeup goes with the compression: 2 dB at the default ratio, none at a ratio of 1
+    assert controls("night", NightConfig())["comp:mk"] == pytest.approx(10 ** (2 / 20))
+    assert controls("night", NightConfig(compress_ratio=1.0))["comp:mk"] == 1.0
 
 
 def test_the_other_profiles_pass_through_the_compressor_as_they_are() -> None:
@@ -199,4 +203,8 @@ async def test_rec_steps_through_the_profiles_of_the_channel(bin: Path, backend:
     # a profile set from elsewhere (the mixer) that is not among them: the first next
     loudness.set_profile("browser", "music")
     assert loudness.next_profile("browser") == "movies"
+    # a reload whose list leaves out the profile it plays: the configured one
+    assert loudness.next_profile("browser") == "night"
+    loudness.want({"browser": Wanted("Browser", True, "movies", ("music", "movies"))})
+    assert loudness.profile("browser") == "movies"
     await loudness.close()

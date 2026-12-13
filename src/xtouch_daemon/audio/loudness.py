@@ -88,9 +88,14 @@ sound.
 """
 MAKEUP = 2.0
 """
-Decibels the compressor of `night` turns everything up by after it: as much as it turns the dialog down, measured, so
-a switch between `movies` and `night` keeps the dialog as loud.
+Decibels the compressor of `night` turns everything up by after it, at a ratio of `MAKEUP_RATIO`: as much as it turns
+the dialog down, measured, so a switch between `movies` and `night` keeps the dialog as loud. Other ratios scale it by
+1 - 1/ratio (none at 1).
 """
+MAKEUP_RATIO = 8.0
+"""The ratio `MAKEUP` was measured at (the default of `compress_ratio`)."""
+THRESHOLD_MIN = -60.0
+"""The lowest threshold of the compressor, in dBFS (its `al` takes 0.001 at least)."""
 COMPRESSOR_OFF: dict[str, float] = {"al": 1.0, "cr": 1.0, "mk": 1.0}
 """
 The threshold (`al`, 0 dBFS), ratio (`cr`) and makeup gain (`mk`) of the compressor in a profile without it: a ratio
@@ -124,8 +129,10 @@ def compressor(settings: LoudnessProfileConfig) -> dict[str, float]:
     """
     if not isinstance(settings, NightConfig):
         return {**COMPRESSING, **COMPRESSOR_OFF}
-    threshold = min(settings.level + settings.compress_above, 0.0)
-    return {**COMPRESSING, "al": 10 ** (threshold / 20), "cr": settings.compress_ratio, "mk": 10 ** (MAKEUP / 20)}
+    threshold = min(max(settings.level + settings.compress_above, THRESHOLD_MIN), 0.0)
+    # what the compressor takes off a sound over the threshold grows with 1 - 1/ratio: none at a ratio of 1
+    makeup = MAKEUP * (1 - 1 / settings.compress_ratio) / (1 - 1 / MAKEUP_RATIO)
+    return {**COMPRESSING, "al": 10 ** (threshold / 20), "cr": settings.compress_ratio, "mk": 10 ** (makeup / 20)}
 
 
 def controls(profile: Profile, settings: LoudnessProfileConfig) -> dict[str, float]:
@@ -365,7 +372,9 @@ class LoudnessFilters(Filters[str]):
                 use = kept if kept is not None and kept.configured == (wanted.on, wanted.profile) else None
                 self._configured[channel], self._configured_on[channel] = wanted.profile, wanted.on
                 self._enabled[channel] = use.on if use is not None else wanted.on
-                self._profiles[channel] = use.profile if use is not None else wanted.profile
+                # a profile switched by hand that is no longer among the channel's: the configured one
+                kept_profile = use.profile if use is not None and use.profile in wanted.profiles else None
+                self._profiles[channel] = kept_profile or wanted.profile
                 self._descriptions[channel] = wanted.description
                 self._launch(channel)
                 continue
@@ -374,7 +383,7 @@ class LoudnessFilters(Filters[str]):
             self._configured[channel], self._configured_on[channel] = wanted.profile, wanted.on
             if changed_on and self.is_on(channel) != wanted.on:
                 self.toggle(channel)
-            if changed_profile:
+            if changed_profile or self.profile(channel) not in wanted.profiles:
                 self.set_profile(channel, wanted.profile)
             else:
                 self._apply(channel)

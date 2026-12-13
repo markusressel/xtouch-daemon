@@ -17,6 +17,7 @@ import json
 import math
 import re
 import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -152,6 +153,14 @@ def stats(reference: Sequence[float], values: Sequence[float]) -> Stats:
     return Stats(dialog, loudest(values, dialog), max(audible(values)) - dialog, quiet, quiet_end)
 
 
+def named_stats(name: str, reference: Sequence[float], values: Sequence[float]) -> Stats:
+    """`stats()`, or an exit that names the variant whose sound has nothing to measure (silent, empty, misaligned)."""
+    try:
+        return stats(reference, values)
+    except (statistics.StatisticsError, ValueError) as e:
+        raise SystemExit(f"{name}: nothing to measure, the sound is silent or empty where the input plays ({e})") from e
+
+
 def pick_excerpts(values: Sequence[float], bursts: int) -> list[tuple[float, float]]:
     """
     Seconds (start, end) of the excerpts of `--auto`: the loudest bursts, each with 10 s before (the filter settles on
@@ -260,18 +269,33 @@ def stream_ids(kind: str, node_name: str) -> list[int]:
 
 @contextmanager
 def null_sink(name: str) -> Iterator[str]:
-    """A null sink of its own, at 100 % and unmuted, unloaded at the end."""
-    module = run(
-        "pactl", "load-module", "module-null-sink", f"sink_name={name}",
-        f"sink_properties=device.description={name}",
-    ).strip()  # fmt: skip
+    """
+    A null sink of its own, at 100 % and unmuted, unloaded at the end: also when the load is interrupted, then found
+    by its name.
+    """
+    module: str | None = None
     try:
+        module = run(
+            "pactl", "load-module", "module-null-sink", f"sink_name={name}",
+            f"sink_properties=device.description={name}",
+        ).strip()  # fmt: skip
         wait_for(name, lambda: any(sink["name"] == name for sink in sinks()))
         run("pactl", "set-sink-volume", name, "100%")
         run("pactl", "set-sink-mute", name, "0")
         yield name
     finally:
-        subprocess.run(["pactl", "unload-module", module], check=False)
+        for found in [module] if module else modules_of(name):
+            subprocess.run(["pactl", "unload-module", found], check=False)
+
+
+def modules_of(sink: str) -> list[str]:
+    """The indexes of the null sink modules that made a sink of this name."""
+    loaded = json.loads(run("pactl", "-f", "json", "list", "modules"))
+    return [
+        str(entry["index"])
+        for entry in loaded
+        if entry.get("name") == "module-null-sink" and f"sink_name={sink}" in str(entry.get("argument", ""))
+    ]
 
 
 @contextmanager
@@ -370,7 +394,19 @@ def table(rows: Sequence[tuple[str, Stats]]) -> str:
     return "\n".join(lines)
 
 
+def _exit(signum: int, _frame: object) -> None:
+    """
+    A SIGTERM or SIGHUP ends the lab as Ctrl+C does: through the `finally` blocks that clean up. Another one meanwhile
+    (e.g. from `uv run` and from `kill` both) is ignored, so it doesn't cut the cleanup short.
+    """
+    for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(number, signal.SIG_IGN)
+    raise SystemExit(128 + signum)
+
+
 def main(argv: Sequence[str] | None = None) -> None:
+    signal.signal(signal.SIGTERM, _exit)
+    signal.signal(signal.SIGHUP, _exit)
     parser = argparse.ArgumentParser(
         description="Plays an audio file through the daemon's loudness filter in several variants at once and "
         "compares what comes out with what goes in: the dialog (LUFS), the loudest 3 %% and the loudest moment over "
@@ -423,11 +459,13 @@ def main(argv: Sequence[str] | None = None) -> None:
                 "-ac", "2", "-c:a", "pcm_f32le", str(clip))  # fmt: skip
         reference = momentary(clip)
         recordings = record(clip, variants, directory)
-        rows = [("input", stats(reference, reference))]
+        rows = [("input", named_stats("the input", reference, reference))]
         for chosen, path in zip(variants, recordings, strict=True):
             values = momentary(path)
+            if len(audible(values)) < 10:
+                raise SystemExit(f"{chosen.name}: the recording {path} is silent or empty: did its filter start?")
             lag = align(reference, values, max_lag=min(len(values) - 1, round(10 / STEP)))
-            rows.append((chosen.name, stats(reference, values[lag:])))
+            rows.append((chosen.name, named_stats(chosen.name, reference, values[lag:])))
             print(f"{chosen.name}: the recording starts {lag * STEP:.1f} s before the playback", file=sys.stderr)
         print(table(rows))
     finally:

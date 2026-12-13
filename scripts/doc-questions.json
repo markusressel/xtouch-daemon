@@ -690,7 +690,7 @@
       "night has the Autogain of movies and a compressor after it; compress_above (default -9) and compress_ratio (default 8) only in [loudness.night]",
       "loudness_profiles lists the profiles the action loudness_profile switches through, by default all four; loudness_profile must be one of them",
       "a switch between profiles changes controls of the running filter, without a gap",
-      "night turns everything up by 2 dB after the compressor, so the dialog is as loud as with movies"
+      "night turns everything up by 2 dB after the compressor (at ratio 8; scaled by 1 - 1/ratio, none at 1), so the dialog is as loud as with movies"
     ],
     "code": [
       "src/xtouch_daemon/config/loudness.py",

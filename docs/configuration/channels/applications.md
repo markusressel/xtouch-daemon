@@ -162,7 +162,8 @@ peak_cap = 3       # explosions go down sooner
 | `compress_ratio` | | | | 8 | Only `night`: how hard the compressor turns down what is over `compress_above`. 8 turns 8 dB over it into 1 dB, 1 turns nothing down. |
 
 `night` turns everything up by 2 dB after its compressor, as much as the compressor turns the dialog down, so the
-dialog plays as loud as with `movies`.
+dialog plays as loud as with `movies`. With another `compress_ratio` it turns up less or more, along with the
+compressor: with a ratio of 1, it turns nothing down and nothing up.
 
 A reload of the configuration sets the new values on the running filters, without a gap in the sound.
 
