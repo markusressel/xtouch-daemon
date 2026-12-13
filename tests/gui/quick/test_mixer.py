@@ -14,7 +14,7 @@ from pytestqt.qtbot import QtBot
 
 from tests.support.gui import FakeLiveDaemon, strip_state
 from tests.support.quick import MOUSE, Ui
-from xtouch_daemon.audio.model import AudioState, Device, Direction, Port, Stream
+from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Port, Profile, Stream
 from xtouch_daemon.gui.domain import boost_file
 from xtouch_daemon.gui.domain.mixer import DaemonView, Section
 from xtouch_daemon.gui.domain.tokens import Motion
@@ -39,6 +39,7 @@ AUDIO = AudioState(
         ),
     ),
     streams=(Stream(1, "Firefox", "firefox", 72, False, False, 0.0, sink="speaker", media="YouTube"),),
+    cards=(Card("onboard", "analog", (Profile("analog", "Analog Stereo"), Profile("hdmi", "HDMI"))),),
     default_output="speaker",
 )
 
@@ -208,6 +209,7 @@ def test_a_custom_channel_sets_its_value_and_presses_its_buttons_through_the_dae
         value_min=0.3,
         value_max=1.0,
         value_text="79%",
+        value_format="{value:.0%}",
         level=0.5,
         buttons=(ButtonView("mute", "Runs a program of your own.", "on", "Black"),),
     )
@@ -217,6 +219,8 @@ def test_a_custom_channel_sets_its_value_and_presses_its_buttons_through_the_dae
     row = ui.item("strip_c:screen")
     assert ui.value(row, "row")["volume"] == 70  # of its range
     assert inside(row, "volume").property("text") == "79%"
+    # its bar writes a place in its own units and format, not a volume in decibels: half of 0.3 to 1.0
+    assert inside(row, "slider").property("scale").text(50.0) == "65%"
     assert mixer.levels["c:screen"] > 0
     mixer.setVolume("c:screen", 50)
     ui.wait_until(lambda: Act("channel:screen", "value", {"value": 0.65}) in live_daemon.requests)
@@ -249,7 +253,8 @@ def test_with_channels_their_streams_stand_under_them_fold_and_the_mouse_dims_th
     assert inside(held, "hold_badge").property("text").startswith("Ended · ")
 
     ui.click(inside(channel, "fold"))
-    ui.wait_until(lambda: ui.grab() is not None and ui.find("strip_a:Firefox") is None)
+    # the model, not the item: without motion a ListView may keep the delegate of a row that went
+    assert "a:Firefox" not in ui.app.strips.keys()  # noqa: SIM118  # pyright: ignore[reportAttributeAccessIssue]
     assert "browser" in Mixer(MixerDeps(None, Path("/nonexistent"))).settings.folded
 
 
@@ -282,6 +287,10 @@ def test_a_dropped_stream_plays_there_the_details_change_the_output_and_a_folded
     ui.wait_until(lambda: ("set_device_balance", (Direction.OUTPUT, "speaker", -1.0)) in sound.calls)
     mixer.pickIndex("o:speaker", "port", 1)
     ui.wait_until(lambda: ("set_device_port", (Direction.OUTPUT, "speaker", "phones")) in sound.calls)
+    # the sound cards: the last section, a row per card, whose dropdown switches its profile
+    assert inside(ui.item("strip_k:onboard"), "profile").property("currentIndex") == 0
+    mixer.pickIndex("k:onboard", "profile", 1)
+    ui.wait_until(lambda: ("set_card_profile", ("onboard", "hdmi")) in sound.calls)
     # its boost, saved in the file also without a daemon, which the details say
     assert ui.item("boost").property("value") == 0
     assert ui.item("boost_note").property("visible")
@@ -303,15 +312,16 @@ def test_a_stream_that_went_stays_a_while_and_its_next_stream_gets_the_mute_set_
     ui = make_mixer(sound)
     ui.item("strip_s:1")
 
-    sound.push(AudioState(outputs=AUDIO.outputs, default_output="speaker"))
+    sound.push(replace(AUDIO, streams=()))
     row = ui.item("strip_a:Firefox")
     assert inside(row, "hold_badge").property("text").startswith("Ended · ")
     ui.click(inside(row, "mute"))
 
-    sound.push(AudioState(outputs=AUDIO.outputs, streams=(Stream(2, "Firefox", "firefox", 72, False, False),)))
+    sound.push(replace(AUDIO, streams=(Stream(2, "Firefox", "firefox", 72, False, False),)))
     ui.wait_until(lambda: ("set_stream_mute", (2, True)) in sound.calls)
     ui.item("strip_s:2")
-    assert ui.find("strip_a:Firefox") is None
+    # the model, not the item: without motion a ListView may keep the delegate of a row that went
+    assert "a:Firefox" not in ui.app.strips.keys()  # noqa: SIM118  # pyright: ignore[reportAttributeAccessIssue]
 
 
 def test_outputs_that_change_channel_or_come_back_while_rows_move_stay_whole(
@@ -341,7 +351,7 @@ def test_outputs_that_change_channel_or_come_back_while_rows_move_stay_whole(
     ui.qtbot.wait(Motion.RESIZE * 3)
 
     keys = [key for key, row in mixer._strips.rows if not row["header"]]  # pyright: ignore[reportPrivateUsage]
-    assert keys == ["c:main", "o:speaker", "s:1", "o:buds"]
+    assert keys == ["c:main", "o:speaker", "s:1", "o:buds", "k:onboard"]
     for key in keys:
         holder = ui.item(f"strip_{key}").parentItem().parentItem()  # pyright: ignore[reportOptionalMemberAccess]
         assert (holder.opacity(), holder.height() > 0) == (1.0, True), key

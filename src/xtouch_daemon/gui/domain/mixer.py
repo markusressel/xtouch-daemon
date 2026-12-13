@@ -1,12 +1,12 @@
 """
 The mixer (`xtouch-mixer`), without Qt: what each strip of the mixer shows (`mixer_strips`), joining the sound server
 (`AudioState`, read by the mixer itself) with what the running daemon tells (`DaemonView`, from its live view: the
-channels, their choices and even loudness, and which strip of the control surface shows what), and the cards
-(`card_rows`).
+channels, their choices and even loudness, and which strip of the control surface shows what).
 
 A strip of the mixer is a row with the parts of a strip of the device: an LCD in a color, a fader with its meter, Mute,
 buttons. The sections are
-the daemon's channels (only while it runs), the applications that play, those that record, the outputs and the inputs.
+the daemon's channels (only while it runs), the applications that play, those that record, the outputs, the inputs,
+and the sound cards with their profiles (`card_rows`).
 A stream that a channel takes gets the color of that channel; a strip that the control surface shows right now gets
 its number ("on strip 3").
 
@@ -22,6 +22,7 @@ from typing import Any
 
 from xtouch_daemon.audio.loudness import sink_name
 from xtouch_daemon.audio.model import AudioFormat, AudioState, Card, Device, Direction, Stream
+from xtouch_daemon.config.bindings import format_value
 from xtouch_daemon.config.values import HideStreams
 from xtouch_daemon.gui.domain.boost_file import Keys, decibels_of
 from xtouch_daemon.gui.domain.mixer_holds import Held
@@ -46,6 +47,7 @@ class Section(StrEnum):
     RECORDING = "recording"
     OUTPUTS = "outputs"
     INPUTS = "inputs"
+    CARDS = "cards"
 
 
 SECTION_TITLES = {
@@ -54,6 +56,7 @@ SECTION_TITLES = {
     Section.RECORDING: "Recording",
     Section.OUTPUTS: "Outputs",
     Section.INPUTS: "Inputs",
+    Section.CARDS: "Sound cards",
 }
 SECTION_TIPS = {
     Section.CHANNELS: "The channels of the daemon: what the strips of the control surface control",
@@ -61,6 +64,7 @@ SECTION_TIPS = {
     Section.RECORDING: "The applications that record",
     Section.OUTPUTS: "Headphones, speakers and other outputs",
     Section.INPUTS: "Microphones and other inputs",
+    Section.CARDS: "The sound cards and their profiles: which outputs and inputs each card has",
 }
 EMPTY = {
     Section.CHANNELS: "No channel with a volume",
@@ -68,6 +72,7 @@ EMPTY = {
     Section.RECORDING: "Nothing records",
     Section.OUTPUTS: "No output",
     Section.INPUTS: "No input",
+    Section.CARDS: "No sound card",
 }
 """What a section says while it has no strips."""
 OTHER_TITLES = {
@@ -106,8 +111,14 @@ COLORS = {
     Section.RECORDING: "magenta",
     Section.OUTPUTS: "blue",
     Section.INPUTS: "red",
+    Section.CARDS: "white",
 }
 """The backlight of a strip that no channel takes, by its section (names of `tokens.LCD_COLORS`)."""
+APART = frozenset({Section.CARDS})
+"""
+The sections of settings, not volumes, that the list sets apart: more room and a line across the list over their
+heading (`apart`). Empty: they look like the other sections.
+"""
 
 
 # -- the daemon -----------------------------------------------------------------------------------------------------
@@ -267,6 +278,7 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "unavailable": False,
         "custom": False,
         "valueText": "",
+        "valueFormat": "",
         "valueMin": 0.0,
         "valueMax": 1.0,
         "level": -1.0,
@@ -287,6 +299,8 @@ def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, 
         "boostNote": "",
         "boostTip": "",
         "routePinned": False,
+        "card": False,
+        "apart": False,
     }
     strip.update(values)
     return strip
@@ -716,6 +730,7 @@ def _custom_strip(channel: ChannelView, daemon: DaemonView) -> dict[str, Any]:
         channel=channel.id,
         custom=True,
         valueText=channel.value_text,
+        valueFormat=channel.value_format,
         valueMin=channel.value_min,
         valueMax=channel.value_max,
         level=channel.level if channel.level is not None else -1.0,
@@ -741,6 +756,20 @@ def decibel_text(percent: float) -> str:
     return ("0.0" if text in ("+0.0", "−0.0") else text) + " dB"
 
 
+def custom_text(percent: float, row: Mapping[str, Any]) -> str:
+    """
+    The value of a custom channel's row at `percent` of its bar, as its `format` writes it: `0.3` to `1.0` at 50 %
+    with `{value:.0%}` is `65%`. Without a format (an older daemon) the value it tells now; never decibels.
+    """
+    if not row["valueFormat"]:
+        return str(row["valueText"])
+    value = row["valueMin"] + percent / 100 * (row["valueMax"] - row["valueMin"])
+    try:
+        return format_value(row["valueFormat"], value)
+    except ValueError, KeyError, IndexError:
+        return str(row["valueText"])
+
+
 def volume_text(percent: float) -> str:
     """A volume as the mixer writes it: percent, and its decibels (`decibel_text`), e.g. `65 % · −11.2 dB`."""
     return f"{max(0, round(percent))} % · {decibel_text(percent)}"
@@ -760,6 +789,7 @@ def _header(section: Section, count: int, collapsed: bool, summary: str) -> dict
     return {
         **_finish(_strip(section, SECTION_TITLES[section], ""), False, True),
         "header": True,
+        "apart": section in APART,
         "count": count,
         "empty": "" if count else EMPTY[section],
         "collapsed": collapsed and count > 0,
@@ -881,9 +911,10 @@ def mixer_strips(  # noqa: PLR0913  # the state of the mixer's view, one argumen
 ) -> list[tuple[str, dict[str, Any]]]:
     """
     The strips, in order, each with a stable key: `c:` a channel, `s:` a stream, `a:` an application the mixer holds
-    after its stream went (`held`), `r:` a recording, `o:`/`i:` an output or input. A section starts with a header
-    (`h:<section>`); an empty one says so (`empty`), a folded one (`collapsed`) has no strips under it, and says what it
-    has in one line (`summary`). The strips of `expanded` show their details.
+    after its stream went (`held`), `r:` a recording, `o:`/`i:` an output or input, `k:` a sound card (the last
+    section). A section starts with a header (`h:<section>`); an empty one says so (`empty`), a folded one
+    (`collapsed`) has no strips under it, and says what it has in one line (`summary`). The strips of `expanded` show
+    their details.
 
     While the daemon has channels, they are a tree: under each channel the rows it holds (`tree`: `child`, the last one
     `last`; a channel with rows under it `parent`), playback first, then recording, its output and input; a channel of
@@ -923,6 +954,8 @@ def mixer_strips(  # noqa: PLR0913  # the state of the mixer's view, one argumen
         sections = [(section, strips, SECTION_TITLES[section], EMPTY[section]) for section, strips in kinds]
         if daemon is not None:
             sections.insert(0, (Section.CHANNELS, [], SECTION_TITLES[Section.CHANNELS], EMPTY[Section.CHANNELS]))
+    # the sound cards last: set up once, rarely changed
+    sections.append((Section.CARDS, card_rows(audio), SECTION_TITLES[Section.CARDS], EMPTY[Section.CARDS]))
     for section, strips, title, empty in sections:
         folded_section = section in collapsed
         # the channels count themselves, not the rows under them
@@ -1160,20 +1193,34 @@ def _linked(rows: list[tuple[str, dict[str, Any]]]) -> list[tuple[str, dict[str,
 
 
 def card_rows(audio: AudioState) -> list[tuple[str, dict[str, Any]]]:
-    """The sound cards with their profiles: `k:<card>`."""
+    """
+    The rows of the section Sound cards (`card`), `k:<card>`: its outputs and inputs in the profile it is in now, and
+    its profiles to choose from (`pick` "profile").
+    """
     rows = []
     for card in audio.cards:
         profiles, profile = _profiles(card)
-        devices = [d.description for d in (*audio.outputs, *audio.inputs) if d.card == card.name]
+        title = card.description or card.name
+        # a device named as its card (one output of a Bluetooth headset): by what it is, not the title again
+        devices = [
+            d.description if d.description != title else d.direction.value.capitalize()
+            for d in (*audio.outputs, *audio.inputs)
+            if d.card == card.name
+        ]
         rows.append(
             (
                 f"k:{card.name}",
-                {
-                    "title": card.description or card.name,
-                    "detail": ", ".join(devices) if devices else "No output or input in this profile",
-                    "profiles": profiles,
-                    "profile": profile,
-                },
+                _strip(
+                    Section.CARDS,
+                    title,
+                    "expansion-card-variant",
+                    subtitle=" · ".join(dict.fromkeys(devices)) if devices else "No output or input in this profile",
+                    hasVolume=False,
+                    profiles=profiles,
+                    profile=profile,
+                    card=True,
+                    tip=f"{title}: its profile decides which outputs and inputs it has",
+                ),
             )
         )
     return rows

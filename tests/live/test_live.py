@@ -235,6 +235,7 @@ def test_a_snapshot_goes_through_a_line(surface: RecordingSurface):
         value=0.7,
         value_min=0.3,
         value_text="70%",
+        value_format="{value:.0%}",
         level=0.7,
         buttons=(ButtonView("mute", "x", label="Black"),),
     )

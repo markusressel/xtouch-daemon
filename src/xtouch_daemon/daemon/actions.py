@@ -286,6 +286,7 @@ def _custom(strip: CustomStrip) -> dict[str, Any]:
         "value_min": bound.low if bound is not None else 0.0,
         "value_max": bound.high if bound is not None else 1.0,
         "value_text": bound.text() if bound is not None else "",
+        "value_format": bound.binding.format if bound is not None else "",
         "level": strip.level(),
         "buttons": tuple(
             # the tip says what it does; its name is apart
