@@ -229,8 +229,10 @@ Item {
                     id: volumeBar
                     objectName: "slider"
                     anchors.fill: parent
-                    // where it ends: 150 %, 100 % without volumes above it, or the channel's own end
-                    scale: line.mixer.scaleFor(line.row.minVolume, line.row.maxVolume, line.row.scaleEnd)
+                    // where it ends: 150 %, 100 % without volumes above it, or the channel's own end; a custom channel's
+                    // bar is its value in percent of its range, written in its own units
+                    scale: line.row.custom ? line.mixer.customScale(line.key)
+                        : line.mixer.scaleFor(line.row.minVolume, line.row.maxVolume, line.row.scaleEnd)
                     enabled: line.row.hasVolume
                     value: line.row.volume
                     hue: line.hue
@@ -263,8 +265,10 @@ Item {
                     objectName: "volume"
                     width: parent.width
                     horizontalAlignment: Text.AlignRight
-                    // a custom channel: its value as its format writes it
-                    text: !line.row.hasVolume ? "" : line.row.custom ? line.row.valueText : Math.round(volumeBar.shown) + " %"
+                    // a custom channel: its value as its format writes it, where the drag is during one
+                    text: !line.row.hasVolume ? ""
+                        : line.row.custom ? (volumeBar.dragging ? volumeBar.scale.text(volumeBar.shown) : line.row.valueText)
+                        : Math.round(volumeBar.shown) + " %"
                     color: line.row.muted ? Theme.colors.text_muted : Theme.colors.text
                 }
                 Label {

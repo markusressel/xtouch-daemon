@@ -1,5 +1,5 @@
 // The bar under the mixer, calm so the rows come first: what went wrong last, and the view: the zoom (the GUI's), the meters, compact rows, the window on top of
-// the others, the sound cards, the settings with the keys, and the editor of the configuration. Its popovers open upwards, where there is room.
+// the others, the settings with the keys, and the editor of the configuration. Its popovers open upwards, where there is room.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -85,14 +85,6 @@ Rectangle {
             checked: toolbar.mixer.keepOnTop
             tip: toolbar.mixer.keepOnTop ? "Stays on top of other windows: click to let go (Ctrl+T)" : "Keep on top of other windows (Ctrl+T)"
             onClicked: toolbar.mixer.setKeepOnTop(!toolbar.mixer.keepOnTop)
-        }
-        IconButton {
-            id: cardsButton
-            objectName: "cards"
-            iconName: "expansion-card-variant"
-            tip: "Sound cards and their profiles"
-            onClicked: cards.toggle()
-            CardsPopover { id: cards; anchor: cardsButton; mixer: toolbar.mixer }
         }
         IconButton {
             id: settingsButton
