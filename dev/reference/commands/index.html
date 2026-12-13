@@ -4139,9 +4139,10 @@ are lit and what each control does. Above the strips it prints the connections, 
 <p>The fader is in percent of its way up; the meter goes up to 14 and the ring to 11, as on the
 <a href="../hardware/">X-Touch Extender</a>. When the GUI runs the test, shows a situation of Simulate or previews a
 configuration, a line says so: the strips show that, not the slots of the file. It needs the running daemon.</p>
-<p>A pool can have more members than slots. Then the last line names those that wait, e.g.
-<code>No free slot of the pool devices for: alsa_input.usb-webcam (each slot that names devices shows something else)</code>.
-Nothing is wrong: each one comes onto a slot of the pool when that slot is free.</p>
+<p>A pool can have more members than slots. Then the last line names those that have no strip, e.g.
+<code>No strip for: mpv (pool apps: its slots show others, or no slot names it)</code>. Nothing is wrong: each one comes onto
+a slot of the pool when one is free. An application or a person has no strip either while no slot names <code>auto</code> or its
+pool; the outputs and inputs of <code>devices</code> are left out then.</p>
 <h2 id="mode"><code>mode</code><a class="headerlink" href="#mode" title="Permanent link">&para;</a></h2>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>xtouch-daemon<span class="w"> </span>mode<span class="w"> </span><span class="o">[</span>NAME<span class="w"> </span><span class="p">|</span><span class="w"> </span>auto<span class="w"> </span><span class="p">|</span><span class="w"> </span>--next<span class="w"> </span><span class="p">|</span><span class="w"> </span>--previous<span class="o">]</span>
 </span></code></pre></div>
