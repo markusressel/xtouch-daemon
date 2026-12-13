@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- At a shutdown or logout the control surface shows its shutdown sequence again. The X server ended before the
+  daemon, and libX11 ended the daemon with it (`XIO: fatal IO error`), before systemd stopped it. The daemon now
+  stops following the window in focus and the visible windows when the X server goes away, and runs on until it is
+  stopped.
+
 ## [0.9.0] - 2026-12-13
 
 ### Added
