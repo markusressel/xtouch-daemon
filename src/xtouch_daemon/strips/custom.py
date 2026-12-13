@@ -627,8 +627,11 @@ class CustomStrip(StripController):
             self._notice_timer = None
 
     def _set_by_hand(self, value: BoundValue) -> None:
-        """A hand changed a value: with `lcd` bound, it shows for a moment, as the balance does on audio strips."""
-        if self.config.lcd is not None:
+        """
+        A hand changed a value: it shows for a moment, as the balance does on audio strips, where the second line shows
+        something else (what `lcd` is bound to, or the fader's value while the encoder sets its own, e.g. a gamma).
+        """
+        if self.config.lcd is not None or value is not self.current.run_value():
             self.notify(value.text())
         elif self.notice is not None:
             # the value is what changes now: it replaces the name of the target
