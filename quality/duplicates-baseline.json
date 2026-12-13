@@ -1,6 +1,6 @@
 {
   "src/xtouch_daemon/audio/backend.py | src/xtouch_daemon/gui/domain/mixer_writes.py": 1,
-  "src/xtouch_daemon/audio/boost.py | src/xtouch_daemon/audio/loudness.py": 3,
+  "src/xtouch_daemon/audio/boost.py | src/xtouch_daemon/audio/loudness.py": 1,
   "src/xtouch_daemon/audio/meter.py | src/xtouch_daemon/system/commands.py": 1,
   "src/xtouch_daemon/config/bindings.py | src/xtouch_daemon/config/bindings.py": 3,
   "src/xtouch_daemon/gui/quick/device/items.py | src/xtouch_daemon/gui/quick/device/items.py": 1,
