@@ -13,9 +13,10 @@ from collections.abc import Callable, Mapping
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from xtouch_daemon.audio.media import MediaPlayers, process_names
+from xtouch_daemon.audio.backend import AudioCommandError
+from xtouch_daemon.audio.media import MediaPlayers, player_of, process_names
 from xtouch_daemon.audio.meter import Capturer, CaptureTarget
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Stream
 from xtouch_daemon.config.values import HideStreams
 from xtouch_daemon.gui.domain.mixer_levels import LevelBank
 from xtouch_daemon.gui.domain.mixer_writes import Coalescer, MixerBackend, Write
@@ -26,6 +27,7 @@ STOP_TIMEOUT = 2.0
 """Seconds the window waits for the thread to end when it closes."""
 LOST = "Lost the sound server (is pipewire-pulse running?), trying again…"
 NOT_YET = "Not connected to the sound server yet"
+NO_PLAYERS = "No media players to play or pause"
 
 
 class MixerAudio(QObject):
@@ -59,6 +61,7 @@ class MixerAudio(QObject):
         self._watched: dict[str, frozenset[CaptureTarget]] = {}
         self._hide_streams: HideStreams = "filters"
         self._backend: MixerBackend | None = None
+        self._media: MediaPlayers | None = None
         self._thread: threading.Thread | None = None
 
     @property
@@ -79,6 +82,25 @@ class MixerAudio(QObject):
             return
         with contextlib.suppress(RuntimeError):  # the loop ended meanwhile
             loop.call_soon_threadsafe(writes.submit, slot, write)
+
+    def play_pause(self, streams: tuple[Stream, ...]) -> None:
+        """The media player of the streams plays or pauses (MPRIS `PlayPause`), in the thread of the connection."""
+        loop, media = self._loop, self._media
+        if loop is None or media is None or not streams:
+            self._emit(self.failed, NO_PLAYERS)
+            return
+        with contextlib.suppress(RuntimeError):  # the loop ended meanwhile
+            asyncio.run_coroutine_threadsafe(self._play_pause(media, streams), loop)
+
+    async def _play_pause(self, media: MediaPlayers, streams: tuple[Stream, ...]) -> None:
+        app = streams[0].app
+        if (player := player_of(media.players, streams)) is None:
+            self._emit(self.failed, f"{app} has no media player to play or pause")
+            return
+        try:
+            await media.play_pause(player)
+        except AudioCommandError as error:
+            self._emit(self.failed, f"The media player of {app} did not play or pause: {error}")
 
     def watch_levels(self, targets: Mapping[str, frozenset[CaptureTarget]]) -> None:
         """Meters these strips from now on (by key), and no others; kept for a connection that comes later."""
@@ -118,7 +140,7 @@ class MixerAudio(QObject):
         self._loop = asyncio.get_running_loop()
         meters = asyncio.create_task(self._bank.run(lambda levels: self._emit(self.levels, levels)))
         if self._players is not None:
-            players = self._players()
+            players = self._media = self._players()
             players.on_change = lambda: self._emit(self.paused, paused_names(players))
             watching = asyncio.create_task(players.run())
         else:
@@ -132,6 +154,7 @@ class MixerAudio(QObject):
         finally:
             self._loop = None
             self._backend = None
+            self._media = None
             if watching is not None:
                 watching.cancel()
                 with contextlib.suppress(asyncio.CancelledError):

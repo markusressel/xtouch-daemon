@@ -13,7 +13,9 @@ from PyQt6.QtQuick import QQuickItem
 from pytestqt.qtbot import QtBot
 
 from tests.support.gui import FakeLiveDaemon, strip_state
+from tests.support.media import FakePlayers
 from tests.support.quick import MOUSE, Ui
+from xtouch_daemon.audio.media import Player
 from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Port, Profile, Stream
 from xtouch_daemon.gui.domain import boost_file
 from xtouch_daemon.gui.domain.mixer import DaemonView, Section
@@ -140,12 +142,16 @@ def wheel(
 
 def test_a_stream_shows_as_a_row_its_mute_and_volume_bar_reach_the_sound_server(make_mixer: MakeMixer):
     sound = FakeSoundServer()
-    ui = make_mixer(sound)
+    players = FakePlayers(Player("org.mpris.MediaPlayer2.firefox.instance1", None))
+    ui = make_mixer(sound, players=lambda: players)
 
     row = ui.item("strip_s:1")
     assert inside(row, "volume").property("text") == "72 %"
     ui.click(inside(row, "mute"))
     ui.wait_until(lambda: ("set_stream_mute", (1, True)) in sound.calls)
+    # its icon plays or pauses its media player
+    ui.click(inside(row, "fold"))
+    ui.wait_until(lambda: players.calls == [("play_pause", "firefox")])
 
     # the sound server of the test doesn't answer: the bar stays at 72 %, each change starts there
     bar = inside(row, "slider")

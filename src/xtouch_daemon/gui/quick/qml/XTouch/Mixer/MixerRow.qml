@@ -125,19 +125,22 @@ Item {
                 ToolTip.text: "Shows what belongs together"
                 ToolTip.delay: Theme.tipDelay
             }
-            // a channel with rows under it folds them with its chevron, else the icon of the row
+            // a channel with rows under it folds them with its chevron, else the icon of the row; the icon of a stream
+            // plays or pauses its media player
             AbstractButton {
                 id: fold
                 objectName: "fold"
                 readonly property bool folds: line.row.children > 0
+                readonly property bool plays: !folds && line.row.playPause && line.mixer.hasPlayers
                 Layout.row: 0
                 Layout.column: 1
-                enabled: folds
-                focusPolicy: folds ? Qt.TabFocus : Qt.NoFocus
+                enabled: folds || plays
+                focusPolicy: enabled ? Qt.TabFocus : Qt.NoFocus
                 padding: 0
                 implicitWidth: glyph.width
                 implicitHeight: glyph.height
-                Accessible.name: line.row.folded ? "Show the rows of " + line.row.title : "Fold the rows of " + line.row.title
+                Accessible.name: plays ? "Play or pause " + line.row.title
+                                       : line.row.folded ? "Show the rows of " + line.row.title : "Fold the rows of " + line.row.title
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
                 contentItem: Icon {
@@ -153,10 +156,11 @@ Item {
                     border.width: fold.visualFocus ? Theme.focusWidth : 0
                     border.color: Theme.colors.focus
                 }
-                ToolTip.visible: hovered && folds
-                ToolTip.text: (line.row.folded ? "Show the " : "Fold the ") + line.row.children + " rows under " + line.row.title
+                ToolTip.visible: hovered && enabled
+                ToolTip.text: plays ? "Play or pause " + line.row.title
+                                    : (line.row.folded ? "Show the " : "Fold the ") + line.row.children + " rows under " + line.row.title
                 ToolTip.delay: Theme.tipDelay
-                onClicked: line.mixer.toggleChannel(line.row.channel)
+                onClicked: plays ? line.mixer.playPause(line.key) : line.mixer.toggleChannel(line.row.channel)
             }
             // the name: a click opens the details, a drag moves a stream onto an output
             ColumnLayout {
