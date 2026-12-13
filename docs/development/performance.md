@@ -23,7 +23,8 @@ new state: resolver runs                    9.000  count     265.000  -97 %
   and `run --help` take with the start of Python, and which of the big libraries (Qt, pulsectl, D-Bus, MQTT, the
   WebSocket client of Home Assistant, the metrics) a plain `import xtouch_daemon.cli` brings along. A command imports
   its module only when it runs, so `status` and `mode`, which hotkeys and bars run, start without the daemon's
-  libraries.
+  libraries. `xtouch-daemon --help` and the shell's completion of command names still import every command, for its
+  short help: they are as slow as before.
 - **A scan of the processes**: the states with `processes` read `/proc` every 2 seconds. This one reads the
   processes of the machine it runs on, nothing else.
 - **The daemon with the fakes of the tests**: [tests/perf/bench_daemon.py](https://github.com/markusressel/xtouch-daemon/blob/main/tests/perf/bench_daemon.py)
