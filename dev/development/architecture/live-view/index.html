@@ -1685,6 +1685,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-stream" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The stream
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#requests" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3166,6 +3177,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-stream" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The stream
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#requests" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3361,7 +3383,8 @@ that on the Unix socket <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> (mode 0
 <li><strong>Whole states, one JSON line each.</strong> A client gets the whole state when it connects and again whenever something
   changed. A line is about 8 KB; a state rather than changes means a client that connects late or misses one needs
   nothing else. <code>version</code> changes when a line means something else; new fields are optional with a default, so they
-  keep it.</li>
+  keep it. A client that asks for it gets <a href="#the-stream">the stream</a> instead: the whole state once, then only what
+  changed.</li>
 <li><strong>Pushed, not polled.</strong> Nothing runs on a timer: what changes a snapshot calls <code>LiveServer.changed()</code> (the
   <code>Surface</code> for every message to and from the device and its connection, the sound server, the voice chat, each step
   of the slots, the MQTT bridge, the requests, a reload and the end of a preview). The snapshot goes out once the
@@ -3382,6 +3405,9 @@ that on the Unix socket <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> (mode 0
   (FADER_CONFIRM_DELAYS) tells the live view only where the mirror shows the fader elsewhere (after a touch). So a
   moving fader costs a line when it starts and one when it arrives, a meter a line per peak (10 a second while it
   plays), a dark meter none.</li>
+<li><strong>A meter builds only the strips.</strong> A level of a meter changes nothing but the strips: <code>Surface.send_meter()</code> calls
+  <code>on_meter</code>, the daemon <code>LiveServer.strips_changed()</code>, and the snapshot is the last one with the strips built anew
+  (<code>strip_states()</code>).</li>
 <li><strong>What it has:</strong></li>
 <li>the strips: the LCD lines and backlight, the LEDs, the ring, the fader and whether it is touched, the meter. They
     are the <code>Surface</code>'s mirror of the device (a <code>SimulatedDevice</code>): what reached it, with the motors and meters moving
@@ -3407,6 +3433,50 @@ that on the Unix socket <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> (mode 0
 <li><strong>Applied or not.</strong> The fingerprint is a hash of the whole configuration (secrets included). The GUI compares it
   with the one of the saved file, so it can say whether the daemon took the file instead of assuming a reload worked
   (it keeps the old configuration when the new one has errors or a changed <code>[mqtt]</code>).</li>
+</ul>
+<h2 id="the-stream">The stream<a class="headerlink" href="#the-stream" title="Permanent link">&para;</a></h2>
+<p>A whole snapshot for every level of a meter is 8 KB, 10 times a second while sound plays, which the GUI decodes
+whole. A client that asks for the stream gets only what changed (<code>live/stream.py</code>), after the push API of fan2go:</p>
+<ul>
+<li><strong>Asked for, never assumed.</strong> The daemon offers it in <code>features</code> (<code>stream</code>) of the first snapshot, which every
+  client gets. A client that knows the stream answers <code>{"request": "stream", "version": 3}</code> (<code>StartStream</code>); the
+  daemon takes it from any client, as it tells nothing a snapshot doesn't. A daemon from before offers nothing, so
+  a newer GUI gets whole snapshots from it; a GUI from before never asks, so it gets whole snapshots from a newer
+  daemon. The lines of the stream carry <code>"version": 3</code>, which a client from before skips like any line of another
+  version. A client that asks for another version gets an error reply and whole snapshots on, so a newer GUI
+  falls back to them.</li>
+<li><strong>The events.</strong> One JSON line each, with <code>"stream"</code> for its kind, <code>generation</code> and <code>seq</code>:<ul>
+<li><code>snapshot</code>: the whole state (<code>StreamSnapshot</code>), first, and again with every new <code>generation</code>;</li>
+<li><code>strip</code>: the whole state of one strip (<code>StripChanged</code>, <code>index</code> from 0), when it changed other than in its
+  meter (a glide is told from its tick, so it changes only with its course);</li>
+<li><code>meters</code>: the level of each meter and when it was set, <code>[[level, meter_at], ...]</code> (<code>MetersChanged</code>), about
+  250 bytes;</li>
+<li><code>part</code>: one part of the snapshot (<code>PartChanged</code>) with its fields by name: <code>slots</code> (the slots and <code>simulated</code>),
+  <code>channels</code> (with <code>hide_streams</code>), <code>sounding</code>, <code>voip</code>, and <code>daemon</code> (the rest: the connections, the
+  configuration, the preview, the test, Home Assistant, what failed). <code>PARTS</code> lists them; a test checks that
+  every field of <code>Snapshot</code> is in one, so a new field needs a place.</li>
+</ul>
+</li>
+<li><strong>Found by comparing.</strong> The daemon builds the snapshot as for the others (or only its strips, for a meter) and
+  <code>StreamSource</code> compares it with what the clients have, part by part and strip by strip. Each event is encoded
+  once, and the same bytes go to every client of the stream.</li>
+<li><strong><code>generation</code> and <code>seq</code>.</strong> <code>generation</code> changes with the fingerprint of the configuration (a reload, a preview);
+  the daemon sends the whole snapshot then, and the events of another generation don't apply. <code>seq</code> counts the
+  events up; a client may see gaps (see below). A <code>Follower</code> (the client's side) that gets an event of another
+  generation, or one whose <code>seq</code> isn't higher than the last, asks for the stream again and gets a new snapshot. On
+  one connection that doesn't happen, unless a daemon is wrong.</li>
+<li><strong>Written at once, queued while behind.</strong> The events go to the client as soon as they are made, in order with
+  the replies, views and log lines written around them. Only while more than <code>STREAM_BUFFER</code> (16 KB) waits for the
+  client do they wait in its <code>StreamQueue</code>, until it read that (<code>_pump()</code>). A newer event of the same key replaces
+  the waiting one and goes to the end: the meters, a strip by its index, a part by its name; a <code>snapshot</code> replaces
+  everything. So the queue stays short however slow the client is, and it gets the newest state of each part. A
+  client that stays behind for <code>STALL</code> (5 s) is dropped. One that reads nothing at all fills the buffer of its socket
+  in the kernel first (some 200 KB, about a minute of meters), so it goes after a minute or so.</li>
+<li><strong>Put together again.</strong> <code>LiveView</code> (the window and the mixer) hands every line to its <code>Follower</code>, which applies
+  the events to its last snapshot (<code>dataclasses.replace</code>) and hands on a whole <code>Snapshot</code>, as before: nothing
+  after <code>LiveView</code> knows the stream. The CLI reads whole snapshots.</li>
+<li><strong>Not in the stream.</strong> The views of the twins, the replies, the devices the daemon remembers and the log go as
+  before, also to a client of the stream.</li>
 </ul>
 <h2 id="requests">Requests<a class="headerlink" href="#requests" title="Permanent link">&para;</a></h2>
 <p>A client may send requests, a line of JSON each. Otherwise the GUI changes the daemon through the file and a reload.</p>
@@ -3444,7 +3514,8 @@ that on the Unix socket <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> (mode 0
 </tr>
 </tbody>
 </table>
-<p>| <code>{"request": "watch_log"}</code>, <code>{"request": "end_log"}</code> | The <a href="#log">log</a> of the daemon, for the window Log of the GUI. |</p>
+<p>| <code>{"request": "watch_log"}</code>, <code>{"request": "end_log"}</code> | The <a href="#log">log</a> of the daemon, for the window Log of the GUI. |
+| <code>{"request": "stream", "version": 3}</code> | <a href="#the-stream">The stream</a>: changes instead of whole snapshots. Of any client. |</p>
 <ul>
 <li><strong>Of the user only.</strong> The daemon takes requests only from processes of its own user (<code>SO_PEERCRED</code>: root can connect
   to a socket of mode 0600), in lines of at most <code>MAX_REQUEST</code> (1 MiB): a longer one ends the connection.</li>
