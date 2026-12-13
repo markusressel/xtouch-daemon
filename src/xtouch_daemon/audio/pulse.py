@@ -7,6 +7,7 @@ import asyncio
 import contextlib
 import inspect
 import logging
+import os
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from types import SimpleNamespace
@@ -34,6 +35,7 @@ from xtouch_daemon.audio.model import (
     Stream,
 )
 from xtouch_daemon.config.values import HideStreams
+from xtouch_daemon.system.processes import alive
 from xtouch_daemon.system.tasks import answered, describe, timed_out
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,6 +63,11 @@ Seconds the streams stay on the hold sink before the switch, and the hold sink s
 output: a browser whose streams lose their sink right after a move pauses (0.2 s was enough where it was tried).
 """
 
+HOLD_PID = "xtouch.hold.pid"
+"""
+The property of the hold sink with the process that loaded it: a connection clears only the hold sink of a process
+that ended, or its own, never one that another process (the daemon, the mixer) switches with right now.
+"""
 HOLD_UNLOAD_TIMEOUT = 2.0
 """Seconds the sound server may take to unload the hold sink: a switch that failed still cleans up quickly."""
 
@@ -495,8 +502,14 @@ class PulseBackend:
         pulse_factory: PulseFactory = pulsectl_asyncio.PulseAsync,
         client_name: str = CLIENT_NAME,
         hide_streams: HideStreams = "filters",
+        *,
+        clears_unmarked_holds: bool = False,
+        alive: Callable[[int], bool] = alive,
     ):
         self._factory = pulse_factory
+        self._clears_unmarked_holds = clears_unmarked_holds
+        """Whether a connection unloads a hold sink without `HOLD_PID` (of an older version): only the daemon does."""
+        self._alive = alive
         self._client_name = client_name
         self._hide_streams: HideStreams = hide_streams
         """The streams that are no applications (`behavior.hide_streams`)."""
@@ -547,16 +560,28 @@ class PulseBackend:
             timed_out(SOUND_SERVER, "connecting", CONNECT_TIMEOUT)
             raise PulseTimeout(f"connecting got no answer within {CONNECT_TIMEOUT:g} s") from None
 
-    @staticmethod
-    async def _clear_hold(pulse: Any) -> None:
+    def _left_behind(self, sink: Any) -> bool:
+        """Whether a hold sink is one nobody switches with: of a process that ended, or of this one."""
+        pid = getattr(sink, "proplist", {}).get(HOLD_PID, "")
+        if not pid.isdigit():
+            return self._clears_unmarked_holds
+        # this process: a switch whose connection was lost (a new one starts only on the new connection)
+        return int(pid) == os.getpid() or not self._alive(int(pid))
+
+    async def _clear_hold(self, pulse: Any) -> None:
         """
-        Unloads a hold sink that an earlier connection left: its profile switch got no answer, or the daemon ended
-        in it. A module stays loaded when the client that loaded it goes.
+        Unloads a hold sink that an earlier connection left (see `_left_behind()`): its profile switch got no answer,
+        or the process ended in it. A module stays loaded when the client that loaded it goes.
         """
         try:
             for sink in await pulse.sink_list():
                 module = getattr(sink, "owner_module", None)
-                if sink.name == HOLD_SINK and isinstance(module, int) and module != PA_INVALID_INDEX:
+                if (
+                    sink.name == HOLD_SINK
+                    and isinstance(module, int)
+                    and module != PA_INVALID_INDEX
+                    and self._left_behind(sink)
+                ):
                     _LOGGER.info("Unloading the hold sink of a profile switch before")
                     await pulse.module_unload(module)
         except PULSE_ERRORS as e:
@@ -805,7 +830,9 @@ class PulseBackend:
             if not any(s.name == server.default_sink_name for s in of_card):
                 return None
             module = await pulse.module_load(
-                "module-null-sink", f"sink_name={HOLD_SINK} sink_properties=device.description={HOLD_SINK}"
+                "module-null-sink",
+                # quoted: one argument with two properties
+                f'sink_name={HOLD_SINK} sink_properties="device.description={HOLD_SINK} {HOLD_PID}={os.getpid()}"',
             )
         except PULSE_ERRORS as e:
             _LOGGER.warning(f"no hold sink for the switch of {card.name}: {describe(e)}")

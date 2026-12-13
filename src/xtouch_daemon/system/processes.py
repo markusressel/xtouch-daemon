@@ -3,10 +3,22 @@ The processes that run, by name, for the `processes` of states and the strips th
 (`launch_when_running`).
 """
 
+import os
 from collections.abc import Collection
 from pathlib import Path
 
 PROC = Path("/proc")
+
+
+def alive(pid: int) -> bool:
+    """Whether the process `pid` runs (also one of another user)."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def running_processes(proc: Path | None = None) -> frozenset[str]:

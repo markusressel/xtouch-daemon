@@ -118,7 +118,8 @@ every 100 ms), buttons publish events, which are not retained.
 - **Deadlines:** every call to another program has one, kept by its adapter, not by the callers. `audio/pulse.py`
   wraps the pulsectl connection in `Deadlines` (`PULSE_TIMEOUT`, `DEADLINES` for the profile switch and the hold
   sink's unload, `CONNECT_TIMEOUT`); a call that misses it raises `PulseTimeout`, every later call on that connection
-  fails at once, and `run()` connects again, which also unloads a hold sink left behind. `MprisPlayers._call()` has
+  fails at once, and `run()` connects again, which also unloads a hold sink left behind: one whose `xtouch.hold.pid` is this process or one that
+  ended (one without it, of an older version, only the daemon's backend, `clears_unmarked_holds`). `MprisPlayers._call()` has
   `CALL_TIMEOUT`. Home Assistant has `REQUEST_TIMEOUT`, aiomqtt its own 10 s, the programs of `system/commands.py`,
   `pw-cli` and EasyEffects theirs. A timeout goes through `system.tasks.timed_out()`: logged at the first of a streak,
   counted in `xtouch_timeouts_total`.

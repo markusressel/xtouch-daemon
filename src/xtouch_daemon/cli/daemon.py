@@ -57,7 +57,8 @@ def _run(config_path: Path | None, virtual_device: bool, log: LogBuffer) -> None
         try:
             daemon = Daemon(
                 config,
-                PulseBackend(),
+                # a hold sink of an older version is the daemon's
+                PulseBackend(clears_unmarked_holds=True),
                 surface=device_surface(config.device.name, virtual=True) if virtual_device else None,
                 config_path=config_path,
                 live_socket=instance.socket_file(),

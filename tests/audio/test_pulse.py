@@ -192,6 +192,9 @@ class FakePulse:
         self.calls.append(("load", name, args))
         hold = sink(99, "xtouch_hold")
         hold.owner_module = 7
+        # the properties of `sink_properties="..."`
+        properties = args.partition('sink_properties="')[2].rstrip('"')
+        hold.proplist = dict(pair.split("=", 1) for pair in properties.split())
         self.sinks.append(hold)
         return 7
 
@@ -791,6 +794,36 @@ async def test_a_switch_without_an_answer_lets_go_and_the_hold_sink_goes():
     await wait_for(lambda: backend._pulse is not None)  # pyright: ignore[reportPrivateUsage]
     await backend.set_card_profile("onboard", "digital")
     assert ("profile", "onboard", "digital") in fake.calls
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+@pytest.mark.parametrize(
+    ("pid", "alive", "daemon", "stays"),
+    [
+        # another process switches with it right now
+        ("4242", True, True, True),
+        # its process ended
+        ("4242", False, False, False),
+        # of an older version: only the daemon clears it, never the mixer
+        (None, True, False, True),
+        (None, True, True, False),
+    ],
+)
+async def test_a_connection_clears_only_a_hold_sink_nobody_switches_with(
+    pid: str | None, alive: bool, daemon: bool, stays: bool
+):
+    fake = FakePulse()
+    hold = sink(99, "xtouch_hold")
+    hold.owner_module = 7
+    hold.proplist = {"xtouch.hold.pid": pid} if pid is not None else {}
+    fake.sinks.append(hold)
+    backend = PulseBackend(lambda name: fake, clears_unmarked_holds=daemon, alive=lambda pid: alive)
+    task = asyncio.create_task(backend.run(lambda state: None))
+    await wait_for(lambda: backend._pulse is not None)  # pyright: ignore[reportPrivateUsage]
+
+    assert (("unload", 7, None) not in fake.calls) == stays
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task

@@ -70,8 +70,9 @@ reload whose configuration can't be run keeps the configuration before, like a f
 
 No other program can make the daemon hang: each call to one has a deadline. When the sound server doesn't answer a
 call within 5 s (10 s for a card's profile switch), the daemon counts the connection as lost and connects again, as
-after a restart of PipeWire; the strips show `off` meanwhile, and a hold sink that a switch left behind goes at the
-next connection. A media player that doesn't answer within 2 s is skipped until it answers again. The log has the
+after a restart of PipeWire; the strips show `off` meanwhile. The next connection unloads the hold sink that a switch
+of the daemon left behind; a hold sink of another process that still runs (the mixer in the middle of a switch)
+stays. A media player that doesn't answer within 2 s is skipped until it answers again. The log has the
 first timeout of a streak, and the [metrics](metrics.md) count each one (`xtouch_timeouts_total`).
 
 The stop takes at most 20 s, below systemd's 30 s (`TimeoutStopSec`), after which systemd would kill the daemon.
