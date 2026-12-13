@@ -2,12 +2,15 @@
 The messages of the live view as lines of JSON. A line of another version, or one that can't be read, is skipped.
 """
 
+import dataclasses
 import json
+from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.messages import (
+    STREAM_VERSION,
     VERSION,
     Act,
     ButtonView,
@@ -27,7 +30,9 @@ from xtouch_daemon.live.messages import (
     KnownDevices,
     LogEntry,
     LogLines,
+    MetersChanged,
     MqttState,
+    PartChanged,
     Pending,
     Play,
     Reply,
@@ -38,8 +43,12 @@ from xtouch_daemon.live.messages import (
     SlotView,
     Snapshot,
     StartPreview,
+    StartStream,
     StartTest,
     StateView,
+    StreamEvent,
+    StreamSnapshot,
+    StripChanged,
     StripState,
     TwinView,
     VoipClient,
@@ -85,10 +94,10 @@ def encode_log(lines: LogLines) -> bytes:
     return json.dumps(data, separators=(",", ":")).encode() + b"\n"
 
 
-def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | LogLines | None:
+def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | LogLines | StreamEvent | None:
     """
-    A line of the daemon: a snapshot, a reply, the view of a twin, the devices it remembers or records of its log;
-    None for a snapshot of another version.
+    A line of the daemon: a snapshot, a reply, the view of a twin, the devices it remembers, records of its log or an
+    event of the stream; None for a snapshot or a stream of another version.
     """
     data = json.loads(line)
     if "log" in data:
@@ -108,39 +117,97 @@ def decode_message(line: bytes) -> Snapshot | Reply | TwinView | KnownDevices | 
         slots = _slots(twin["slots"])
         assert slots is not None, "a twin always has slots"
         return TwinView(twin["config"], _strips(twin["strips"]), slots)
+    if "stream" in data:
+        return _stream_event(data)
     if data.get("version") != VERSION:
         return None
-    strips = _strips(data["strips"])
-    mqtt_state = data["mqtt_state"]
-    return Snapshot(
-        data["config"],
-        data["device"],
-        data["sound_server"],
-        data["mqtt"],
-        strips,
-        MqttState(**mqtt_state) if mqtt_state is not None else None,
-        data["daemon_version"],
-        data["preview"],
-        tuple(data["features"]),
-        _voip(data["voip"]),
-        _slots(data["slots"]),
-        data["virtual"],
-        data["simulated"],
-        # a daemon of 0.2.0 has no test, nor device_plugged, nor homeassistant
-        bool(data.get("test", False)),
-        bool(data.get("device_plugged", False)),
-        HomeAssistantState(**homeassistant) if (homeassistant := data.get("homeassistant")) is not None else None,
-        tuple(data.get("sounding", ())),
-        tuple(data.get("broken_touch", ())),
-        data.get("daemon_code"),
-        data.get("file_taken"),
-        # a daemon before 0.8.0 tells no channels
-        tuple(_channel(channel) for channel in data.get("channels", ())),
-        # an older daemon tells none: the mixer hides the filter chains
-        data.get("hide_streams", "filters"),
-        bool(data.get("last_good", False)),
-        tuple(FailingPart(**part) for part in data.get("failing", ())),
-    )
+    return _snapshot(data)
+
+
+def _optional[T](decode: Callable[[Any], T]) -> Callable[[Any], T | None]:
+    return lambda value: None if value is None else decode(value)
+
+
+_FIELDS: dict[str, Callable[[Any], Any]] = {
+    "strips": lambda value: _strips(value),
+    "mqtt_state": _optional(lambda value: MqttState(**value)),
+    "features": tuple,
+    "voip": lambda value: _voip(value),
+    "slots": lambda value: _slots(value),
+    # a daemon of 0.2.0 has no test, nor device_plugged, nor homeassistant
+    "test": bool,
+    "device_plugged": bool,
+    "homeassistant": _optional(lambda value: HomeAssistantState(**value)),
+    "sounding": tuple,
+    "broken_touch": tuple,
+    # a daemon before 0.8.0 tells no channels
+    "channels": lambda value: tuple(_channel(channel) for channel in value),
+    "last_good": bool,
+    "failing": lambda value: tuple(FailingPart(**part) for part in value),
+}
+"""How the fields of a `Snapshot` are read that aren't plain JSON. One a daemon doesn't send keeps its default."""
+_SNAPSHOT_FIELDS = tuple(dataclasses.fields(Snapshot))
+
+
+def _snapshot_fields(data: dict[str, Any]) -> dict[str, Any]:
+    """The fields of a `Snapshot` in `data`, read; those of a newer daemon that this one doesn't know are left out."""
+    return {
+        field.name: _FIELDS.get(field.name, _plain)(data[field.name])
+        for field in _SNAPSHOT_FIELDS
+        if field.name in data
+    }
+
+
+def _plain(value: Any) -> Any:
+    return value
+
+
+def _snapshot(data: dict[str, Any]) -> Snapshot:
+    """A snapshot. Raises KeyError for one without a field that has no default."""
+    for field in _SNAPSHOT_FIELDS:
+        if field.name not in data and field.default is dataclasses.MISSING:
+            raise KeyError(field.name)
+    return Snapshot(**_snapshot_fields(data))
+
+
+def encode_event(event: StreamEvent) -> bytes:
+    """An event of the stream (see `live.stream`), one line, the same for every client that streams."""
+    head: dict[str, Any] = {"version": STREAM_VERSION, "generation": event.generation, "seq": event.seq}
+    match event:
+        case StreamSnapshot():
+            data = {"stream": "snapshot", **head, "snapshot": asdict(event.snapshot)}
+        case StripChanged():
+            data = {"stream": "strip", **head, "index": event.index, "strip": asdict(event.strip)}
+        case MetersChanged():
+            data = {"stream": "meters", **head, "meters": event.meters}
+        case PartChanged():
+            data = {"stream": "part", **head, "part": event.part, "fields": event.fields}
+    return json.dumps(data, separators=(",", ":"), default=_jsonable).encode() + b"\n"
+
+
+def _jsonable(value: object) -> Any:
+    """A value of a part as JSON: a dataclass as an object, a set as a list in order."""
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
+    return _sets(value)
+
+
+def _stream_event(data: dict[str, Any]) -> StreamEvent | None:
+    """An event of the stream; None for one of a version or kind this client doesn't know."""
+    if data.get("version") != STREAM_VERSION:
+        return None
+    generation, seq = str(data["generation"]), int(data["seq"])
+    match data["stream"]:
+        case "snapshot":
+            return StreamSnapshot(generation, seq, _snapshot(data["snapshot"]))
+        case "strip":
+            return StripChanged(generation, seq, int(data["index"]), _strips([data["strip"]])[0])
+        case "meters":
+            return MetersChanged(generation, seq, tuple((int(level), at) for level, at in data["meters"]))
+        case "part":
+            return PartChanged(generation, seq, str(data["part"]), _snapshot_fields(data["fields"]))
+        case _:
+            return None
 
 
 def _channel(value: dict[str, Any]) -> ChannelView:
@@ -287,6 +354,7 @@ _REQUEST_NAMES: dict[type, str] = {
     EndTest: "end_test",
     WatchLog: "watch_log",
     EndLog: "end_log",
+    StartStream: "stream",
 }
 
 _EVENTS: dict[str, type] = {
@@ -312,6 +380,8 @@ def encode_request(request: Request) -> bytes:
         data |= {"state": request.state, "value": request.value}
     elif isinstance(request, Act):
         data |= {"target": request.target, "action": request.action, "args": request.args}
+    elif isinstance(request, StartStream):
+        data["version"] = request.version
     elif isinstance(request, ForgetDevice):
         data |= {"name": request.name, "direction": request.direction}
     elif isinstance(request, Play):
@@ -347,6 +417,11 @@ def decode_request(line: bytes) -> Request:  # noqa: C901  # a dispatch: one cas
             return WatchLog()
         case {"request": "end_log"}:
             return EndLog()
+        case {"request": "stream"}:
+            version = data.get("version", STREAM_VERSION)
+            if not isinstance(version, int):
+                raise ValueError("version is no number")
+            return StartStream(version)
         case {"request": "mode", "mode": str(mode)}:
             return SetMode(mode)
         case {"request": "override", "state": str(state), "value": str(value)}:

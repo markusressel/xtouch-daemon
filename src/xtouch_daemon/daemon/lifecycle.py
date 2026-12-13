@@ -374,8 +374,17 @@ class Daemon(Rig):
         self._mixer_task: asyncio.Task[None] | None = None
         self.surface.on_connection = guarded(self._on_connection, "following the device")
         self.surface.on_change = self._changed
+        self.surface.on_meter = self._meters_changed
         self.live = (
-            LiveServer(live_socket, self.snapshot, self.on_request, self.on_client_closed, self.devices_seen.known, log)
+            LiveServer(
+                live_socket,
+                self.snapshot,
+                self.on_request,
+                self.on_client_closed,
+                self.devices_seen.known,
+                log,
+                strips=lambda: strip_states(self.surface, self.surface.now()),
+            )
             if live_socket is not None
             else None
         )
@@ -1207,6 +1216,11 @@ class Daemon(Rig):
         if self.live is not None:
             self.live.changed()
 
+    def _meters_changed(self) -> None:
+        """Only a meter changed: the live view builds only the strips anew."""
+        if self.live is not None:
+            self.live.strips_changed()
+
     def _health_changed(self) -> None:
         """A component failed, or runs again: the status line and the snapshot tell it."""
         systemd.notify(self._status())
@@ -1219,7 +1233,7 @@ class Daemon(Rig):
             device=self.surface.connected,
             sound_server=self.mixer.state.connected,
             mqtt=None if self.bridge is None else self.bridge.connected,
-            strips=strip_states(self.surface, time.monotonic()),
+            strips=strip_states(self.surface, self.surface.now()),
             mqtt_state=None if self.bridge is None else mqtt_state(self.bridge),
             daemon_version=__version__,
             daemon_code=self.code,

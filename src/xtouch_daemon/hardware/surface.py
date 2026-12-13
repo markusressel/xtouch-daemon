@@ -172,6 +172,8 @@ class Surface:
         Called whenever what the device shows (the mirror), the touches of the faders or the connection may have
         changed: for the live view, which sends a snapshot then.
         """
+        self.on_meter: Callable[[], None] = lambda: self.on_change()
+        """Called instead of `on_change` when only the level of a meter changed (see `send_meter()`)."""
         self._unconfirmed: dict[int, tuple[int, asyncio.TimerHandle]] = {}
         """The faders that moved without a touch: where to, and the timer that gives up waiting (TOUCH_GRACE)."""
         self._fingers: dict[int, asyncio.TimerHandle] = {}
@@ -313,6 +315,11 @@ class Surface:
             self._midi.write(message)
         if tell:
             self.on_change()
+
+    def send_meter(self, message: bytes) -> None:
+        """Sends the level of a meter: it changes nothing else, so the live view hears of it by `on_meter`."""
+        self.send(message, tell=False)
+        self.on_meter()
 
     def now(self) -> float:
         """

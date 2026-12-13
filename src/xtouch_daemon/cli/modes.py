@@ -14,8 +14,6 @@ from xtouch_daemon.cli.options import JSON_OPTION, echo_json
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.codec import decode_message, encode_request
 from xtouch_daemon.live.messages import (
-    KnownDevices,
-    LogLines,
     Reply,
     SetMode,
     SlotsState,
@@ -37,8 +35,8 @@ def _live_lines(lines: BinaryIO) -> Iterator[Snapshot | Reply | TwinView]:
     """The snapshots, replies and twin views of the live view, until the daemon closes the connection."""
     for line in lines:
         message = decode_message(line)
-        # the devices the daemon remembers and its log are for the GUI
-        if message is not None and not isinstance(message, KnownDevices | LogLines):
+        # the devices the daemon remembers, its log and its stream are for the GUI
+        if isinstance(message, Snapshot | Reply | TwinView):
             yield message
 
 
