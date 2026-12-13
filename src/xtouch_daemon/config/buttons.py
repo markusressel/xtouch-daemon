@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, BeforeValidator, Discriminator, Field, Tag
+from pydantic import BaseModel, BeforeValidator, Discriminator, Field, Tag, WithJsonSchema
 
 from xtouch_daemon.config.base import Meanings, Model
 from xtouch_daemon.config.bindings import (
@@ -58,8 +58,22 @@ ACTIONS = Meanings(
 The actions of a button that are a word; `mode:<id>`, `toggle:<state>`, `{ launch = [...] }` and `{ run = [...] }` come
 on top.
 """
-PATTERN_ACTIONS = re.compile(r"(mode|toggle):[a-z0-9_]+")
-"""The actions that name a mode or a state."""
+PATTERN_ACTIONS = re.compile(r"(mode|toggle):[a-z0-9_]+|choose:[^,]+(,[^,]+)*")
+"""The actions that name a mode or a state, or choices (`choose:Phones,Speaker`)."""
+CHOOSE = "choose:"
+"""
+The action that switches to a choice (`choose:Speaker`), or steps through some of them (`choose:Phones,Speaker`), as
+`xtouch-daemon channel ... choose` does.
+"""
+CHOICE_LED = "choice:"
+"""The LED that is lit while the strip shows one of the choices it names (`choice:Speaker`)."""
+
+
+def choice_names(value: str) -> tuple[str, ...]:
+    """The choices `choose:` or `choice:` names, e.g. `("Phones", "Speaker")`."""
+    return tuple(name.strip() for name in value.partition(":")[2].split(","))
+
+
 WHILE_HELD = frozenset({"talk", "mute_others", "homeassistant"})
 """Actions that last while the button is held (and end when it is let go), rather than happening once."""
 
@@ -78,8 +92,10 @@ LEDS = Meanings(
 LedShows = Literal["off", "recording", "playing", "default", "muted", "press", "shown"]
 LedWord = Literal[LedShows, "homeassistant"]
 """What the LED of a button can show as a word: `LedShows`, or `homeassistant`."""
+ChoiceLed = Annotated[str, Field(pattern=r"^choice:[^,]+(,[^,]+)*$")]
+"""The LED lit while the strip shows one of the choices it names, e.g. `choice:Speaker`."""
 LedPart = Annotated[
-    Annotated[Annotated[LedWord, LEDS], Tag(TEXT)]
+    Annotated[Annotated[LedWord, LEDS] | ChoiceLed, Tag(TEXT)]
     | Annotated[WatchBinding, Tag(TABLE)]
     | Annotated[EntityBinding, Tag(ENTITY)]
     | Annotated[EasyEffectsBinding, Tag(EASYEFFECTS)],
@@ -94,7 +110,8 @@ What the LED of a button shows: a word, a program of your own that watches or po
 def _an_action(value: object) -> object:
     if isinstance(value, str) and value not in ACTIONS.meanings and not PATTERN_ACTIONS.fullmatch(value):
         raise ValueError(
-            f"{value} is no action ({', '.join(ACTIONS.meanings)}, mode:<id>, toggle:<state>, {{ launch = [...] }}, "
+            f"{value} is no action ({', '.join(ACTIONS.meanings)}, mode:<id>, toggle:<state>, choose:<choices>, "
+            "{ launch = [...] }, "
             '{ run = [...] }, { service = "..." }, or { easyeffects = "..." })'
         )
     return value
@@ -120,8 +137,16 @@ def _kind_of_action(value: object) -> str:
 
 SERVICE_TAG = "~service"
 """The tag of an action that calls a service of Home Assistant (`{ service = "..." }`)."""
+ACTION_WORDS_SCHEMA = {
+    "anyOf": [
+        {"enum": list(ACTIONS.meanings)},
+        {"pattern": f"^({PATTERN_ACTIONS.pattern})$", "description": "mode:<id>, toggle:<state> or choose:<choices>"},
+    ],
+    "type": "string",
+}
+"""The JSON Schema of an action that is a word: editors complete the words, and check `mode:`, `toggle:`, `choose:`."""
 ActionValue = (
-    Annotated[str, Tag(TEXT)]
+    Annotated[str, Tag(TEXT), WithJsonSchema(ACTION_WORDS_SCHEMA)]
     | Annotated[LaunchAction, Tag("~launch")]
     | Annotated[RunAction, Tag("~run")]
     | Annotated[ServiceAction, Tag(SERVICE_TAG)]
@@ -196,7 +221,8 @@ class ButtonSetup:
 
     press: Action = "off"
     hold: Action = "off"
-    led: LedWord | LineBinding = "off"
+    led: LedWord | str | LineBinding = "off"
+    """A word of `LEDS`, `choice:<choices>`, or a binding."""
     label: str | None = None
     """The name of what it does (`ButtonConfig.label`), None for none."""
 
@@ -237,10 +263,13 @@ def resolved(button: ButtonConfig, default: ButtonSetup) -> ButtonSetup:
     return ButtonSetup(press, default.hold if button.hold is None else button.hold, led, button.label)
 
 
-def indicator(led: LedWord | LineBinding) -> Indicator | None:
-    """The indicator an LED shows, None for `press`, `shown`, and a binding (`homeassistant`, a watch, an entity)."""
+def indicator(led: LedWord | str | LineBinding) -> Indicator | None:
+    """
+    The indicator an LED shows, None for `press`, `shown`, `choice:`, and a binding (`homeassistant`, a watch, an
+    entity).
+    """
     match led:
-        case "press" | "shown" | "homeassistant" | WatchBinding() | EntityBinding() | EasyEffectsBinding():
-            return None
-        case _:
+        case "off" | "recording" | "playing" | "default" | "muted":
             return led
+        case _:
+            return None

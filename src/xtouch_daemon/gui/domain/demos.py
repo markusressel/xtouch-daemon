@@ -26,6 +26,7 @@ from xtouch_daemon.config.bindings import (
 )
 from xtouch_daemon.config.buttons import (
     BUTTON_NAMES,
+    CHOICE_LED,
     LEDS,
     Action,
     ButtonName,
@@ -241,7 +242,7 @@ class Strip:
         )
 
 
-def _led(value: object, default: LedWord | LineBinding) -> LedWord | LineBinding:
+def _led(value: object, default: LedWord | str | LineBinding) -> LedWord | str | LineBinding:
     """What an LED of the form shows, `default` for none or for one that shows nothing (the form shows its problem)."""
     if isinstance(value, Mapping):
         try:
@@ -250,6 +251,8 @@ def _led(value: object, default: LedWord | LineBinding) -> LedWord | LineBinding
             return EntityBinding.model_validate(value) if "entity" in value else WatchBinding.model_validate(value)
         except ValidationError:
             return default
+    if isinstance(value, str) and value.startswith(CHOICE_LED):
+        return value
     return cast(LedWord, value) if value in LEDS.meanings else default
 
 

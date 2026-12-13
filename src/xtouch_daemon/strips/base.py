@@ -23,7 +23,7 @@ from xtouch_daemon.config.bindings import (
     fill,
     placeholders_of,
 )
-from xtouch_daemon.config.buttons import Action, ButtonSetup, LaunchAction, indicator
+from xtouch_daemon.config.buttons import CHOICE_LED, Action, ButtonSetup, LaunchAction, choice_names, indicator
 from xtouch_daemon.config.sections import BehaviorConfig
 from xtouch_daemon.config.values import ColorName, EncoderMode, Indicator, MeterPoint, MuteLed, color_of
 from xtouch_daemon.hardware.protocol import METER_MAX, Button, Color, Led, RingMode
@@ -585,6 +585,8 @@ class VolumeStrip(StripController):
             return self.controls.led(button.name.lower()) if self.controls is not None else Led.OFF
         if setup.led == "shown":
             return Led.ON if self.shows_other() else Led.OFF
+        if isinstance(setup.led, str) and setup.led.startswith(CHOICE_LED):
+            return Led.ON if self.choice_lit(choice_names(setup.led)) else Led.OFF
         return self.action_led(button, setup.press, state)
 
     def action_led(self, button: Button, action: Action, state: AudioState) -> Led:
@@ -616,6 +618,10 @@ class VolumeStrip(StripController):
 
     def shows_other(self) -> bool:
         """Whether the strip shows another device than the default one (after `next`)."""
+        return False
+
+    def choice_lit(self, names: tuple[str, ...]) -> bool:
+        """Whether the strip shows one of the choices of `choice:` (only a strip with `choices` has them)."""
         return False
 
     def indicates(self, indicator: Indicator, state: AudioState) -> bool:

@@ -179,6 +179,15 @@ the card name without `alsa_card.`, a dot, and the output part of the profile: f
   [indicator](../strip/leds.md#indicators).
 - **Without making it the default:** give Select the action `next`, e.g. `select = { hold = "next" }` (`press` does
   it at a press). See [Buttons](../strip/leds.md#buttons).
+- **A button for some of the choices:** `choose:` switches to the choices it names, `choice:` lights an LED while
+  the strip shows one of them. Solo switches between your headphones and your speakers and leaves out the Bluetooth
+  headphones, and its LED is lit while the speakers play:
+
+    ```toml
+    [channel.main.solo]
+    press = "choose:Phones,Speaker"
+    led = "choice:Speaker"
+    ```
 - A default chosen elsewhere (pavucontrol, headphones that connect) shows on the strip if it is one of the choices.
 
 ### Several devices of one pattern

@@ -12,6 +12,7 @@ from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.meter import CaptureTarget
 from xtouch_daemon.audio.model import AudioState, Card, Device, Direction
 from xtouch_daemon.config.audio_strips import ChoiceConfig, ProfileConfig
+from xtouch_daemon.config.buttons import CHOOSE, choice_names
 from xtouch_daemon.config.values import EncoderMode
 from xtouch_daemon.hardware.protocol import LCD_CELL_WIDTH
 from xtouch_daemon.hardware.strip import Strip
@@ -497,6 +498,55 @@ class ChoiceStrip(DeviceStrip):
         if name.startswith("#") and name[1:].isdigit() and 1 <= int(name[1:]) <= len(self.options):
             return (int(name[1:]) - 1,)
         return None
+
+    def named(self, names: tuple[str, ...]) -> tuple[int, ...]:
+        """
+        The choices of the names of `choose:` or `choice:` (see `members`), in the order of the file; a name the file
+        checked but `members` doesn't know (a choice without a label is named by its `device`) by its entry.
+        """
+        found: set[int] = set()
+        for name in names:
+            members = self.members(name)
+            if members is None:
+                entries = {
+                    entry for entry, choice in enumerate(self.entries) if choice.title.casefold() == name.casefold()
+                }
+                members = tuple(index for index, key in enumerate(self._keys) if key[0] in entries)
+            found.update(members)
+        return tuple(sorted(found))
+
+    def _shown_choice(self) -> int | None:
+        """The choice the strip shows, or the one a switch goes to."""
+        return self._choosing.choice if self._choosing is not None else self.choice
+
+    def choose_among(self, names: tuple[str, ...]) -> None:
+        """
+        `choose:`: one name switches to it (a pattern's to the one of its devices chosen last), several step through
+        them, as `channel ... choose --toggle` does.
+        """
+        indexes = self.named(names)
+        target = self.latest(indexes) if len(names) == 1 else self.step(1, frozenset(indexes))
+        if target is None:
+            _LOGGER.info(f"{self.identity.name}: none of {', '.join(names)} is there")
+        elif not self.chosen(target):
+            self.choose(target)
+
+    def action_lit(self, action: str, state: AudioState) -> bool:
+        if action.startswith(CHOOSE):
+            # like `profile`: lit for each of the choices but the first; with one, while it shows that one
+            names = choice_names(action)
+            shown = self._shown_choice()
+            return shown in self.named(names) and (len(names) == 1 or shown not in self.named(names[:1]))
+        return super().action_lit(action, state)
+
+    def choice_lit(self, names: tuple[str, ...]) -> bool:
+        return self._shown_choice() in self.named(names)
+
+    def do(self, action: str) -> None:
+        if action.startswith(CHOOSE):
+            self.choose_among(choice_names(action))
+        else:
+            super().do(action)
 
     def latest(self, indexes: tuple[int, ...]) -> int | None:
         """Of the choices that are there, the one that was the default last (see `recent`), else the first."""

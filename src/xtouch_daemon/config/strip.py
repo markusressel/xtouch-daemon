@@ -25,6 +25,8 @@ from xtouch_daemon.config.bindings import (
 )
 from xtouch_daemon.config.buttons import (
     BUTTON_NAMES,
+    CHOICE_LED,
+    CHOOSE,
     WHILE_HELD,
     Action,
     ButtonConfig,
@@ -33,6 +35,7 @@ from xtouch_daemon.config.buttons import (
     RecButton,
     SelectButton,
     SoloButton,
+    choice_names,
     default_setup,
     describe_action,
     resolved,
@@ -141,7 +144,21 @@ class BaseStripConfig(Model):
                 raise ValueError(f"{name}.hold: {setup.press} lasts while the button is held, it takes no hold")
             if setup.hold == "homeassistant":
                 raise ValueError(f'{name}.hold: "homeassistant" takes the whole button: set it as press')
+            led = setup.led
+            if isinstance(led, str) and led.startswith(CHOICE_LED) and (problem := self._cannot_choose(led)):
+                raise ValueError(f"{name}.led: {led} {problem}")
         return self
+
+    def _cannot_choose(self, value: str) -> str | None:
+        """Why `choose:` or `choice:` can't name its choices here, None if it can: they are labels of `choices`."""
+        choices = getattr(self, "choices", ())
+        if not choices:
+            return "needs choices"
+        titles = {choice.title.lower(): None for choice in choices}
+        unknown = [name for name in choice_names(value) if name.lower() not in titles]
+        if unknown:
+            return f"names no choice: {', '.join(unknown)} (the choices: {', '.join(c.title for c in choices)})"
+        return None
 
     def _cannot(self, action: Action) -> str | None:
         """Why the strip can't do the action, None if it can."""
@@ -156,6 +173,8 @@ class BaseStripConfig(Model):
                 return "needs profiles"
             case "launch" if getattr(self, "launch", None) is None:
                 return "needs launch"
+            case str() if action.startswith(CHOOSE):
+                return self._cannot_choose(action)
             case "talk" if strip_type != "input":
                 return "is for input strips"
             case "loudness" | "loudness_profile" if getattr(self, "loudness", None) is None:

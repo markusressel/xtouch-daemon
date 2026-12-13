@@ -148,7 +148,8 @@ lists candidates that can never show and people with no slot to sit on. `["auto"
 `auto` always has something for the slot, so `browser` below it never comes up.
 
 `--diff OLD` compares the file with the configuration in the file `OLD`, e.g. a copy from before an edit. It lists
-the channels that were added, removed or changed, and each slot that shows something else, with the situations in
+the channels that were added or removed, the options of each channel that changed (an entry of `choices` by its
+label), and each slot that shows something else, with the situations in
 which it does. A change that is the same in several situations is one line that names the first three (`--all`
 names all of them):
 
@@ -159,6 +160,7 @@ $ xtouch-daemon check-config --diff ~/.config/xtouch-daemon/config.before.toml
 ...
 Changes against /home/me/.config/xtouch-daemon/config.before.toml:
   channel mic added
+  channel out changed: solo.press, choices[Phones].max_volume
   slot 3 auto -> mic: when call; call, browser absent
   new, shows out, browser, auto, auto, auto, auto, auto, auto: when gaming
 ```
@@ -406,12 +408,15 @@ browser               40%        loudness music
 lamp
 ```
 
-With a channel it shows its volume, its even loudness, the [boost](../configuration/behavior.md#boost) of its output or input and its `choices`: `*` marks the choice it shows, `-` one that
+With a channel it shows its volume, whether it is muted, its output or input, its even loudness, the
+[boost](../configuration/behavior.md#boost) of its output or input and its `choices`: `*` marks the choice it shows, `-` one that
 is not there (Bluetooth headphones that are off):
 
 ```
 $ xtouch-daemon channel main_output
 Volume: 50%
+Muted: no
+Device: alsa_output.pci-0000_11_00.4.iec958-stereo
   Phones
 * Speaker
 - Buds
@@ -507,7 +512,7 @@ With `--json`, a command prints one JSON object instead of its text. The keys:
 
 | Command | Keys |
 |---|---|
-| `check-config` | `file` (`null` without a file), `valid`, `channels` (per channel its `type`, `description` and `targets`), `outcomes` (every combination, also without `--all`: its `label`, `mode`, the states `on`, the `flipped` channels and pools, and what the `slots` show), `notes`. With `--diff`: `diff` with the file it compares `against`, the `channels` `added`, `removed` and `changed`, and the `outcomes` that changed (each with `label`, `mode`, `on`, `flipped`, what the slots showed `before` and show `after`, `null` for a situation one of the files doesn't have, and the numbers of the `slots` that changed). With `--live`: `live`, per finding its `kind` (`no_device`, `no_card`, `no_profile`, `device_without_channel`, `app_without_channel`), `message` and `channel` (`null` for an output, input or application without one). A configuration with a mistake prints `valid: false` and the `error`, and exits with 1. |
+| `check-config` | `file` (`null` without a file), `valid`, `channels` (per channel its `type`, `description` and `targets`), `outcomes` (every combination, also without `--all`: its `label`, `mode`, the states `on`, the `flipped` channels and pools, and what the `slots` show), `notes`. With `--diff`: `diff` with the file it compares `against`, the `channels` `added`, `removed` and `changed`, with the `options` that changed per channel, and the `outcomes` that changed (each with `label`, `mode`, `on`, `flipped`, what the slots showed `before` and show `after`, `null` for a situation one of the files doesn't have, and the numbers of the `slots` that changed). With `--live`: `live`, per finding its `kind` (`no_device`, `no_card`, `no_profile`, `device_without_channel`, `app_without_channel`), `message` and `channel` (`null` for an output, input or application without one). A configuration with a mistake prints `valid: false` and the `error`, and exits with 1. |
 | `presets` | `presets`: per preset its `preset` (`@music`), `description`, `streams` and `processes` (`null` where it can't be used) and `note`. |
 | `reload` | `file`, `running` (whether the daemon runs the file now), `loaded` (whether it loaded it just now) and the `error` (`null` while it runs the file). |
 | `list-devices` | `outputs` and `inputs` (each with `name`, `description`, `default`, `volume`, `muted`, `running`, `card`, and the `boost` in dB, `null` without one), `cards` (`name`, `description`, the active `profile`, `profiles`). |

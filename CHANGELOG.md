@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   shows something else, with the situations in which it does.
 - `check-config --live` checks the file against this machine: outputs, inputs, cards and profiles that it names and
   that aren't there (with the name it likely means), and the outputs, inputs and applications that no channel takes.
+- Buttons of an output or input with `choices`: `press = "choose:Phones,Speaker"` switches between those choices
+  (one choice: to it), and `led = "choice:Speaker"` is lit while the strip shows it. Before, a button could only
+  step through all choices, and only a program of your own could pick one.
 - `xtouch-daemon presets [SEARCH]` lists the presets and the names each one stands for; `presets spotify` shows
   the presets that take Spotify.
 - `xtouch-daemon reload` loads the file into the running daemon and says whether the daemon runs it, or prints its
@@ -26,6 +29,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `check-config --diff` names the options of a channel that changed, e.g. `channel out changed: solo.press,
+  choices[Phones].max_volume`; `check-config` shows the range of a choice that has its own (`Phones (up to 200 %)`).
+- `xtouch-daemon channel CHANNEL` says whether the channel is muted and names its output or input.
+- `check-config --live` no longer lists the default output or input as one without a channel when a channel
+  follows the default.
+- The JSON Schema lists the actions of a button, for completion in editors.
 - `status` and `simulate` explain the members of a pool that have no strip: `No strip for: mpv (pool apps: its
   slots show others, or no slot names it)`, instead of `Waiting for a slot of apps: app:mpv`.
 - A `custom` channel with a fader and an encoder of its own shows the encoder's value on the second line of the LCD
