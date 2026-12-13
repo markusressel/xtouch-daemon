@@ -32,6 +32,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   daemon, after 5 failures within a minute, so systemd starts it again. The status line and the metrics
   (`xtouch_component_restarts_total`, `xtouch_component_running`, `xtouch_task_failures_total`) show the parts that
   failed. A reload whose configuration fails to run keeps the one before, and the file watch goes on.
+- Deadlines on the calls to other programs, so that none can make the daemon hang. A sound server that doesn't
+  answer within 5 s (10 s for a profile switch) counts as lost: the daemon connects again, the faders work again, and
+  a profile switch no longer blocks the next ones; a hold sink a switch left behind goes at the next connection. A
+  media player that doesn't answer within 2 s is skipped. The stop takes at most 28 s: the loudness filters and the
+  boosts end first, a step that hangs is logged by its name, and the strips still go dark. Timeouts are logged once
+  per streak and counted in `xtouch_timeouts_total`.
 
 ### Changed
 

@@ -7,9 +7,12 @@ import pulsectl
 import pytest
 
 from xtouch_daemon.audio import pulse as pulse_module
+from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.model import DISCONNECTED, AudioFormat, AudioState, Boost, Card, Direction, Profile
 from xtouch_daemon.audio.pulse import (
     PA_INVALID_INDEX,
+    PROFILE_TIMEOUT,
+    PULSE_TIMEOUT,
     PulseBackend,
     scaled_volume,
 )
@@ -187,7 +190,12 @@ class FakePulse:
 
     async def module_load(self, name: str, args: str = "") -> int:
         self.calls.append(("load", name, args))
-        self.sinks.append(sink(99, "xtouch_hold"))
+        hold = sink(99, "xtouch_hold")
+        hold.owner_module = 7
+        # the properties of `sink_properties="..."`
+        properties = args.partition('sink_properties="')[2].rstrip('"')
+        hold.proplist = dict(pair.split("=", 1) for pair in properties.split())
+        self.sinks.append(hold)
         return 7
 
     async def module_unload(self, index: int) -> None:
@@ -719,3 +727,103 @@ async def test_a_profile_switch_to_a_boosted_output_ends_on_its_boost_and_back_o
         ("move", 11, 51),
     ]
     task.cancel()
+
+
+# -- deadlines ------------------------------------------------------------------------------------------------------
+
+
+async def hang() -> None:
+    await asyncio.Event().wait()
+
+
+async def test_a_call_without_an_answer_counts_as_a_lost_connection():
+    fake = FakePulse()
+    backend = PulseBackend(lambda name: fake)
+    states: list[AudioState] = []
+    task = asyncio.create_task(backend.run(states.append))
+    await wait_for(lambda: len(states) == 1)
+    find = fake.get_sink_by_name
+    fake.get_sink_by_name = lambda name: hang()  # type: ignore[method-assign]
+
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+    with pytest.raises(AudioCommandError, match="PulseTimeout: get_sink_by_name got no answer within 5 s"):
+        await backend.set_device_volume(Direction.OUTPUT, "buds", 40)
+    assert loop.time() - start == PULSE_TIMEOUT
+
+    # the backend connects again, and the state is fresh
+    fake.get_sink_by_name = find  # type: ignore[method-assign]
+    fake.sink_inputs = []
+    await wait_for(lambda: len(states) == 3)
+    assert states[1] is DISCONNECTED
+    assert states[2].connected
+    assert states[2].streams == ()
+
+    # a snapshot without an answer too
+    lists = fake.sink_list
+    fake.sink_list = hang  # type: ignore[method-assign]
+    fake.events.put_nowait("sink change")
+    await asyncio.sleep(PULSE_TIMEOUT)
+    await wait_for(lambda: len(states) == 4)
+    assert states[3] is DISCONNECTED
+    fake.sink_list = lists  # type: ignore[method-assign]
+    await wait_for(lambda: len(states) == 5)
+    assert states[4].connected
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+async def test_a_switch_without_an_answer_lets_go_and_the_hold_sink_goes():
+    backend, fake, task = await connected_backend()
+    switch = fake.card_profile_set
+    fake.card_profile_set = lambda card, profile: hang()  # type: ignore[method-assign]
+
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+    with pytest.raises(AudioCommandError, match="no answer within 10 s"):
+        await backend.set_card_profile("onboard", "digital")
+    # the hold sink and its settling before the switch
+    assert round(loop.time() - start, 6) == PROFILE_TIMEOUT + pulse_module.HOLD_SETTLE
+    assert not backend._switching.locked()  # pyright: ignore[reportPrivateUsage]
+
+    # the connection that hung can't unload the hold sink: the next one does
+    fake.card_profile_set = switch  # type: ignore[method-assign]
+    await wait_for(lambda: ("unload", 7, None) in fake.calls)
+    assert all(s.name != "xtouch_hold" for s in fake.sinks)
+    await wait_for(lambda: backend._pulse is not None)  # pyright: ignore[reportPrivateUsage]
+    await backend.set_card_profile("onboard", "digital")
+    assert ("profile", "onboard", "digital") in fake.calls
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+@pytest.mark.parametrize(
+    ("pid", "alive", "daemon", "stays"),
+    [
+        # another process switches with it right now
+        ("4242", True, True, True),
+        # its process ended
+        ("4242", False, False, False),
+        # of an older version: only the daemon clears it, never the mixer
+        (None, True, False, True),
+        (None, True, True, False),
+    ],
+)
+async def test_a_connection_clears_only_a_hold_sink_nobody_switches_with(
+    pid: str | None, alive: bool, daemon: bool, stays: bool
+):
+    fake = FakePulse()
+    hold = sink(99, "xtouch_hold")
+    hold.owner_module = 7
+    hold.proplist = {"xtouch.hold.pid": pid} if pid is not None else {}
+    fake.sinks.append(hold)
+    backend = PulseBackend(lambda name: fake, clears_unmarked_holds=daemon, alive=lambda pid: alive)
+    task = asyncio.create_task(backend.run(lambda state: None))
+    await wait_for(lambda: backend._pulse is not None)  # pyright: ignore[reportPrivateUsage]
+
+    assert (("unload", 7, None) not in fake.calls) == stays
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task

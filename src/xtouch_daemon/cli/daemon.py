@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import faulthandler
 import logging
+import os
 from pathlib import Path
 
 import click
@@ -16,11 +17,12 @@ from xtouch_daemon.cli.options import CONFIG_OPTION, load_or_fail
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import default_config_path
 from xtouch_daemon.daemon.last_good import start_config
-from xtouch_daemon.daemon.lifecycle import Daemon, device_surface
+from xtouch_daemon.daemon.lifecycle import EXIT_GRACE, Daemon, device_surface
 from xtouch_daemon.hardware.selftest import run_selftest
 from xtouch_daemon.live.device_test import TestRefused, run_test_in_daemon
 from xtouch_daemon.live.log import LogBuffer
 from xtouch_daemon.system import instance, systemd
+from xtouch_daemon.system.tasks import end_others
 
 
 @click.command()
@@ -57,7 +59,8 @@ def _run(config_path: Path | None, virtual_device: bool, log: LogBuffer) -> None
         try:
             daemon = Daemon(
                 config,
-                PulseBackend(),
+                # a hold sink of an older version is the daemon's
+                PulseBackend(clears_unmarked_holds=True),
                 surface=device_surface(config.device.name, virtual=True) if virtual_device else None,
                 config_path=config_path,
                 live_socket=instance.socket_file(),
@@ -69,7 +72,13 @@ def _run(config_path: Path | None, virtual_device: bool, log: LogBuffer) -> None
         except ConfigError as e:
             # e.g. the file with the MQTT password is missing
             raise click.ClickException(str(e)) from e
-        await daemon.run()
+        try:
+            await daemon.run()
+        finally:
+            # what is left would hold the exit of `asyncio.run()` until systemd kills the daemon
+            if not await end_others(EXIT_GRACE):
+                logging.shutdown()
+                os._exit(1)
 
     try:
         with instance.registered(config_path or default_config_path()):

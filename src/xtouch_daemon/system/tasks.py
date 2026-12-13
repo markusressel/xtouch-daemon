@@ -18,6 +18,10 @@ never take the parts down that have nothing to do with it (a meter's bug must no
 A task or boundary logs the same failure with its traceback once (see `report()`), then only counts it: a bug on
 every snapshot of the sound server would fill the journal over weeks. A supervised component logs a line at each
 failure (at most one a minute, by its backoff), with the traceback at the first of a streak.
+
+Every call to another program (the sound server, a media player on the session bus) has a deadline, so that one that
+stops answering never stops the daemon. The adapter of that program keeps it, and reports a call that missed it with
+`timed_out()`: logged at the first of a streak, and counted (`timeouts`, in the metrics).
 """
 
 import asyncio
@@ -67,6 +71,98 @@ def describe(error: BaseException) -> str:
     """The type and message of an exception: the message alone is empty for some (pulsectl's)."""
     message = str(error)
     return f"{type(error).__name__}: {message}" if message else type(error).__name__
+
+
+# -- deadlines ------------------------------------------------------------------------------------------------------
+
+timeouts: collections.Counter[str] = collections.Counter()
+"""Calls to another program that got no answer within their deadline since the start, by program (`timed_out()`)."""
+TIMEOUT_STREAK = 30.0
+"""
+Seconds a program answers after its last timeout before the next timeout is logged again: one that hangs and is
+connected to again every few seconds logs once.
+"""
+_late: dict[str, tuple[asyncio.AbstractEventLoop, float]] = {}
+"""The programs in a streak of timeouts, with the time of their last one (on the event loop that saw it)."""
+
+
+def timed_out(program: str, what: str, seconds: float) -> None:
+    """
+    Counts a call `what` to `program` (e.g. "sound server") that got no answer within `seconds`, and logs it at
+    the first timeout of a streak (see `TIMEOUT_STREAK`).
+    """
+    timeouts[program] += 1
+    loop = asyncio.get_running_loop()
+    last = _late.get(program)
+    _late[program] = (loop, loop.time())
+    if last is not None and last[0] is loop:
+        _LOGGER.debug(f"{what}: the {program} did not answer within {seconds:g} s, again")
+        return
+    _LOGGER.warning(f"{what}: the {program} did not answer within {seconds:g} s")
+
+
+def answered(program: str) -> None:
+    """A call to `program` got its answer in time: it ends a streak of timeouts after `TIMEOUT_STREAK` seconds."""
+    if (last := _late.get(program)) is None:
+        return
+    loop = asyncio.get_running_loop()
+    if last[0] is not loop or loop.time() - last[1] >= TIMEOUT_STREAK:
+        _late.pop(program, None)
+
+
+STOP = "stop"
+"""The name of the stop of the daemon in the metrics of timeouts: a step of it that took too long (`Steps`)."""
+
+
+class Steps:
+    """
+    Steps that each end within their deadline, and all within `deadline` seconds from now: the stop of the daemon,
+    which systemd would otherwise kill half way. A step that takes too long is cancelled and logged by its name,
+    and the next one starts; once the time is up, the steps left are skipped and logged. A step that fails is logged
+    (see `report()`) and the next one starts too.
+    """
+
+    def __init__(self, deadline: float) -> None:
+        self._loop = asyncio.get_running_loop()
+        self._end = self._loop.time() + deadline
+        self.deadline = deadline
+
+    async def step(self, what: str, step: Coroutine[Any, Any, Any], seconds: float) -> None:
+        budget = min(seconds, self._end - self._loop.time())
+        if budget <= 0:
+            step.close()
+            timeouts[STOP] += 1
+            _LOGGER.error(f"Stopping: skipped {what}, the stop took {self.deadline:g} s already")
+            return
+        task = self._loop.create_task(step, name=f"stopping: {what}")
+        done, _ = await asyncio.wait([task], timeout=budget)
+        if not done:
+            # not waited for: a step that hangs may not end on its cancellation either
+            task.cancel()
+            timeouts[STOP] += 1
+            _LOGGER.error(f"Stopping: {what} took longer than {budget:g} s, the stop goes on")
+        elif not task.cancelled() and (error := task.exception()) is not None:
+            report(f"stopping: {what}", error, BOUNDARY)
+
+
+async def end_others(grace: float) -> bool:
+    """
+    Cancels every task but the current one, and waits at most `grace` seconds for their end: `asyncio.run()` does so
+    at its end too, but without a deadline, so a task that ignores its cancellation would hold the exit. False if some
+    did not end in time; they are logged by name.
+    """
+    current = asyncio.current_task()
+    others = [task for task in asyncio.all_tasks() if task is not current]
+    for task in others:
+        task.cancel()
+    if not others:
+        return True
+    _, pending = await asyncio.wait(others, timeout=grace)
+    if pending:
+        names = ", ".join(sorted(task.get_name() for task in pending))
+        _LOGGER.error(f"Stopping: {names} did not end within {grace:g} s of their cancellation")
+        return False
+    return True
 
 
 # -- fire and forget ------------------------------------------------------------------------------------------------

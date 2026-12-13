@@ -97,6 +97,13 @@ def readings(daemon: Daemon) -> Iterator[Metric]:
         {(kind,): tasks.failures[kind] for kind in (tasks.TASK, tasks.BOUNDARY, tasks.LOOP)},
     )
     yield _counters(
+        "timeouts",
+        "Calls to another program that got no answer within their deadline, by program: sound server, media"
+        " players, stop (a step of the stop of the daemon).",
+        ["program"],
+        {(program,): count for program, count in tasks.timeouts.items()},
+    )
+    yield _counters(
         "reloads",
         "The configuration loaded again, by whether it was taken.",
         ["result"],

@@ -2,10 +2,12 @@ import asyncio
 import os
 import subprocess
 from collections.abc import AsyncIterator, Callable, Iterator
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 import pytest_asyncio
-from dbus_fast import DBusError, Variant
+from dbus_fast import DBusError, Message, MessageType, Variant
 from dbus_fast.aio import MessageBus
 from dbus_fast.constants import PropertyAccess
 from dbus_fast.service import ServiceInterface, dbus_property, method
@@ -15,7 +17,7 @@ from tests.support.hardware import RecordingSurface
 from tests.support.media import FakePlayers
 from tests.support.strips import ID
 from tests.support.tasks import settle
-from xtouch_daemon.audio.media import MediaCommandError, MprisPlayers, Player, player_of
+from xtouch_daemon.audio.media import CALL_TIMEOUT, MediaCommandError, MprisPlayers, Player, player_of
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.hardware.protocol import Color, RingMode
 from xtouch_daemon.strips import knobs
@@ -150,6 +152,48 @@ async def test_players_come_and_go_and_take_commands(bus_address: str, players: 
     await wait_for(lambda: not players.players)
     with pytest.raises(MediaCommandError, match=r"PlayPause: org\.freedesktop\.DBus\.Error\.ServiceUnknown"):
         await players.play_pause(player)
+
+
+class FrozenBus:
+    """A session bus with two players, one of which never answers (a frozen browser)."""
+
+    FROZEN = "org.mpris.MediaPlayer2.brave"
+    SPOTIFY = "org.mpris.MediaPlayer2.spotify"
+
+    async def call(self, message: Message) -> Any:
+        if message.destination == self.FROZEN:
+            await asyncio.Event().wait()
+        body: list[Any] = {
+            "ListNames": [[self.FROZEN, self.SPOTIFY]],
+            "GetConnectionUnixProcessID": [None],
+            "Get": [Variant("s", "Playing")],
+        }[str(message.member)]
+        return SimpleNamespace(message_type=MessageType.METHOD_RETURN, body=body)
+
+    def disconnect(self) -> None:
+        pass
+
+
+async def test_a_player_that_does_not_answer_is_skipped() -> None:
+    async def connect() -> FrozenBus:
+        return FrozenBus()
+
+    players = MprisPlayers(connect, interval=1.0)
+    task = asyncio.create_task(players.run())
+    await asyncio.sleep(CALL_TIMEOUT + 0.1)
+    # the others are there
+    spotify = Player(FrozenBus.SPOTIFY, None)
+    assert players.playing == {spotify}
+    assert len(players.players) == 2
+
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+    with pytest.raises(MediaCommandError, match="no answer within 2 s"):
+        await players.play_pause(Player(FrozenBus.FROZEN, None))
+    assert round(loop.time() - start, 6) == CALL_TIMEOUT
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
 
 
 # -- the knob ---------------------------------------------------------------------------------------------------

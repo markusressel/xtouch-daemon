@@ -121,6 +121,14 @@ async def test_without_the_plugin_no_filter_runs(
     await loudness.close()
 
 
+async def test_nothing_starts_once_the_filters_close(bin: Path, backend: FakeBackend) -> None:
+    loudness = filters(bin, backend)
+    await loudness.close()
+    # e.g. a command of Home Assistant during the stop
+    loudness.want({"browser": Wanted("Browser", True, "music")})
+    assert not loudness.runs("browser")
+
+
 @pytest.mark.parametrize(
     ("decibels_per_second", "plugin"),
     [(0.5, (1, 1000.0)), (2.0, (3, 1500.0)), (12.0, (7, 1000.0)), (100.0, (12, 240.0)), (0.1, (0, 1000.0))],

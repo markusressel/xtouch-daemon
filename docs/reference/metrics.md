@@ -29,6 +29,7 @@ counter starts at 0 when the daemon starts.
 | `xtouch_component_restarts_total` | counter | `component` | How often a part of the daemon failed and started again, e.g. `meters`, `sound server`. |
 | `xtouch_component_running` | gauge | `component` | 1 while a part of the daemon runs, 0 while it waits to start again after a failure. |
 | `xtouch_task_failures_total` | counter | `kind` | Exceptions the daemon caught and logged: `task` (work in the background), `boundary` (a part that another one called), `loop` (what reached the event loop). |
+| `xtouch_timeouts_total` | counter | `program` | Calls to another program that got no answer within their deadline: `sound server` (the daemon then connects to it again), `media players` (the player is skipped), `stop` (a step of the daemon's stop that took too long). See [`run`](commands.md#run). |
 
 ## Slots, states and modes
 

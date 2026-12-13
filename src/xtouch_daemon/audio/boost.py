@@ -300,12 +300,16 @@ class Boosts:
         self._tasks = Tasks()
         self._warned = False
         self._lost = False
+        self._closing = False
+        """Whether `close()` began: nothing starts any more (a command of Home Assistant, a new state)."""
 
     def want(self, boosts: Mapping[Key, Wanted]) -> None:
         """
         Runs a boost for each of the devices and ends the others. A running boost whose decibels changed takes them at
         once, by `pw-cli`: nothing drops out. Without the plugin, none: a warning says so once.
         """
+        if self._closing:
+            return
         if boosts and not self._installed():
             if not self._warned:
                 _LOGGER.warning(
@@ -398,10 +402,15 @@ class Boosts:
 
     async def close(self) -> None:
         """Ends every boost, each after its streams went back to the device."""
+        self._closing = True
         await asyncio.gather(*(self._end(key) for key in list(self._running)), return_exceptions=True)
         await self._tasks.wait_closed()
 
     def _start(self, coroutine: Coroutine[Any, Any, None], name: str) -> None:
+        if self._closing:
+            # it would run past `close()`, unwaited
+            coroutine.close()
+            return
         self._tasks.spawn(coroutine, name)
 
     def _path(self, key: Key) -> Path:
