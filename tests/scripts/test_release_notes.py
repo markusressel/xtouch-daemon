@@ -60,6 +60,9 @@ def test_a_release_gets_icons_links_that_work_outside_the_repository_and_its_pul
     assert "* Meters in time by @someone" in text
     assert "What's Changed" not in text
     assert "Full Changelog" not in text
+    # GitHub breaks a release at every line break: an entry is one line
+    assert "- **Meter smoothing.** See [Meter smoothing](" in text
+    assert f"behavior/#meter-smoothing) and [Channels]({site}" in text
 
 
 def test_the_first_release_has_no_changes_since_another():
