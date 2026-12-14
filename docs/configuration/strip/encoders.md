@@ -89,7 +89,9 @@ mpv with mpv-mpris, anything that speaks [MPRIS](https://specifications.freedesk
 session bus.
 
 A turn seeks 5 seconds per step, a push plays or pauses. The ring fills up from the left with how far the track is.
-It blinks while the track is paused and is dark while it is stopped, or for a live stream (it has no length). The LCD
+It blinks while the track is paused and is dark while it is stopped, or for a live stream (it has no length). A
+player paused within a second of the end of its track counts as finished: its ring is dark too, but the strip stays
+until the player is stopped or closed (Telegram pauses a video that played through instead of stopping it). The LCD
 shows where the track is after a seek (`1:05`), and `playing` or `paused` after a push.
 
 The daemon finds the player by the process of the application or, if that fails, by its name (`spotify` for
