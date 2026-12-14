@@ -72,12 +72,19 @@ HEARD_LATER = 0.03
 Seconds the audio of a target has to come later to the ear than to the meter before the meter waits for it (see
 `Meter`): a wired output takes a few milliseconds, Bluetooth headphones about 250.
 """
-OWN_LATENCY = 0.035
+FALL = 12.0
 """
-Seconds the meter itself comes late, which it waits that much less (estimated, not measured): a peak is fed when its
-chunk of 20 ms is read (CHUNK_BYTES, 10 ms on average), about a cycle of the graph after it played (11 ms at 512
-samples), and the device shows the loudest of the peaks every METER_INTERVAL of the desk (25 ms), half of that after
-it came on average.
+LEDs a second a meter falls at most (60 dB a second): it rises at once, with the peak. At 40 levels a second, each
+the peak of 25 ms, the level of music jumps up and down by an LED or two from one to the next, and the meter
+flickers; as a hardware peak meter, it falls slowly instead.
+"""
+OWN_LATENCY = 0.06
+"""
+Seconds the meter itself comes late, which it waits that much less: a peak is fed when its chunk of 20 ms is read
+(CHUNK_BYTES, 10 ms on average), about a cycle of the graph after it played (11 ms at 512 samples), and the device
+shows the loudest of the peaks every METER_INTERVAL of the desk (25 ms), half of that after it came on average. That
+makes 35 ms; tried by ear on Bluetooth headphones, the meter still looked late, so it is 60. Early looks right sooner
+than late: you see a sound before you hear it in a room too.
 """
 PW_RECORD = "pw-record"
 STDBUF = shutil.which("stdbuf")
@@ -319,6 +326,8 @@ class Meter:
         """When the last peak at full scale came."""
         self._waiting: collections.deque[tuple[float, float]] = collections.deque()
         """The peaks that wait for their audio to be heard: when, and the peak (see `latency`)."""
+        self._held: tuple[int, float] | None = None
+        """The last level that rose, and when: lower levels fall from it by FALL (see `take_level()`)."""
         self._captures: dict[CaptureTarget, asyncio.Task[None]] = {}
         self._ending: set[asyncio.Task[None]] = set()
         """Captures that are cancelled and still end their process."""
@@ -373,23 +382,32 @@ class Meter:
 
     def take_level(self) -> int | None:
         """
-        The level since the last call, None without audio (then the device lets the meter fall by itself). For
-        CLIP_HOLD after a clip it is METER_MAX. 0 at once when every target is silenced: a muted strip goes dark
-        instead of falling, also while it clipped.
+        The level since the last call, None without audio (then the device lets the meter fall by itself). It rises
+        at once and falls by FALL LEDs a second at most. For CLIP_HOLD after a clip it is METER_MAX. 0 at once when
+        every target is silenced: a muted strip goes dark instead of falling, also while it clipped.
         """
         if self._captures and all(self._silenced(target) for target in self._captures):
             self._peak = None
             self._clipped = None
             self._waiting.clear()
+            self._held = None
             return 0
         self._heard()
-        if self._clipped is not None and self._clock() - self._clipped < CLIP_HOLD:
+        now = self._clock()
+        if self._clipped is not None and now - self._clipped < CLIP_HOLD:
             self._peak = None
+            self._held = (METER_MAX, now)
             return METER_MAX
         if self._peak is None:
             return None
         level = level_of(self._peak)
         self._peak = None
+        if self._held is not None:
+            held, since = self._held
+            fallen = math.ceil(held - FALL * (now - since))
+            if fallen > level:
+                return fallen
+        self._held = (level, now)
         return level
 
     def watch(self, targets: Iterable[CaptureTarget]) -> None:

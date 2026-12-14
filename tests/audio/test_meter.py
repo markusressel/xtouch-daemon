@@ -11,6 +11,7 @@ from xtouch_daemon.audio import meter as meter_module
 from xtouch_daemon.audio.meter import (
     CHUNK_BYTES,
     CLIP_HOLD,
+    FALL,
     OWN_LATENCY,
     CaptureTarget,
     Meter,
@@ -102,6 +103,25 @@ def test_a_clip_lights_the_red_led_for_a_while():
     now += CLIP_HOLD / 2
     meter.feed(0.5)
     assert meter.take_level() == 11
+    assert meter.take_level() is None
+
+
+def test_a_meter_rises_at_once_and_falls_slowly():
+    now = 100.0
+    meter = Meter(lambda target: False, clock=lambda: now)
+    meter.feed(0.5)
+    assert meter.take_level() == 11
+    # quieter right after: it falls by FALL LEDs a second, not at once (no flicker)
+    now += 0.025
+    meter.feed(0.001)
+    assert meter.take_level() == 11
+    now += 0.475
+    meter.feed(0.001)
+    assert meter.take_level() == 11 - FALL * 0.5
+    # louder: at once
+    meter.feed(0.5)
+    assert meter.take_level() == 11
+    # without audio, the device lets it fall by itself
     assert meter.take_level() is None
 
 
