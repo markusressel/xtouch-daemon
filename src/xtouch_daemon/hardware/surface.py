@@ -14,6 +14,7 @@ from pathlib import Path
 from xtouch_daemon.config.values import FaderMotion, LcdAlign, Pace, Sequence
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
+from xtouch_daemon.hardware.sleep import Sleep
 from xtouch_daemon.hardware.strip import FADER_REST, FADER_TICK, Strip
 from xtouch_daemon.hardware.touch_watch import TouchWatch
 from xtouch_daemon.hardware.transport import AlsaPort, Port, SocketPort, Transport
@@ -153,6 +154,8 @@ class Surface:
         self.touch_watch = TouchWatch()
         """The faders a hand moves without a touch: their sensor may be broken (see `broken_touch`)."""
         self.strips = [Strip(self, index) for index in range(protocol.STRIPS)]
+        self.sleep = Sleep(self)
+        """Whether the strips sleep: dark, with their faders where they are (see `hardware.sleep`)."""
         self.lent: list[Strip] | None = None
         """
         The strips of a test that has the device (see `lend()`), None while `strips` show on it. Hands, the colors
@@ -332,7 +335,11 @@ class Surface:
         self.send(
             protocol.lcd_colors(
                 [
-                    Color.WHITE if strip.index in self._lit else strip.color if strip.shown else Color.BLACK
+                    Color.WHITE
+                    if strip.index in self._lit
+                    else strip.color
+                    if strip.shown and not strip.dark
+                    else Color.BLACK
                     for strip in self.front
                 ]
             )
@@ -686,6 +693,10 @@ class Surface:
         if not isinstance(event, protocol.FaderMoved):
             _LOGGER.debug(f"Strip {event.strip + 1}: {event}")
         self._count(event)
+        if self.sleep.takes(event):
+            # it only woke the strip
+            self.on_change()
+            return
         # the surface keeps the motor in step with the hand, the rest is up to the handler
         match event:
             case protocol.FaderTouched(touched=touched) if played:

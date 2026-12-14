@@ -83,6 +83,7 @@ class Rig:
         self.desk = Desk(surface, chord_of(config), self._on_chord, capture_command, capturer)
         """The strips of the device and the hands on them, for every mixer."""
         self.desk.hands_free.append(self.wake_slots)
+        surface.sleep.on_change = self._sleep_changed
         self.slots = SlotEngine(config, state_dir, clock=clock, logger=logger)
         """The states, the members and what each slot shows."""
         self.logger = logger
@@ -101,6 +102,12 @@ class Rig:
         self.surface.touchless = touchless(config)
         self.surface.motion = config.faders.motion()
         self.surface.align_lcds((config.device.lcd_top, config.device.lcd_bottom))
+        self.surface.sleep.wake = config.device.sleep_wake
+        self.surface.sleep.peek = config.device.sleep_peek
+
+    def _sleep_changed(self) -> None:
+        """Strips went dark or lit up: the meters capture only for those that are lit."""
+        self.desk.watch(self.desk.state)
 
     def _processes(self, now: float) -> frozenset[str]:
         """The processes that run, for the states."""

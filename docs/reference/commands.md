@@ -15,6 +15,7 @@
 | [`xtouch-daemon virtual-device`](#virtual-device) | Runs a virtual X-Touch Extender, for trying the daemon without a physical control surface. |
 | [`xtouch-daemon status`](#status) | Shows what the running daemon shows on each strip now, and its connections. |
 | [`xtouch-daemon mode`](#mode) | Shows the running daemon's mode, or picks another one. |
+| [`xtouch-daemon sleep`](#sleep) | Puts the control surface to sleep or wakes it: the LCDs and lights go off, the faders stay. |
 | [`xtouch-daemon channel`](#channel) | Shows the channels of the running daemon, or changes one: its choice, volume, Mute or even loudness. |
 | [`xtouch-daemon why`](#why) | Says why a slot shows what it shows, or where a channel is and why. |
 | [`xtouch-daemon mumble-plugin`](#mumble-plugin) | Shows, builds or installs the Mumble plugin for the strips of people. |
@@ -31,7 +32,7 @@ Every command takes `-h`/`--help`. `xtouch-daemon -V` (`--version`) shows the ve
 `check-config`, `list-apps`, `test` and `gui` take it. (`simulate` and `init-config` take the file as an argument.)
 
 `--json` prints JSON instead of text, for scripts and coding agents. `check-config`, `reload`, `presets`, `list-devices`,
-`list-apps`, `status`, `mode`, `channel`, `why` and `simulate` take it; see [JSON output](#json-output).
+`list-apps`, `status`, `mode`, `sleep`, `channel`, `why` and `simulate` take it; see [JSON output](#json-output).
 
 As root, every command except `schema` and `simulate` fails: the daemon and the tools around it run as your user.
 A configuration file that other users can change is an error too, see
@@ -366,7 +367,8 @@ The line `Configuration` compares the file with what the daemon runs:
 
 The fader is in percent of its way up; the meter goes up to 14 and the ring to 11, as on the
 [X-Touch Extender](hardware.md). When the GUI runs the test, shows a situation of Simulate or previews a
-configuration, a line says so: the strips show that, not the slots of the file. It needs the running daemon.
+configuration, a line says so: the strips show that, not the slots of the file. While the control surface
+[sleeps](#sleep), a line says so too, and the strips show dark. It needs the running daemon.
 
 A pool can have more members than slots. Then the last line names those that have no strip, e.g.
 `No strip for: mpv (pool apps: its slots show others, or no slot names it)`. Nothing is wrong: each one comes onto
@@ -383,6 +385,20 @@ Without arguments it prints the [modes](../configuration/slots.md#states-and-mod
 one that is on, and says whether it was picked by hand. `mode gaming` picks the mode `gaming`, `--next` and
 `--previous` the one after or before it, and `auto` (no mode name) lets the rules decide again. It needs the running
 daemon. How long a pick lasts: [States and modes](../configuration/slots.md#states-and-modes).
+
+## `sleep`
+
+```shell
+xtouch-daemon sleep [on | off | toggle] [--json]
+```
+
+`sleep on` puts the control surface to [sleep](../configuration/behavior.md#sleep): the LCDs, their backlight, the
+LEDs, the rings and the meters go off, and the faders stay where they are. `sleep off` wakes it, and `sleep toggle`
+does whichever of the two it isn't. Each prints what holds afterwards, `Sleep: on` or `Sleep: off`. Without an
+argument it only prints that. The switch `switch.<ns>_sleep` of [Home Assistant](../guides/home-assistant.md#the-control-surface)
+follows each change.
+
+Exit codes: 4 if no daemon runs (or it did not answer), 5 if the daemon is older than the command.
 
 ## `channel`
 
@@ -517,8 +533,9 @@ With `--json`, a command prints one JSON object instead of its text. The keys:
 | `reload` | `file`, `running` (whether the daemon runs the file now), `loaded` (whether it loaded it just now) and the `error` (`null` while it runs the file). |
 | `list-devices` | `outputs` and `inputs` (each with `name`, `description`, `default`, `volume`, `muted`, `running`, `card`, and the `boost` in dB, `null` without one), `cards` (`name`, `description`, the active `profile`, `profiles`). |
 | `list-apps` | `apps`: per application its `app`, `alias`, `binary`, `presets`, `volume`, `muted`, `paused` and where it `goes_to`. |
-| `status` | `daemon_version`, the connections (`control_surface`, `virtual`, `sound_server`, `mqtt`, `homeassistant`, `voip`; `null` for one the daemon does not have), `showing` (`configuration`, `test`, `simulation` or `preview`), `config` (the `file`, its `state`: `running`, `changed`, `rejected`, `last_good` or `unknown` for an older daemon, and the `error` of a file the daemon didn't take), `mode`, `mode_by_hand`, `states_on` (each state with what turned it on), `waiting`, and `strips`: per strip its `slot` (`channel`, `pool`, `member`), `lcd`, `color`, `leds`, `fader` (0 to 1), `touched`, `meter`, `ring`, `ring_mode` and `controls`. |
+| `status` | `daemon_version`, the connections (`control_surface`, `virtual`, `sound_server`, `mqtt`, `homeassistant`, `voip`; `null` for one the daemon does not have), `showing` (`configuration`, `test`, `simulation` or `preview`), `asleep`, `config` (the `file`, its `state`: `running`, `changed`, `rejected`, `last_good` or `unknown` for an older daemon, and the `error` of a file the daemon didn't take), `mode`, `mode_by_hand`, `states_on` (each state with what turned it on), `waiting`, and `strips`: per strip its `slot` (`channel`, `pool`, `member`), `lcd`, `color`, `leds`, `fader` (0 to 1), `touched`, `meter`, `ring`, `ring_mode` and `controls`. |
 | `mode` | `mode`, `by_hand`, `modes`; after a pick only the `mode` picked. |
+| `sleep` | `asleep`. |
 | `channel` | `channels`: per channel its `id`, `choices`, those `available`, the `choice` it shows and whether a switch to it is on its way (`choosing`), its `kind` (the type in the configuration), `label`, `color`, `volume` and `muted` (`null` while idle), the node names of its output or input (`devices`), the indexes of its playback `streams`, its even loudness (`loudness` on or off and `loudness_profile`, `null` without), the `boost` of its output or input in dB (`null` without), its `name` in the configuration (its `label`, else its id), the node name of the output or input of each choice (`choice_devices`, empty for a choice whose output or input isn't there), the `device` option of each choice in the configuration (`choice_patterns`), and of a custom channel its `value` (between `value_min` and `value_max`, `null` while not known), the value as its `format` writes it (`value_text`), the `level` of its meter (0 to 1, `null` without one) and the `buttons` whose press does something (`name`, `tip`, `led`); with a channel only that channel. After `choose`: the `channel` and the `choice`; after `volume` the `volume`, after `mute` `muted`, after `loudness` `loudness` and `profile`, after `loudness-profile` `profile`. |
 | `why` | For a slot: `slot`, `candidate`, `channel`, `pool`, `member` and the lines of `why`. For a channel: `channel`, `where` and `hold`. For a slot, `hold` (`subject`, `present`, `reasons`, `pending`) and `then` come with the rest. |
 | `simulate` | `slots` (per slot `slot`, `shows`, `channel`, `pool`, `member`, `why`) and `waiting`; with `--table` the `outcomes`; with `--replay` the `events`, the `summary` and the `flaps`. |

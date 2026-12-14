@@ -1,5 +1,5 @@
 // The bar over the drawing: Select and Play and what they do, over the middle of the drawing the mode the device
-// shows, and on the right whether the drawing is live, the hosted virtual device, and the test of the device. The
+// shows, and on the right whether the drawing is live, the hosted virtual device, sleep and the test of the device. The
 // mode pill stays centered unless the ends need room: the left end (the hint of Select and Play, and what the mouse
 // plays on) is cut rather than make the window wider.
 import QtQuick
@@ -125,6 +125,16 @@ Item {
             onClicked: virtualPopover.toggle()
         }
         Item { width: Theme.space.xs; height: 1 }
+        Button {
+            objectName: "sleepButton"
+            text: "Sleep"
+            icon.source: "image://icon/sleep"
+            checked: bar.device.sleepOn
+            visible: bar.device.sleepVisible
+            focusPolicy: Qt.NoFocus
+            onClicked: bar.device.toggleSleep(!bar.device.sleepOn)
+            HoverTip { text: bar.device.sleepTip }
+        }
         Button {
             objectName: "testButton"
             text: "Test the device"

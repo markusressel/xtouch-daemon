@@ -225,6 +225,39 @@ data:
   option: gaming
 ```
 
+## The control surface
+
+With `[mqtt]`, Home Assistant has the switch `switch.<ns>_sleep`. Turned on, it puts the control surface to
+[sleep](../configuration/behavior.md#sleep): the LCDs and lights go off, the faders stay where they are. Turned off,
+it wakes the control surface. The switch also follows sleep turned on or off elsewhere: with
+`xtouch-daemon sleep`, in the GUI, or by a touch with `sleep_wake = "all"`. The broker keeps its state, so the control
+surface still sleeps after a restart of the daemon.
+
+For example, these automations put the control surface to sleep when nobody has been in the room for 5 minutes, and
+wake it when someone comes in (`binary_sensor.office_occupancy` stands for your presence sensor):
+
+```yaml
+automation:
+  - alias: "X-Touch: sleep when the office is empty"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.office_occupancy
+        to: "off"
+        for: "00:05:00"
+    actions:
+      - action: switch.turn_on
+        target: { entity_id: switch.xtouch_sleep }
+
+  - alias: "X-Touch: wake up when someone comes in"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.office_occupancy
+        to: "on"
+    actions:
+      - action: switch.turn_off
+        target: { entity_id: switch.xtouch_sleep }
+```
+
 ## Automations
 
 These automations are for the channel `living_room` of the [example above](#homeassistant-channels). They go into

@@ -236,6 +236,13 @@ then every strip answers its own controls, on the control surface and in the dra
 has the table of what each control shows. During the test, Play works on the drawing. The slots show on the control surface again when the test ends (a click on the button, closing the window, a
 preview "On the device", or the control surface going away); the footer says why.
 
+## Sleep
+
+"Sleep", above the drawing, puts the control surface to [sleep](../configuration/behavior.md#sleep): its LCDs,
+LEDs, rings and meters go off, and the drawing shows it dark too. The faders stay where they are. The button stays
+checked while the control surface sleeps, also when Home Assistant or `xtouch-daemon sleep` turned sleep on; click it
+again to wake the control surface.
+
 ## Log
 
 View → Log (++ctrl+l++) opens the window **Log**: the log of the daemon that runs, at the level the daemon runs with

@@ -26,6 +26,7 @@ from xtouch_daemon.config.values import (
     METER_POINTS,
     MUTE_LEDS,
     SHUTDOWN_SEQUENCES,
+    SLEEP_WAKES,
     STARTUP_SEQUENCES,
     VOLUME_LIMIT,
     Clearance,
@@ -42,6 +43,8 @@ from xtouch_daemon.config.values import (
     Sequence,
     SequenceDelay,
     ShowStep,
+    SleepPeek,
+    SleepWake,
     Slug,
     Volume,
 )
@@ -101,6 +104,14 @@ class DeviceConfig(Model):
     """
     shutdown_show_fader: Annotated[Percent, ShownWith("shutdown", "show")] = 60
     """The height, in percent, that the faders rise to in the wave."""
+
+    sleep_wake: Annotated[SleepWake, SLEEP_WAKES] = "strip"
+    """
+    What a touch of a fader, a button or an encoder does while the control surface sleeps. The press that wakes a
+    strip does nothing else; a fader works at once.
+    """
+    sleep_peek: Annotated[SleepPeek, ShownWith("sleep_wake", "strip")] = 5
+    """Seconds a strip that a touch woke stays lit after the last touch."""
 
     def pace(self, startup: bool) -> Pace:
         """The startup sequence (`startup`) or the shutdown sequence, with the options of its type."""

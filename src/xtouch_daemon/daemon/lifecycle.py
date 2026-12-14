@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import assert_never
 
 from haad_mqtt_autodiscovery.entity import MQTTEntity
+from haad_mqtt_autodiscovery.entity.switch import MQTTSwitch
 
 from xtouch_daemon import __version__
 from xtouch_daemon.audio import boost, filters, reconcile
@@ -70,6 +71,7 @@ from xtouch_daemon.live.messages import (
     Reply,
     SetMode,
     SetOverride,
+    SetSleep,
     Snapshot,
     StartPreview,
     StartTest,
@@ -314,6 +316,15 @@ class Daemon(Rig):
         if self.bridge is not None:
             self.bridge.on_connection = guarded(self._on_mqtt_connection, "following the MQTT connection")
             self.bridge.on_change = self._changed
+        self.sleep_switch: MQTTSwitch | None = None
+        """`switch.<ns>_sleep`: the sleep of the control surface in Home Assistant (with `[mqtt]`)."""
+        self._sleep_published: bool | None = None
+        """What the daemon told Home Assistant of the sleep last, None for nothing yet."""
+        if self.bridge is not None:
+            self.sleep_switch = MQTTSwitch(
+                self.bridge.config.namespace, "sleep", "Sleep", icon="mdi:sleep", device=self.bridge.device
+            )
+            self.bridge.watch(self.sleep_switch, guarded(self._sleep_from_home_assistant, "following the sleep switch"))
         self._voip_socket = voip_socket or instance.voip_socket_file()
         self._voip_task: asyncio.Task[None] | None = None
         self._device_switch: asyncio.Task[None] | None = None
@@ -406,6 +417,8 @@ class Daemon(Rig):
         if self.bridge is not None:
             self.slot_entities = SlotEntities(self.bridge, self.slots, self.config.slots, self.wake_slots)
             shared |= self.slot_entities.entities
+        if self.sleep_switch is not None:
+            shared[self.sleep_switch] = "OFF"
         return SlotMixer(
             self.surface,
             self.backend,
@@ -696,6 +709,8 @@ class Daemon(Rig):
                 return self.request_override(name, value)
             case Reload():
                 return self.request_reload()
+            case SetSleep(on=on):
+                return self.request_sleep(on)
             case Act():
                 return self.act(request)
             case Play(event=event, preview=True):
@@ -1226,6 +1241,32 @@ class Daemon(Rig):
         if state.connected != was_connected:
             systemd.notify(self._status())
 
+    # -- sleep ----------------------------------------------------------------------------------------------------
+
+    def request_sleep(self, on: bool | None) -> Reply:
+        """Puts the control surface to sleep (`on` True), wakes it (False), or toggles it (None)."""
+        sleep = self.surface.sleep
+        sleep.set(not sleep.asleep if on is None else on)
+        return Reply("sleep", True, "on" if sleep.asleep else "off")
+
+    def _sleep_from_home_assistant(self, entity: MQTTEntity) -> None:
+        asleep = (entity.state or "").upper() == "ON"
+        # what Home Assistant has now: the daemon need not tell it again
+        self._sleep_published = asleep
+        if asleep != self.surface.sleep.asleep:
+            _LOGGER.info(f"Sleep {'on' if asleep else 'off'} (Home Assistant)")
+            self.surface.sleep.set(asleep)
+
+    def _sleep_changed(self) -> None:
+        super()._sleep_changed()
+        asleep = self.surface.sleep.asleep
+        bridge, switch = self.bridge, self.sleep_switch
+        if bridge is not None and switch is not None and asleep != self._sleep_published:
+            self._sleep_published = asleep
+            self._tasks.spawn(bridge.set_state(switch, "ON" if asleep else "OFF"), "mqtt sleep")
+        systemd.notify(self._status())
+        self._changed()
+
     def _on_connection(self, connected: bool) -> None:
         if not connected:
             self.end_test("the device went away")
@@ -1296,6 +1337,7 @@ class Daemon(Rig):
             channels=channel_views(self.mixer.channels, self.mixer.kinds, self.boosts.decibels),
             hide_streams=self.config.behavior.hide_streams,
             last_good=self.last_good is not None,
+            asleep=self.surface.sleep.asleep,
             failing=tuple(
                 FailingPart(health.name, health.state.value, health.restarts, health.error)
                 for health in self.supervisor.unhealthy()
@@ -1313,13 +1355,14 @@ class Daemon(Rig):
             mqtt += ", Home Assistant connected" if self.hass.connected else ", waiting for Home Assistant"
         preview = ", previewing unsaved changes of the GUI" if self.previewing else ""
         test = ", testing the device" if self.testing else ""
+        asleep = ", asleep" if self.surface.sleep.asleep else ""
         # e.g. ", meters backing off (3 restarts)"
         failing = "".join(
             f", {health.name} {health.state} ({health.restarts} restart{'s' if health.restarts != 1 else ''})"
             for health in self.supervisor.unhealthy()
         )
         last_good = ", the file has errors: running the last good configuration" if self.last_good is not None else ""
-        return f"STATUS={surface}, {sound}{mqtt}{preview}{test}{last_good}{failing}"
+        return f"STATUS={surface}, {sound}{mqtt}{preview}{test}{asleep}{last_good}{failing}"
 
 
 def _hash_of(text: str | None) -> str | None:
@@ -1341,6 +1384,8 @@ def _refused(request: DaemonRequest) -> Reply | None:
             return Reply("override", False, why)
         case Reload():
             return Reply("reload", False, why)
+        case SetSleep():
+            return Reply("sleep", False, why)
         case Act():
             return Reply("act", False, why, code="stopping")
         case _:

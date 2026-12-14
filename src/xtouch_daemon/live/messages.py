@@ -40,6 +40,7 @@ FEATURES = (
     "custom",
     "stream",
     "reload",
+    "sleep",
 )
 """The requests this daemon takes. An older daemon tells none, so the GUI knows that it can't preview."""
 
@@ -493,6 +494,8 @@ class Snapshot:
     """
     failing: tuple[FailingPart, ...] = ()
     """The parts of the daemon that failed and don't run right now; empty while all run, or from an older daemon."""
+    asleep: bool = False
+    """Whether the control surface sleeps (`SetSleep`): its strips are dark, their faders where they are."""
 
 
 @dataclass(frozen=True)
@@ -560,6 +563,16 @@ class Reload:
     the file (`message` has the errors if not), `data` the `file` and its `hash` (`text_hash()`). A file the daemon
     runs already is not loaded again (a preview of the GUI goes on).
     """
+
+
+@dataclass(frozen=True)
+class SetSleep:
+    """
+    Put the control surface to sleep (`on` True), wake it (False), or the other one of the two (None). The daemon
+    answers with a `Reply` of kind "sleep": `message` is `on` or `off`, whatever it was before.
+    """
+
+    on: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -647,6 +660,7 @@ type DaemonRequest = (
     | SetMode
     | SetOverride
     | Reload
+    | SetSleep
     | Act
     | Play
     | ForgetDevice
@@ -690,6 +704,7 @@ PARTS: dict[str, tuple[str, ...]] = {
         "file_error",
         "last_good",
         "failing",
+        "asleep",
     ),
 }
 """
@@ -796,7 +811,9 @@ class LogLines:
     """The records the daemon kept, the answer to `WatchLog`: the client starts over with them."""
 
 
-type ReplyKind = Literal["preview", "ended", "mode", "override", "reload", "act", "test", "test_ended", "error"]
+type ReplyKind = Literal[
+    "preview", "ended", "mode", "override", "reload", "sleep", "act", "test", "test_ended", "error"
+]
 
 
 @dataclass(frozen=True)
@@ -806,6 +823,7 @@ class Reply:
     not, e.g. the errors of the configuration, as `check-config` tells them). "ended": the preview of this client
     ended, `message` says why. "mode" and "override": whether a `SetMode` (`message` is the mode then,
     or why not) or a `SetOverride` was carried out. "reload": whether the daemon runs the file after a `Reload`.
+    "sleep": a `SetSleep` was carried out, `message` is `on` or `off`.
     "test": whether a `StartTest` runs now (`message` says why not). "test_ended": the test of this client ended,
     `message` says why. "act": whether an `Act` was carried out (`code` says why not, for programs, `data` what it
     did). "error": a request could not be read, or is not allowed.

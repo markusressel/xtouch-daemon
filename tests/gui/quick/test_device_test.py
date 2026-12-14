@@ -1,5 +1,5 @@
 """
-The test of the device in Qt Quick: the daemon tests the device for the window, the drawing shows the device
+The test of the device and sleep in Qt Quick: the daemon tests the device for the window, the drawing shows the device
 meanwhile, and the window learns when the daemon ends the test.
 """
 
@@ -7,12 +7,12 @@ import pytest
 from pytestqt.qtbot import QtBot
 
 from tests.gui.quick.conftest import MakeUi
-from tests.gui.quick.device_support import device_of, live_ui, snapshot  # noqa: F401
+from tests.gui.quick.device_support import device_of, live_ui, snapshot
 from tests.support.gui import FakeLiveDaemon
 from tests.support.quick import Ui
 from xtouch_daemon.gui.quick.device import device_test as device_test_module
 from xtouch_daemon.live.codec import encode_reply
-from xtouch_daemon.live.messages import EndTest, KeepTest, Reply, StartTest
+from xtouch_daemon.live.messages import EndTest, KeepTest, Reply, SetSleep, StartTest
 
 
 def messages_of(ui: Ui) -> list[str]:
@@ -106,3 +106,19 @@ def test_play_says_in_a_pill_what_the_mouse_plays_on(
     assert (device.handStatus["text"], device.handStatus["tone"]) == (text, tone)
     device.setPlaying(False)
     assert not device.handStatus["shown"]
+
+
+def test_the_sleep_button_follows_the_daemon_and_asks_it(
+    qtbot: QtBot, make_ui: MakeUi, live_daemon: FakeLiveDaemon
+) -> None:
+    ui = live_ui(make_ui, live_daemon, qtbot)
+    device = device_of(ui)
+    button = ui.item("sleepButton")
+    assert device.sleepVisible
+    assert not button.property("checked")
+
+    device.toggleSleep(True)
+    ui.wait_until(lambda: SetSleep(True) in live_daemon.requests)
+    live_daemon.send(snapshot(ui, asleep=True))
+
+    ui.wait_until(lambda: bool(button.property("checked")))

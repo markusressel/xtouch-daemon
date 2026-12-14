@@ -22,6 +22,7 @@ from xtouch_daemon.live.messages import (
     Reply,
     Request,
     SetMode,
+    SetSleep,
     SlotsState,
     SlotView,
     Snapshot,
@@ -273,6 +274,43 @@ def test_reload_tells_whether_the_daemon_runs_the_file(live_socket: Path) -> Non
     fake.close()
     live_socket.unlink()
     assert CliRunner().invoke(cli.main, ["reload"]).exit_code == 4
+
+
+class FakeSleep(FakeReload):
+    """A daemon that sleeps (`asleep`) and answers each `SetSleep` with what it does then."""
+
+    def __init__(self, path: Path, asleep: bool):
+        self.asleep = asleep
+        self.asked: list[bool | None] = []
+        super().__init__(path, None)
+
+    def _serve(self) -> None:
+        connection, _ = self.server.accept()
+        with connection, connection.makefile("rb") as lines:
+            connection.sendall(encode(Snapshot("abc", True, True, None, (), features=("sleep",), asleep=self.asleep)))
+            for line in lines:
+                request = decode_request(line)
+                assert isinstance(request, SetSleep)
+                self.asked.append(request.on)
+                self.asleep = not self.asleep if request.on is None else request.on
+                with contextlib.suppress(OSError):
+                    connection.sendall(encode_reply(Reply("sleep", True, "on" if self.asleep else "off")))
+
+
+def test_sleep_puts_the_control_surface_to_sleep_or_tells_whether_it_sleeps(live_socket: Path) -> None:
+    for args, asked, output in (
+        (["sleep"], [], "Sleep: off"),
+        (["sleep", "on"], [True], "Sleep: on"),
+        (["sleep", "toggle", "--json"], [None], '{\n  "asleep": true\n}'),
+    ):
+        with contextlib.suppress(FileNotFoundError):
+            live_socket.unlink()
+        fake = FakeSleep(live_socket, asleep=False)
+        result = CliRunner().invoke(cli.main, args)
+        fake.close()
+        assert (result.exit_code, result.output.strip(), fake.asked) == (0, output, asked)
+    live_socket.unlink()
+    assert CliRunner().invoke(cli.main, ["sleep", "on"]).exit_code == 4
 
 
 def test_status_tells_whether_the_daemon_runs_the_file(tmp_path: Path) -> None:

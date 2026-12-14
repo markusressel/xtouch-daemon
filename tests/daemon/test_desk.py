@@ -282,3 +282,20 @@ async def test_a_claim_on_the_meter_shows_its_level_and_stops_the_capture(surfac
     assert desk.meters[0].targets == {SPEAKER}
     desk.close()
     await desk.wait_closed()
+
+
+async def test_a_sleeping_strip_captures_nothing(surface: RecordingSurface) -> None:
+    desk = Desk(surface, capture_command=QUIET)
+    desk.bind(0, Recorder({SPEAKER}))
+    desk.watch(STATE)
+    assert desk.meters[0].targets == {SPEAKER}
+
+    surface.strips[0].set_dark(True)
+    desk.watch(STATE)
+    assert desk.meters[0].targets == set()
+
+    surface.strips[0].set_dark(False)
+    desk.watch(STATE)
+    assert desk.meters[0].targets == {SPEAKER}
+    desk.close()
+    await desk.wait_closed()

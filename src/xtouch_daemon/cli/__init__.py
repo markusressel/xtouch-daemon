@@ -28,6 +28,7 @@ COMMANDS = {
     "run": "daemon:run",
     "schema": "configuration:schema",
     "simulate": "slots:simulate",
+    "sleep": "modes:sleep",
     "status": "modes:status",
     "teamspeak-plugin": "teamspeak:teamspeak_plugin",
     "test": "daemon:test",

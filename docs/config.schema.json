@@ -25,7 +25,9 @@
         "shutdown_curtain_delay": 80,
         "shutdown_show_delay": 60,
         "shutdown_show_step": 30,
-        "shutdown_show_fader": 60
+        "shutdown_show_fader": 60,
+        "sleep_wake": "strip",
+        "sleep_peek": 5.0
       }
     },
     "faders": {
@@ -2093,6 +2095,25 @@
           "minimum": 0,
           "title": "Shutdown Show Fader",
           "type": "integer"
+        },
+        "sleep_wake": {
+          "default": "strip",
+          "description": "What a touch of a fader, a button or an encoder does while the control surface sleeps. The press that wakes a\nstrip does nothing else; a fader works at once.",
+          "enum": [
+            "strip",
+            "all",
+            "none"
+          ],
+          "title": "Sleep Wake",
+          "type": "string"
+        },
+        "sleep_peek": {
+          "default": 5,
+          "description": "Seconds a strip that a touch woke stays lit after the last touch.",
+          "maximum": 60,
+          "minimum": 1,
+          "title": "Sleep Peek",
+          "type": "number"
         }
       },
       "title": "DeviceConfig",

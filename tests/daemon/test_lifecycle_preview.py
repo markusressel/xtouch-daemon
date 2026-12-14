@@ -243,7 +243,7 @@ async def test_the_gui_previews_through_the_live_view_while_the_daemon_runs(
         # the GUI closed: back to the file, with the entities as they were
         writer.close()
         await until(lambda: not daemon.previewing and surface.strips[0].text[0] == "Lights")
-        await until(lambda: daemon.bridge is not None and daemon.bridge.ready and daemon.bridge.entity_count == 21)
+        await until(lambda: daemon.bridge is not None and daemon.bridge.ready and daemon.bridge.entity_count == 22)
         assert lights in broker.retained
 
         # stopping during a preview leaves the file as it was

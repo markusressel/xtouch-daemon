@@ -40,6 +40,7 @@ from xtouch_daemon.live.messages import (
     Request,
     SetMode,
     SetOverride,
+    SetSleep,
     SlotsState,
     SlotView,
     Snapshot,
@@ -144,6 +145,7 @@ _FIELDS: dict[str, Callable[[Any], Any]] = {
     # a daemon before 0.8.0 tells no channels
     "channels": lambda value: tuple(_channel(channel) for channel in value),
     "last_good": bool,
+    "asleep": bool,
     "failing": lambda value: tuple(FailingPart(**part) for part in value),
 }
 """How the fields of a `Snapshot` are read that aren't plain JSON. One a daemon doesn't send keeps its default."""
@@ -350,6 +352,7 @@ _REQUEST_NAMES: dict[type, str] = {
     SetMode: "mode",
     SetOverride: "override",
     Reload: "reload",
+    SetSleep: "sleep",
     Act: "act",
     Play: "play",
     ForgetDevice: "forget_device",
@@ -384,6 +387,8 @@ def encode_request(request: Request) -> bytes:
         data |= {"state": request.state, "value": request.value}
     elif isinstance(request, Act):
         data |= {"target": request.target, "action": request.action, "args": request.args}
+    elif isinstance(request, SetSleep):
+        data["on"] = request.on
     elif isinstance(request, StartStream):
         data["version"] = request.version
     elif isinstance(request, ForgetDevice):
@@ -430,6 +435,8 @@ def decode_request(line: bytes) -> Request:  # noqa: C901  # a dispatch: one cas
             return SetMode(mode)
         case {"request": "reload"}:
             return Reload()
+        case {"request": "sleep", "on": bool() | None as on}:
+            return SetSleep(on)
         case {"request": "override", "state": str(state), "value": str(value)}:
             return SetOverride(state, value)
         case {"request": "act", "target": str(target), "action": str(action)}:

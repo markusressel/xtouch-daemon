@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Sleep: the LCDs, LEDs, rings and meters of the control surface go off, the faders stay where they are (and follow
+  the volumes), so nothing moves when it wakes. Turn it on and off with the switch `switch.<ns>_sleep` in Home
+  Assistant, `xtouch-daemon sleep on|off|toggle`, or the button Sleep in the GUI. A touch lights up that strip for
+  `sleep_peek` seconds (`[device] sleep_wake = "strip"`), or ends sleep (`"all"`); the press that wakes a strip does
+  nothing else. The meters stop reading the audio meanwhile. `status` says when it sleeps.
 - `xtouch-daemon agent-guide` prints a guide for a coding agent (Claude Code, Codex, ...) that edits the
   configuration for you: the words, the commands to run before and after an edit, what to ask you, and the common
   mistakes. The page [Coding agents](docs/guides/coding-agents.md) shows how to use it.

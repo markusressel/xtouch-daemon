@@ -36,7 +36,7 @@ from xtouch_daemon.gui.quick.device.remote_hand import RemoteHand
 from xtouch_daemon.gui.quick.device.strip import Hand
 from xtouch_daemon.gui.quick.device.virtual_device import HostedDevice
 from xtouch_daemon.hardware import protocol
-from xtouch_daemon.live.messages import SetMode, SlotsState, Snapshot
+from xtouch_daemon.live.messages import SetMode, SetSleep, SlotsState, Snapshot
 from xtouch_daemon.slots.model import DEFAULT
 
 if TYPE_CHECKING:
@@ -49,6 +49,11 @@ TEST_TIP = (
     "Tests the device: every strip answers its own controls, on the device and here, so you can check each LED, the "
     "ring, the LCD colors, the motors and the touch of the faders. The slots go on, but show again only when the test "
     "ends."
+)
+SLEEP_TIP = (
+    "Puts the device to sleep: its LCDs, LEDs, rings and meters go off, the faders stay where they are. A touch wakes "
+    "a strip, as `sleep_wake` of [device] says. Home Assistant has it as the switch Sleep, scripts as "
+    "`xtouch-daemon sleep`."
 )
 TEST_HELP = (
     "Testing the device. Fader: the meter follows it. Rec, Solo, Mute, Select: the LED goes on, flashing, off. "
@@ -380,6 +385,24 @@ class DevicePanel(QObject):
     @pyqtProperty(str, constant=True)
     def testHelp(self) -> str:  # pyright: ignore[reportRedeclaration]
         return TEST_HELP
+
+    @pyqtProperty(bool, notify=barChanged)
+    def sleepVisible(self) -> bool:  # pyright: ignore[reportRedeclaration]
+        """Whether the daemon takes sleep: one before it doesn't."""
+        return self.daemon_runs and self.snapshot is not None and "sleep" in self.snapshot.features
+
+    @pyqtProperty(bool, notify=barChanged)
+    def sleepOn(self) -> bool:  # pyright: ignore[reportRedeclaration]
+        return self.snapshot is not None and self.snapshot.asleep
+
+    @pyqtProperty(str, constant=True)
+    def sleepTip(self) -> str:  # pyright: ignore[reportRedeclaration]
+        return SLEEP_TIP
+
+    @pyqtSlot(bool)
+    def toggleSleep(self, on: bool) -> None:
+        """ "Sleep": the daemon puts the device to sleep (on), or wakes it."""
+        self.shell.live.send(SetSleep(on))
 
     @pyqtProperty(bool, notify=barChanged)
     def tryVisible(self) -> bool:  # pyright: ignore[reportRedeclaration]

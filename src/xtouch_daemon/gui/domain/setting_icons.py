@@ -88,6 +88,8 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "shutdown_show_delay": _DELAY,
         "shutdown_show_step": _STEP,
         "shutdown_show_fader": _FADER,
+        "sleep_wake": "sleep-off",
+        "sleep_peek": "timer-sand",
     },
     "faders": {
         "glide": "speedometer",

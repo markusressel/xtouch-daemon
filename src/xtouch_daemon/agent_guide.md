@@ -93,6 +93,8 @@ strip:
 - `xtouch-daemon channel mic mute toggle` mutes and unmutes the channel `mic`, as its Mute button does.
 - `xtouch-daemon channel main choose --toggle Phones,Speaker` switches between two choices of an output.
 - `xtouch-daemon channel main volume +5` raises the volume by 5 points; `xtouch-daemon mode gaming` picks a mode.
+- `xtouch-daemon sleep on` (`off`, `toggle`) turns the LCDs and lights off, the faders stay; Home Assistant has it as
+  `switch.<ns>_sleep`. `[device] sleep_wake` and `sleep_peek` set what a touch wakes meanwhile.
 
 `xtouch-daemon channel` lists the channels; `xtouch-daemon channel NAME` shows one, with its choices. Exit codes
 tell a script what went wrong (`xtouch-daemon channel --help`). Give the user the command and where to put it

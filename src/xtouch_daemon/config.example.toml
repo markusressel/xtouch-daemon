@@ -92,3 +92,7 @@ type = "input"              # the default input
 # [behavior]
 # hide_streams = "filters"   # the output of filter chains (an equalizer, a boost) is no application: no strip, no row
 #                            # in the mixer; "virtual" also leaves out loopbacks and echo cancellation, "none" nothing
+#
+# [device]                   # sleep (xtouch-daemon sleep on, the switch Sleep in Home Assistant): dark, faders stay
+# sleep_wake = "strip"       # a touch lights up that strip for a moment; "all" ends sleep, "none" keeps it dark
+# sleep_peek = 5             # seconds the strip stays lit after the last touch
