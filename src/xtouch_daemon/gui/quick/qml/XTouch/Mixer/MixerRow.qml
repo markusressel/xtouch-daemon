@@ -146,7 +146,8 @@ Item {
                     id: glyph
                     name: fold.folds ? "chevron-down" : line.row.icon
                     rotation: fold.folds && line.row.folded ? -90 : 0
-                    color: fold.hovered ? Theme.colors.text : Theme.colors.text_muted
+                    // lit under the mouse only where a click does something
+                    color: fold.enabled && fold.hovered ? Theme.colors.text : Theme.colors.text_muted
                     Behavior on rotation { ResizeAnimation {} }
                 }
                 background: Rectangle {
