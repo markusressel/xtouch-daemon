@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-14
+
 ### Added
 
 - Sleep: the LCDs, LEDs, rings and meters of the control surface go off, the faders stay where they are (and follow
@@ -61,3 +63,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The meters of the mixer and the daemon (`pw-record`), the `pw-metadata` that follows the pins of the streams and
   the programs of `watch` end with them also when they are killed or the session ends: before, they ran on with
   nobody reading them.
+
+[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.10.0...HEAD
+[0.10.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.10.0
