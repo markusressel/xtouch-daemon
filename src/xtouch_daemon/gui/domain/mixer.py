@@ -815,6 +815,23 @@ def _summary(section: Section, strips: list[tuple[str, dict[str, Any]]], audio: 
     return ", ".join(dict.fromkeys(strip["title"] for _, strip in strips))
 
 
+def app_rows(audio: AudioState, held: Iterable[Held]) -> dict[str, str]:
+    """
+    The rows of applications in Playback and the application of each: `s:` a stream that plays, `a:` one held after
+    its stream went. A pause and a play change the key of its row (see `carry_expanded()`).
+    """
+    return {**{f"s:{s.index}": s.app for s in _playing(audio)}, **{f"a:{h.app}": h.app for h in held}}
+
+
+def carry_expanded(expanded: frozenset[str], before: Mapping[str, str], now: Mapping[str, str]) -> frozenset[str]:
+    """
+    The open details after the rows of applications changed from `before` to `now` (`app_rows()`): a row that is new
+    opens if a row of its application was open, e.g. when a paused video's stream ends and its held row takes over.
+    """
+    apps = {before[key] for key in expanded if key in before}
+    return expanded | {key for key, app in now.items() if key not in before and app in apps}
+
+
 def _held_strip(audio: AudioState, held: Held, daemon: DaemonView | None, home: str | None) -> dict[str, Any]:
     """
     An application whose stream went: its last stream, dim, why it stays, until when; its volume still works. It stays

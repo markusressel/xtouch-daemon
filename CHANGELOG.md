@@ -52,6 +52,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The mixer: pausing or playing an application closed its open details (its row changes as its stream ends and a
+  new one starts); now they stay open.
 - The mixer: Boost in the details of a choice (e.g. Speaker under `main_output`) changed nothing; it now goes into
   `[boost]` for the output of the choice. The lines of the details have room between them, so framed controls
   don't touch.

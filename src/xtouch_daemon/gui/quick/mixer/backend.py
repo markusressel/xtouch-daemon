@@ -28,6 +28,8 @@ from xtouch_daemon.gui.domain.mixer import (
     MAX_VOLUME,
     DaemonView,
     Section,
+    app_rows,
+    carry_expanded,
     channel_volumes,
     custom_text,
     decibel_text,
@@ -160,6 +162,8 @@ class Mixer(QObject):
         self._paused: frozenset[str] = frozenset()
         """The names of the paused media players and their processes: they keep their applications held longer."""
         self._expanded: frozenset[str] = frozenset()
+        self._apps: dict[str, str] = {}
+        """The rows of applications shown last, with their application (`app_rows()`)."""
         """The rows whose details are open."""
         self._compact = self.settings.compact
         self._on_top = self.settings.on_top
@@ -723,7 +727,11 @@ class Mixer(QObject):
 
     def _show(self) -> None:
         keys = set(self._strips.keys())
-        self._expanded = frozenset(key for key in self._expanded if key in keys or not keys)
+        apps = app_rows(self.audio, self._holds.held)
+        # the row of an application changes its key with a pause or a play: its details stay open
+        expanded = carry_expanded(self._expanded, self._apps, apps)
+        self._apps = apps
+        self._expanded = frozenset(key for key in expanded if key in keys or key in apps or not keys)
         self._homes = stream_homes(self.audio, self.daemon, self._homes)
         self._show_timer.stop()
         strips = mixer_strips(
