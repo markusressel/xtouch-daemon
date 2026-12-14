@@ -14,8 +14,14 @@ Rectangle {
     // the layers lie on `base`: alone (nearly see-through), the fade from an opaque `base` to them would pass a
     // half-opaque gray, a flash, and end on what is behind the control instead of on the control
     color: !tinted ? base
-        : down ? Qt.tint(base, Theme.tint(Theme.colors.text, Theme.layer.press))
+        : down ? layered(Theme.layer.press)
         : selected ? Theme.colors.accent_tint
-        : hovered ? Qt.tint(base, Theme.tint(Theme.colors.text, Theme.layer.hover)) : base
+        : hovered ? layered(Theme.layer.hover) : base
+    // the layer on `base`; on a transparent `base` the layer alone: `Qt.tint` would lay it on the black of
+    // "transparent" and make what is behind darker, not lighter
+    function layered(alpha: real): color {
+        const layer = Theme.tint(Theme.colors.text, alpha)
+        return base.a === 0 ? layer : Qt.tint(base, layer)
+    }
     Behavior on color { ColorFade {} }
 }
