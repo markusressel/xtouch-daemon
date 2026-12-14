@@ -161,7 +161,7 @@ def test_an_older_daemon_shows_its_channels_as_the_control_surface_does_without_
 
 def test_with_channels_their_rows_stand_under_them_and_the_rest_under_other():
     audio = replace(AUDIO, captures=(Capture(3, "Firefox", "firefox", "mic", Direction.INPUT, False, media="Call"),))
-    held = Held("Brave", Stream(5, "Brave", "brave", 60, False, False), True, 0.0, 300.0)
+    held = Held("Brave", Stream(5, "Brave", "brave", 60, False, False, media="Playback"), True, 0.0, 300.0)
 
     shown = dict(mixer_strips(audio, DAEMON, held=(held,), homes={"Brave": "browser"}))
 
@@ -188,6 +188,8 @@ def test_with_channels_their_rows_stand_under_them_and_the_rest_under_other():
         "last",
     ]
     assert (shown["r:3"]["subtitle"], shown["r:3"]["color"]) == ("Recording · Call", "blue")
+    # a stream named as its kind (Brave's "Playback") says it once
+    assert shown["a:Brave"]["subtitle"] == "Playback"
     assert (shown["h:playback"]["title"], shown["h:recording"]["empty"]) == ("Other playback", "Nothing else records")
     assert shown["s:8"]["color"] == ""  # no channel holds it: grey
 

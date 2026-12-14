@@ -54,5 +54,3 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The meters of the mixer and the daemon (`pw-record`) end with them also when they are killed or the session ends:
   before, they captured on with nobody reading them.
-- `encoder = "media"`: a player paused at the end of its track (Telegram pauses a video that played through instead
-  of stopping it) no longer blinks its ring; it is dark as for a stopped player, and the strip stays.
