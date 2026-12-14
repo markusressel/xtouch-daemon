@@ -116,4 +116,7 @@ To run it in the foreground, e.g. to watch the log:
 xtouch-daemon run -l debug
 ```
 
+To see the volumes of your applications and which strip shows what, open the [mixer](../guides/mixer.md):
+"X-Touch Extender Mixer" in the menu of your desktop, or `xtouch-mixer`.
+
 Next: the [Setup tour](tour.md), then [Concepts](../concepts.md).

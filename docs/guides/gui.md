@@ -124,7 +124,8 @@ presence (`present`) yellow, in the whole window and in the help. The buttons, f
 ### Menus
 
 File has Save and apply, Revert and Quit; Edit has Undo and Redo; View has the window Device, the window [Log](#log), the
-theme and the [zoom](#zoom); Help has this documentation, the keyboard shortcuts and About (the version, the license, links to the project and to report an issue, and the versions of Python and Qt to copy into a report). The menus open inside the window:
+[mixer](mixer.md) (a window of its own, with the volume of every application, output and input), the theme and the
+[zoom](#zoom); Help has this documentation, the keyboard shortcuts and About (the version, the license, links to the project and to report an issue, and the versions of Python and Qt to copy into a report). The menus open inside the window:
 ++alt++ and the underlined letter open one, and the arrows, ++enter++ and ++esc++ work in it.
 
 ## The service
