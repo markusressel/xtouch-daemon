@@ -17,6 +17,7 @@ the sound server tells (`scale_of()`): the audio of a muted stream or input is g
 
 import array
 import asyncio
+import collections
 import contextlib
 import logging
 import math
@@ -65,6 +66,17 @@ Seconds a volume still counts after it changed, for a pre-fader level from audio
 audio comes that much later than the news of the change, so a fader pulled down would make the level of the audio
 from before jump up (and light the clip LED). Until then the level is divided by the loudest of these volumes, which
 shows it too low for a moment instead.
+"""
+HEARD_LATER = 0.03
+"""
+Seconds the audio of a target has to come later to the ear than to the meter before the meter waits for it (see
+`Meter`): a wired output takes a few milliseconds, Bluetooth headphones about 250.
+"""
+OWN_LATENCY = 0.07
+"""
+Seconds the meter itself comes late, which it waits that much less: a peak is fed when its chunk of 20 ms is read
+(CHUNK_BYTES), about a cycle of the graph after it played, and the device shows the loudest of the peaks every
+METER_INTERVAL of the desk (0.1 s), about half of that after it came.
 """
 PW_RECORD = "pw-record"
 STDBUF = shutil.which("stdbuf")
@@ -270,6 +282,9 @@ class Meter:
     """
     The level of one strip: the loudest peak of all of its targets (e.g. every stream of an application group) since
     it was taken last. `watch()` sets the targets, captures start and stop with them.
+
+    A peak waits as long as its audio takes to the ear (`latency`, e.g. 0.26 s for Bluetooth headphones with AAC),
+    less the meter's own OWN_LATENCY, so the meter lights up with what you hear; not under HEARD_LATER.
     """
 
     def __init__(
@@ -281,11 +296,12 @@ class Meter:
         point: MeterPoint = "pre_fader",
         capturer: Capturer | None = None,
         application: str = APPLICATION,
+        latency: Callable[[CaptureTarget], float] = lambda target: 0.0,
     ):
         """
         `capturer` feeds the peaks of a target (by default `capture()`, which records it, as `application`). `gain`
         tells the volume of a target (with Mute, see `Device.gain`; None if unknown), `point` where the meter takes the
-        level (see `scale_of()`).
+        level (see `scale_of()`), `latency` the seconds its audio takes to the ear (see `audio.latency`).
         """
         self._playing = playing
         self._command = command
@@ -293,12 +309,15 @@ class Meter:
         self._capturer: Capturer = capturer or self.record
         self._clock = clock
         self._gain = gain
+        self._latency = latency
         self.point: MeterPoint = point
         self._gains: dict[CaptureTarget, tuple[float, list[tuple[float, float]]]] = {}
         """For each target: its gain, and the gains before it with when they stop counting (see GAIN_SETTLE)."""
         self._peak: float | None = None
         self._clipped: float | None = None
         """When the last peak at full scale came."""
+        self._waiting: collections.deque[tuple[float, float]] = collections.deque()
+        """The peaks that wait for their audio to be heard: when, and the peak (see `latency`)."""
         self._captures: dict[CaptureTarget, asyncio.Task[None]] = {}
         self._ending: set[asyncio.Task[None]] = set()
         """Captures that are cancelled and still end their process."""
@@ -315,8 +334,20 @@ class Meter:
     def feed_from(self, target: CaptureTarget, peak: float) -> None:
         """A peak captured from the target, as the level at the meter point."""
         scale = scale_of(target, self.point, (gain := self._gain(target)), self._settled(target, gain))
-        if scale is not None:
+        if scale is None:
+            return
+        delay = self._latency(target) - OWN_LATENCY
+        if delay < HEARD_LATER and not self._waiting:
             self.feed(peak * scale)
+        else:
+            # in the order they came, also when the latency got shorter meanwhile: a peak never overtakes another
+            self._waiting.append((self._clock() + max(delay, 0.0), peak * scale))
+
+    def _heard(self) -> None:
+        """Feeds the peaks whose audio is heard by now."""
+        now = self._clock()
+        while self._waiting and self._waiting[0][0] <= now:
+            self.feed(self._waiting.popleft()[1])
 
     def _settled(self, target: CaptureTarget, gain: float | None) -> float | None:
         """The loudest gain of the target in the last GAIN_SETTLE seconds before `gain`, None for none."""
@@ -348,7 +379,9 @@ class Meter:
         if self._captures and all(self._silenced(target) for target in self._captures):
             self._peak = None
             self._clipped = None
+            self._waiting.clear()
             return 0
+        self._heard()
         if self._clipped is not None and self._clock() - self._clipped < CLIP_HOLD:
             self._peak = None
             return METER_MAX

@@ -92,7 +92,10 @@ class Desk:
         on_chord: Callable[[], None] = lambda: None,
         capture_command: str = PW_RECORD,
         capturer: Capturer | None = None,
+        latency: Callable[[str | None], float] = lambda node: 0.0,
     ):
+        """`latency` tells the seconds the audio of a node takes to the ear, for the meters (see `audio.latency`)."""
+        self._latency = latency
         self.surface = surface
         self.chord = chord
         self.on_chord = on_chord
@@ -123,7 +126,7 @@ class Desk:
             presenter = self.presenters[strip]
             return presenter.target_gain(target, self.state) if presenter is not None else None
 
-        return Meter(playing, command, gain=gain, capturer=capturer)
+        return Meter(playing, command, gain=gain, capturer=capturer, latency=lambda target: self._latency(target.node))
 
     def bind(self, strip: int, presenter: Presenter | None, meter_point: MeterPoint = "pre_fader") -> None:
         """

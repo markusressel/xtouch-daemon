@@ -28,6 +28,7 @@ from xtouch_daemon import __version__
 from xtouch_daemon.audio import boost, filters, reconcile
 from xtouch_daemon.audio.backend import AudioBackend
 from xtouch_daemon.audio.boost import Boosts
+from xtouch_daemon.audio.latency import Latencies
 from xtouch_daemon.audio.loudness import LOUDNESS_FILE_NAME, LoudnessFilters, Wanted, leveling
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import PW_RECORD
@@ -247,6 +248,7 @@ class Daemon(Rig):
         loudness: LoudnessFilters | None = None,
         boosts: Boosts | None = None,
         last_good: str | None = None,
+        latencies: Latencies | None = None,
     ):
         """
         `bridge` is by default the one of the [mqtt] section, if there is one. `capture_command` is what the meters
@@ -261,9 +263,11 @@ class Daemon(Rig):
         `[homeassistant]`); the twins read it too. `easyeffects` is the connection to EasyEffects for the buttons and
         LEDs of `{ easyeffects = ... }`, `loudness` runs the loudness filters of the channels with `loudness`,
         `boosts` the boosts of the outputs and inputs of `[boost]`. `last_good`: the errors of the file when `config`
-        is the last good configuration instead (see `daemon.last_good`).
+        is the last good configuration instead (see `daemon.last_good`). `latencies` follows how long the audio takes
+        to the ear, for the meters (None: they don't wait).
         """
         self.players = players
+        self.latencies = latencies
         self.config = config
         """The configuration that runs: the file's, or during a preview the GUI's."""
         self.file_config = config
@@ -382,6 +386,7 @@ class Daemon(Rig):
             state_dir=state_dir,
             capture_command=capture_command,
             commands=commands,
+            latency=latencies.of if latencies is not None else lambda node: 0.0,
         )
         backend.set_hide_streams(config.behavior.hide_streams)
         self.reloads: collections.Counter[bool] = collections.Counter()
@@ -1111,6 +1116,8 @@ class Daemon(Rig):
         on_state = guarded(self._on_state, "following the sound server")
         supervise("sound server", lambda: self.backend.run(on_state))
         supervise("meters", self.desk.run)
+        if self.latencies is not None:
+            supervise("latencies", self.latencies.follow)
         if self.bridge is not None:
             supervise("mqtt", self.bridge.run)
         self._want_loudness()

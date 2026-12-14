@@ -34,6 +34,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The meters light up with what you hear: on Bluetooth headphones they wait as long as the sound takes to the ear
+  (about 0.26 s with AAC), as a browser delays its video. The daemon reads the latency from PipeWire (`pw-dump`);
+  wired outputs and inputs are as before.
 - The mixer shows Even loudness for every `apps` channel; turning it on for one without `loudness` writes
   `loudness = "on"` into the file.
 - `check-config --diff` names the options of a channel that changed, e.g. `channel out changed: solo.press,

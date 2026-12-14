@@ -63,11 +63,13 @@ class Rig:
         clock: Callable[[], float] = time.monotonic,
         logger: logging.Logger = SLOTS_LOGGER,
         commands: Commands | None = None,
+        latency: Callable[[str | None], float] = lambda node: 0.0,
     ):
         """
         `state_dir` keeps the choices and the people of the slots (None: nowhere), `capture_command` or `capturer` is
-        what the meters capture with, `logger` where the states, slots and modes are logged. `commands` runs the
-        programs of bindings and custom channels (by default only their `watch`, as on a twin).
+        what the meters capture with, `latency` how long the audio of a node takes to the ear (the meters wait for it),
+        `logger` where the states, slots and modes are logged. `commands` runs the programs of bindings and custom
+        channels (by default only their `watch`, as on a twin).
         """
         self.config = config
         self.commands = commands if commands is not None else SimulatedCommands()
@@ -80,7 +82,7 @@ class Rig:
         """The names of the processes with a window you can see (`system.windows`), for `keep_while_visible`."""
         """Set when something the slots look at changed: they are resolved BATCH later."""
         self._configure_surface(config)
-        self.desk = Desk(surface, chord_of(config), self._on_chord, capture_command, capturer)
+        self.desk = Desk(surface, chord_of(config), self._on_chord, capture_command, capturer, latency)
         """The strips of the device and the hands on them, for every mixer."""
         self.desk.hands_free.append(self.wake_slots)
         surface.sleep.on_change = self._sleep_changed

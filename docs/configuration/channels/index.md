@@ -185,6 +185,10 @@ The LED meter has seven LEDs for the level (green, then orange) and a red one at
 what the strip controls, 10 times a second: the lowest LED lights at -60 dB, the seventh just below full scale, and
 a peak at full scale also lights the red LED for half a second.
 
+The meter lights up with what you hear. Bluetooth headphones play the sound about a quarter of a second after the
+application sends it, so the meter of an application or an output that plays on them waits that long too. A browser
+delays its video for the same reason. The meter of an input doesn't wait: it shows what you say, as you say it.
+
 `meter_point` says where the level is taken, like the pre-fader and post-fader meters of a hardware mixer.
 `"pre_fader"` (the default) takes it before the strip's volume, so the meter keeps showing the audio while the
 fader is down. `"post_fader"` takes it after the volume and Mute: what you hear, dark while muted.
