@@ -1098,7 +1098,9 @@ def _children(
 
     def kind(key: str, row: dict[str, Any], what: str = "") -> tuple[str, dict[str, Any]]:
         what = what or KINDS[key[0]]
-        return key, {**row, "subtitle": f"{what} · {row['subtitle']}" if row["subtitle"] else what}
+        # a stream named as its kind (Brave's "Playback") says it once
+        said = row["subtitle"] and row["subtitle"].casefold() != what.casefold()
+        return key, {**row, "subtitle": f"{what} · {row['subtitle']}" if said else what}
 
     apps = [kind(key, row) for key, row in rows if key[0] not in "oi"]
     devices = {key[2:]: (key, row) for key, row in rows if key[0] in "oi"}
