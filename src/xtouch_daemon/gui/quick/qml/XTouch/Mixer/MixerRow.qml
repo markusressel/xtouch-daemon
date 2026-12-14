@@ -55,8 +55,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius.medium
+        // no highlight under the mouse: it flickered across the list; the controls show their own hover
         color: dropArea.containsDrag ? Theme.colors.accent_tint
-            : hover.hovered && line.look !== "unavailable" ? Theme.tint(Theme.colors.text, Theme.layer.hover)
             : line.relation === "related" ? Theme.tint(line.hue, Theme.wash.rest) : "transparent"
         Behavior on color { ColorFade {} }
     }
@@ -67,7 +67,6 @@ Item {
         height: 1
         color: Theme.colors.border
     }
-    HoverHandler { id: hover }
 
     // the tree: a line from the bar of a channel down along the rows under it, with an elbow to each of them
     TreeLines {
