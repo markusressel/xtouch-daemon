@@ -3546,7 +3546,9 @@ LCD shows which one of how many (<code>2/5</code>) after a turn, and <code>pinne
 mpv with mpv-mpris, anything that speaks <a href="https://specifications.freedesktop.org/mpris-spec/latest/">MPRIS</a> on the
 session bus.</p>
 <p>A turn seeks 5 seconds per step, a push plays or pauses. The ring fills up from the left with how far the track is.
-It blinks while the track is paused and is dark while it is stopped, or for a live stream (it has no length). The LCD
+It blinks while the track is paused and is dark while it is stopped, or for a live stream (it has no length). A
+player paused within a second of the end of its track counts as finished: its ring is dark too, but the strip stays
+until the player is stopped or closed (Telegram pauses a video that played through instead of stopping it). The LCD
 shows where the track is after a seek (<code>1:05</code>), and <code>playing</code> or <code>paused</code> after a push.</p>
 <p>The daemon finds the player by the process of the application or, if that fails, by its name (<code>spotify</code> for
 Spotify). An application without a player leaves the encoder without a function.</p>
