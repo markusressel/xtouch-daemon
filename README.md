@@ -49,6 +49,8 @@ The device has 8 strips. Each has a slot in the configuration: a list of what th
 - **The whole device:** motor faders that glide and stay still while touched, LCDs, encoders, LED rings and meters
   that never wake a device.
 - **A GUI** (`xtouch-daemon gui`) with the device live, Simulate, and a virtual device when you have none.
+- **A mixer** (`xtouch-mixer`): a window with the volume of every application, output and input, like pavucontrol,
+  and the channels of the daemon and their strips. It works without the device too.
 - **A systemd user service** that recovers from an unplugged device or a restarted sound server, and explains itself
   (`check-config`, `status`, `why`, `simulate`, all with `--json` for scripts and coding agents).
 
@@ -125,6 +127,7 @@ processes = ["@steam-games"]
 - [Mumble](docs/guides/mumble.md)
 - [TeamSpeak](docs/guides/teamspeak.md)
 - [GUI](docs/guides/gui.md)
+- [Mixer](docs/guides/mixer.md)
 - [Commands](docs/reference/commands.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
 - [Hardware and protocol](docs/reference/hardware.md)

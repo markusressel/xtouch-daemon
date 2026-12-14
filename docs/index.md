@@ -49,6 +49,8 @@ applications that play and the people of your voice chat. [Concepts](concepts.md
 
 - A [GUI](guides/gui.md) shows the control surface live, with every option, a Simulate of other situations and a preview
   before you save.
+- A [mixer](guides/mixer.md) is a window with the volume of every application, output and input, like pavucontrol.
+  While the daemon runs, it also shows the channels and which strip shows what. It needs no control surface.
 - A [command line](reference/commands.md) tests the control surface, checks the configuration and explains what a slot shows.
 - A systemd user service keeps the daemon running and applies a changed configuration without a restart.
 
@@ -70,6 +72,7 @@ There is no Windows or macOS version.
 | Build a whole configuration step by step | [Setup tour](getting-started/tour.md) |
 | Understand channels, slots, states, pools | [Concepts](concepts.md) |
 | Edit in a window, with Simulate and preview | [GUI](guides/gui.md) |
+| Change volumes in a window, with or without the control surface | [Mixer](guides/mixer.md) |
 | Use Home Assistant, Mumble or TeamSpeak | [Home Assistant](guides/home-assistant.md), [Mumble](guides/mumble.md), [TeamSpeak](guides/teamspeak.md) |
 | Fix a problem | [Troubleshooting](guides/troubleshooting.md) |
 | Look up an option | [Configuration](configuration/index.md): [slots](configuration/slots.md), [channel types](configuration/channels/index.md), [strip parts](configuration/strip/encoders.md) |

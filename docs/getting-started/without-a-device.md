@@ -1,7 +1,8 @@
 # Without a physical control surface
 
 A virtual X-Touch Extender stands in for the real one: use it to follow the [Setup tour](tour.md) before your control surface
-arrives, or to try a configuration. The daemon treats it like the real one.
+arrives, or to try a configuration. If you only want to change volumes in a window, you need neither: see
+[The mixer](#the-mixer) below. The daemon treats it like the real one.
 [Hardware](../reference/hardware.md#the-virtual-device) lists what is assumed. Use it in the GUI (the easy way) or in
 terminals.
 
@@ -41,3 +42,13 @@ A daemon that runs but finds no physical control surface can switch to the virtu
 device" above the drawing. It sets `virtual = true` in `[device]` of your configuration file and opens the virtual
 device in the window. To go back, set `virtual` to `false` and
 save. The [GUI](../guides/gui.md#the-virtual-device) guide describes the bars above the drawing.
+
+## The mixer
+
+The [mixer](../guides/mixer.md) is a window with the volume of every application, output and input, like pavucontrol.
+It needs no control surface and no daemon, so it works on a laptop on its own. Start "X-Touch Extender Mixer" from the
+menu of your desktop, or run `xtouch-mixer`.
+
+While a daemon runs, also one with the virtual control surface, the mixer shows its channels and which strip shows
+what. An application that starts to play shows up in the mixer, and on a strip of the virtual device if a slot takes
+it.

@@ -59,6 +59,9 @@ position. Nothing is broken. See [Hardware](../reference/hardware.md#motor-fader
 
 ## Audio
 
+The [mixer](mixer.md) shows every application that plays or records, the output or input it uses, and which strip
+shows it. Open it first: it answers many of the questions below at a glance.
+
 **The meters stay dark.** A meter moves only while something plays to the output or an application records from the
 input: the meters never open a sound device themselves. Also check that `meters` of
 [`[behavior]`](../configuration/behavior.md) is `true` and that the channel does not set `meter = false`. The meter of
@@ -67,8 +70,9 @@ before their Mute (see [Meters](../configuration/channels/index.md#meters)).
 
 **Streams don't follow when I select another output.** The sound server sends a stream (the audio of one application)
 to the default output, and the Select button of an output strip makes that output the default. A stream that another
-tool moved to a particular output (the per-stream menu of pavucontrol, `pactl move-sink-input`) stays there. Move it
-back in pavucontrol, or close and reopen the audio in that application.
+tool moved to a particular output (the per-stream menu of pavucontrol, `pactl move-sink-input`) stays there. In the
+[mixer](mixer.md#the-rows), such an application has a pin before its name: pick the first entry of its dropdown,
+"Default · …", to let it follow the default again.
 
 **A strip shows `off`.** The sound device that the strip controls is not there, e.g. Bluetooth headphones that are
 switched off. The strip comes back by itself. `xtouch-daemon list-devices` shows what is there.
