@@ -4,6 +4,7 @@
 #
 # Usage: packaging/release.sh prepare <version>
 #        packaging/release.sh publish <version>
+#        packaging/release.sh notes <version>
 #
 #   prepare    on a clean main that is origin/main: sets the version in pyproject.toml and uv.lock, makes the section
 #              [Unreleased] of CHANGELOG.md the section of the version with today's date (and its link), shows the
@@ -12,6 +13,8 @@
 #              that fails), publishes the AUR packages (packaging/aur/publish.sh, which asks before it pushes), and
 #              commits and pushes the PKGBUILDs of the version to main; run it again after it stopped (e.g. N at the
 #              AUR): it goes on from the tag
+#   notes      writes the text of the GitHub release of a version anew from CHANGELOG.md (scripts/release_notes.py),
+#              e.g. after a fix of its section; shows it and asks before it changes the release
 #
 # Environment:
 #   AUR_DIR    passed on to packaging/aur/publish.sh (default there: ~/programming/AUR)
@@ -183,8 +186,28 @@ publish() {
 	ok "Done: $version is on GitHub and the AUR"
 }
 
+notes() {
+	gh release view "$version" > /dev/null 2>&1 || die "there is no GitHub release $version"
+	local previous pulls text
+	# the version before, as the changelog lists them: GitHub's own notes then list the pull requests in between
+	previous="$(grep -o '^## \[[0-9.]*\]' CHANGELOG.md | tr -d '#[] ' | grep -A1 -x "$version" | sed -n 2p)"
+	pulls="$(mktemp)" text="$(mktemp)"
+	trap 'rm -f "$pulls" "$text"' RETURN
+	gh api "repos/markusressel/xtouch-daemon/releases/generate-notes" -f tag_name="$version" \
+		${previous:+-f previous_tag_name="$previous"} --jq .body > "$pulls"
+	python3 scripts/release_notes.py "$version" --pull-requests "$pulls" > "$text"
+	cat "$text"
+	if ! confirm "Replace the text of the GitHub release $version with this?"; then
+		skip "The release stays as it is."
+		exit 1
+	fi
+	gh release edit "$version" --notes-file "$text" > /dev/null
+	ok "Updated the text of $repo_url/releases/tag/$version"
+}
+
 case "$step" in
 prepare) prepare ;;
 publish) publish ;;
+notes) notes ;;
 *) usage ;;
 esac

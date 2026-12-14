@@ -142,6 +142,33 @@ The pages of `docs/` are for someone who meets the project for the first time. T
   that checks the code where they differ). Longer is not better: a change keeps every answer right and doesn't make
   a reader read more words for it. A new feature gets a question.
 
+## Writing the changelog
+
+`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); its section of a version is the
+text of the GitHub release (`scripts/release_notes.py` adds icons, links and the list of pull requests). Write it for
+someone who uses the project and decides whether to update:
+
+- Each entry starts with a bold lead-in, a short noun phrase in sentence case with a period inside the bold, then one
+  to three sentences: what changes for the user, with the option or command in backticks. At most about four lines
+  of 120 characters.
+- Details have their home in the docs: link the page (relative, `docs/configuration/behavior.md#meter-smoothing`)
+  instead of repeating timings, edge cases or how it works. What someone must do after the update (a changed option,
+  a step) stays complete in the entry.
+- The pull request at the end, as a reference link: `([#163])`, several as `([#12], [#15])`; the definitions
+  (`[#163]: https://github.com/markusressel/xtouch-daemon/pull/163`) sit with the links at the end of the file. The
+  number exists only once the pull request does: add it in a commit right after `gh pr create`.
+- Under the heading of a released version, before the first `###`, one to three sentences name its highlights.
+- The headings stay the standard's: `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`,
+  `### Security`, in that order, each at most once per version.
+- The rules of "Writing docs" apply: full sentences, the same words ("the control surface", "an output").
+
+Example:
+
+```markdown
+- **Meter smoothing.** `behavior.meter_smoothing` picks how the meters calm the flicker of music: hold a dip by one
+  LED (the default), fall slowly, or show every level. See [Meter smoothing](docs/configuration/behavior.md#meter-smoothing). ([#163])
+```
+
 ## Writing help
 
 The help of an option is its attribute docstring (the GUI shows it under the field); what a value of a choice does is
