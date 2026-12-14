@@ -14,7 +14,7 @@ from typing import Protocol, assert_never
 from xtouch_daemon.audio.meter import PW_RECORD, Capturer, CaptureTarget, Meter, Reading, leds_of
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.config.model import Config
-from xtouch_daemon.config.values import MeterPoint
+from xtouch_daemon.config.values import MeterPoint, MeterSmoothing
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
 from xtouch_daemon.hardware.strip import CLAIMABLE_BUTTONS, Claimable, Maskable, from_device
@@ -131,6 +131,11 @@ class Desk:
             return presenter.target_gain(target, self.state) if presenter is not None else None
 
         return Meter(playing, command, gain=gain, capturer=capturer, latency=lambda target: self._latency(target.node))
+
+    def smooth_meters(self, smoothing: MeterSmoothing, fall: float) -> None:
+        """How every meter keeps from flickering (`behavior.meter_smoothing` and `meter_fall`)."""
+        for meter in self.meters:
+            meter.smooth(smoothing, fall)
 
     def bind(self, strip: int, presenter: Presenter | None, meter_point: MeterPoint = "pre_fader") -> None:
         """

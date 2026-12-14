@@ -131,6 +131,24 @@ def test_a_meter_shows_a_dip_by_one_led_only_when_it_lasts():
     assert meter.take_level() == 11
 
 
+def test_a_meter_falls_slowly_or_shows_every_level_by_its_smoothing():
+    now = 100.0
+    meter = Meter(lambda target: False, clock=lambda: now)
+    meter.smooth("fall", 20.0)
+    meter.feed(0.5)
+    assert meter.take_level() == 11
+    # 20 dB a second, 5 dB an LED: 2 LEDs in half a second, a rise at once
+    now += 0.5
+    meter.feed(0.001)
+    assert meter.take_level() == 9
+    meter.feed(0.5)
+    assert meter.take_level() == 11
+    # off: each level as it comes, also a dip by one LED
+    meter.smooth("off", 20.0)
+    meter.feed(0.3)
+    assert meter.take_level() == 10
+
+
 def test_a_meter_waits_until_the_audio_of_a_target_is_heard():
     now = 100.0
     latencies = {STREAM: 0.264, INPUT: 0.01}

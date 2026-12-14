@@ -183,8 +183,9 @@ back, the fader goes up to its volume again.
 
 The LED meter has seven LEDs for the level (green, then orange) and a red one at the top. It shows the peak level of
 what the strip controls, 40 times a second: the lowest LED lights at -60 dB, the seventh just below full scale, and
-a peak at full scale also lights the red LED for half a second. It rises and falls at once, except by a single LED:
-that dip shows only when it lasts 50 ms, so the meter doesn't flicker with the music.
+a peak at full scale also lights the red LED for half a second. By default it rises and falls at once, except by a
+single LED: that dip shows only when it lasts 50 ms, so the meter doesn't flicker with the music.
+[`meter_smoothing`](../behavior.md#meter-smoothing) picks another way.
 
 The meter lights up with what you hear. Bluetooth headphones play the sound about a quarter of a second after the
 application sends it, so the meter of an application or an output that plays on them waits that long too. A browser

@@ -26,7 +26,7 @@ import time
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 
-from xtouch_daemon.config.values import MeterPoint
+from xtouch_daemon.config.values import MeterPoint, MeterSmoothing
 from xtouch_daemon.hardware.protocol import METER_MAX, METER_SIGNAL_MAX
 from xtouch_daemon.system.processes import dies_with_parent
 from xtouch_daemon.system.tasks import restarting, spawn
@@ -74,10 +74,12 @@ Seconds the audio of a target has to come later to the ear than to the meter bef
 """
 DIP_HOLD = 0.05
 """
-Seconds a level one LED below the shown one has to last before the meter shows it. At 40 levels a second, each the
-peak of 25 ms, the level of music flickers up and down by one LED from one to the next. A rise shows at once, a drop
-by two LEDs or more too (a pause in the music); only a dip by one waits this long.
+Seconds a level one LED below the shown one has to last before the meter shows it (`smoothing = "dips"`). At 40
+levels a second, each the peak of 25 ms, the level of music flickers up and down by one LED from one to the next. A
+rise shows at once, a drop by two LEDs or more too (a pause in the music); only a dip by one waits this long.
 """
+DB_PER_LED = -FLOOR_DB / METER_SIGNAL_MAX
+"""Decibels between two LEDs of the meter, for the fall of `smoothing = "fall"`."""
 OWN_LATENCY = 0.06
 """
 Seconds the meter itself comes late, which it waits that much less: a peak is fed when its chunk of 20 ms is read
@@ -319,6 +321,10 @@ class Meter:
         self._gain = gain
         self._latency = latency
         self.point: MeterPoint = point
+        self.smoothing: MeterSmoothing = "dips"
+        """How the level keeps from flickering (`behavior.meter_smoothing`, see `smooth()`)."""
+        self.fall = 20.0
+        """Decibels a second the level falls with `smoothing = "fall"` (`behavior.meter_fall`)."""
         self._gains: dict[CaptureTarget, tuple[float, list[tuple[float, float]]]] = {}
         """For each target: its gain, and the gains before it with when they stop counting (see GAIN_SETTLE)."""
         self._peak: float | None = None
@@ -327,12 +333,21 @@ class Meter:
         self._waiting: collections.deque[tuple[float, float]] = collections.deque()
         """The peaks that wait for their audio to be heard: when, and the peak (see `latency`)."""
         self._shown: int | None = None
-        """The level shown last, None after none (the device let the meter fall): see DIP_HOLD."""
-        self._dip: float | None = None
-        """Since when the levels are one LED below `_shown`."""
+        """The level shown last, None after none (the device let the meter fall)."""
+        self._since: float | None = None
+        """
+        With `smoothing = "dips"`, since when the levels are one LED below `_shown`; with `"fall"`, when `_shown`
+        rose last.
+        """
         self._captures: dict[CaptureTarget, asyncio.Task[None]] = {}
         self._ending: set[asyncio.Task[None]] = set()
         """Captures that are cancelled and still end their process."""
+
+    def smooth(self, smoothing: MeterSmoothing, fall: float) -> None:
+        """Smooths the level by `smoothing`, falling by `fall` decibels a second with "fall"; from the next level on."""
+        if (smoothing, fall) != (self.smoothing, self.fall):
+            self.smoothing, self.fall = smoothing, fall
+            self._shown = self._since = None
 
     @property
     def targets(self) -> frozenset[CaptureTarget]:
@@ -385,8 +400,8 @@ class Meter:
     def take_level(self) -> int | None:
         """
         The level since the last call, None without audio (then the device lets the meter fall by itself). It rises
-        and falls at once, only a dip by one LED shows after DIP_HOLD. For CLIP_HOLD after a clip it is METER_MAX. 0
-        at once when every target is silenced: a muted strip goes dark instead of falling, also while it clipped.
+        at once; how it falls says `smoothing`. For CLIP_HOLD after a clip it is METER_MAX. 0 at once when every target
+        is silenced: a muted strip goes dark instead of falling, also while it clipped.
         """
         if self._captures and all(self._silenced(target) for target in self._captures):
             self._peak = None
@@ -398,21 +413,35 @@ class Meter:
         now = self._clock()
         if self._clipped is not None and now - self._clipped < CLIP_HOLD:
             self._peak = None
-            self._shown = METER_MAX
+            # with "fall", it falls from the top after the clip
+            self._show(METER_MAX, now if self.smoothing == "fall" else None)
             return METER_MAX
         if self._peak is None:
             # the device lets the meter fall: the next level starts from there
             self._shown = None
             return None
-        level = level_of(self._peak)
+        level = self._smoothed(level_of(self._peak), now)
         self._peak = None
-        if self._shown is not None and level == self._shown - 1:
-            if self._dip is None:
-                self._dip = now
-            if now - self._dip < DIP_HOLD:
-                return self._shown
-        self._dip = None
-        self._shown = level
+        return level
+
+    def _smoothed(self, level: int, now: float) -> int:
+        """The level to show for a new one, by `smoothing`."""
+        shown, since = self._shown, self._since
+        if self.smoothing == "dips" and shown is not None and level == shown - 1:
+            # a dip by one LED: shown when it lasts
+            since = now if since is None else since
+            self._since = since
+            return shown if now - since < DIP_HOLD else self._show(level, None)
+        if self.smoothing == "fall" and shown is not None and since is not None:
+            fallen = math.ceil(shown - self.fall / DB_PER_LED * (now - since))
+            if fallen > level:
+                return fallen
+            return self._show(level, now)
+        # with "fall", it falls from here
+        return self._show(level, now if self.smoothing == "fall" else None)
+
+    def _show(self, level: int, since: float | None) -> int:
+        self._shown, self._since = level, since
         return level
 
     def watch(self, targets: Iterable[CaptureTarget]) -> None:

@@ -24,6 +24,7 @@ from xtouch_daemon.config.values import (
     INSTANT,
     LCD_ALIGNS,
     METER_POINTS,
+    METER_SMOOTHINGS,
     MUTE_LEDS,
     SHUTDOWN_SEQUENCES,
     SLEEP_WAKES,
@@ -37,6 +38,7 @@ from xtouch_daemon.config.values import (
     HideStreams,
     LcdAlign,
     MeterPoint,
+    MeterSmoothing,
     MuteLed,
     Pace,
     Percent,
@@ -197,6 +199,10 @@ class BehaviorConfig(WithPresets):
     Where the meters take the level: before the volume and Mute of the strip, or after them. A channel or a place
     may have its own `meter_point`.
     """
+    meter_smoothing: Annotated[MeterSmoothing, METER_SMOOTHINGS] = "dips"
+    """How the meters calm the level of music, which jumps up and down by an LED all the time."""
+    meter_fall: Annotated[float, Field(ge=5, le=200), ShownWith("meter_smoothing", "fall")] = 20.0
+    """Decibels a second a meter falls, with `meter_smoothing = "fall"`. One LED is 5 dB."""
     mute_led: Annotated[MuteLed, MUTE_LEDS] = "on"
     """The LED of Mute while a strip is muted: lit, or flashing. A channel, a pool or a place may have its own."""
 

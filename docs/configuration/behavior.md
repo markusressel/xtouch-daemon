@@ -185,12 +185,34 @@ The GUI's virtual device glides with the same times. A change applies when the d
 | `encoder_step` | `1` | Percent per encoder step, 1..10. Used by the `volume` and `homeassistant` [encoders](strip/encoders.md), and as the default `step` of a [value of your own](channels/custom.md#a-value). |
 | `reset_volume` | `100` | The volume a push on a `volume` encoder sets, 0..200. A value above `max_volume` is an error that `xtouch-daemon check-config` reports. If a channel has its own range, the push sets the nearest volume inside that range. |
 | `meters` | `true` | Whether the LED meters show audio levels at all. The `meter` option of a channel turns off a single one. |
+| `meter_smoothing` | `"dips"` | How the meters keep from flickering with music: `"dips"`, `"fall"` or `"off"`. See [Meter smoothing](#meter-smoothing). |
+| `meter_fall` | `20` | Decibels a second a meter falls with `meter_smoothing = "fall"`, 5..200. One LED is 5 dB. |
 | `mute_led` | `"on"` | The [LED](strip/leds.md) of Mute while a strip is muted: `"on"` lights it, `"flash"` makes it flash, so nothing muted goes unnoticed. A channel, a pool or the entry of one slot may have its own `mute_led`. |
 | `follow_focus` | `true` | The window you switch to brings its application onto a strip, if it plays but waits in its pool without one. See [below](#the-window-in-focus). |
 | `hide_streams` | `"filters"` | The streams that don't count as applications, so no strip and no row of the mixer shows them: `"filters"` leaves out the output of filter chains, `"virtual"` also that of loopbacks and other virtual devices, `"none"` leaves out nothing. See [below](#streams-that-are-not-applications). |
 | `meter_point` | `"pre_fader"` | Where the meters take the level: `"pre_fader"` before the volume of each strip, so the meter shows what the application plays, even when you turned it down (but not to 0); a muted application or input goes dark, see [Meters](channels/index.md#meters). `"post_fader"` after them, so the meter shows what you hear. A channel, or the entry of one slot in `[slots]`, may have its own, see [Meters](channels/index.md#meters). |
 
 `hold` and `exclude` of the strips of applications are in [`[pool.apps]`](channels/applications.md#apps-and-auto).
+
+### Meter smoothing
+
+The meters show the level 40 times a second, and each level is the loudest moment of the last 25 ms. The level of
+music jumps up and down by an LED all the time, so a meter that shows every level flickers. `meter_smoothing` picks
+how the meters calm it, for all strips:
+
+```toml
+[behavior]
+meter_smoothing = "fall"     # rise at once, fall slowly
+meter_fall = 30              # 30 dB a second: 6 LEDs
+```
+
+| `meter_smoothing` | What the meter does |
+|---|---|
+| `"dips"` (the default) | It rises and falls at once. Only a dip by a single LED waits until it lasts 50 ms. A beat and a pause in the music show at once, and the flicker is gone. |
+| `"fall"` | It rises at once and falls by `meter_fall` decibels a second, like the meters of most audio programs. It looks calm, but at a slow fall it lags behind a pause in the music. |
+| `"off"` | It shows every level as it comes. It reacts fastest, and flickers. |
+
+When the sound stops, the control surface lets every meter fall by itself, whatever `meter_smoothing` says.
 
 ### The window in focus
 

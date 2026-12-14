@@ -105,6 +105,8 @@ SECTION_OPTIONS: dict[str, dict[str, str]] = {
         "encoder_step": "configuration/strip/encoders/#volume",
         "reset_volume": "configuration/strip/encoders/#volume",
         "meter_point": "configuration/channels/#meters",
+        "meter_smoothing": "configuration/behavior/#meter-smoothing",
+        "meter_fall": "configuration/behavior/#meter-smoothing",
         "follow_focus": "configuration/behavior/#the-window-in-focus",
         "hide_streams": "configuration/behavior/#streams-that-are-not-applications",
     },
