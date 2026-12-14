@@ -43,7 +43,9 @@ that on the Unix socket `$XDG_RUNTIME_DIR/xtouch-daemon.sock` (mode 0600, next t
   - `slots` (`SlotsState`): the mode and the one picked by hand; per slot the candidate, channel, pool, member and
     why; per state its value, `since`, `source`, override and the delay that runs; per pool the members that wait; per slot,
     channel and member what holds it (`HoldView`: the reasons and the timer, from `slots/holds.py`) and, for a slot,
-    what it would show without it (`then`);
+    what it would show without it (`then`); the applications without a stream that the slots still keep (`kept`,
+    `KeptApp`: a paused player, the `hold` of a pool, a present channel; feature `kept`), so the mixer keeps their
+    rows at least as long;
   - `sounding`: the ids of the channels with sound right now (`slots/sounding.py`), from what the sound server and
     the voice chat tell: an output or input that is running, an `apps` channel with a stream that is not paused, a
     `person` who talks. The GUI animates them; an animation runs on its own clock, so it costs no lines;

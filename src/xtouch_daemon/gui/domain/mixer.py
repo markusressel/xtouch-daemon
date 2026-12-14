@@ -27,7 +27,7 @@ from xtouch_daemon.config.values import HideStreams
 from xtouch_daemon.gui.domain.boost_file import Keys, decibels_of
 from xtouch_daemon.gui.domain.mixer_holds import Held
 from xtouch_daemon.gui.domain.mixer_writes import FOLLOW_DEFAULT
-from xtouch_daemon.live.messages import ChannelView, KnownDevice, Snapshot, StripState
+from xtouch_daemon.live.messages import ChannelView, KeptApp, KnownDevice, Snapshot, StripState
 
 MAX_VOLUME = 150
 """The end of a fader, in percent: above 100 % the sound server amplifies, as pavucontrol allows."""
@@ -152,6 +152,8 @@ class DaemonView:
     """The streams the daemon takes for no applications (`behavior.hide_streams`): the mixer leaves them out too."""
     config: str = ""
     """The fingerprint of the configuration the daemon runs: a new one is a new `[boost]` for the mixer too."""
+    kept: tuple[KeptApp, ...] | None = None
+    """The applications without a stream the daemon still keeps; None for an older daemon (the mixer decides alone)."""
 
     def lcd_of(self, id: str) -> tuple[str, str] | None:
         """The two lines of the LCD of the strip of the control surface that shows the channel; None for none."""
@@ -206,6 +208,7 @@ def daemon_view(snapshot: Snapshot | None) -> DaemonView | None:
         customs="custom" in features,
         hide_streams=snapshot.hide_streams,
         config=snapshot.config,
+        kept=snapshot.slots.kept if "kept" in features and snapshot.slots is not None else None,
     )
 
 

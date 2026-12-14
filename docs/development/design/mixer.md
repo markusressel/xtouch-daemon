@@ -125,9 +125,10 @@ Decisions taken while building it:
   dragged, nor for a row without relations.
 - **Applications that went stay a while**, as the daemon holds them (`StreamHolds` reuses `Lingering` and
   `app_matches` of `slots/inputs.py`, and the MPRIS players of `audio/media.py`): a browser ends the stream of a
-  paused video a few seconds after the pause. A row stays at least as long as the daemon keeps the application on its
-  strip, and may stay longer: while a media player of the application is paused (no limit, as in the daemon; the badge
-  says "Paused" and stays full), then (or right away) `ENDED_HOLD` (10 s; the daemon's `hold` is 5 s by default).
+  paused video a few seconds after the pause. A row stays at least as long as the daemon keeps the application, and may
+  stay longer: while the daemon lists it in `SlotsState.kept` (a paused player: the badge says "Paused" and stays
+  full; the `hold` of its pool: its time counts to the daemon's end), then `ENDED_HOLD` (10 s). The daemon tells, so
+  the mixer needs none of its configuration; without a daemon that tells, a paused MPRIS player keeps the row.
   A held row is dim and has a badge beside its name ("Ended · 8 s", `HoldBadge`), whose fill in the row's color
   drains until the row goes; its tooltip says the rest. A badge, not the subtitle: a compact row has no subtitle, and
   a line along the bottom edge of the row read as a separator. Its volume and Mute still work: the mixer keeps them per application and sets them

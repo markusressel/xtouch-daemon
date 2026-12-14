@@ -52,8 +52,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- The mixer keeps the row of an application with a paused media player as long as the control surface keeps its
-  strip. Before, the row went after 5 minutes while the strip stayed.
+- The mixer keeps the row of an application at least as long as the control surface keeps it: the daemon tells the
+  mixer what it keeps (a paused media player, the `hold` of its pool). Before, the row of a paused player went after
+  5 minutes while its strip stayed.
 - The mixer: pausing or playing an application closed its open details (its row changes as its stream ends and a
   new one starts); now they stay open.
 - The mixer: Boost in the details of a choice (e.g. Speaker under `main_output`) changed nothing; it now goes into

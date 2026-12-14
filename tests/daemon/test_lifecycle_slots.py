@@ -32,6 +32,7 @@ from xtouch_daemon.hardware.protocol import Button
 from xtouch_daemon.live.messages import (
     HoldReason,
     HoldView,
+    KeptApp,
     Reply,
     SetMode,
     SetOverride,
@@ -658,6 +659,11 @@ async def test_the_live_view_shows_the_slots_and_sets_modes_and_overrides(
     await task
 
 
+def _kept(daemon: Daemon) -> tuple[KeptApp, ...] | None:
+    slots = daemon.snapshot().slots
+    return None if slots is None else slots.kept
+
+
 async def test_a_paused_player_keeps_its_application_on_its_slot(tmp_path: Path, surface: RecordingSurface) -> None:
     path = tmp_path / "slots.toml"
     path.write_text(SLOTS)
@@ -681,10 +687,13 @@ async def test_a_paused_player_keeps_its_application_on_its_slot(tmp_path: Path,
     daemon.on_state(dataclasses.replace(STATE, streams=()))
     await settle()
     assert labels(surface)[1] == "Spotify"
+    # the live view tells the mixer: it keeps the row as long
+    await until(lambda: _kept(daemon) == (KeptApp("Spotify", True, None),))
     # stopped: the player tells, and the slot lets it go
     players.paused = frozenset()
     daemon.wake_slots()
     await until(lambda: labels(surface)[1] != "Spotify")
+    assert _kept(daemon) == ()
 
     daemon.stop()
     await task

@@ -52,10 +52,10 @@ ends the sound of a paused video a few seconds after the pause. The row of such 
 beside its name says why it stays and how long, e.g. "Ended · 8 s". The badge is a bar filled in the color of the row,
 and the fill shrinks until the row goes:
 
-- While the application has a paused media player (you paused a video or a song), its row stays, as long as the
-  control surface keeps its strip. Its badge says "Paused" and stays full.
-- When the player stops or closes, the row stays 10 more seconds, then it goes. An application that stopped without a
-  paused player gets only these 10 seconds.
+- While the control surface keeps the application, its row stays. A paused media player keeps it (you paused a video
+  or a song): its badge says "Paused" and stays full. The `hold` of its pool keeps it for some seconds after it
+  stopped.
+- When nothing keeps it any more, the row stays 10 more seconds, then it goes.
 
 The volume bar and Mute of such a row still work: the application gets them when it plays again. When you change the
 volume or Mute of such a row, its time starts again from the beginning.
