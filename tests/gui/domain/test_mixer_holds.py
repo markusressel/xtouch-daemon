@@ -1,7 +1,10 @@
 """The applications the mixer holds after their streams went: how long, why, and the volume set meanwhile."""
 
+import math
+
 from xtouch_daemon.audio.model import Stream
-from xtouch_daemon.gui.domain.mixer_holds import ENDED_HOLD, PAUSED_HOLD, Apply, StreamHolds, hide_text, hold_timer
+from xtouch_daemon.gui.domain.mixer_holds import ENDED_HOLD, Apply, StreamHolds, hide_text, hold_timer
+from xtouch_daemon.live.messages import KeptApp
 
 BRAVE = Stream(7, "Brave", "brave", 60, False, False, sink="phones", media="lofi")
 SPOTIFY = Stream(8, "Spotify", "spotify", 90, False, False)
@@ -24,17 +27,32 @@ def test_an_ended_stream_stays_a_while_and_then_goes():
     assert holds.held == ()
 
 
-def test_a_paused_player_keeps_its_application_and_then_the_time_of_an_ended_stream_runs():
+def test_a_paused_player_keeps_its_application_as_long_as_it_stays_paused():
     holds = StreamHolds()
     holds.update([BRAVE], frozenset(), 0.0)
 
     holds.update([], frozenset({"brave"}), 10.0)
-    assert held(holds) == [("Brave", True, 10.0, 10.0 + PAUSED_HOLD + ENDED_HOLD)]
-    assert holds.deadline() == 10.0 + PAUSED_HOLD
+    holds.update([], frozenset({"brave"}), 10.0 + 24 * 3600)
 
-    holds.update([], frozenset({"brave"}), 10.0 + PAUSED_HOLD)
-    assert held(holds) == [("Brave", True, 10.0 + PAUSED_HOLD, 10.0 + PAUSED_HOLD + ENDED_HOLD)]
-    holds.update([], frozenset({"brave"}), 10.0 + PAUSED_HOLD + ENDED_HOLD)
+    # as the daemon keeps its strip: no time of its own
+    assert held(holds) == [("Brave", True, 10.0, math.inf)]
+    assert holds.deadline() is None
+    assert hold_timer(holds.held[0], 20.0)["text"] == "Paused"
+
+
+def test_the_daemon_tells_what_it_keeps_and_the_row_stays_at_least_as_long():
+    holds = StreamHolds()
+    holds.update([BRAVE], frozenset(), 0.0, daemon=())
+
+    # a `hold` of 60 s in the daemon: longer than the mixer's own time
+    holds.update([], frozenset(), 10.0, daemon=(KeptApp("Brave", False, 70.0),))
+    holds.update([], frozenset(), 60.0, daemon=(KeptApp("Brave", False, 70.0),))
+    assert held(holds) == [("Brave", False, 10.0, 70.0 + ENDED_HOLD)]
+    assert holds.deadline() is None  # the daemon's next view ends it
+
+    holds.update([], frozenset(), 70.0, daemon=())
+    assert held(holds) == [("Brave", False, 70.0, 70.0 + ENDED_HOLD)]
+    holds.update([], frozenset(), 70.0 + ENDED_HOLD, daemon=())
     assert holds.held == ()
 
 

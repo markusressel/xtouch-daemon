@@ -41,6 +41,7 @@ FEATURES = (
     "stream",
     "reload",
     "sleep",
+    "kept",
 )
 """The requests this daemon takes. An older daemon tells none, so the GUI knows that it can't preview."""
 
@@ -302,6 +303,21 @@ class StateView:
 
 
 @dataclass(frozen=True)
+class KeptApp:
+    """
+    An application whose streams are gone and that the daemon still keeps, as `playing` for its slots and channels:
+    the mixer keeps its row at least as long.
+    """
+
+    app: str
+    """The name of the application, as the sound server says it."""
+    paused: bool
+    """Its paused media player keeps it (else it stopped and stays a while)."""
+    until: float | None
+    """When the daemon lets it go if nothing changes (a Unix time); None while its player or its channel keeps it."""
+
+
+@dataclass(frozen=True)
 class SlotsState:
     """The slots of a configuration of channels, states and slots."""
 
@@ -317,6 +333,8 @@ class SlotsState:
     """Reality as a situation, where Simulate starts (see `situation_now`); None before the first step."""
     holds: tuple[HoldView, ...] = ()
     """What holds each channel and each member of a pool, in the order of the file (channels, then members)."""
+    kept: tuple[KeptApp, ...] = ()
+    """The applications without a stream that the daemon still keeps (feature `kept`)."""
 
 
 @dataclass(frozen=True)

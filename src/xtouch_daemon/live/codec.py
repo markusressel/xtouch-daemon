@@ -26,6 +26,7 @@ from xtouch_daemon.live.messages import (
     HomeAssistantState,
     KeepPreview,
     KeepTest,
+    KeptApp,
     KnownDevice,
     KnownDevices,
     LogEntry,
@@ -307,6 +308,7 @@ def _slots(value: dict[str, Any] | None) -> SlotsState | None:
         {pool: tuple(members) for pool, members in value["waiting"].items()},
         _situation(value["now"]) if value.get("now") is not None else None,
         tuple(view for hold in value.get("holds", ()) if (view := _hold(hold)) is not None),
+        tuple(KeptApp(**kept) for kept in value.get("kept", ())),
     )
 
 
