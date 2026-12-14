@@ -1,7 +1,9 @@
 """The applications the mixer holds after their streams went: how long, why, and the volume set meanwhile."""
 
+import math
+
 from xtouch_daemon.audio.model import Stream
-from xtouch_daemon.gui.domain.mixer_holds import ENDED_HOLD, PAUSED_HOLD, Apply, StreamHolds, hide_text, hold_timer
+from xtouch_daemon.gui.domain.mixer_holds import ENDED_HOLD, Apply, StreamHolds, hide_text, hold_timer
 
 BRAVE = Stream(7, "Brave", "brave", 60, False, False, sink="phones", media="lofi")
 SPOTIFY = Stream(8, "Spotify", "spotify", 90, False, False)
@@ -24,18 +26,17 @@ def test_an_ended_stream_stays_a_while_and_then_goes():
     assert holds.held == ()
 
 
-def test_a_paused_player_keeps_its_application_and_then_the_time_of_an_ended_stream_runs():
+def test_a_paused_player_keeps_its_application_as_long_as_it_stays_paused():
     holds = StreamHolds()
     holds.update([BRAVE], frozenset(), 0.0)
 
     holds.update([], frozenset({"brave"}), 10.0)
-    assert held(holds) == [("Brave", True, 10.0, 10.0 + PAUSED_HOLD + ENDED_HOLD)]
-    assert holds.deadline() == 10.0 + PAUSED_HOLD
+    holds.update([], frozenset({"brave"}), 10.0 + 24 * 3600)
 
-    holds.update([], frozenset({"brave"}), 10.0 + PAUSED_HOLD)
-    assert held(holds) == [("Brave", True, 10.0 + PAUSED_HOLD, 10.0 + PAUSED_HOLD + ENDED_HOLD)]
-    holds.update([], frozenset({"brave"}), 10.0 + PAUSED_HOLD + ENDED_HOLD)
-    assert holds.held == ()
+    # as the daemon keeps its strip: no time of its own
+    assert held(holds) == [("Brave", True, 10.0, math.inf)]
+    assert holds.deadline() is None
+    assert hold_timer(holds.held[0], 20.0)["text"] == "Paused"
 
 
 def test_a_player_that_closes_ends_the_hold_soon():

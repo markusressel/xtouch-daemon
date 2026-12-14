@@ -5,10 +5,11 @@ section Playback for that. A held application keeps its row: its volume and Mute
 on the next stream of the application (WirePlumber restores the volume it had before; the mixer only sets what was
 changed meanwhile, once). Without Qt and without a clock of its own: the backend gives the time.
 
-The mixer has its own times, not the daemon's configuration:
+The mixer keeps a row at least as long as the daemon keeps the application on its strip, and may keep it longer:
 
-- An application with a paused media player (MPRIS) stays `PAUSED_HOLD` seconds after its last stream ended.
-- Then, or right away without a paused player (the stream ended), it stays `ENDED_HOLD` seconds more.
+- An application with a paused media player (MPRIS) stays while the player stays paused, as on the device.
+- Then, or right away without a paused player (the stream ended), it stays `ENDED_HOLD` seconds more (the daemon's
+  `hold` of `[pool.apps]` is 5 seconds by default).
 - A change of its volume or Mute starts its time again.
 """
 
@@ -19,11 +20,9 @@ from dataclasses import dataclass, replace
 from xtouch_daemon.audio.model import Stream
 from xtouch_daemon.slots.inputs import Lingering, app_matches
 
-PAUSED_HOLD = 300.0
-"""Seconds an application with a paused media player keeps its row after its last stream ended: a pause of a video."""
 ENDED_HOLD = 10.0
-"""Seconds an application keeps its row after its last stream ended without a paused player (or after `PAUSED_HOLD`):
-long enough for the next track or a reload of the page."""
+"""Seconds an application keeps its row after its last stream ended without a paused player (or after its player stopped
+or closed): long enough for the next track or a reload of the page."""
 
 
 @dataclass(frozen=True)
@@ -37,7 +36,7 @@ class Held:
     """Its media player is paused (else its stream ended)."""
     since: float
     until: float
-    """When its time started, and when its row goes."""
+    """When its time started, and when its row goes (`math.inf` while its player stays paused)."""
 
 
 @dataclass(frozen=True)
@@ -52,9 +51,8 @@ class Apply:
 class StreamHolds:
     """See the module. `update` takes the streams; `want` a change on a held application."""
 
-    def __init__(self, ended: float = ENDED_HOLD, paused: float = PAUSED_HOLD) -> None:
+    def __init__(self, ended: float = ENDED_HOLD) -> None:
         self._lingering = Lingering[str](ended)
-        self._paused_for = paused
         self._last: dict[str, Stream] = {}
         """The last stream of each application seen, with what was changed on it while held."""
         self._went: dict[str, float] = {}
@@ -71,15 +69,12 @@ class StreamHolds:
         binary = stream.binary if stream is not None else ""
         return app_matches(app, names) or (bool(binary) and app_matches(binary, names))
 
-    def _kept(self, app: str, now: float) -> bool:
-        return self._is_paused(app) and now < self._went.get(app, now) + self._paused_for
-
-    def _kept_too(self, now: float) -> tuple[str, ...]:
+    def _kept_too(self) -> tuple[str, ...]:
         """
         The applications with a stream, and those a paused player keeps: as if they were there, so that the time of an
         ended stream starts when the player stops keeping them.
         """
-        kept = (app for app in self._last if app not in self._there and self._kept(app, now))
+        kept = (app for app in self._last if app not in self._there and self._is_paused(app))
         return (*self._there, *kept)
 
     def update(self, streams: Iterable[Stream], paused: frozenset[str], now: float) -> list[Apply]:
@@ -103,7 +98,7 @@ class StreamHolds:
             if app not in there:
                 self._went.setdefault(app, now)
         self._there = tuple(there)
-        names = self._lingering.update(self._kept_too(now), now)
+        names = self._lingering.update(self._kept_too(), now)
         for app in list(self._last):
             if app not in names:
                 self._last.pop(app)
@@ -116,8 +111,8 @@ class StreamHolds:
         went = self._went.get(app, now)
         ending = self._lingering.ending(app)
         if ending is None:
-            # kept by a paused player: its own time, then the time of an ended stream
-            since, until = went, went + self._paused_for + self._lingering.after
+            # kept by a paused player: as long as it stays paused, then the time of an ended stream
+            since, until = went, math.inf
             paused = True
         else:
             since, until = ending
@@ -136,20 +131,14 @@ class StreamHolds:
         )
         # the time starts again: as if it had been there just now
         self._went[app] = now
-        self._lingering.update((*self._kept_too(now), app), now)
-        self._lingering.update(self._kept_too(now), now)
+        self._lingering.update((*self._kept_too(), app), now)
+        self._lingering.update(self._kept_too(), now)
         self.held = tuple(self._held(held.app, now) for held in self.held)
         return True
 
     def deadline(self) -> float | None:
-        """When the next held row goes (or a paused one starts its last seconds), None without one."""
-        times = [held.until for held in self.held]
-        times += [
-            self._went[held.app] + self._paused_for
-            for held in self.held
-            if held.app in self._went and self._lingering.ending(held.app) is None
-        ]
-        return min(times, default=None)
+        """When the next held row goes, None without one (a paused player keeps its row until it changes)."""
+        return min((held.until for held in self.held if held.until != math.inf), default=None)
 
 
 def hide_text(seconds: float) -> str:
@@ -163,8 +152,17 @@ def hide_text(seconds: float) -> str:
 def hold_timer(held: Held, now: float) -> dict[str, float | str]:
     """
     What the row of a held application shows of its time: the share left (`share`, 1 when it started), the milliseconds
-    left (`ms`, over which its badge drains), the badge (`text`, e.g. `Paused · 4:12`) and its tooltip (`tip`).
+    left (`ms`, over which its badge drains), the badge (`text`, e.g. `Ended · 8 s`) and its tooltip (`tip`). A row a
+    paused player keeps has no time: its badge stays full.
     """
+    if held.until == math.inf:
+        return {
+            "share": 1.0,
+            "ms": 0.0,
+            "text": "Paused",
+            "tip": "Its media player is paused: the row stays until the player plays, stops or closes. "
+            "A volume or Mute set here goes to its next sound.",
+        }
     span = held.until - held.since
     left = max(0.0, held.until - now)
     share = min(1.0, left / span) if span > 0 else 0.0

@@ -49,12 +49,13 @@ folded.
 
 When an application stops playing, its row stays a while, so it doesn't jump out of the list. A browser, for example,
 ends the sound of a paused video a few seconds after the pause. The row of such an application is dim. A badge
-beside its name says why it stays and how long, e.g. "Paused · 4:12". The badge is a bar filled in the color of the row,
+beside its name says why it stays and how long, e.g. "Ended · 8 s". The badge is a bar filled in the color of the row,
 and the fill shrinks until the row goes:
 
-- While the application has a paused media player (you paused a video or a song), its row stays up to 5 minutes.
-- When the 5 minutes are over or the player closes, the row stays 10 more seconds, then it goes. An application that
-  stopped without a paused player gets only these 10 seconds.
+- While the application has a paused media player (you paused a video or a song), its row stays, as long as the
+  control surface keeps its strip. Its badge says "Paused" and stays full.
+- When the player stops or closes, the row stays 10 more seconds, then it goes. An application that stopped without a
+  paused player gets only these 10 seconds.
 
 The volume bar and Mute of such a row still work: the application gets them when it plays again. When you change the
 volume or Mute of such a row, its time starts again from the beginning.
