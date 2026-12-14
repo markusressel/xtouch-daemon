@@ -8,6 +8,7 @@ from xtouch_daemon.gui.domain.mixer import (
     OLD_CUSTOM_NOTE,
     DaemonView,
     Section,
+    carry_expanded,
     channel_volumes,
     custom_text,
     daemon_view,
@@ -501,3 +502,16 @@ def test_a_format_and_a_channel_read_in_words():
         "Aux 1",
         "Subwoofer",
     ]
+
+
+def test_the_details_of_an_application_stay_open_across_a_pause_and_a_play() -> None:
+    playing = {"s:7": "Brave", "s:9": "mpv"}
+    # paused: the stream ended, the held row takes over; played again: a new stream
+    held = {"a:Brave": "Brave", "s:9": "mpv"}
+    again = {"s:12": "Brave", "s:9": "mpv"}
+
+    after_pause = carry_expanded(frozenset({"s:7"}), playing, held)
+    assert "a:Brave" in after_pause
+    assert "s:12" in carry_expanded(after_pause, held, again)
+    # a row of another application stays as it was
+    assert "s:9" not in after_pause
