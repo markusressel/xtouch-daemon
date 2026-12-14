@@ -1220,13 +1220,24 @@ def _linked(rows: list[tuple[str, dict[str, Any]]]) -> list[tuple[str, dict[str,
     return linked
 
 
+CARD_KINDS = ("alsa_card.pci-", "alsa_card.usb-", "bluez_card.")
+"""The kinds of sound cards in the order of the section Sound cards, by the start of their names: built into the
+computer, USB, Bluetooth; others after them."""
+
+
+def _card_order(card: Card) -> tuple[int, str]:
+    """Built in, USB, Bluetooth, the others; by title within each: the order doesn't change with a replug."""
+    kind = next((i for i, start in enumerate(CARD_KINDS) if card.name.startswith(start)), len(CARD_KINDS))
+    return kind, (card.description or card.name).casefold()
+
+
 def card_rows(audio: AudioState) -> list[tuple[str, dict[str, Any]]]:
     """
     The rows of the section Sound cards (`card`), `k:<card>`: its outputs and inputs in the profile it is in now, and
     its profiles to choose from (`pick` "profile").
     """
     rows = []
-    for card in audio.cards:
+    for card in sorted(audio.cards, key=_card_order):
         profiles, profile = _profiles(card)
         title = card.description or card.name
         # a device named as its card (one output of a Bluetooth headset): by what it is, not the title again
