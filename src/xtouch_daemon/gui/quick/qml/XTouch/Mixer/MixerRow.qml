@@ -369,7 +369,8 @@ Item {
         width: parent.width
         shown: line.row.expanded
         RowDetails {
-            x: Theme.space.s + Theme.size.mixerAccentWidth + Theme.space.s
+            // under the name of the row: they belong to it, also in a row under a channel
+            x: grid.x + name.x
             row: line.row
             key: line.key
             mixer: line.mixer
