@@ -26,6 +26,11 @@ SEEK_STEP = 5.0
 """Seconds one step of the encoder seeks in a track."""
 PROGRESS_INTERVAL = 0.5
 """How often the ring shows how far the track is, and whether it plays (a paused one blinks at this pace)."""
+TRACK_END = 1.0
+"""
+Seconds before the end of its track at which a paused player counts as finished: its ring is dark as for a stopped
+one, not blinking. Players pause at the end of a video instead of stopping (Telegram 41 ms before it).
+"""
 BALANCE_STEP = 0.05
 """How far one step of the encoder moves the balance (from the center to one side: 20 steps)."""
 RING_CENTER = (RING_MAX + 1) // 2
@@ -220,7 +225,8 @@ class MediaKnob(Knob):
     """
     The media player of the applications of the strip (MPRIS, see `media.py`): turning seeks by `SEEK_STEP`, a push
     plays or pauses, and the ring fills up with how far the track is: steady while it plays, blinking slowly while it is
-    paused, dark while it is stopped. Nothing for applications without a player.
+    paused, dark while it is stopped or paused at the end of its track (`TRACK_END`). Nothing for applications without
+    a player.
 
     A paused player keeps the strip active after its streams are gone (browsers end them a few seconds after a pause),
     until it is stopped or closed.
@@ -234,6 +240,8 @@ class MediaKnob(Knob):
         """`Playing`, `Paused` or `Stopped`; None without a player, or a player that does not tell."""
         self._lit = True
         """Whether a blinking ring is on at the moment."""
+        self.finished = False
+        """Paused at the end of its track (`TRACK_END`): the ring is dark, the player still keeps the strip."""
         self._last: Player | None = None
         """The player of the streams when the progress was read last."""
         self.held: Player | None = None
@@ -291,7 +299,7 @@ class MediaKnob(Knob):
     def ring(self) -> tuple[int, RingMode]:
         if self._poller is None and self.apps.env.players is not None:
             self._poller = spawn(self._poll(), f"{self.apps.identity.name}: track")
-        if self.progress is None or self.status == "Stopped" or not self._lit:
+        if self.progress is None or self.status == "Stopped" or self.finished or not self._lit:
             return 0, RingMode.DOT
         return ring_position(self.progress), RingMode.WRAP
 
@@ -327,11 +335,15 @@ class MediaKnob(Knob):
         while True:
             player = self._watched(players) if self.apps.active else None
             progress = status = None
+            finished = False
             if player is not None:
                 with contextlib.suppress(AudioCommandError):
                     progress = await players.progress(player)
                     status = await players.status(player)
-            self.progress, self.status = progress, status
+                    if status == "Paused" and progress:
+                        position = await players.position(player)
+                        finished = position is not None and position / progress - position <= TRACK_END
+            self.progress, self.status, self.finished = progress, status, finished
             if self.held is not None and status in (None, "Stopped"):
                 # stopped, closed, or it does not answer any more: nothing keeps the strip active
                 self.held = None

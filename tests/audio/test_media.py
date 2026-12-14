@@ -273,6 +273,26 @@ async def test_the_encoder_seeks_and_plays_or_pauses_the_player(
     strip.close()
 
 
+async def test_a_player_paused_at_the_end_of_its_track_keeps_the_strip_with_a_dark_ring(
+    surface: RecordingSurface, env: StripEnv, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(knobs, "PROGRESS_INTERVAL", 0.01)
+    players = FakePlayers(SPOTIFY)
+    strip = browser(surface, env, players)
+    strip.update(AudioState(streams=(stream(1, "Spotify", "spotify", volume=40),)))
+    # Telegram at the end of a video: 169.877 s of 169.918 s, paused
+    players.progresses["spotify"] = 169.877 / 169.918
+    players.playback = "Paused"
+    players.positions = [169.877] * 1000
+    await wait_for(lambda: strip.knob.finished)  # type: ignore[attr-defined]
+
+    for _ in range(5):
+        await asyncio.sleep(0.01)
+        assert surface.strips[0].ring == (0, RingMode.DOT)
+    assert strip.active
+    strip.close()
+
+
 async def test_a_paused_player_keeps_the_strip_active_until_it_is_stopped_or_closed(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
 ) -> None:
