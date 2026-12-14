@@ -2,9 +2,14 @@
 The processes that run, from /proc.
 """
 
+import subprocess
+import sys
+import time
 from pathlib import Path
 
-from xtouch_daemon.system.processes import descends_from, names_of, running_processes
+import pytest
+
+from xtouch_daemon.system.processes import SETPRIV, alive, descends_from, dies_with_parent, names_of, running_processes
 
 
 def test_running_processes_are_the_names_and_programs_of_proc(tmp_path: Path):
@@ -58,3 +63,33 @@ def test_a_process_descends_from_its_parents(tmp_path: Path):
     assert not descends_from(400, 100, tmp_path)
     # gone
     assert not descends_from(999, 100, tmp_path)
+
+
+@pytest.mark.looptime(False)
+@pytest.mark.skipif(SETPRIV is None, reason="needs setpriv of util-linux")
+def test_a_process_started_to_die_with_its_parent_ends_when_the_parent_is_killed():
+    # a parent that starts a child and is killed before it can end it (SIGKILL, the end of the session)
+    script = (
+        "import subprocess, sys\n"
+        # the child says when it runs: setpriv armed the signal before it started the child's own program
+        f"child = subprocess.Popen({dies_with_parent(['sh', '-c', 'echo ready; exec sleep 30'])!r}, "
+        "stdout=subprocess.PIPE, text=True)\n"
+        "child.stdout.readline()\n"
+        "print(child.pid, flush=True)\n"
+        "sys.stdin.read()\n"
+    )
+    parent = subprocess.Popen([sys.executable, "-c", script], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    assert parent.stdout is not None
+    child = int(parent.stdout.readline())
+    assert alive(child)
+
+    parent.kill()
+    parent.wait()
+
+    deadline = time.monotonic() + 5
+    while alive(child) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert not alive(child)
+    assert parent.stdin is not None
+    parent.stdin.close()
+    parent.stdout.close()
