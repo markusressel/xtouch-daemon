@@ -196,9 +196,10 @@ GridLayout {
         onActivated: index => details.mixer.pickIndex(details.key, "profile", index)
     }
 
-    // the room under the last line: a line of its own, as a layout spreads a height of its own over all its lines
+    // the room under the last line: a line of its own, as a layout spreads a height of its own over all its lines;
+    // with the spacing above it as much as between two lines
     Item {
         Layout.columnSpan: 2
-        Layout.preferredHeight: Theme.space.m
+        Layout.preferredHeight: 0
     }
 }

@@ -55,8 +55,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius.medium
+        // no highlight under the mouse: it flickered across the list; the controls show their own hover
         color: dropArea.containsDrag ? Theme.colors.accent_tint
-            : hover.hovered && line.look !== "unavailable" ? Theme.tint(Theme.colors.text, Theme.layer.hover)
             : line.relation === "related" ? Theme.tint(line.hue, Theme.wash.rest) : "transparent"
         Behavior on color { ColorFade {} }
     }
@@ -67,7 +67,6 @@ Item {
         height: 1
         color: Theme.colors.border
     }
-    HoverHandler { id: hover }
 
     // the tree: a line from the bar of a channel down along the rows under it, with an elbow to each of them
     TreeLines {
@@ -147,7 +146,8 @@ Item {
                     id: glyph
                     name: fold.folds ? "chevron-down" : line.row.icon
                     rotation: fold.folds && line.row.folded ? -90 : 0
-                    color: fold.hovered ? Theme.colors.text : Theme.colors.text_muted
+                    // lit under the mouse only where a click does something
+                    color: fold.enabled && fold.hovered ? Theme.colors.text : Theme.colors.text_muted
                     Behavior on rotation { ResizeAnimation {} }
                 }
                 background: Rectangle {
@@ -369,7 +369,8 @@ Item {
         width: parent.width
         shown: line.row.expanded
         RowDetails {
-            x: Theme.space.s + Theme.size.mixerAccentWidth + Theme.space.s
+            // under the name of the row: they belong to it, also in a row under a channel
+            x: grid.x + name.x
             row: line.row
             key: line.key
             mixer: line.mixer
