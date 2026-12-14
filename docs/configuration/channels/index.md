@@ -182,7 +182,7 @@ back, the fader goes up to its volume again.
 ![The meter: green LEDs from SIG at the bottom, then orange, and the red clip LED at the top](../../images/controls/meter.png){ .xt-part width="56" }
 
 The LED meter has seven LEDs for the level (green, then orange) and a red one at the top. It shows the peak level of
-what the strip controls, 10 times a second: the lowest LED lights at -60 dB, the seventh just below full scale, and
+what the strip controls, 40 times a second: the lowest LED lights at -60 dB, the seventh just below full scale, and
 a peak at full scale also lights the red LED for half a second.
 
 The meter lights up with what you hear. Bluetooth headphones play the sound about a quarter of a second after the

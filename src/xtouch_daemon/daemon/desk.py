@@ -26,8 +26,12 @@ type Control = Button | None
 type Key = tuple[int, Control | str]
 """A strip of the device (from 0) and its control; "fader" for the touch of its fader."""
 FADER = "fader"
-METER_INTERVAL = 0.1
-"""How often the meters show the peak since the last time (the device lets them fall in between)."""
+METER_INTERVAL = 0.025
+"""
+How often the meters show the peak since the last time (the device lets them fall in between). 40 times a second:
+a meter that waits for Bluetooth headphones (see `audio.latency`) shows a peak at most this much after its sound, a
+spread too short to see; 8 strips cost 640 bytes a second of the 4000 the device takes (`hardware.pacing`).
+"""
 
 
 class Hands(Protocol):

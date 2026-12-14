@@ -72,11 +72,12 @@ HEARD_LATER = 0.03
 Seconds the audio of a target has to come later to the ear than to the meter before the meter waits for it (see
 `Meter`): a wired output takes a few milliseconds, Bluetooth headphones about 250.
 """
-OWN_LATENCY = 0.07
+OWN_LATENCY = 0.035
 """
-Seconds the meter itself comes late, which it waits that much less: a peak is fed when its chunk of 20 ms is read
-(CHUNK_BYTES), about a cycle of the graph after it played, and the device shows the loudest of the peaks every
-METER_INTERVAL of the desk (0.1 s), about half of that after it came.
+Seconds the meter itself comes late, which it waits that much less (estimated, not measured): a peak is fed when its
+chunk of 20 ms is read (CHUNK_BYTES, 10 ms on average), about a cycle of the graph after it played (11 ms at 512
+samples), and the device shows the loudest of the peaks every METER_INTERVAL of the desk (25 ms), half of that after
+it came on average.
 """
 PW_RECORD = "pw-record"
 STDBUF = shutil.which("stdbuf")
