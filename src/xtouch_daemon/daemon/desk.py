@@ -262,10 +262,15 @@ class Desk:
     # -- meters ---------------------------------------------------------------------------------------------------
 
     def watch(self, state: AudioState) -> None:
-        """The meters capture what the presenters bound now show in `state`: none where a claim shows the meter."""
+        """
+        The meters capture what the presenters bound now show in `state`: none where a claim shows the meter, and none
+        on a strip that sleeps.
+        """
         self.state = state
         for strip, (presenter, meter) in enumerate(zip(self.presenters, self.meters, strict=True)):
-            captured = presenter is not None and self._meter_claim(strip) is None
+            captured = (
+                presenter is not None and self._meter_claim(strip) is None and not self.surface.strips[strip].dark
+            )
             meter.watch(presenter.meter_targets(state) if presenter is not None and captured else ())
 
     def _meter_claim(self, strip: int) -> Claim | None:

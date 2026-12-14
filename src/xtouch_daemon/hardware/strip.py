@@ -188,6 +188,11 @@ class Strip:
         self.touched = False
         self.shown = True
         """Whether the device shows the strip: not after a connect until its turn in the startup sequence."""
+        self.dark = False
+        """
+        Asleep (see `hardware.sleep`): its LCD, LEDs, ring and meter are off on the device, but it keeps what they
+        show, and its fader goes on following its value.
+        """
         self.color = Color.BLACK
         self.text = ["", ""]
         self.leds: dict[Button, Led] = dict.fromkeys(Button, Led.OFF)
@@ -324,8 +329,21 @@ class Strip:
             self._surface.glide(self)
 
     def _send(self, message: bytes) -> None:
-        if self.shown:
+        if self.shown and not self.dark:
             self._surface.send(message)
+
+    def set_dark(self, dark: bool) -> None:
+        """Goes to sleep (everything but the fader off on the device) or wakes up and shows everything again."""
+        if dark == self.dark:
+            return
+        self.dark = dark
+        if not self.shown:
+            return
+        for message in self._lights():
+            self._surface.send(message)
+        if dark:
+            self._surface.send_meter(protocol.meter(self.index, 0))
+        self._surface.send_colors()
 
     def reveal(self, at: int | None = None) -> None:
         """
@@ -400,7 +418,7 @@ class Strip:
         Lights the meter up to 0..METER_MAX. Not shown again after a connect: the device lets it fall by itself, a
         level is held by sending it again.
         """
-        if self.shown:
+        if self.shown and not self.dark:
             self._surface.send_meter(protocol.meter(self.index, level))
 
     @property
@@ -552,6 +570,16 @@ class Strip:
         self._position = None
         self._velocity = 0.0
         self._anchor = None
+        return self._lights()
+
+    def _lights(self) -> list[bytes]:
+        """The messages for its LEDs, LCD and ring: what they show, or all off while it is `dark`."""
+        if self.dark:
+            return [
+                *(protocol.led(self.index, button, Led.OFF) for button in self.leds),
+                *(protocol.lcd_text(self.index, line, "") for line in range(2)),
+                protocol.ring(self.index, 0),
+            ]
         return [
             *(protocol.led(self.index, button, state) for button, state in self.leds.items()),
             *(self._lcd(line, text) for line, text in enumerate(self.shown_text)),

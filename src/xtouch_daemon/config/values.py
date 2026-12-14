@@ -65,6 +65,18 @@ LCD_ALIGNS = Meanings(
     }
 )
 
+SleepWake = Literal["strip", "all", "none"]
+"""What a hand on the sleeping control surface wakes, see `SLEEP_WAKES`."""
+SLEEP_WAKES = Meanings(
+    {
+        "strip": "The strip you touch lights up for a moment, then sleeps again.",
+        "all": "All strips wake up, and sleep ends.",
+        "none": "Nothing lights up. The controls work in the dark.",
+    }
+)
+SleepPeek = Annotated[float, Field(ge=1, le=60)]
+"""Seconds a strip that a hand woke stays lit after the last touch."""
+
 MUTE_LEDS = Meanings(
     {
         "on": "Lit while muted.",

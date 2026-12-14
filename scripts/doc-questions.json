@@ -716,5 +716,11 @@
       "src/xtouch_daemon/cli/machine.py",
       "src/xtouch_daemon/cli/modes.py"
     ]
+  },
+  {
+    "id": "q41",
+    "topic": "home-assistant",
+    "question": "When I leave my room, I want the lights and displays of the control surface to go off, from Home Assistant, without the faders moving. When I come back and touch a fader, can it light up again?",
+    "answer": "Yes: sleep. With `[mqtt]`, Home Assistant has the switch `switch.<ns>_sleep` (`switch.xtouch_sleep` by default); on turns off the LCDs and their backlight, the LEDs, the rings and the meters (the meters also stop reading audio), the faders stay where they are and follow the volumes, so nothing moves on waking. Off wakes it. Also `xtouch-daemon sleep on|off|toggle` and the button Sleep above the drawing in the GUI. A touch while asleep follows `[device] sleep_wake`: `strip` (default) lights up the touched strip until `sleep_peek` seconds (default 5) after the last touch, `all` ends sleep (the switch turns off), `none` keeps it dark and the controls work blind. The press or encoder turn that wakes a strip does nothing else; a fader works at once. The broker keeps the switch's state across restarts of the daemon."
   }
 ]

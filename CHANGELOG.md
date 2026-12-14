@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Sleep: the LCDs, LEDs, rings and meters of the control surface go off, the faders stay where they are (and follow
+  the volumes), so nothing moves when it wakes. Turn it on and off with the switch `switch.<ns>_sleep` in Home
+  Assistant, `xtouch-daemon sleep on|off|toggle`, or the button Sleep in the GUI. A touch lights up that strip for
+  `sleep_peek` seconds (`[device] sleep_wake = "strip"`), or ends sleep (`"all"`); the press that wakes a strip does
+  nothing else. The meters stop reading the audio meanwhile. `status` says when it sleeps.
 - `xtouch-daemon agent-guide` prints a guide for a coding agent (Claude Code, Codex, ...) that edits the
   configuration for you: the words, the commands to run before and after an edit, what to ask you, and the common
   mistakes. The page [Coding agents](docs/guides/coding-agents.md) shows how to use it.
@@ -29,6 +34,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The mixer shows Even loudness for every `apps` channel; turning it on for one without `loudness` writes
+  `loudness = "on"` into the file.
 - `check-config --diff` names the options of a channel that changed, e.g. `channel out changed: solo.press,
   choices[Phones].max_volume`; `check-config` shows the range of a choice that has its own (`Phones (up to 200 %)`).
 - `xtouch-daemon channel CHANNEL` says whether the channel is muted and names its output or input.
@@ -45,6 +52,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The mixer: Boost in the details of a choice (e.g. Speaker under `main_output`) changed nothing; it now goes into
+  `[boost]` for the output of the choice. The lines of the details have room between them, so framed controls
+  don't touch.
 - `simulate --playing` filled `auto` and `apps` only: a pool of applications of your own (e.g. `[pool.games]` with
   `@games`) stayed empty, as if no game played.
 - `status` said that outputs and inputs without a channel wait for a slot of `devices` while no slot names

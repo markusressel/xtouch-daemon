@@ -29,6 +29,8 @@ The [GUI](../guides/gui.md) has them on the page Settings.
 | `startup_show_delay`, `shutdown_show_delay` | `60` | Milliseconds from one strip to the next in `show`: the speed of the wave. |
 | `startup_show_step`, `shutdown_show_step` | `30` | Milliseconds per step of the light of a strip in `show`, from 10 to 200. |
 | `startup_show_fader`, `shutdown_show_fader` | `60` | The height, in percent, that the faders rise to in `show`. |
+| `sleep_wake` | `"strip"` | What a touch does while the control surface sleeps: `"strip"`, `"all"` or `"none"`, see [below](#sleep). |
+| `sleep_peek` | `5` | Seconds a strip that a touch woke stays lit after your last touch, from 1 to 60. |
 
 A reload takes every option of `[device]`: with another `name` or `virtual`, the daemon connects to the other control surface without a restart, and the strips show the same on it.
 
@@ -75,6 +77,38 @@ startup_sweep_delay = 40      # a faster sweep from the left
 shutdown = "show"
 shutdown_show_delay = 120     # a slow wave from the right
 shutdown_show_fader = 100     # the faders go all the way up first
+```
+
+### Sleep
+
+When you leave your desk, you can put the control surface to sleep: its LCDs, their backlight, the LEDs, the rings of
+the encoders and the meters go off. The faders stay where they are and go on following the volumes, so nothing has to
+move when the control surface wakes up again. While it sleeps, the meters stop reading the audio.
+
+Sleep is not an option of the file: you turn it on and off while the daemon runs, in one of these ways:
+
+- In Home Assistant, with the switch `switch.<ns>_sleep`, e.g. from an automation that runs when you leave the room
+  (see [Home Assistant](../guides/home-assistant.md#the-control-surface)).
+- With the command `xtouch-daemon sleep on` and `xtouch-daemon sleep off` (see
+  [Commands](../reference/commands.md#sleep)), e.g. from a keyboard shortcut.
+- With the button Sleep above the drawing in the [GUI](../guides/gui.md#sleep).
+
+`sleep_wake` sets what happens when you touch the control surface while it sleeps:
+
+| Value | What a touch does |
+|---|---|
+| `strip` | The strip you touch lights up, and goes dark again `sleep_peek` seconds after your last touch. |
+| `all` | All strips light up, and sleep ends. |
+| `none` | Nothing lights up. The controls work in the dark. |
+
+With `strip` and `all`, the press of a button or of the encoder, or the turn of the encoder, that wakes a strip does
+nothing else: you can't see what you press in the dark. A fader works at once, because it moves under your hand
+anyway. A strip stays lit while your finger is on its fader.
+
+```toml
+[device]
+sleep_wake = "strip"   # a touch lights up that strip
+sleep_peek = 10        # for 10 seconds after the last touch
 ```
 
 ### Faders without a touch sensor

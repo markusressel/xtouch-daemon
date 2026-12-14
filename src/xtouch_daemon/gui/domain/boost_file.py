@@ -1,6 +1,7 @@
 """
 The boosts of `[boost]` as the mixer reads and changes them: the decibels of a device, and the table after a change of
-them, written into the configuration file with the editor's `SlotsDocument` (comments and order stay).
+them, written into the configuration file with the editor's `SlotsDocument` (comments and order stay). Also the
+`loudness` the mixer's switch writes into a channel that has none yet (`write_loudness()`).
 
 The rule of a change, so it changes what the user means and nothing else:
 
@@ -64,6 +65,18 @@ def read(path: Path) -> dict[Direction, dict[str, float]]:
         for direction, table in tables.items()
         if isinstance(table, dict)
     }
+
+
+def write_loudness(path: Path, channel: str) -> None:
+    """
+    Writes `loudness = "on"` into `[channel.<channel>]` of the file: the mixer's switch of a channel that has no
+    `loudness` yet. `ConfigError` (and nothing written) while the file has problems.
+    """
+    from xtouch_daemon.gui.domain.slots_document import SlotsDocument
+
+    document = SlotsDocument.open(path)
+    document.set(("channel", channel, "loudness"), "on")
+    document.save()
 
 
 def write(path: Path, changes: Iterable[tuple[Direction, str, str, tuple[tuple[str, str], ...], float]]) -> None:

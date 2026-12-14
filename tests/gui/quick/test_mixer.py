@@ -302,6 +302,10 @@ def test_a_dropped_stream_plays_there_the_details_change_the_output_and_a_folded
     # its boost, saved in the file also without a daemon, which the details say
     assert ui.item("boost").property("value") == 0
     assert ui.item("boost_note").property("visible")
+    # the + of the box, as a user clicks it
+    box = ui.item("boost")
+    ui.click(box, at=QPointF(box.width() - 12, box.height() / 2))
+    ui.wait_until(lambda: mixer.boost_writer is not None and mixer.boost_writer.waiting)
     mixer.setBoost("o:speaker", 4)
     ui.wait_until(lambda: ui.item("boost").property("value") == 4)
     assert mixer.boost_writer is not None
@@ -382,6 +386,36 @@ def test_a_volume_set_on_a_choice_that_isnt_there_goes_to_its_output_when_it_com
     mixer._daemon_changed(DaemonView((replace(main, choice_devices=("speaker", "buds")),), mixes=True, acts=True))  # pyright: ignore[reportPrivateUsage]
 
     ui.wait_until(lambda: ("set_device_volume", (Direction.OUTPUT, "buds", 30)) in sound.calls)
+
+
+def test_the_boost_of_a_choice_goes_to_its_output(make_mixer: MakeMixer, tmp_path: Path):
+    config = tmp_path / "config.toml"
+    ui = make_mixer(FakeSoundServer(), config_path=lambda: config)
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+    main = ChannelView("main", ("Speaker",), ("Speaker",), "Speaker", kind="output", volume=50, devices=("speaker",))
+    mixer._daemon_changed(DaemonView((replace(main, choice_devices=("speaker",)),), mixes=True, acts=True))  # pyright: ignore[reportPrivateUsage]
+    ui.item("strip_x:main:Speaker")
+
+    mixer.setBoost("x:main:Speaker", 6)
+    assert mixer.boost_writer is not None
+    mixer.boost_writer.flush()
+
+    assert boost_file.read(config)[Direction.OUTPUT] == {"speaker": 6}
+
+
+def test_even_loudness_of_a_channel_without_it_goes_into_the_file(make_mixer: MakeMixer, tmp_path: Path):
+    config = tmp_path / "config.toml"
+    config.write_text('[channel.telegram]\ntype = "apps"\nmatch = ["telegram"]\nlabel = "Telegrm"\n')
+    ui = make_mixer(FakeSoundServer(), config_path=lambda: config)
+    mixer: Mixer = ui.app  # pyright: ignore[reportAssignmentType]
+    telegram = ChannelView("telegram", (), (), "", kind="apps", volume=50)
+    mixer._daemon_changed(DaemonView((telegram,), mixes=True, acts=True))  # pyright: ignore[reportPrivateUsage]
+    row = ui.value(ui.item("strip_c:telegram"), "row")
+    assert (row["hasLoudness"], row["loudnessInFile"], row["loudness"]) == (True, False, False)
+
+    mixer.toggleLoudness("c:telegram")
+
+    assert 'loudness = "on"' in config.read_text()
 
 
 def test_a_new_zoom_is_the_guis_and_starts_the_window_again(make_mixer: MakeMixer):

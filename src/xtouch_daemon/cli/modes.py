@@ -1,6 +1,6 @@
 """
 Asking the running daemon over the socket of its live view: what the control surface shows now (`status`), picking
-the mode (`mode`), and why a slot or channel shows what it does (`why`).
+the mode (`mode`), sleep (`sleep`), and why a slot or channel shows what it does (`why`).
 """
 
 import socket
@@ -16,9 +16,12 @@ from xtouch_daemon.cli.options import JSON_OPTION, echo_json
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.live.codec import decode_message, encode_request
 from xtouch_daemon.live.messages import (
+    DaemonRequest,
     Reload,
     Reply,
+    ReplyKind,
     SetMode,
+    SetSleep,
     SlotsState,
     Snapshot,
     StripState,
@@ -106,16 +109,10 @@ def mode(name: str | None, step: str | None, as_json: bool) -> None:
             click.echo(f"Mode {reply.message}")
 
 
-RELOAD_TIMEOUT = 30.0
-"""Seconds `reload` waits for the daemon to load the file (a new voice chat or Home Assistant takes a moment)."""
-
-
-@click.command("reload")
-@JSON_OPTION
-def reload(as_json: bool) -> None:
+def _ask(feature: ReplyKind, request: DaemonRequest | None, timeout: float = TIMEOUT) -> tuple[Snapshot, Reply | None]:
     """
-    Load the configuration file into the running daemon now, and tell whether the daemon runs it. Exit codes: 1 the
-    file has errors (the daemon runs the configuration before), 4 no daemon runs, 5 the daemon is older.
+    The first snapshot of the daemon, and its reply of kind `feature` to `request` (None: none asked). NoDaemon if no
+    daemon runs or answers, TooOld if it doesn't take `feature`.
     """
     try:
         sock = _connect()
@@ -127,14 +124,33 @@ def reload(as_json: bool) -> None:
             snapshot = _snapshot(messages)
         except click.ClickException as e:
             raise NoDaemon(e.message) from e
-        if "reload" not in snapshot.features:
+        if feature not in snapshot.features:
             raise TooOld("the daemon is older than this program, restart it")
-        sock.settimeout(RELOAD_TIMEOUT)
-        sock.sendall(encode_request(Reload()))
+        if request is None:
+            return snapshot, None
+        sock.settimeout(timeout)
+        sock.sendall(encode_request(request))
         try:
-            reply = next(message for message in messages if isinstance(message, Reply) and message.kind == "reload")
+            return snapshot, next(
+                message for message in messages if isinstance(message, Reply) and message.kind == feature
+            )
         except (StopIteration, TimeoutError) as e:
             raise NoDaemon("the daemon did not answer") from e
+
+
+RELOAD_TIMEOUT = 30.0
+"""Seconds `reload` waits for the daemon to load the file (a new voice chat or Home Assistant takes a moment)."""
+
+
+@click.command("reload")
+@JSON_OPTION
+def reload(as_json: bool) -> None:
+    """
+    Load the configuration file into the running daemon now, and tell whether the daemon runs it. Exit codes: 1 the
+    file has errors (the daemon runs the configuration before), 4 no daemon runs, 5 the daemon is older.
+    """
+    _, reply = _ask("reload", Reload(), RELOAD_TIMEOUT)
+    assert reply is not None
     file = str((reply.data or {}).get("file", ""))
     if as_json:
         echo_json(
@@ -151,6 +167,28 @@ def reload(as_json: bool) -> None:
         click.echo(f"{file}: {'loaded' if reply.message == 'loaded' else 'running already, unchanged'}")
     else:
         raise click.ClickException(f"{file} has errors, the daemon runs the configuration before:\n{reply.message}")
+
+
+SLEEP_STATES = {"on": True, "off": False, "toggle": None}
+
+
+@click.command("sleep")
+@click.argument("state", type=click.Choice(tuple(SLEEP_STATES)), required=False)
+@JSON_OPTION
+def sleep(state: str | None, as_json: bool) -> None:
+    """
+    Put the control surface to sleep (`on`): its LCDs and lights go off, the faders stay where they are. `off`
+    wakes it, `toggle` does the other one; without STATE, tell whether it sleeps. Exit codes: 4 no daemon runs, 5
+    the daemon is older.
+    """
+    snapshot, reply = _ask("sleep", None if state is None else SetSleep(SLEEP_STATES[state]))
+    if reply is not None and not reply.ok:
+        raise click.ClickException(reply.message)
+    asleep = snapshot.asleep if reply is None else reply.message == "on"
+    if as_json:
+        echo_json({"asleep": asleep})
+    else:
+        click.echo(f"Sleep: {'on' if asleep else 'off'}")
 
 
 class NoDaemon(click.ClickException):
@@ -222,6 +260,7 @@ def status_data(snapshot: Snapshot, now: float) -> dict[str, object]:
         "homeassistant": None if snapshot.homeassistant is None else snapshot.homeassistant.connected,
         "voip": None if snapshot.voip is None else snapshot.voip.connected,
         "showing": _showing(snapshot),
+        "asleep": snapshot.asleep,
         "config": config_state(snapshot),
         "mode": None if slots is None else slots.mode,
         "mode_by_hand": None if slots is None else slots.mode_pick is not None,
@@ -345,6 +384,8 @@ def status(as_json: bool) -> None:
         click.echo(f"States on: {', '.join(on) or 'none'}")
     if note := _SHOWING.get(_showing(snapshot)):
         click.echo(note)
+    if snapshot.asleep:
+        click.echo("The control surface sleeps: its strips are dark (xtouch-daemon sleep off wakes it).")
     views = {view.slot: view for view in slots.slots} if slots is not None else {}
     for number, strip in enumerate(snapshot.strips, start=1):
         view = views.get(number)
