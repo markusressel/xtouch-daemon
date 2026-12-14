@@ -72,11 +72,11 @@ HEARD_LATER = 0.03
 Seconds the audio of a target has to come later to the ear than to the meter before the meter waits for it (see
 `Meter`): a wired output takes a few milliseconds, Bluetooth headphones about 250.
 """
-FALL = 12.0
+DIP_HOLD = 0.05
 """
-LEDs a second a meter falls at most (60 dB a second): it rises at once, with the peak. At 40 levels a second, each
-the peak of 25 ms, the level of music jumps up and down by an LED or two from one to the next, and the meter
-flickers; as a hardware peak meter, it falls slowly instead.
+Seconds a level one LED below the shown one has to last before the meter shows it. At 40 levels a second, each the
+peak of 25 ms, the level of music flickers up and down by one LED from one to the next. A rise shows at once, a drop
+by two LEDs or more too (a pause in the music); only a dip by one waits this long.
 """
 OWN_LATENCY = 0.06
 """
@@ -326,8 +326,10 @@ class Meter:
         """When the last peak at full scale came."""
         self._waiting: collections.deque[tuple[float, float]] = collections.deque()
         """The peaks that wait for their audio to be heard: when, and the peak (see `latency`)."""
-        self._held: tuple[int, float] | None = None
-        """The last level that rose, and when: lower levels fall from it by FALL (see `take_level()`)."""
+        self._shown: int | None = None
+        """The level shown last, None after none (the device let the meter fall): see DIP_HOLD."""
+        self._dip: float | None = None
+        """Since when the levels are one LED below `_shown`."""
         self._captures: dict[CaptureTarget, asyncio.Task[None]] = {}
         self._ending: set[asyncio.Task[None]] = set()
         """Captures that are cancelled and still end their process."""
@@ -383,31 +385,34 @@ class Meter:
     def take_level(self) -> int | None:
         """
         The level since the last call, None without audio (then the device lets the meter fall by itself). It rises
-        at once and falls by FALL LEDs a second at most. For CLIP_HOLD after a clip it is METER_MAX. 0 at once when
-        every target is silenced: a muted strip goes dark instead of falling, also while it clipped.
+        and falls at once, only a dip by one LED shows after DIP_HOLD. For CLIP_HOLD after a clip it is METER_MAX. 0
+        at once when every target is silenced: a muted strip goes dark instead of falling, also while it clipped.
         """
         if self._captures and all(self._silenced(target) for target in self._captures):
             self._peak = None
             self._clipped = None
             self._waiting.clear()
-            self._held = None
+            self._shown = None
             return 0
         self._heard()
         now = self._clock()
         if self._clipped is not None and now - self._clipped < CLIP_HOLD:
             self._peak = None
-            self._held = (METER_MAX, now)
+            self._shown = METER_MAX
             return METER_MAX
         if self._peak is None:
+            # the device lets the meter fall: the next level starts from there
+            self._shown = None
             return None
         level = level_of(self._peak)
         self._peak = None
-        if self._held is not None:
-            held, since = self._held
-            fallen = math.ceil(held - FALL * (now - since))
-            if fallen > level:
-                return fallen
-        self._held = (level, now)
+        if self._shown is not None and level == self._shown - 1:
+            if self._dip is None:
+                self._dip = now
+            if now - self._dip < DIP_HOLD:
+                return self._shown
+        self._dip = None
+        self._shown = level
         return level
 
     def watch(self, targets: Iterable[CaptureTarget]) -> None:
