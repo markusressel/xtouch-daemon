@@ -52,5 +52,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- The meters of the mixer and the daemon (`pw-record`) end with them also when they are killed or the session ends:
-  before, they captured on with nobody reading them.
+- The meters of the mixer and the daemon (`pw-record`), the `pw-metadata` that follows the pins of the streams and
+  the programs of `watch` end with them also when they are killed or the session ends: before, they ran on with
+  nobody reading them.
