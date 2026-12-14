@@ -37,6 +37,8 @@ class Observer:
     The media player of the streams of each name, found while they were there: a browser ends the streams of a
     paused video a few seconds after the pause, and its paused player keeps the application playing.
     """
+    held: tuple[str, ...] = ()
+    """The applications of the last observation that only their paused player keeps: their streams are gone."""
 
     def observe(  # noqa: PLR0913  # one argument per thing the system shows
         self,
@@ -66,6 +68,7 @@ class Observer:
                 self.players[name] = player
         held = [name for name, player in self.players.items() if name not in streams and player in paused]
         self.players = {name: player for name, player in self.players.items() if name in streams or name in held}
+        self.held = tuple(held)
         names = [*streams, *held]
         for name in names:
             self.started.setdefault(name, now)

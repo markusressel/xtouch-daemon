@@ -23,7 +23,7 @@ from xtouch_daemon.daemon.slot_files import (
     write_choices,
     write_people,
 )
-from xtouch_daemon.live.messages import SlotsState, SlotView, StateView, VoipState
+from xtouch_daemon.live.messages import KeptApp, SlotsState, SlotView, StateView, VoipState
 from xtouch_daemon.slots.holds import Holds, member_key
 from xtouch_daemon.slots.inputs import App, Channel, Member, excluded, owner_of, pool_of_app
 from xtouch_daemon.slots.model import APPS, AUTO, DEFAULT
@@ -230,7 +230,26 @@ class SlotEngine:
             {pool: tuple(member_key(member) or "" for member in members) for pool, members in result.waiting.items()},
             self._now(),
             (*channels.values(), *members.values()),
+            self._kept_apps(),
         )
+
+    def _kept_apps(self) -> tuple[KeptApp, ...]:
+        """
+        The applications without a stream that the real slots still keep: paused players, the `hold` of their pool, a
+        present channel. A situation of the preview keeps nothing of the sound server.
+        """
+        sim, observer = self.simulation, self.observer
+        streams = set(sim.observation.playing) - set(observer.held)
+        kept = dict.fromkeys([*sim.pools.playing, *(app for apps in sim.pools.pool_playing.values() for app in apps)])
+        result: list[KeptApp] = []
+        for name in kept:
+            if name in streams:
+                continue
+            paused = name in observer.held
+            ending = None if paused else sim.members.app_ending(name)
+            until = self.exact_time(ending[1]) if ending is not None else None
+            result.append(KeptApp(observer.apps.get(name, name), paused, until))
+        return tuple(result)
 
     def _then(self, holds: Holds, slot: int) -> str | None:
         """

@@ -1,6 +1,7 @@
-// The badge of a held row (its sound went, the row stays a while): why and how long ("Paused · 4:12"), on a bar with
+// The badge of a held row (its sound went, the row stays a while): why and how long ("Ended · 8 s"), on a bar with
 // rounded corners whose fill in the row's color drains from the right until the row goes. It drains over the time left (real time, not a `Theme`
-// duration) and starts anew when the time does (a touch on the row). Its tooltip says what the row still does. The
+// duration) and starts anew when the time does (a touch on the row). Its tooltip says what the row still does. A row a
+// paused player keeps ("Paused") has no time: its fill stays full. The
 // backend (`mixer.holdTimer`) gives the share, the time and the texts.
 import QtQuick
 import QtQuick.Controls
@@ -35,7 +36,8 @@ Rectangle {
         text = timer.text
         tip = timer.tip
         drain.duration = timer.ms
-        drain.start()
+        // a paused player keeps its row with no time: the fill stays
+        if (timer.ms > 0) drain.start()
     }
     onRowChanged: if (row.holdUntil !== until) restart()
     Component.onCompleted: restart()
