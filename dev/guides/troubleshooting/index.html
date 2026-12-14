@@ -3423,6 +3423,8 @@ you touch the fader; if it does not, the sensor is broken. Until you repair it,
 daemon assumes the bottom. If you moved a fader while the daemon did not run, the first move starts from the old
 position. Nothing is broken. See <a href="../../reference/hardware/#motor-faders">Hardware</a>.</p>
 <h2 id="audio">Audio<a class="headerlink" href="#audio" title="Permanent link">&para;</a></h2>
+<p>The <a href="../mixer/">mixer</a> shows every application that plays or records, the output or input it uses, and which strip
+shows it. Open it first: it answers many of the questions below at a glance.</p>
 <p><strong>The meters stay dark.</strong> A meter moves only while something plays to the output or an application records from the
 input: the meters never open a sound device themselves. Also check that <code>meters</code> of
 <a href="../../configuration/behavior/"><code>[behavior]</code></a> is <code>true</code> and that the channel does not set <code>meter = false</code>. The meter of
@@ -3430,8 +3432,9 @@ muted applications and inputs stays dark even with <code>meter_point = "pre_fade
 before their Mute (see <a href="../../configuration/channels/#meters">Meters</a>).</p>
 <p><strong>Streams don't follow when I select another output.</strong> The sound server sends a stream (the audio of one application)
 to the default output, and the Select button of an output strip makes that output the default. A stream that another
-tool moved to a particular output (the per-stream menu of pavucontrol, <code>pactl move-sink-input</code>) stays there. Move it
-back in pavucontrol, or close and reopen the audio in that application.</p>
+tool moved to a particular output (the per-stream menu of pavucontrol, <code>pactl move-sink-input</code>) stays there. In the
+<a href="../mixer/#the-rows">mixer</a>, such an application has a pin before its name: pick the first entry of its dropdown,
+"Default · …", to let it follow the default again.</p>
 <p><strong>A strip shows <code>off</code>.</strong> The sound device that the strip controls is not there, e.g. Bluetooth headphones that are
 switched off. The strip comes back by itself. <code>xtouch-daemon list-devices</code> shows what is there.</p>
 <p><strong>An <a href="../../configuration/channels/applications/"><code>apps</code> channel</a> shows <code>idle</code>.</strong> No stream of its applications is there. <code>xtouch-daemon list-apps</code> shows the applications that play, and which channel or

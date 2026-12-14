@@ -508,6 +508,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-mixer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The mixer
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3170,6 +3181,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-mixer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The mixer
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3263,7 +3285,8 @@
 
 <h1 id="without-a-physical-control-surface">Without a physical control surface<a class="headerlink" href="#without-a-physical-control-surface" title="Permanent link">&para;</a></h1>
 <p>A virtual X-Touch Extender stands in for the real one: use it to follow the <a href="../tour/">Setup tour</a> before your control surface
-arrives, or to try a configuration. The daemon treats it like the real one.
+arrives, or to try a configuration. If you only want to change volumes in a window, you need neither: see
+<a href="#the-mixer">The mixer</a> below. The daemon treats it like the real one.
 <a href="../../reference/hardware/#the-virtual-device">Hardware</a> lists what is assumed. Use it in the GUI (the easy way) or in
 terminals.</p>
 <h2 id="in-the-gui">In the GUI<a class="headerlink" href="#in-the-gui" title="Permanent link">&para;</a></h2>
@@ -3289,6 +3312,13 @@ control surface, set <code>virtual = true</code> in <code>[device]</code> instea
 device" above the drawing. It sets <code>virtual = true</code> in <code>[device]</code> of your configuration file and opens the virtual
 device in the window. To go back, set <code>virtual</code> to <code>false</code> and
 save. The <a href="../../guides/gui/#the-virtual-device">GUI</a> guide describes the bars above the drawing.</p>
+<h2 id="the-mixer">The mixer<a class="headerlink" href="#the-mixer" title="Permanent link">&para;</a></h2>
+<p>The <a href="../../guides/mixer/">mixer</a> is a window with the volume of every application, output and input, like pavucontrol.
+It needs no control surface and no daemon, so it works on a laptop on its own. Start "X-Touch Extender Mixer" from the
+menu of your desktop, or run <code>xtouch-mixer</code>.</p>
+<p>While a daemon runs, also one with the virtual control surface, the mixer shows its channels and which strip shows
+what. An application that starts to play shows up in the mixer, and on a strip of the virtual device if a slot takes
+it.</p>
 
 
 
