@@ -3446,7 +3446,9 @@ that on the Unix socket <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> (mode 0
 <li><code>slots</code> (<code>SlotsState</code>): the mode and the one picked by hand; per slot the candidate, channel, pool, member and
     why; per state its value, <code>since</code>, <code>source</code>, override and the delay that runs; per pool the members that wait; per slot,
     channel and member what holds it (<code>HoldView</code>: the reasons and the timer, from <code>slots/holds.py</code>) and, for a slot,
-    what it would show without it (<code>then</code>);</li>
+    what it would show without it (<code>then</code>); the applications without a stream that the slots still keep (<code>kept</code>,
+    <code>KeptApp</code>: a paused player, the <code>hold</code> of a pool, a present channel; feature <code>kept</code>), so the mixer keeps their
+    rows at least as long;</li>
 <li><code>sounding</code>: the ids of the channels with sound right now (<code>slots/sounding.py</code>), from what the sound server and
     the voice chat tell: an output or input that is running, an <code>apps</code> channel with a stream that is not paused, a
     <code>person</code> who talks. The GUI animates them; an animation runs on its own clock, so it costs no lines;</li>
