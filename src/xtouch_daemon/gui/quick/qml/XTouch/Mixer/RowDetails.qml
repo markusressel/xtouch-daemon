@@ -20,8 +20,9 @@ GridLayout {
     objectName: "details_" + key
     columns: 2
     columnSpacing: Theme.space.m
-    // each line as tall as a control, so lines of text and lines with a control keep the same rhythm
-    rowSpacing: 0
+    // each line as tall as a control, so lines of text and lines with a control keep the same rhythm; a little room
+    // between them, so framed controls on lines next to each other don't touch
+    rowSpacing: Theme.space.xs
 
     component Name: Label {
         color: Theme.colors.text_muted
