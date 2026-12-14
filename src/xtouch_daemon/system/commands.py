@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator, Coroutine, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from xtouch_daemon.homeassistant.client import HomeAssistantError
+from xtouch_daemon.system.processes import dies_with_parent
 from xtouch_daemon.system.tasks import Tasks
 
 if TYPE_CHECKING:
@@ -82,8 +83,9 @@ class Commands:
     async def lines(self, argv: Sequence[str]) -> AsyncIterator[str]:
         """The lines a program prints, until it ends; CommandError if it can't start."""
         try:
+            # a `watch` runs as long as the daemon: it ends with it, also when the daemon is killed
             process = await asyncio.create_subprocess_exec(
-                *argv,
+                *dies_with_parent(argv),
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,

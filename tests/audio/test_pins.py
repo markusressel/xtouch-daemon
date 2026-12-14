@@ -16,6 +16,7 @@ from xtouch_daemon.audio.pins import (
     pinned_nodes,
     with_pins,
 )
+from xtouch_daemon.system.processes import dies_with_parent
 
 
 class FakeProcess:
@@ -109,7 +110,7 @@ async def test_pins_follow_the_metadata_and_are_unknown_once_pw_metadata_ends():
     )
     await asyncio.sleep(0.01)
     assert changes == [frozenset(), frozenset({216})]
-    assert spawn.commands == [("pw-metadata", "-m", "-n", "default")]
+    assert spawn.commands == [tuple(dies_with_parent(["pw-metadata", "-m", "-n", "default"]))]
 
     spawn.monitor.stdout.feed_eof()
     await asyncio.sleep(0.01)

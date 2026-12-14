@@ -168,7 +168,9 @@ fight. A repair that waits is planned again when it is due, with the snapshot th
   writes every cycle of the graph; the daemon takes the peak of every 20 ms.
 - **Ends with its parent.** `pw-record` starts under `setpriv --pdeathsig TERM` (util-linux,
   `system.processes.dies_with_parent`): when the mixer or the daemon is killed (SIGKILL, the end of the session) and
-  can't end its captures, the kernel ends them. Before, such captures ran on for days with nobody reading them.
+  can't end its captures, the kernel ends them. Before, such captures ran on for days with nobody reading them. The
+  `pw-metadata -m` of the pins and the programs of `watch` start the same way; a strip's `launch` doesn't (the
+  application stays), nor a filter (a restart keeps it).
 - **Low rate, usual graph rate.** A capture records at 8 kHz, which costs next to nothing, but asks the graph for
   48 kHz (`node.rate = 1/48000`), and PipeWire resamples for it. Without that, a meter that is the first stream on an
   output that starts sets the rate of the output: PipeWire picks an allowed rate that is a multiple of 8 kHz (e.g.

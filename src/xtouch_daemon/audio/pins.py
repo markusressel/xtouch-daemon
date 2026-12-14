@@ -26,6 +26,7 @@ import pulsectl_asyncio
 from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Direction
 from xtouch_daemon.audio.pulse import CLIENT_NAME, PulseBackend, PulseFactory
+from xtouch_daemon.system.processes import dies_with_parent
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -130,11 +131,9 @@ class Pins:
         """Follows the metadata until cancelled; calls `changed` after each change of `pinned`."""
         while True:
             try:
+                # it runs as long as its parent: it ends with it, also when the parent is killed
                 process = await self._spawn(
-                    COMMAND,
-                    "-m",
-                    "-n",
-                    METADATA,
+                    *dies_with_parent([COMMAND, "-m", "-n", METADATA]),
                     stdin=asyncio.subprocess.DEVNULL,
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.DEVNULL,
