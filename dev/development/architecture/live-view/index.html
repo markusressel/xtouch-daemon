@@ -3467,7 +3467,8 @@ that on the Unix socket <code>$XDG_RUNTIME_DIR/xtouch-daemon.sock</code> (mode 0
 </ul>
 <h2 id="the-stream">The stream<a class="headerlink" href="#the-stream" title="Permanent link">&para;</a></h2>
 <p>A whole snapshot for every level of a meter is 8 KB, 10 times a second while sound plays, which the GUI decodes
-whole. A client that asks for the stream gets only what changed (<code>live/stream.py</code>), after the push API of fan2go:</p>
+whole. The device's meters change 40 times a second; a change of the strips alone waits for <code>STRIPS_INTERVAL</code>
+(0.1 s) after the last snapshot (<code>LiveServer.strips_changed()</code>), so the GUI still gets 10. A client that asks for the stream gets only what changed (<code>live/stream.py</code>), after the push API of fan2go:</p>
 <ul>
 <li><strong>Asked for, never assumed.</strong> The daemon offers it in <code>features</code> (<code>stream</code>) of the first snapshot, which every
   client gets. A client that knows the stream answers <code>{"request": "stream", "version": 3}</code> (<code>StartStream</code>); the

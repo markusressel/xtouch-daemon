@@ -3647,8 +3647,13 @@ back, the fader goes up to its volume again.</p>
 <h2 id="meters">Meters<a class="headerlink" href="#meters" title="Permanent link">&para;</a></h2>
 <p><img alt="The meter: green LEDs from SIG at the bottom, then orange, and the red clip LED at the top" class="xt-part" src="../../images/controls/meter.png" width="56" /></p>
 <p>The LED meter has seven LEDs for the level (green, then orange) and a red one at the top. It shows the peak level of
-what the strip controls, 10 times a second: the lowest LED lights at -60 dB, the seventh just below full scale, and
-a peak at full scale also lights the red LED for half a second.</p>
+what the strip controls, 40 times a second: the lowest LED lights at -60 dB, the seventh just below full scale, and
+a peak at full scale also lights the red LED for half a second. By default it rises and falls at once, except by a
+single LED: that dip shows only when it lasts 50 ms, so the meter doesn't flicker with the music.
+<a href="../behavior/#meter-smoothing"><code>meter_smoothing</code></a> picks another way.</p>
+<p>The meter lights up with what you hear. Bluetooth headphones play the sound about a quarter of a second after the
+application sends it, so the meter of an application or an output that plays on them waits that long too. A browser
+delays its video for the same reason. The meter of an input doesn't wait: it shows what you say, as you say it.</p>
 <p><code>meter_point</code> says where the level is taken, like the pre-fader and post-fader meters of a hardware mixer.
 <code>"pre_fader"</code> (the default) takes it before the strip's volume, so the meter keeps showing the audio while the
 fader is down. <code>"post_fader"</code> takes it after the volume and Mute: what you hear, dark while muted.</p>

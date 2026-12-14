@@ -3614,6 +3614,13 @@ fight. A repair that waits is planned again when it is due, with the snapshot th
   output that starts sets the rate of the output: PipeWire picks an allowed rate that is a multiple of 8 kHz (e.g.
   16 kHz with <code>default.clock.allowed-rates = [ 48000 16000 ]</code>), and an S/PDIF receiver that gets 32 kHz plays
   nothing while the meters show sound.</li>
+<li><strong>In time with the ear.</strong> A meter waits as long as its audio takes to the ear: Bluetooth headphones with AAC
+  take about 264 ms. PipeWire puts that latency on every port that leads to the output, in its <code>Latency</code> param in
+  the direction <code>Input</code> (the number a browser delays its video by). pipewire-pulse doesn't pass it on (<code>pactl</code> shows
+  0), so <code>audio.latency.Latencies</code> follows the graph with one long-running <code>pw-dump --monitor</code> and keeps the latency
+  of each output and playing stream, by node name and by serial. <code>Meter</code> holds a peak for that latency less its own
+  (<code>OWN_LATENCY</code>, 60 ms: the chunk of 20 ms, a cycle of the graph and half of the 25 ms between two levels make 35 ms;
+  by ear the meter still looked late, and early looks right sooner than late), and not at all under 30 ms (<code>HEARD_LATER</code>), so wired outputs are as before. Inputs never wait.</li>
 <li><strong>Stall restart.</strong> WirePlumber links a passive capture only once and gives up when that fails, e.g. while Bluetooth
   headphones disappear and streams move. A capture that gets no audio for 3 s while its device or stream plays is
   started again.</li>

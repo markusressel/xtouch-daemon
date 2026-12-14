@@ -1395,6 +1395,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#meter-smoothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Meter smoothing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-window-in-focus" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3378,6 +3389,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#meter-smoothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Meter smoothing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-window-in-focus" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3863,6 +3885,16 @@ sequence <code>show</code> moves the faders at its own pace (<code>startup_show_
 <td>Whether the LED meters show audio levels at all. The <code>meter</code> option of a channel turns off a single one.</td>
 </tr>
 <tr>
+<td><code>meter_smoothing</code></td>
+<td><code>"dips"</code></td>
+<td>How the meters keep from flickering with music: <code>"dips"</code>, <code>"fall"</code> or <code>"off"</code>. See <a href="#meter-smoothing">Meter smoothing</a>.</td>
+</tr>
+<tr>
+<td><code>meter_fall</code></td>
+<td><code>20</code></td>
+<td>Decibels a second a meter falls with <code>meter_smoothing = "fall"</code>, 5..200. One LED is 5 dB.</td>
+</tr>
+<tr>
 <td><code>mute_led</code></td>
 <td><code>"on"</code></td>
 <td>The <a href="../strip/leds/">LED</a> of Mute while a strip is muted: <code>"on"</code> lights it, <code>"flash"</code> makes it flash, so nothing muted goes unnoticed. A channel, a pool or the entry of one slot may have its own <code>mute_led</code>.</td>
@@ -3885,6 +3917,37 @@ sequence <code>show</code> moves the faders at its own pace (<code>startup_show_
 </tbody>
 </table>
 <p><code>hold</code> and <code>exclude</code> of the strips of applications are in <a href="../channels/applications/#apps-and-auto"><code>[pool.apps]</code></a>.</p>
+<h3 id="meter-smoothing">Meter smoothing<a class="headerlink" href="#meter-smoothing" title="Permanent link">&para;</a></h3>
+<p>The meters show the level 40 times a second, and each level is the loudest moment of the last 25 ms. The level of
+music jumps up and down by an LED all the time, so a meter that shows every level flickers. <code>meter_smoothing</code> picks
+how the meters calm it, for all strips:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[behavior]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">meter_smoothing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"fall"</span><span class="w">     </span><span class="c1"># rise at once, fall slowly</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">meter_fall</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">30</span><span class="w">              </span><span class="c1"># 30 dB a second: 6 LEDs</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th><code>meter_smoothing</code></th>
+<th>What the meter does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"dips"</code> (the default)</td>
+<td>It rises and falls at once. Only a dip by a single LED waits until it lasts 50 ms. A beat and a pause in the music show at once, and the flicker is gone.</td>
+</tr>
+<tr>
+<td><code>"fall"</code></td>
+<td>It rises at once and falls by <code>meter_fall</code> decibels a second, like the meters of most audio programs. It looks calm, but at a slow fall it lags behind a pause in the music.</td>
+</tr>
+<tr>
+<td><code>"off"</code></td>
+<td>It shows every level as it comes. It reacts fastest, and flickers.</td>
+</tr>
+</tbody>
+</table>
+<p>When the sound stops, the control surface lets every meter fall by itself, whatever <code>meter_smoothing</code> says.</p>
 <h3 id="the-window-in-focus">The window in focus<a class="headerlink" href="#the-window-in-focus" title="Permanent link">&para;</a></h3>
 <p>A <a href="../slots/#pools-of-applications-and-of-people">pool</a> of applications hands out more applications than it has <a href="../slots/">slots</a>: those that find no slot wait. With
 <code>follow_focus</code>, the window you switch to brings its application onto a slot. Say slot 3 shows the pool <code>games</code> and
@@ -3898,12 +3961,12 @@ shows it.</p>
   the <a href="../strip/encoders/#pick"><code>pick</code></a> encoder keeps its application.</li>
 <li>It needs X11: the daemon reads the window in focus from the window manager. On Wayland it does nothing.</li>
 </ul>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[behavior]</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">follow_focus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># the strips stay as they are when you switch windows</span>
-</span></code></pre></div>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[behavior]</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">150</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">encoder_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">follow_focus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># the strips stay as they are when you switch windows</span>
+</span></code></pre></div>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[behavior]</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">150</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">encoder_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
 </span></code></pre></div>
 <h3 id="the-volume-scale">The volume scale<a class="headerlink" href="#the-volume-scale" title="Permanent link">&para;</a></h3>
 <p><code>max_volume</code> and <code>unity_at</code> together say what volume each point of the fader has. The scale printed next to the faders
@@ -3933,17 +3996,17 @@ it, and the mixer shows no row for it. The output <code>speaker_boost</code> sta
 <code>recording</code> in a state. The streams of the daemon's own <a href="../channels/applications/#even-loudness">even loudness</a> are
 never applications, whatever the setting. The daemon and the mixer apply a change when the daemon loads the file
 again.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[behavior]</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">hide_streams</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"virtual"</span><span class="w">   </span><span class="c1"># also no strip for a loopback</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[behavior]</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">hide_streams</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"virtual"</span><span class="w">   </span><span class="c1"># also no strip for a loopback</span>
 </span></code></pre></div>
 <h2 id="aliases"><code>[aliases]</code><a class="headerlink" href="#aliases" title="Permanent link">&para;</a></h2>
 <p>The name that a strip shows for an application, in place of the name the sound server reports. It applies to strips
 that take their application from the pools <code>apps</code> and <code>auto</code>, and to pools of your own with <code>kind = "apps"</code>
 (<a href="../channels/applications/#apps-and-auto">Applications</a>). An <code>apps</code> channel shows its <code>label</code> instead. An alias has
 at most 7 ASCII characters, to fit the LCD; <code>check-config</code> reports a longer one.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[aliases]</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">[aliases]</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
 </span></code></pre></div>
 <p>The key is the application name the sound server reports, with the same upper and lower case. <code>xtouch-daemon list-apps</code>
 and the GUI's suggestions show it.</p>
@@ -3953,12 +4016,12 @@ headphones at 40 %. A boost makes an output or an input louder by a number of de
 A volume above 100 % (<code>max_volume</code>) makes it louder too, but loud parts then clip. A boost has a limiter that keeps
 the loud peaks below full scale, so they don't clip. The daemon runs the boost as a filter: a virtual sound device of
 its own in front of yours, with the same name.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">[boost.outputs]</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s2">"alsa_output.pci-0000_11_00.4.iec958-stereo"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">   </span><span class="c1"># the speakers: 10 dB louder</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="s2">"bluez_output.*"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">                                 </span><span class="c1"># all Bluetooth headphones: 3 dB louder</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">[boost.inputs]</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="s2">"Blue Yeti"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">6</span><span class="w">                                      </span><span class="c1"># a quiet microphone, by its description</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">[boost.outputs]</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="s2">"alsa_output.pci-0000_11_00.4.iec958-stereo"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">   </span><span class="c1"># the speakers: 10 dB louder</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="s2">"bluez_output.*"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">                                 </span><span class="c1"># all Bluetooth headphones: 3 dB louder</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="k">[boost.inputs]</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="s2">"Blue Yeti"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">6</span><span class="w">                                      </span><span class="c1"># a quiet microphone, by its description</span>
 </span></code></pre></div>
 <p><code>[boost.outputs]</code> has the outputs, <code>[boost.inputs]</code> the inputs. Each key names a sound device, each value is the
 boost in dB, from 0 to 20:</p>
@@ -3989,10 +4052,10 @@ applies without a gap in the sound.</p>
 <p>The daemon can serve its metrics to <a href="https://prometheus.io/">Prometheus</a>, a program that collects numbers over time:
 whether the control surface is connected, which channel each slot shows, which states are on, how often you press each
 button. Grafana can then draw them on a dashboard.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">[metrics]</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">listen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="w">   </span><span class="c1"># Prometheus runs on another machine</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9798</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">[metrics]</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">listen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="w">   </span><span class="c1"># Prometheus runs on another machine</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9798</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -4025,10 +4088,10 @@ of the applications that play and of your states. A reload takes every option: t
 metrics without a restart. If the port is taken, the log says so and the daemon runs on without metrics.</p>
 <p>Prometheus reads the metrics with a job like this one in its <code>prometheus.yml</code> (<code>desktop</code> is the name of the computer
 that runs the daemon):</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">scrape_configs</span><span class="p">:</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xtouch-daemon</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"desktop:9798"</span><span class="p p-Indicator">]</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nt">scrape_configs</span><span class="p">:</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xtouch-daemon</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"desktop:9798"</span><span class="p p-Indicator">]</span>
 </span></code></pre></div>
 <p><a href="../../reference/metrics/">Metrics</a> lists every metric and its labels.</p>
 <p>Next: <a href="../../reference/commands/">Commands</a>, <a href="../../guides/troubleshooting/">Troubleshooting</a>.</p>
