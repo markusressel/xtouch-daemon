@@ -419,7 +419,7 @@ def test_the_sound_cards_are_the_last_section_set_apart_a_row_per_card_with_its_
     rows = mixer_strips(audio, DaemonView(), frozenset({Section.PLAYBACK}))
     shown = dict(rows)
 
-    assert [key for key, _ in rows][-4:] == ["h:cards", "k:onboard", "k:gpu", "k:buds"]
+    assert [key for key, _ in rows][-4:] == ["h:cards", "k:buds", "k:gpu", "k:onboard"]
     assert (shown["h:cards"]["apart"], shown["h:cards"]["count"], shown["h:inputs"]["apart"]) == (True, 3, False)
     # a device named as its card: by what it is, not the title again
     assert shown["k:buds"]["subtitle"] == "Output"
@@ -429,7 +429,27 @@ def test_the_sound_cards_are_the_last_section_set_apart_a_row_per_card_with_its_
     assert (gpu["title"], gpu["subtitle"]) == ("Graphics card", "No output or input in this profile")
     folded = dict(mixer_strips(audio, None, frozenset({Section.CARDS})))
     assert "k:onboard" not in folded
-    assert folded["h:cards"]["summary"] == "onboard, Graphics card, Buds"
+    assert folded["h:cards"]["summary"] == "Buds, Graphics card, onboard"
+
+
+def test_the_sound_cards_go_built_in_usb_bluetooth_by_title_whatever_order_the_sound_server_tells():
+    cards = (
+        Card("bluez_card.7C_E9", "a2dp", description="soundcore Liberty"),
+        Card("alsa_card.usb-SEEED_ReSpeaker", "pro", description="ReSpeaker"),
+        Card("virtual", "on", description="A virtual card"),
+        Card("alsa_card.pci-0000_11_00.4", "iec958", description="Starship"),
+        Card("alsa_card.usb-Focusrite", "pro", description="focusrite"),
+    )
+
+    rows = mixer_strips(AudioState(cards=cards), None)
+
+    assert [key for key, _ in rows if key.startswith("k:")] == [
+        "k:alsa_card.pci-0000_11_00.4",
+        "k:alsa_card.usb-Focusrite",
+        "k:alsa_card.usb-SEEED_ReSpeaker",
+        "k:bluez_card.7C_E9",
+        "k:virtual",
+    ]
 
 
 def test_with_pins_known_a_stream_follows_the_default_or_shows_its_pin():

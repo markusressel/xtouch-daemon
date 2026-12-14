@@ -143,7 +143,8 @@ The last section, Sound cards, stands apart from the volumes, under a line acros
 its name, the outputs and inputs it has now, and its profile in a dropdown, e.g. "Analog Stereo Duplex" or "Digital
 Stereo (HDMI) Output". Choose another profile to switch the card: its outputs and inputs in the sections above change
 with it. The section also has the cards that have no output or input at the moment, e.g. the HDMI card of your graphics
-card while its profile is "Off".
+card while its profile is "Off". The cards built into the computer come first, then USB cards, then Bluetooth
+headphones, each by name.
 
 ## Channels from the daemon
 
