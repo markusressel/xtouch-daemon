@@ -7,6 +7,7 @@ import asyncio
 import contextlib
 import dataclasses
 import logging
+import math
 import os
 import socket
 import struct
@@ -65,6 +66,11 @@ STALL = 5.0
 """
 Seconds a client of the stream may stay behind (more than STREAM_BUFFER waits for it) before it is dropped. One that
 reads nothing at all first fills the buffer of its socket in the kernel (some 200 KB, a minute of meters).
+"""
+STRIPS_INTERVAL = 0.1
+"""
+Seconds a snapshot for a change of the strips alone (a meter) waits after the last one: the meters of the device
+change 40 times a second, the GUI draws them 10 times, and each snapshot costs a build and a line to every client.
 """
 STREAM_BUFFER = 16 * 1024
 """Bytes that may wait for a client of the stream; beyond them its events wait in its `StreamQueue`."""
@@ -216,6 +222,10 @@ class LiveServer:
         """Whether a snapshot goes out once the event loop is through with what it does now."""
         self._whole = True
         """Whether more than the strips may have changed since `_latest`: the next snapshot is built whole."""
+        self._published_at = -math.inf
+        """When the last snapshot was built (the time of the event loop), for STRIPS_INTERVAL."""
+        self._strips_timer: asyncio.TimerHandle | None = None
+        """The wait of a change of the strips for STRIPS_INTERVAL."""
         self._latest: Snapshot | None = None
         """The snapshot built last, for a change of the strips only."""
         self._streams: dict[asyncio.StreamWriter, StreamQueue] = {}
@@ -279,9 +289,23 @@ class LiveServer:
         self._schedule()
 
     def strips_changed(self) -> None:
-        """Only what the strips show changed (a meter): like `changed()`, and only the strips are built anew."""
+        """
+        Only what the strips show changed (a meter): like `changed()`, and only the strips are built anew, at most
+        every STRIPS_INTERVAL.
+        """
         if self._strips is None:
             self._whole = True
+        if not self.clients or self._due or self._strips_timer is not None:
+            return
+        loop = asyncio.get_running_loop()
+        wait = self._published_at + STRIPS_INTERVAL - loop.time()
+        if wait <= 0:
+            self._schedule()
+        else:
+            self._strips_timer = loop.call_later(wait, self._strips_waited)
+
+    def _strips_waited(self) -> None:
+        self._strips_timer = None
         self._schedule()
 
     def _schedule(self) -> None:
@@ -292,8 +316,13 @@ class LiveServer:
 
     def _publish(self) -> None:
         self._due = False
+        if self._strips_timer is not None:
+            # this snapshot has the strips too
+            self._strips_timer.cancel()
+            self._strips_timer = None
         if not self.clients:
             return
+        self._published_at = asyncio.get_running_loop().time()
         if self._whole or self._latest is None or self._strips is None:
             snapshot = self._snapshot()
         else:

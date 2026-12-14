@@ -710,3 +710,30 @@ async def test_the_events_for_a_client_that_is_behind_wait_and_the_newest_replac
     writer.close()
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
+
+
+async def test_meters_alone_go_out_at_most_every_strips_interval(surface: RecordingSurface, socket_dir: Path) -> None:
+    server = LiveServer(
+        socket_dir / "live.sock", lambda: snapshot_of(surface), strips=lambda: strip_states(surface, 0.0)
+    )
+    surface.on_meter = server.strips_changed
+    task = await serve(server)
+    reader, writer = await asyncio.open_unix_connection(server.path)
+    await reader.readline()
+    loop = asyncio.get_running_loop()
+
+    surface.strips[0].set_meter(3)
+    first = decode_message(await asyncio.wait_for(reader.readline(), 1))
+    sent = loop.time()
+    # the device's meters change 40 times a second: the next snapshot waits, and has the newest level
+    surface.strips[0].set_meter(5)
+    surface.strips[0].set_meter(7)
+    second = decode_message(await asyncio.wait_for(reader.readline(), 1))
+    assert isinstance(first, Snapshot)
+    assert isinstance(second, Snapshot)
+    assert loop.time() - sent == pytest.approx(server_module.STRIPS_INTERVAL)
+    assert (first.strips[0].meter, second.strips[0].meter) == (3, 7)
+
+    writer.close()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)

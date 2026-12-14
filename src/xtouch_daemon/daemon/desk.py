@@ -14,7 +14,7 @@ from typing import Protocol, assert_never
 from xtouch_daemon.audio.meter import PW_RECORD, Capturer, CaptureTarget, Meter, Reading, leds_of
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
 from xtouch_daemon.config.model import Config
-from xtouch_daemon.config.values import MeterPoint
+from xtouch_daemon.config.values import MeterPoint, MeterSmoothing
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button
 from xtouch_daemon.hardware.strip import CLAIMABLE_BUTTONS, Claimable, Maskable, from_device
@@ -26,8 +26,12 @@ type Control = Button | None
 type Key = tuple[int, Control | str]
 """A strip of the device (from 0) and its control; "fader" for the touch of its fader."""
 FADER = "fader"
-METER_INTERVAL = 0.1
-"""How often the meters show the peak since the last time (the device lets them fall in between)."""
+METER_INTERVAL = 0.025
+"""
+How often the meters show the peak since the last time (the device lets them fall in between). 40 times a second:
+a meter that waits for Bluetooth headphones (see `audio.latency`) shows a peak at most this much after its sound, a
+spread too short to see; 8 strips cost 640 bytes a second of the 4000 the device takes (`hardware.pacing`).
+"""
 
 
 class Hands(Protocol):
@@ -92,7 +96,10 @@ class Desk:
         on_chord: Callable[[], None] = lambda: None,
         capture_command: str = PW_RECORD,
         capturer: Capturer | None = None,
+        latency: Callable[[str | None], float] = lambda node: 0.0,
     ):
+        """`latency` tells the seconds the audio of a node takes to the ear, for the meters (see `audio.latency`)."""
+        self._latency = latency
         self.surface = surface
         self.chord = chord
         self.on_chord = on_chord
@@ -123,7 +130,12 @@ class Desk:
             presenter = self.presenters[strip]
             return presenter.target_gain(target, self.state) if presenter is not None else None
 
-        return Meter(playing, command, gain=gain, capturer=capturer)
+        return Meter(playing, command, gain=gain, capturer=capturer, latency=lambda target: self._latency(target.node))
+
+    def smooth_meters(self, smoothing: MeterSmoothing, fall: float) -> None:
+        """How every meter keeps from flickering (`behavior.meter_smoothing` and `meter_fall`)."""
+        for meter in self.meters:
+            meter.smooth(smoothing, fall)
 
     def bind(self, strip: int, presenter: Presenter | None, meter_point: MeterPoint = "pre_fader") -> None:
         """

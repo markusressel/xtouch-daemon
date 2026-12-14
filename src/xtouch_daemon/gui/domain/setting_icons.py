@@ -29,6 +29,8 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "reset_volume": "restore",
         "meters": "poll",
         "meter_point": "source-branch",
+        "meter_smoothing": "chart-bell-curve",
+        "meter_fall": "trending-down",
         "follow_focus": "cursor-default-click-outline",
         "hide_streams": "eye-off-outline",
         "mute_led": "volume-off",

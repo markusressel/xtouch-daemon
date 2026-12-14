@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from tests.support.cli import CONFIG, invoke
+from xtouch_daemon.audio.latency import Latencies
 from xtouch_daemon.audio.media import MprisPlayers
 from xtouch_daemon.cli import daemon as run_commands
 from xtouch_daemon.config.files import parse_config
@@ -50,6 +51,7 @@ def test_run_starts_the_daemon_with_the_configuration(config_file: Path, monkeyp
             state_dir: Path,
             log: LogBuffer,
             last_good: str | None = None,
+            latencies: object = None,
         ) -> None:
             started.append((config, config_path))
             # in the event loop: a custom channel starts its `watch` as it is built
@@ -63,6 +65,8 @@ def test_run_starts_the_daemon_with_the_configuration(config_file: Path, monkeyp
             assert state_dir.name == "xtouch-daemon"
             # the media players of the session
             assert isinstance(players, MprisPlayers)
+            # the meters wait for the latency of the outputs
+            assert isinstance(latencies, Latencies)
 
         async def run(self) -> None:
             pass
@@ -104,6 +108,7 @@ def test_run_says_that_it_runs_and_a_second_one_does_not_start(
             state_dir: Path,
             log: LogBuffer,
             last_good: str | None = None,
+            latencies: object = None,
         ) -> None:
             pass
 

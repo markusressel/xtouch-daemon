@@ -11,6 +11,8 @@ from xtouch_daemon.audio import meter as meter_module
 from xtouch_daemon.audio.meter import (
     CHUNK_BYTES,
     CLIP_HOLD,
+    DIP_HOLD,
+    OWN_LATENCY,
     CaptureTarget,
     Meter,
     capture,
@@ -102,6 +104,73 @@ def test_a_clip_lights_the_red_led_for_a_while():
     meter.feed(0.5)
     assert meter.take_level() == 11
     assert meter.take_level() is None
+
+
+def test_a_meter_shows_a_dip_by_one_led_only_when_it_lasts():
+    now = 100.0
+    meter = Meter(lambda target: False, clock=lambda: now)
+    meter.feed(0.5)
+    assert meter.take_level() == 11
+    # one LED lower for a moment: no flicker
+    now += 0.025
+    meter.feed(0.3)
+    assert meter.take_level() == 11
+    meter.feed(0.5)
+    assert meter.take_level() == 11
+    # one LED lower for DIP_HOLD: shown
+    levels = []
+    for _ in range(3):
+        meter.feed(0.3)
+        levels.append(meter.take_level())
+        now += DIP_HOLD / 2
+    assert levels == [11, 11, 10]
+    # a pause in the music shows at once, a rise too
+    meter.feed(0.001)
+    assert meter.take_level() == 0
+    meter.feed(0.5)
+    assert meter.take_level() == 11
+
+
+def test_a_meter_falls_slowly_or_shows_every_level_by_its_smoothing():
+    now = 100.0
+    meter = Meter(lambda target: False, clock=lambda: now)
+    meter.smooth("fall", 20.0)
+    meter.feed(0.5)
+    assert meter.take_level() == 11
+    # 20 dB a second, 5 dB an LED: 2 LEDs in half a second, a rise at once
+    now += 0.5
+    meter.feed(0.001)
+    assert meter.take_level() == 9
+    meter.feed(0.5)
+    assert meter.take_level() == 11
+    # off: each level as it comes, also a dip by one LED
+    meter.smooth("off", 20.0)
+    meter.feed(0.3)
+    assert meter.take_level() == 10
+
+
+def test_a_meter_waits_until_the_audio_of_a_target_is_heard():
+    now = 100.0
+    latencies = {STREAM: 0.264, INPUT: 0.01}
+    meter = Meter(lambda target: False, clock=lambda: now, latency=lambda target: latencies[target])
+
+    # Bluetooth headphones: the peak waits as long as the audio takes, less the meter's own latency
+    meter.feed_from(STREAM, 0.5)
+    assert meter.take_level() is None
+    now += 0.264 - OWN_LATENCY - 0.001
+    assert meter.take_level() is None
+    now += 0.001
+    assert meter.take_level() == 11
+    # an input is heard at once: no wait
+    meter.feed_from(INPUT, 0.5)
+    assert meter.take_level() == 11
+    # a peak never overtakes one that waits, also when the latency got shorter (the headphones went)
+    meter.feed_from(STREAM, 1.0)
+    latencies[STREAM] = 0.0
+    meter.feed_from(STREAM, 0.5)
+    assert meter.take_level() is None
+    now += 0.264 - OWN_LATENCY
+    assert meter.take_level() == METER_MAX
 
 
 def test_the_monitor_of_an_output_is_before_its_volume_the_audio_of_streams_and_inputs_after_it():

@@ -11,6 +11,7 @@ from pathlib import Path
 
 import click
 
+from xtouch_daemon.audio.latency import Latencies
 from xtouch_daemon.audio.media import MprisPlayers
 from xtouch_daemon.audio.pulse import PulseBackend
 from xtouch_daemon.cli.options import CONFIG_OPTION, load_or_fail
@@ -68,6 +69,7 @@ def _run(config_path: Path | None, virtual_device: bool, log: LogBuffer) -> None
                 state_dir=instance.state_dir(),
                 log=log,
                 last_good=last_good,
+                latencies=Latencies(),
             )
         except ConfigError as e:
             # e.g. the file with the MQTT password is missing

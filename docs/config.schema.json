@@ -49,6 +49,8 @@
         "reset_volume": 100,
         "meters": true,
         "meter_point": "pre_fader",
+        "meter_smoothing": "dips",
+        "meter_fall": 20.0,
         "mute_led": "on",
         "follow_focus": true,
         "hide_streams": "filters"
@@ -1333,6 +1335,25 @@
           ],
           "title": "Meter Point",
           "type": "string"
+        },
+        "meter_smoothing": {
+          "default": "dips",
+          "description": "How the meters calm the level of music, which jumps up and down by an LED all the time.",
+          "enum": [
+            "dips",
+            "fall",
+            "off"
+          ],
+          "title": "Meter Smoothing",
+          "type": "string"
+        },
+        "meter_fall": {
+          "default": 20.0,
+          "description": "Decibels a second a meter falls, with `meter_smoothing = \"fall\"`. One LED is 5 dB.",
+          "maximum": 200,
+          "minimum": 5,
+          "title": "Meter Fall",
+          "type": "number"
         },
         "mute_led": {
           "default": "on",

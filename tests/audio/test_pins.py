@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from tests.support.processes import FakeProcess
 from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.model import AudioState, Capture, Device, Direction, Stream
 from xtouch_daemon.audio.pins import (
@@ -17,20 +18,6 @@ from xtouch_daemon.audio.pins import (
     with_pins,
 )
 from xtouch_daemon.system.processes import dies_with_parent
-
-
-class FakeProcess:
-    def __init__(self, code: int = 0) -> None:
-        self.stdout = asyncio.StreamReader()
-        self.returncode: int | None = None
-        self._code = code
-
-    async def wait(self) -> int:
-        self.returncode = self._code
-        return self._code
-
-    def kill(self) -> None:
-        self.stdout.feed_eof()
 
 
 class FakeSpawn:

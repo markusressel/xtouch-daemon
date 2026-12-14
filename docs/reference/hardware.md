@@ -11,8 +11,11 @@ of 7 characters and one of 8 backlight colors:
 
 The meter has 8 LEDs: seven for the level (green, then orange) and a red clip LED at the top. The host sets it to a level
 from 0 (dark) to 14. The [table below](#to-the-device) says which LEDs each level lights; only
-level 14 lights the clip LED. The X-Touch Extender lets the meter fall by itself, so the host must send the level again to hold it. The daemon
-sends the level of each strip 10 times a second while audio plays. When the audio stops, it sends nothing, and the
+level 14 lights the clip LED. The X-Touch Extender lets the meter fall by itself, so the host must send the level again to hold it. While audio plays,
+the daemon smooths the levels against flicker, as [`meter_smoothing`](../configuration/behavior.md#meter-smoothing)
+says. The daemon
+sends the level of each strip 40 times a second while audio plays (640 bytes a second for 8 strips, of the 4000 that
+the pacing below allows). When the audio stops, it sends nothing, and the
 meter falls. A muted strip gets level 0 at once, so its meter goes dark without falling. What the levels
 mean on an audio strip, and whether they are taken before or after the fader, is in
 [Meters](../configuration/channels/index.md#meters).

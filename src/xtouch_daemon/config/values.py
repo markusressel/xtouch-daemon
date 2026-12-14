@@ -53,6 +53,16 @@ ENCODER_MODES = Meanings(
 MeterPoint = Literal["pre_fader", "post_fader"]
 """Where the meter of a strip takes the level, see `METER_POINTS`."""
 
+MeterSmoothing = Literal["dips", "fall", "off"]
+"""How a meter keeps from flickering, see `METER_SMOOTHINGS`."""
+METER_SMOOTHINGS = Meanings(
+    {
+        "dips": "The meter rises and falls at once. Only a dip by one LED waits 50 ms, so the meter doesn't flicker.",
+        "fall": "The meter rises at once and falls slowly, by `meter_fall`, like the meters of most audio programs.",
+        "off": "The meter shows each level as it comes, 40 times a second. It reacts fastest, and flickers with music.",
+    }
+)
+
 MuteLed = Literal["on", "flash"]
 """How the LED of Mute shows that the strip is muted, see `MUTE_LEDS`."""
 

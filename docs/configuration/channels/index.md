@@ -182,8 +182,14 @@ back, the fader goes up to its volume again.
 ![The meter: green LEDs from SIG at the bottom, then orange, and the red clip LED at the top](../../images/controls/meter.png){ .xt-part width="56" }
 
 The LED meter has seven LEDs for the level (green, then orange) and a red one at the top. It shows the peak level of
-what the strip controls, 10 times a second: the lowest LED lights at -60 dB, the seventh just below full scale, and
-a peak at full scale also lights the red LED for half a second.
+what the strip controls, 40 times a second: the lowest LED lights at -60 dB, the seventh just below full scale, and
+a peak at full scale also lights the red LED for half a second. By default it rises and falls at once, except by a
+single LED: that dip shows only when it lasts 50 ms, so the meter doesn't flicker with the music.
+[`meter_smoothing`](../behavior.md#meter-smoothing) picks another way.
+
+The meter lights up with what you hear. Bluetooth headphones play the sound about a quarter of a second after the
+application sends it, so the meter of an application or an output that plays on them waits that long too. A browser
+delays its video for the same reason. The meter of an input doesn't wait: it shows what you say, as you say it.
 
 `meter_point` says where the level is taken, like the pre-fader and post-fader meters of a hardware mixer.
 `"pre_fader"` (the default) takes it before the strip's volume, so the meter keeps showing the audio while the

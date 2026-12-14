@@ -65,7 +65,8 @@ that on the Unix socket `$XDG_RUNTIME_DIR/xtouch-daemon.sock` (mode 0600, next t
 ## The stream
 
 A whole snapshot for every level of a meter is 8 KB, 10 times a second while sound plays, which the GUI decodes
-whole. A client that asks for the stream gets only what changed (`live/stream.py`), after the push API of fan2go:
+whole. The device's meters change 40 times a second; a change of the strips alone waits for `STRIPS_INTERVAL`
+(0.1 s) after the last snapshot (`LiveServer.strips_changed()`), so the GUI still gets 10. A client that asks for the stream gets only what changed (`live/stream.py`), after the push API of fan2go:
 
 - **Asked for, never assumed.** The daemon offers it in `features` (`stream`) of the first snapshot, which every
   client gets. A client that knows the stream answers `{"request": "stream", "version": 3}` (`StartStream`); the
