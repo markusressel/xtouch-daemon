@@ -10,12 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Prettier release notes.** Each entry of the changelog starts with a bold lead-in, links its pull request and
   leaves the details to the docs; each version names its highlights. The GitHub release adds icons, links that work
-  outside the repository, how to install, and the list of all pull requests (`scripts/release_notes.py`).
+  outside the repository, how to install, and the list of all pull requests (`scripts/release_notes.py`). ([#164])
 
 ### Fixed
 
 - **The changelog is whole again.** A merge had removed the versions 0.1.0 to 0.9.0 and nine entries of 0.10.0 from
-  `CHANGELOG.md`; they are back, and so are those nine in the notes of the 0.10.0 release.
+  `CHANGELOG.md`; they are back, and so are those nine in the notes of the 0.10.0 release. ([#164])
 
 ## [0.10.0] - 2026-12-14
 
@@ -1231,3 +1231,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#157]: https://github.com/markusressel/xtouch-daemon/pull/157
 [#162]: https://github.com/markusressel/xtouch-daemon/pull/162
 [#163]: https://github.com/markusressel/xtouch-daemon/pull/163
+[#164]: https://github.com/markusressel/xtouch-daemon/pull/164
