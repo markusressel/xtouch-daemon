@@ -12,5 +12,14 @@
     // not into the process of the splash screen: its end would end the whole session
     "subProcess": false,
     "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "Debug mixer",
+    "adapter": "Debugpy",
+    "request": "launch",
+    "python": "$ZED_WORKTREE_ROOT/.venv/bin/python",
+    "module": "xtouch_daemon",
+    "args": ["mixer"],
+    "cwd": "$ZED_WORKTREE_ROOT"
   }
 ]
