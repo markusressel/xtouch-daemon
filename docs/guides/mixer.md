@@ -125,7 +125,8 @@ moves to another input the same way.
 
 ### A boost for a quiet output
 
-Your speakers may be much quieter than your headphones at the same volume. The details of an output or input have a
+Your speakers may be much quieter than your headphones at the same volume. The details of an output or input (also
+those of a choice of a channel) have a
 **Boost** box: the decibels (dB) that the sound device gets louder, from 0 (no boost) to 20, with a limiter that keeps
 the loud peaks from clipping. Set your speakers to 10, and they play louder at every volume.
 The row keeps its volume bar: the daemon converts the volume, so the loudness doesn't jump.
@@ -178,8 +179,9 @@ While the daemon runs, the mixer shows more:
   If the new choice
   needs another profile of the sound card (e.g. analog instead of digital), the daemon switches it, and your browser
   keeps playing. A choice that is not there (Buds are off) is dim.
-- **Even loudness** in the details of a channel with [even loudness](loudness.md) turns it on and off, with its profile
-  (`music`, `movies`, `speech`, `night`).
+- **Even loudness** in the details of an `apps` channel turns [even loudness](loudness.md) on and off, with its profile
+  (`music`, `movies`, `speech`, `night`). A channel without `loudness` in the file gets `loudness = "on"` there when
+  you turn it on, and the daemon loads it.
 - **Custom channels** (see [Custom channels](../configuration/channels/custom.md)), e.g. a channel `screen_left` that
   sets the brightness of your left screen, have a cog for an icon and no rows under them: they play no sound. Their
   volume bar sets their value as their fader does, from its `min` (empty bar) to its `max` (full bar), and the value

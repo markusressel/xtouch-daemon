@@ -21,6 +21,7 @@ from PyQt6.QtQml import QQmlEngine
 from xtouch_daemon.audio.media import MediaPlayers
 from xtouch_daemon.audio.meter import Capturer
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Direction
+from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.gui.domain import boost_file
 from xtouch_daemon.gui.domain.looks import METER_TONES, meter_leds
 from xtouch_daemon.gui.domain.mixer import (
@@ -502,8 +503,11 @@ class Mixer(QObject):
 
     @pyqtSlot(str, int)
     def setBoost(self, key: str, decibels: int) -> None:
-        """The boost of the output or input of the row, in `[boost]` of the file (see `gui.domain.boost_file`)."""
-        kind, _, name = key.partition(":")
+        """
+        The boost of the output or input of the row (of a choice: its device), in `[boost]` of the file (see
+        `gui.domain.boost_file`).
+        """
+        kind, _, name = self._target(key).partition(":")
         if self.boost_writer is None or self._boosts is None or kind not in ("o", "i"):
             return
         direction = Direction.OUTPUT if kind == "o" else Direction.INPUT
@@ -520,9 +524,20 @@ class Mixer(QObject):
 
     @pyqtSlot(str)
     def toggleLoudness(self, key: str) -> None:
+        """
+        Even loudness of a channel on or off, through the daemon; a channel without `loudness` in the file gets
+        `loudness = "on"` there, which the daemon loads.
+        """
         row = self._row(key)
-        if row is not None:
+        if row is None:
+            return
+        if row["loudnessInFile"]:
             self._change(Change(key, Control.LOUDNESS, not row["loudness"]))
+        elif self.deps.config_path is not None and key.startswith("c:"):
+            try:
+                boost_file.write_loudness(self.deps.config_path(), key.removeprefix("c:"))
+            except (ConfigError, OSError) as e:
+                self._failed(f"Even loudness is not saved: {e}")
 
     @pyqtSlot(str)
     def toggleDetails(self, key: str) -> None:
