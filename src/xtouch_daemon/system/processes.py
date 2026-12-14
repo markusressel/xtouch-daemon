@@ -4,10 +4,24 @@ The processes that run, by name, for the `processes` of states and the strips th
 """
 
 import os
-from collections.abc import Collection
+import shutil
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
 PROC = Path("/proc")
+SETPRIV = shutil.which("setpriv")
+"""`setpriv` of util-linux, None where it is missing."""
+
+
+def dies_with_parent(argv: Sequence[str], setpriv: str | None = SETPRIV) -> list[str]:
+    """
+    `argv` so that the kernel ends the process with SIGTERM when the thread that started it ends: also when its parent
+    is killed (SIGKILL, the end of the session) and has no chance to end it. Unchanged without `setpriv`.
+    `setpriv` instead of `preexec_fn`, which isn't safe in a process with threads.
+    """
+    if setpriv is None:
+        return list(argv)
+    return [setpriv, "--pdeathsig", "TERM", "--", *argv]
 
 
 def alive(pid: int) -> bool:
