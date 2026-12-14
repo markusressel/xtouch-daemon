@@ -54,6 +54,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The mixer: the details of a row start under its name (in a row under a channel too), with less room under them.
   A row no longer lights up under the mouse.
+- Buttons without a fill of their own (Mute, the default, the details) turned darker under the mouse instead of
+  lighter.
 - The mixer: pausing or playing an application closed its open details (its row changes as its stream ends and a
   new one starts); now they stay open.
 - The mixer: Boost in the details of a choice (e.g. Speaker under `main_output`) changed nothing; it now goes into
