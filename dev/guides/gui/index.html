@@ -733,6 +733,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sleep" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sleep
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#log" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3586,6 +3597,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sleep" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sleep
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#log" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4171,6 +4193,11 @@ control surface in the window, in Play. That daemon ends with the window.</p>
 then every strip answers its own controls, on the control surface and in the drawing. <a href="../../reference/commands/#test"><code>test</code></a>
 has the table of what each control shows. During the test, Play works on the drawing. The slots show on the control surface again when the test ends (a click on the button, closing the window, a
 preview "On the device", or the control surface going away); the footer says why.</p>
+<h2 id="sleep">Sleep<a class="headerlink" href="#sleep" title="Permanent link">&para;</a></h2>
+<p>"Sleep", above the drawing, puts the control surface to <a href="../../configuration/behavior/#sleep">sleep</a>: its LCDs,
+LEDs, rings and meters go off, and the drawing shows it dark too. The faders stay where they are. The button stays
+checked while the control surface sleeps, also when Home Assistant or <code>xtouch-daemon sleep</code> turned sleep on; click it
+again to wake the control surface.</p>
 <h2 id="log">Log<a class="headerlink" href="#log" title="Permanent link">&para;</a></h2>
 <p>View → Log (<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-l">L</kbd></span>) opens the window <strong>Log</strong>: the log of the daemon that runs, at the level the daemon runs with
 (<code>-l debug</code> for more). It works for the service and for a daemon started in a terminal or an IDE. Like the window

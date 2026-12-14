@@ -1345,6 +1345,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sleep" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sleep
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#faders-without-a-touch-sensor" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3317,6 +3328,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sleep" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sleep
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#faders-without-a-touch-sensor" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3610,6 +3632,16 @@
 <td><code>60</code></td>
 <td>The height, in percent, that the faders rise to in <code>show</code>.</td>
 </tr>
+<tr>
+<td><code>sleep_wake</code></td>
+<td><code>"strip"</code></td>
+<td>What a touch does while the control surface sleeps: <code>"strip"</code>, <code>"all"</code> or <code>"none"</code>, see <a href="#sleep">below</a>.</td>
+</tr>
+<tr>
+<td><code>sleep_peek</code></td>
+<td><code>5</code></td>
+<td>Seconds a strip that a touch woke stays lit after your last touch, from 1 to 60.</td>
+</tr>
 </tbody>
 </table>
 <p>A reload takes every option of <code>[device]</code>: with another <code>name</code> or <code>virtual</code>, the daemon connects to the other control surface without a restart, and the strips show the same on it.</p>
@@ -3674,6 +3706,48 @@ use changes nothing, and the GUI shows only the options of the chosen sequence.<
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">shutdown_show_delay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">120</span><span class="w">     </span><span class="c1"># a slow wave from the right</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">shutdown_show_fader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w">     </span><span class="c1"># the faders go all the way up first</span>
 </span></code></pre></div>
+<h3 id="sleep">Sleep<a class="headerlink" href="#sleep" title="Permanent link">&para;</a></h3>
+<p>When you leave your desk, you can put the control surface to sleep: its LCDs, their backlight, the LEDs, the rings of
+the encoders and the meters go off. The faders stay where they are and go on following the volumes, so nothing has to
+move when the control surface wakes up again. While it sleeps, the meters stop reading the audio.</p>
+<p>Sleep is not an option of the file: you turn it on and off while the daemon runs, in one of these ways:</p>
+<ul>
+<li>In Home Assistant, with the switch <code>switch.&lt;ns&gt;_sleep</code>, e.g. from an automation that runs when you leave the room
+  (see <a href="../../guides/home-assistant/#the-control-surface">Home Assistant</a>).</li>
+<li>With the command <code>xtouch-daemon sleep on</code> and <code>xtouch-daemon sleep off</code> (see
+  <a href="../../reference/commands/#sleep">Commands</a>), e.g. from a keyboard shortcut.</li>
+<li>With the button Sleep above the drawing in the <a href="../../guides/gui/#sleep">GUI</a>.</li>
+</ul>
+<p><code>sleep_wake</code> sets what happens when you touch the control surface while it sleeps:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>What a touch does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strip</code></td>
+<td>The strip you touch lights up, and goes dark again <code>sleep_peek</code> seconds after your last touch.</td>
+</tr>
+<tr>
+<td><code>all</code></td>
+<td>All strips light up, and sleep ends.</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>Nothing lights up. The controls work in the dark.</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>strip</code> and <code>all</code>, the press of a button or of the encoder, or the turn of the encoder, that wakes a strip does
+nothing else: you can't see what you press in the dark. A fader works at once, because it moves under your hand
+anyway. A strip stays lit while your finger is on its fader.</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[device]</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">sleep_wake</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"strip"</span><span class="w">   </span><span class="c1"># a touch lights up that strip</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">sleep_peek</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">        </span><span class="c1"># for 10 seconds after the last touch</span>
+</span></code></pre></div>
 <h3 id="faders-without-a-touch-sensor">Faders without a touch sensor<a class="headerlink" href="#faders-without-a-touch-sensor" title="Permanent link">&para;</a></h3>
 <p>The daemon changes a value only while you touch the fader (see <a href="../../reference/hardware/#motor-faders">Hardware</a>),
 because the motor also moves the faders. With a broken touch sensor the daemon never sees a touch, so the motor moves
@@ -3685,13 +3759,13 @@ the left. The GUI has toggles for it under Settings, Extender.</p>
 <p>You don't need to find the broken fader yourself. If you move a fader 3 times in a row and the motor moves it back
 each time, the GUI shows a warning above the virtual device. Its button <strong>Use without touch</strong> adds that fader to
 <code>touchless_faders</code> and saves the file. <a href="../../reference/hardware/#motor-faders">Hardware</a> says exactly what counts.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[device]</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">touchless_faders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w">   </span><span class="c1"># the touch sensor of fader 1 is broken</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[device]</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">touchless_faders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w">   </span><span class="c1"># the touch sensor of fader 1 is broken</span>
 </span></code></pre></div>
 <p><code>touch_required = false</code> does the same for all faders, with the limits below. Use it also if a working sensor does
 not notice your finger, e.g. when you push the fader from below.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[device]</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">touch_required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># every move of a fader counts</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[device]</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">touch_required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># every move of a fader counts</span>
 </span></code></pre></div>
 <p>What it can't do:</p>
 <ul>
@@ -3705,12 +3779,12 @@ not notice your finger, e.g. when you push the fader from below.</p>
 <p>How the motors move the faders. A motor fader doesn't jump to a new volume: it glides there, like a weight on a
 spring that slows down before it arrives and never overshoots. A volume that changes in small steps, e.g. when you
 drag the volume of your headphones in the desktop, becomes one even movement.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[faders]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w">        </span><span class="c1"># milliseconds to a new volume, about</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">slow_glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span><span class="w">   </span><span class="c1"># milliseconds to the bottom, about, and to its place after a connect</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">ease_in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="w">       </span><span class="c1"># milliseconds to come up to speed when a fader starts or turns around</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">bottom_clearance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w">   </span><span class="c1"># percent of the travel at the bottom the faders keep clear of</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">top_clearance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w">      </span><span class="c1"># and at the top</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[faders]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w">        </span><span class="c1"># milliseconds to a new volume, about</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">slow_glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span><span class="w">   </span><span class="c1"># milliseconds to the bottom, about, and to its place after a connect</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">ease_in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="w">       </span><span class="c1"># milliseconds to come up to speed when a fader starts or turns around</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">bottom_clearance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w">   </span><span class="c1"># percent of the travel at the bottom the faders keep clear of</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">top_clearance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w">      </span><span class="c1"># and at the top</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -3824,12 +3898,12 @@ shows it.</p>
   the <a href="../strip/encoders/#pick"><code>pick</code></a> encoder keeps its application.</li>
 <li>It needs X11: the daemon reads the window in focus from the window manager. On Wayland it does nothing.</li>
 </ul>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[behavior]</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">follow_focus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># the strips stay as they are when you switch windows</span>
-</span></code></pre></div>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[behavior]</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">150</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">encoder_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">follow_focus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># the strips stay as they are when you switch windows</span>
+</span></code></pre></div>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[behavior]</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">150</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">encoder_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
 </span></code></pre></div>
 <h3 id="the-volume-scale">The volume scale<a class="headerlink" href="#the-volume-scale" title="Permanent link">&para;</a></h3>
 <p><code>max_volume</code> and <code>unity_at</code> together say what volume each point of the fader has. The scale printed next to the faders
@@ -3859,17 +3933,17 @@ it, and the mixer shows no row for it. The output <code>speaker_boost</code> sta
 <code>recording</code> in a state. The streams of the daemon's own <a href="../channels/applications/#even-loudness">even loudness</a> are
 never applications, whatever the setting. The daemon and the mixer apply a change when the daemon loads the file
 again.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[behavior]</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">hide_streams</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"virtual"</span><span class="w">   </span><span class="c1"># also no strip for a loopback</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[behavior]</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">hide_streams</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"virtual"</span><span class="w">   </span><span class="c1"># also no strip for a loopback</span>
 </span></code></pre></div>
 <h2 id="aliases"><code>[aliases]</code><a class="headerlink" href="#aliases" title="Permanent link">&para;</a></h2>
 <p>The name that a strip shows for an application, in place of the name the sound server reports. It applies to strips
 that take their application from the pools <code>apps</code> and <code>auto</code>, and to pools of your own with <code>kind = "apps"</code>
 (<a href="../channels/applications/#apps-and-auto">Applications</a>). An <code>apps</code> channel shows its <code>label</code> instead. An alias has
 at most 7 ASCII characters, to fit the LCD; <code>check-config</code> reports a longer one.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[aliases]</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[aliases]</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
 </span></code></pre></div>
 <p>The key is the application name the sound server reports, with the same upper and lower case. <code>xtouch-daemon list-apps</code>
 and the GUI's suggestions show it.</p>
@@ -3879,12 +3953,12 @@ headphones at 40 %. A boost makes an output or an input louder by a number of de
 A volume above 100 % (<code>max_volume</code>) makes it louder too, but loud parts then clip. A boost has a limiter that keeps
 the loud peaks below full scale, so they don't clip. The daemon runs the boost as a filter: a virtual sound device of
 its own in front of yours, with the same name.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[boost.outputs]</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="s2">"alsa_output.pci-0000_11_00.4.iec958-stereo"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">   </span><span class="c1"># the speakers: 10 dB louder</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s2">"bluez_output.*"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">                                 </span><span class="c1"># all Bluetooth headphones: 3 dB louder</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="k">[boost.inputs]</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="s2">"Blue Yeti"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">6</span><span class="w">                                      </span><span class="c1"># a quiet microphone, by its description</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">[boost.outputs]</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s2">"alsa_output.pci-0000_11_00.4.iec958-stereo"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">   </span><span class="c1"># the speakers: 10 dB louder</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="s2">"bluez_output.*"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">                                 </span><span class="c1"># all Bluetooth headphones: 3 dB louder</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">[boost.inputs]</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="s2">"Blue Yeti"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">6</span><span class="w">                                      </span><span class="c1"># a quiet microphone, by its description</span>
 </span></code></pre></div>
 <p><code>[boost.outputs]</code> has the outputs, <code>[boost.inputs]</code> the inputs. Each key names a sound device, each value is the
 boost in dB, from 0 to 20:</p>
@@ -3915,10 +3989,10 @@ applies without a gap in the sound.</p>
 <p>The daemon can serve its metrics to <a href="https://prometheus.io/">Prometheus</a>, a program that collects numbers over time:
 whether the control surface is connected, which channel each slot shows, which states are on, how often you press each
 button. Grafana can then draw them on a dashboard.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">[metrics]</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">listen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="w">   </span><span class="c1"># Prometheus runs on another machine</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9798</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">[metrics]</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">listen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="w">   </span><span class="c1"># Prometheus runs on another machine</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9798</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -3951,10 +4025,10 @@ of the applications that play and of your states. A reload takes every option: t
 metrics without a restart. If the port is taken, the log says so and the daemon runs on without metrics.</p>
 <p>Prometheus reads the metrics with a job like this one in its <code>prometheus.yml</code> (<code>desktop</code> is the name of the computer
 that runs the daemon):</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">scrape_configs</span><span class="p">:</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xtouch-daemon</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"desktop:9798"</span><span class="p p-Indicator">]</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">scrape_configs</span><span class="p">:</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xtouch-daemon</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"desktop:9798"</span><span class="p p-Indicator">]</span>
 </span></code></pre></div>
 <p><a href="../../reference/metrics/">Metrics</a> lists every metric and its labels.</p>
 <p>Next: <a href="../../reference/commands/">Commands</a>, <a href="../../guides/troubleshooting/">Troubleshooting</a>.</p>

@@ -3321,6 +3321,10 @@ section: <a href="audio/">Audio</a>, <a href="live-view/">Live view</a>, <a href
 <td><code>Surface</code>: the connection to the device (again after it was unplugged), its events, touches, the startup and shutdown sequences. Keeps a <code>SimulatedDevice</code> as the mirror of the device, which the live view shows.</td>
 </tr>
 <tr>
+<td><code>hardware/sleep.py</code></td>
+<td><code>Sleep</code>: the strips go dark (<code>Strip.dark</code>) with their faders where they are; it sees each event of a hand first and wakes the strip it touches (<code>[device] sleep_wake</code>), or all of them.</td>
+</tr>
+<tr>
 <td><code>hardware/selftest.py</code></td>
 <td>The test of the device: the sweep, then the <code>TestBench</code> (every strip answers its controls), for <code>xtouch-daemon test</code> and the daemon (<code>StartTest</code>).</td>
 </tr>

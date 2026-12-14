@@ -3549,7 +3549,8 @@ goes into the details.</p>
 <p>To move an application to another output, drag its name onto the row of that output: that pins it there. A recording
 moves to another input the same way.</p>
 <h3 id="a-boost-for-a-quiet-output">A boost for a quiet output<a class="headerlink" href="#a-boost-for-a-quiet-output" title="Permanent link">&para;</a></h3>
-<p>Your speakers may be much quieter than your headphones at the same volume. The details of an output or input have a
+<p>Your speakers may be much quieter than your headphones at the same volume. The details of an output or input (also
+those of a choice of a channel) have a
 <strong>Boost</strong> box: the decibels (dB) that the sound device gets louder, from 0 (no boost) to 20, with a limiter that keeps
 the loud peaks from clipping. Set your speakers to 10, and they play louder at every volume.
 The row keeps its volume bar: the daemon converts the volume, so the loudness doesn't jump.</p>
@@ -3599,8 +3600,9 @@ change it: the recording keeps its own volume bar. A row stands under one channe
   If the new choice
   needs another profile of the sound card (e.g. analog instead of digital), the daemon switches it, and your browser
   keeps playing. A choice that is not there (Buds are off) is dim.
-- <strong>Even loudness</strong> in the details of a channel with <a href="../loudness/">even loudness</a> turns it on and off, with its profile
-  (<code>music</code>, <code>movies</code>, <code>speech</code>, <code>night</code>).
+- <strong>Even loudness</strong> in the details of an <code>apps</code> channel turns <a href="../loudness/">even loudness</a> on and off, with its profile
+  (<code>music</code>, <code>movies</code>, <code>speech</code>, <code>night</code>). A channel without <code>loudness</code> in the file gets <code>loudness = "on"</code> there when
+  you turn it on, and the daemon loads it.
 - <strong>Custom channels</strong> (see <a href="../../configuration/channels/custom/">Custom channels</a>), e.g. a channel <code>screen_left</code> that
   sets the brightness of your left screen, have a cog for an icon and no rows under them: they play no sound. Their
   volume bar sets their value as their fader does, from its <code>min</code> (empty bar) to its <code>max</code> (full bar), and the value
