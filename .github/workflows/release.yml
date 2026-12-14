@@ -132,15 +132,13 @@ jobs:
           name: release
           path: dist
       - name: Release notes from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          awk -v version="${GITHUB_REF_NAME}" '
-            /^## \[/ { if (found) exit; found = index($0, "## [" version "]") == 1; next }
-            found
-          ' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then
-            echo "::error::CHANGELOG.md has no section for ${GITHUB_REF_NAME}"
-            exit 1
-          fi
+          # every pull request since the release before, for the folded list at the end (GitHub's own notes)
+          gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" -f tag_name="${GITHUB_REF_NAME}" \
+            --jq .body > pull-requests.md || : > pull-requests.md
+          python3 scripts/release_notes.py "${GITHUB_REF_NAME}" --pull-requests pull-requests.md > notes.md
       - name: Create the release, or add to the one of the tag
         env:
           GH_TOKEN: ${{ github.token }}

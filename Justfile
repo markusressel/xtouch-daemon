@@ -128,6 +128,10 @@ release-prepare version:
 release-publish version:
     packaging/release.sh publish {{version}}
 
+# write the text of the GitHub release of a version anew from CHANGELOG.md (asks before it changes the release)
+release-notes version:
+    packaging/release.sh notes {{version}}
+
 # pin haad-mqtt-autodiscovery to the commit checked out in ../haad-mqtt-autodiscovery (CI and releases build that one)
 pin-haad-mqtt-autodiscovery:
     #!/usr/bin/env bash

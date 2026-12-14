@@ -83,7 +83,7 @@ you answer N to the AUR; run it again to go on from the tag. The steps by hand:
 
    The Release workflow checks that the tag is the version in `pyproject.toml`, builds the tarballs, test-builds both
    AUR packages from them in an Arch Linux container, installs them there and runs them, and then creates the GitHub
-   release of the tag with the tarballs, `sha256sums.txt` and the section of the changelog. A release that exists
+   release of the tag with the tarballs, `sha256sums.txt` and its text (see [Release notes](#release-notes)). A release that exists
    already (e.g. created by hand) gets the tarballs added.
 
    The [Documentation workflow](.github/workflows/docs.yml) publishes the documentation of the tag as its version
@@ -112,6 +112,25 @@ you answer N to the AUR; run it again to go on from the tag. The steps by hand:
 5. **Bump the PKGBUILDs in this repository** to the released version (`pkgver=0.2.0`, `pkgrel=1`), regenerate their
    `.SRCINFO` (`makepkg --printsrcinfo > .SRCINFO` in each directory) and commit, so they show what the AUR has.
    Their `sha256sums` stay `SKIP`: `publish.sh` fills in the real ones.
+
+## Release notes
+
+The text of a GitHub release is the section of its version in [`CHANGELOG.md`](CHANGELOG.md), as
+[`scripts/release_notes.py`](scripts/release_notes.py) prepares it:
+
+- an icon before each heading (`### ✨ Added`, `### 🐛 Fixed`, ...);
+- links that work outside the repository: `docs/configuration/behavior.md#meter-smoothing` goes to the page of the
+  documentation of the version, another file of the repository to the file at the tag;
+- the definitions of the references to pull requests (`[#163]`) of the section;
+- a footer: how to install or update, the documentation of the version, the changes since the version before, and
+  GitHub's own list of the pull requests in between, folded away.
+
+How to write the section is in [AGENTS.md](AGENTS.md#writing-the-changelog). To fix the text of a released version,
+fix its section on `main`, then:
+
+```shell
+just release-notes 0.10.0   # shows the new text and asks before it replaces the one of the release
+```
 
 ## AUR packages
 
