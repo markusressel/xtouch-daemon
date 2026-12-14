@@ -4,6 +4,8 @@ The text of a GitHub release, from the section of its version in CHANGELOG.md (s
 `CHANGELOG.md` stays as Keep a Changelog wants it; the release gets more:
 
 - an icon before each heading (`### ✨ Added`),
+- paragraphs and entries on one line each: GitHub breaks the text of a release at every line break, so the lines the
+  changelog wraps at 120 characters would end mid-sentence,
 - links that work outside the repository: a page of `docs/` goes to the documentation site of the version, another
   file of the repository to the file at the tag,
 - the definitions of the references to pull requests (`[#163]`) that the section uses,
@@ -61,6 +63,31 @@ def with_icons(text: str) -> str:
     return re.sub(r"^### (\w+)$", icon, text, flags=re.MULTILINE)
 
 
+def unwrapped(text: str) -> str:
+    """The text with each paragraph and entry on one line (not inside a fenced code block)."""
+    lines: list[str] = []
+    fenced = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            lines.append(line)
+            continue
+        previous = lines[-1] if lines else ""
+        joins = (
+            not fenced
+            and previous.strip()
+            and not previous.startswith(("#", "<", "|"))
+            and line.strip()
+            and not line.lstrip().startswith(("- ", "* ", "#", "<", "|", "```"))
+            and not (line == line.lstrip() and previous.startswith("- "))
+        )
+        if joins:
+            lines[-1] = f"{previous} {line.strip()}"
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def absolute(target: str, version: str) -> str:
     """A link of the changelog (relative to the repository) as one that works in a release."""
     path, _, anchor = target.partition("#")
@@ -89,7 +116,7 @@ def pull_request_list(generated: str) -> str:
 
 
 def notes(changelog: str, version: str, pull_requests: str | None = None) -> str:
-    text = with_absolute_links(with_icons(section(changelog, version)), version)
+    text = with_absolute_links(with_icons(unwrapped(section(changelog, version))), version)
     footer = ["---", "", INSTALL.format(version=version), ""]
     links = [f"**Documentation:** {SITE}/{version}/"]
     known = versions(changelog)
