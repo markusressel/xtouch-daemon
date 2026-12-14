@@ -5,25 +5,25 @@ section Playback for that. A held application keeps its row: its volume and Mute
 on the next stream of the application (WirePlumber restores the volume it had before; the mixer only sets what was
 changed meanwhile, once). Without Qt and without a clock of its own: the backend gives the time.
 
-The mixer has its own times, not the daemon's configuration:
+The mixer keeps a row at least as long as the daemon keeps the application, and may keep it longer:
 
-- An application with a paused media player (MPRIS) stays `PAUSED_HOLD` seconds after its last stream ended.
-- Then, or right away without a paused player (the stream ended), it stays `ENDED_HOLD` seconds more.
+- While the daemon keeps the application (`live.messages.KeptApp`: a paused media player, the `hold` of its pool, a
+  present channel), its row stays. Without a daemon that tells it, a paused media player (MPRIS) keeps it.
+- Then, or right away (the stream ended and nothing keeps it), it stays `ENDED_HOLD` seconds more.
 - A change of its volume or Mute starts its time again.
 """
 
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
 from xtouch_daemon.audio.model import Stream
+from xtouch_daemon.live.messages import KeptApp
 from xtouch_daemon.slots.inputs import Lingering, app_matches
 
-PAUSED_HOLD = 300.0
-"""Seconds an application with a paused media player keeps its row after its last stream ended: a pause of a video."""
 ENDED_HOLD = 10.0
-"""Seconds an application keeps its row after its last stream ended without a paused player (or after `PAUSED_HOLD`):
-long enough for the next track or a reload of the page."""
+"""Seconds an application keeps its row after its last stream ended and nothing keeps it (or after the daemon let it
+go): long enough for the next track or a reload of the page."""
 
 
 @dataclass(frozen=True)
@@ -34,10 +34,10 @@ class Held:
     stream: Stream
     """Its last stream, with the volume and Mute it gets next."""
     paused: bool
-    """Its media player is paused (else its stream ended)."""
+    """Its media player is paused (else its stream ended, or the daemon keeps it a while)."""
     since: float
     until: float
-    """When its time started, and when its row goes."""
+    """When its time started, and when its row goes (`math.inf` while a paused player or its channel keeps it)."""
 
 
 @dataclass(frozen=True)
@@ -52,9 +52,8 @@ class Apply:
 class StreamHolds:
     """See the module. `update` takes the streams; `want` a change on a held application."""
 
-    def __init__(self, ended: float = ENDED_HOLD, paused: float = PAUSED_HOLD) -> None:
+    def __init__(self, ended: float = ENDED_HOLD) -> None:
         self._lingering = Lingering[str](ended)
-        self._paused_for = paused
         self._last: dict[str, Stream] = {}
         """The last stream of each application seen, with what was changed on it while held."""
         self._went: dict[str, float] = {}
@@ -62,32 +61,47 @@ class StreamHolds:
         self._wanted: dict[str, tuple[int | None, bool | None]] = {}
         """The volume and Mute changed on a held application, for its next stream."""
         self._paused: frozenset[str] = frozenset()
+        self._daemon: Mapping[str, KeptApp] | None = None
+        """What the daemon keeps, by application; None without a daemon that tells it."""
         self._there: tuple[str, ...] = ()
         self.held: tuple[Held, ...] = ()
 
+    def _keeps(self, app: str) -> bool:
+        """Whether something keeps the application: the daemon, or without one its paused player."""
+        if self._daemon is not None:
+            return app in self._daemon
+        return self._is_paused(app)
+
     def _is_paused(self, app: str) -> bool:
+        if self._daemon is not None:
+            return (kept := self._daemon.get(app)) is not None and kept.paused
         stream = self._last.get(app)
         names = tuple(self._paused)
         binary = stream.binary if stream is not None else ""
         return app_matches(app, names) or (bool(binary) and app_matches(binary, names))
 
-    def _kept(self, app: str, now: float) -> bool:
-        return self._is_paused(app) and now < self._went.get(app, now) + self._paused_for
-
-    def _kept_too(self, now: float) -> tuple[str, ...]:
+    def _kept_too(self) -> tuple[str, ...]:
         """
-        The applications with a stream, and those a paused player keeps: as if they were there, so that the time of an
-        ended stream starts when the player stops keeping them.
+        The applications with a stream, and those something keeps: as if they were there, so that the time of an ended
+        stream starts when nothing keeps them any more.
         """
-        kept = (app for app in self._last if app not in self._there and self._kept(app, now))
+        kept = (app for app in self._last if app not in self._there and self._keeps(app))
         return (*self._there, *kept)
 
-    def update(self, streams: Iterable[Stream], paused: frozenset[str], now: float) -> list[Apply]:
+    def update(
+        self,
+        streams: Iterable[Stream],
+        paused: frozenset[str],
+        now: float,
+        daemon: Iterable[KeptApp] | None = None,
+    ) -> list[Apply]:
         """
-        Takes the streams that play (or are paused) and the names of the paused media players and their processes.
-        Returns what to set on the new streams of applications that were changed while held.
+        Takes the streams that play (or are paused), the names of the paused media players and their processes, and
+        what the daemon keeps (None without a daemon that tells it). Returns what to set on the new streams of
+        applications that were changed while held.
         """
         self._paused = frozenset(name.lower() for name in paused)
+        self._daemon = None if daemon is None else {kept.app: kept for kept in daemon}
         there: dict[str, Stream] = {}
         for stream in streams:
             if stream.app not in there or (stream.playing and not there[stream.app].playing):
@@ -103,7 +117,7 @@ class StreamHolds:
             if app not in there:
                 self._went.setdefault(app, now)
         self._there = tuple(there)
-        names = self._lingering.update(self._kept_too(now), now)
+        names = self._lingering.update(self._kept_too(), now)
         for app in list(self._last):
             if app not in names:
                 self._last.pop(app)
@@ -115,13 +129,14 @@ class StreamHolds:
     def _held(self, app: str, now: float) -> Held:
         went = self._went.get(app, now)
         ending = self._lingering.ending(app)
+        paused = self._is_paused(app)
         if ending is None:
-            # kept by a paused player: its own time, then the time of an ended stream
-            since, until = went, went + self._paused_for + self._lingering.after
-            paused = True
+            # kept: as long as that lasts, then the time of an ended stream
+            kept = self._daemon.get(app) if self._daemon is not None else None
+            last = kept.until if kept is not None and kept.until is not None else math.inf
+            since, until = went, last + self._lingering.after
         else:
             since, until = ending
-            paused = self._is_paused(app)
         return Held(app, replace(self._last[app], corked=True), paused, since, until)
 
     def want(self, app: str, now: float, volume: int | None = None, muted: bool | None = None) -> bool:
@@ -136,20 +151,17 @@ class StreamHolds:
         )
         # the time starts again: as if it had been there just now
         self._went[app] = now
-        self._lingering.update((*self._kept_too(now), app), now)
-        self._lingering.update(self._kept_too(now), now)
+        self._lingering.update((*self._kept_too(), app), now)
+        self._lingering.update(self._kept_too(), now)
         self.held = tuple(self._held(held.app, now) for held in self.held)
         return True
 
     def deadline(self) -> float | None:
-        """When the next held row goes (or a paused one starts its last seconds), None without one."""
-        times = [held.until for held in self.held]
-        times += [
-            self._went[held.app] + self._paused_for
-            for held in self.held
-            if held.app in self._went and self._lingering.ending(held.app) is None
-        ]
-        return min(times, default=None)
+        """
+        When the next held row goes, None without one. A row something keeps waits for a change of that (a new
+        message of the daemon, a player that plays), not for a time.
+        """
+        return min((held.until for held in self.held if self._lingering.ending(held.app) is not None), default=None)
 
 
 def hide_text(seconds: float) -> str:
@@ -163,8 +175,17 @@ def hide_text(seconds: float) -> str:
 def hold_timer(held: Held, now: float) -> dict[str, float | str]:
     """
     What the row of a held application shows of its time: the share left (`share`, 1 when it started), the milliseconds
-    left (`ms`, over which its badge drains), the badge (`text`, e.g. `Paused · 4:12`) and its tooltip (`tip`).
+    left (`ms`, over which its badge drains), the badge (`text`, e.g. `Ended · 8 s`) and its tooltip (`tip`). A row a
+    paused player keeps has no time: its badge stays full.
     """
+    if held.until == math.inf:
+        why = "Its media player is paused" if held.paused else "The control surface keeps it"
+        return {
+            "share": 1.0,
+            "ms": 0.0,
+            "text": "Paused" if held.paused else "Kept",
+            "tip": f"{why}: the row stays as long. A volume or Mute set here goes to its next sound.",
+        }
     span = held.until - held.since
     left = max(0.0, held.until - now)
     share = min(1.0, left / span) if span > 0 else 0.0

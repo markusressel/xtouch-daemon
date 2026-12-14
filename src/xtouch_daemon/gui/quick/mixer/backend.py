@@ -50,6 +50,7 @@ from xtouch_daemon.gui.quick.models import KeyedListModel
 from xtouch_daemon.gui.quick.settings import load_zoom, save_zoom, zoom_step, zoom_text
 from xtouch_daemon.gui.quick.volume import BarScale, balance_scale, volume_scale
 from xtouch_daemon.hardware.protocol import METER_MAX
+from xtouch_daemon.live.messages import KeptApp
 from xtouch_daemon.system import launch
 
 CONNECTING = "Connecting to the sound server…"
@@ -185,6 +186,8 @@ class Mixer(QObject):
         self._in_view: set[str] = set()
         self._strips = KeyedListModel(self)
         self._daemon_key: object = None
+        self._kept: tuple[KeptApp, ...] | None = None
+        """What the daemon kept at its last view (`DaemonView.kept`)."""
         """What of the daemon's view the strips show: a change of a meter on the control surface changes none."""
         self._status_timer = QTimer(self)
         self._status_timer.setSingleShot(True)
@@ -644,7 +647,8 @@ class Mixer(QObject):
         """Holds the applications whose streams went (see `mixer_holds`), sets what was changed on them meanwhile."""
         now = self.deps.clock()
         streams = [stream for stream in self.audio.streams if not stream.event] if self.audio.connected else []
-        for apply in self._holds.update(streams, self._paused, now):
+        kept = self.daemon.kept if self.daemon is not None else None
+        for apply in self._holds.update(streams, self._paused, now, kept):
             if apply.volume is not None:
                 self._change(Change(f"s:{apply.index}", Control.VOLUME, apply.volume))
             if apply.muted is not None:
@@ -688,6 +692,10 @@ class Mixer(QObject):
             self._boost_config = config
             self._read_boosts()
             self._show_soon()
+        if view is None or view.kept != self._kept:
+            # what the daemon keeps changed: the held rows follow
+            self._kept = None if view is None else view.kept
+            self._hold()
         key = _strips_key(view)
         if key != self._daemon_key:
             self._daemon_key = key
