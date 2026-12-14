@@ -27,6 +27,7 @@ from dataclasses import dataclass
 
 from xtouch_daemon.config.values import MeterPoint
 from xtouch_daemon.hardware.protocol import METER_MAX, METER_SIGNAL_MAX
+from xtouch_daemon.system.processes import dies_with_parent
 from xtouch_daemon.system.tasks import restarting, spawn
 
 _LOGGER = logging.getLogger(__name__)
@@ -207,7 +208,8 @@ async def capture(
         # stdbuf would start, and then fail to start it
         _LOGGER.error(f"Can't start {command} for the meters: not found")
         return
-    argv = capture_command(target, command, STDBUF, application)
+    # a capture outlives no mixer or daemon that was killed: it would capture on, with nobody to read it
+    argv = dies_with_parent(capture_command(target, command, STDBUF, application))
     try:
         process = await asyncio.create_subprocess_exec(
             *argv, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL
