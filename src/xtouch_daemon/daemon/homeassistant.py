@@ -8,7 +8,7 @@ for as long as the configuration:
 - `switch.<ns>_state_<id>_input`: for states with `homeassistant = true`, what Home Assistant feeds into them.
 - `binary_sensor.<ns>_<id>_shown`: whether a channel is on a slot.
 - `sensor.<ns>_slot_<n>`: what slot n shows (a channel id, `app:<name>`, `person:<name>` or `none`), with the
-  attributes `label`, `kind`, `via` and `reason`.
+  attributes `label`, `long_label`, `kind`, `via` and `reason`.
 
 The entities of the channels and of `[controls]` are those of their controllers (see `daemon.binder`).
 """
@@ -85,7 +85,7 @@ class SlotEntities:
             if state.homeassistant
         }
         self.shown = {
-            name: MQTTBinarySensor(namespace, f"{name}_shown", f"{self._label(name)} shown", device=device)
+            name: MQTTBinarySensor(namespace, f"{name}_shown", f"{self._long_label(name)} shown", device=device)
             for name in scene.channels
         }
         self.slots = {
@@ -113,6 +113,11 @@ class SlotEntities:
     def _label(self, channel: str) -> str:
         strip = self.setup.channels.get(channel)
         return getattr(strip, "label", None) or channel
+
+    def _long_label(self, channel: str) -> str:
+        """The name of the channel outside the LCD: its `long_label`, else its label."""
+        strip = self.setup.channels.get(channel)
+        return getattr(strip, "long_label", None) or self._label(channel)
 
     # -- from Home Assistant --------------------------------------------------------------------------------------
 
@@ -195,7 +200,14 @@ class SlotEntities:
                 value, kind, label = shown.channel, "channel", self._label(shown.channel)
             case _:
                 value, kind, label = "none", "none", ""
-        attributes = {"label": label, "kind": kind, "via": via, "reason": why[-1] if why else None}
+        long_label = self._long_label(shown.channel) if kind == "channel" and shown.channel is not None else label
+        attributes = {
+            "label": label,
+            "long_label": long_label,
+            "kind": kind,
+            "via": via,
+            "reason": why[-1] if why else None,
+        }
         return value, json.dumps(attributes)
 
     def _wall_time(self, name: str, since: float) -> str:

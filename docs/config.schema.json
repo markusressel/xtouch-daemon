@@ -1274,6 +1274,9 @@
                     },
                     "label": {
                       "$ref": "#/$defs/strip.label"
+                    },
+                    "long_label": {
+                      "$ref": "#/$defs/strip.long_label"
                     }
                   },
                   "required": [

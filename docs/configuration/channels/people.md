@@ -39,6 +39,7 @@ label = "Mum"
 | Option | Default | Meaning |
 |---|---|---|
 | `label` | the first entry of `person` | The top line of a `person` channel; people without a channel show their name. |
+| `long_label` | `label` | The name of a `person` channel outside the LCD. See [Long labels](index.md#long-labels). |
 | `color` | `"white"` | The backlight while the person is there and does not talk. On a `person` channel, dark while they are away. |
 | `talking_color` | `"green"` | The backlight while the person talks. |
 | `meter` | `true` | `false` turns the LED meter off. It shows the voice of the person, or lights while they talk if the plugin sends no levels. |

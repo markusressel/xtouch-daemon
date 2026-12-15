@@ -30,6 +30,7 @@ provider = "demo"
 type = "output"
 device = "speaker"
 label = "Speaker"
+long_label = "Speakers"
 
 [channel.web]
 type = "apps"
@@ -110,10 +111,13 @@ async def test_the_states_the_mode_and_the_slots(setup: tuple[FakeBroker, MqttBr
     assert broker.last(entities.slots[1].state_topic) == "out"
     assert attributes(broker, entities.slots[1].state_topic) == {
         "label": "Speaker",
+        # the name outside the LCD, for a dashboard
+        "long_label": "Speakers",
         "kind": "channel",
         "via": "out",
         "reason": "shows out",
     }
+    assert entities.shown["out"].name == "Speakers shown"
     assert broker.last(entities.slots[3].state_topic) == "app:Spotify"
     assert broker.last(entities.slots[4].state_topic) == "none"
     assert broker.last(entities.shown["web"].state_topic) == "ON"

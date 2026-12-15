@@ -11,8 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The channel in your status bar.** `xtouch-daemon channel CHANNEL --watch` prints what the channel's LCD shows,
   e.g. `Phones 60%`, and again each time it changes: polybar, Waybar or i3blocks show it, and need no restart when
   the daemon restarts. `--format` picks the fields. See [Status bar](docs/guides/status-bar.md). ([#171])
-- **Long labels.** `long_label` on a channel, a choice or a profile gives the name for places with more room than
-  the 7 characters of the LCD, e.g. `Speakers` in your status bar. See
+- **Long labels.** `long_label` on a channel, a choice, a profile or a place in a slot gives the name for places with
+  more room than the 7 characters of the LCD: the status bar, the mixer, the editor, and the entity names and slot
+  sensors in Home Assistant, e.g. `Speakers`. The options of the selects stay the labels. See
   [Long labels](docs/configuration/channels/index.md#long-labels). ([#171])
 
 ## [0.11.0] - 2026-12-15

@@ -42,12 +42,19 @@ def look_of(config: StripConfig, meter_point: MeterPoint = "pre_fader", mute_led
         case EmptyStripConfig():
             return Look(meter=False)
         case HomeAssistantStripConfig():
-            return Look(config.label, config.color, meter=False)
+            return Look(config.label, config.color, meter=False, long_label=config.long_label)
         case CustomStripConfig():
             # a bound color is white in the look; the custom strip shows the color of its line itself
-            return Look(config.label, color_name(config.color), meter=False)
+            return Look(config.label, color_name(config.color), meter=False, long_label=config.long_label)
         case VoipStripConfig():
-            return Look(config.label, config.color, config.meter, meter_point, mute_led=config.mute_led or mute_led)
+            return Look(
+                config.label,
+                config.color,
+                config.meter,
+                meter_point,
+                mute_led=config.mute_led or mute_led,
+                long_label=config.long_label,
+            )
         case DeviceStripConfig() | AppsStripConfig() | AutoStripConfig():
             # a bound color is white until it is known; a bound meter shows no audio
             return Look(

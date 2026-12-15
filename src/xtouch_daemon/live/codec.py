@@ -253,6 +253,8 @@ def _channel(value: dict[str, Any]) -> ChannelView:
         value.get("description", ""),
         # a daemon before long labels doesn't tell them
         value.get("long_label", ""),
+        value.get("channel_long_label", ""),
+        tuple(value.get("choice_long_labels", ())),
     )
 
 

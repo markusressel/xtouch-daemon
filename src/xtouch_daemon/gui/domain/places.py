@@ -203,6 +203,7 @@ def inherited_part(place: Origin, button: str, part: str) -> str | None:
 
 PLACE_HELP = {
     "label": "The top line of the LCD while slot {slot} shows `{show}`.",
+    "long_label": "The name outside the LCD while slot {slot} shows `{show}`, e.g. in a status bar.",
     "color": "The backlight of the LCD while slot {slot} shows `{show}`.",
     "lit_when_idle": "Keeps the LCD of slot {slot} lit while `{show}` has nothing to control there.",
     "meter": (

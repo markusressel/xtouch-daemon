@@ -68,12 +68,14 @@ async def test_choose_switches_as_select_does_and_says_why_not(
             max_volume=100,
             # the name of the choice outside the LCD, e.g. in a status bar
             long_label="Speakers",
+            choice_long_labels=("", "Speakers", ""),
         ),
     )
     # a choice without a long label of its own goes by its label, not by the long label of the channel
     strip.set_look(Look(None, "cyan", long_label="Main output"))
     strip.update(sound("phones"))
-    assert channel_views(channels, {"main_output": "output"})[0].long_label == "Phones"
+    view = channel_views(channels, {"main_output": "output"})[0]
+    assert (view.long_label, view.channel_long_label) == ("Phones", "Main output")
     strip.update(sound("speaker"))
     # the toggle of polybar: none of the two was the default since the start but Phones
     assert choose(step=1, only=["Phones", "Buds"]) == (True, None, "Phones")

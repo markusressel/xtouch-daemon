@@ -632,20 +632,30 @@ def _device_strip(
     )
 
 
+def choice_names(channel: ChannelView) -> dict[str, str]:
+    """The name of each choice of a channel outside the LCD: its `long_label`, else its label."""
+    longs = channel.choice_long_labels
+    return {choice: (longs[i] if i < len(longs) else "") or choice for i, choice in enumerate(channel.choices)}
+
+
 def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) -> dict[str, Any]:
     names = [stream.app for stream in audio.streams if stream.index in channel.streams]
     names += [device.description for device in (*audio.outputs, *audio.inputs) if device.name in channel.devices]
     names = list(dict.fromkeys(names))
+    long = choice_names(channel)
     choices = [
         {
             "value": choice,
-            "text": choice,
+            "text": long[choice],
             "checked": choice == channel.choice,
             "enabled": daemon.acts and choice in channel.available,
-            "tip": f"Switch {channel.id} to {choice}" if choice in channel.available else f"{choice} is not there",
+            "tip": f"Switch {channel.id} to {long[choice]}"
+            if choice in channel.available
+            else f"{long[choice]} is not there",
         }
         for choice in channel.choices
     ]
+    chosen = long.get(channel.choice or "", channel.choice or "")
     lcd = daemon.lcd_of(channel.id)
     if not daemon.mixes:
         # an older daemon tells no volume: the channel shows what its strip of the control surface shows
@@ -671,10 +681,15 @@ def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) 
     idle = channel.volume is None
     return _strip(
         Section.CHANNELS,
-        # its name in the configuration: the label of a channel with choices names the choice, its subtitle says it
-        channel.name or channel.label or (lcd[0].strip() if lcd is not None else "") or channel.id,
+        # its name in the configuration (its long label first): the label of a channel with choices names the choice,
+        # its subtitle says it
+        channel.channel_long_label
+        or channel.name
+        or channel.label
+        or (lcd[0].strip() if lcd is not None else "")
+        or channel.id,
         "tune-vertical-variant",
-        subtitle="Idle: nothing to control right now" if idle else channel.choice or ", ".join(names),
+        subtitle="Idle: nothing to control right now" if idle else chosen or ", ".join(names),
         isInput=channel.kind == "input",
         detail="idle" if idle else _lcd_line(bool(channel.muted), channel.choice or "", channel.volume or 0),
         lit=not idle,
@@ -721,7 +736,7 @@ def _custom_strip(channel: ChannelView, daemon: DaemonView) -> dict[str, Any]:
     ]
     usable = known or bool(buttons)
     note = "" if usable else IDLE_NOTE if daemon.customs else OLD_CUSTOM_NOTE
-    name = channel.name or channel.label or channel.id
+    name = channel.channel_long_label or channel.name or channel.label or channel.id
     return _strip(
         Section.CHANNELS,
         name,

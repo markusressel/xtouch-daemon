@@ -51,13 +51,22 @@ def summary(entry: Mapping[str, Any], describe: Describe) -> tuple[str, list[str
     """What an entry is in a line, and below it what it needs and its range, each only when it says something."""
     described = {
         name: describe(name, entry[name]) or str(entry[name])
-        for name in ("label", "name", "device", "profile", "card")
+        for name in ("long_label", "label", "name", "device", "profile", "card")
         if entry.get(name) not in (None, "")
     }
     # an entry of choices has a label or a device, a target a name (and its value below it)
-    title = described.get("label") or described.get("name") or described.get("device") or described.get("profile")
+    title = (
+        described.get("long_label")
+        or described.get("label")
+        or described.get("name")
+        or described.get("device")
+        or described.get("profile")
+    )
     title = title or "New"
     lines: list[str] = []
+    if "long_label" in described and "label" in described:
+        # the long label is the title: the label is what the LCD shows
+        lines.append(f"LCD: {described['label']}")
     if "name" in described and entry.get("value") not in (None, ""):
         lines.append(str(entry["value"]))
     if "label" in described and "device" in described:

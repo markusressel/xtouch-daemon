@@ -77,7 +77,9 @@ MODE_DELAY_OFF = 10.0
 ABSENT_AFTER = 3.0
 """Seconds a channel stays present after it had nothing to control any more, without `absent_after`."""
 
-LOOK_OPTIONS = frozenset({"label", "color", "lit_when_idle", "rec", "solo", "meter", "meter_point", "mute_led"})
+LOOK_OPTIONS = frozenset(
+    {"label", "long_label", "color", "lit_when_idle", "rec", "solo", "meter", "meter_point", "mute_led"}
+)
 """Options of a place that change only how a candidate looks there."""
 PEOPLE_LOOK_OPTIONS = frozenset({"color", "meter", "meter_point", "mute_led"})
 """The options of a place of `people`: the strips of people show their names and have no Rec or Solo of their own."""
@@ -1089,9 +1091,9 @@ def place_options(show: str, pools: Mapping[str, Pool] | None = None) -> frozens
     if show == PEOPLE or isinstance(pool, PeoplePoolConfig):
         return PEOPLE_LOOK_OPTIONS
     if show == DEVICES:
-        return (LOOK_OPTIONS - {"label"}) | DEVICE_OPTIONS
+        return (LOOK_OPTIONS - {"label", "long_label"}) | DEVICE_OPTIONS
     if show in (APPS, AUTO) or isinstance(pool, AppsPoolConfig):
-        return (LOOK_OPTIONS - {"label"}) | APP_OPTIONS
+        return (LOOK_OPTIONS - {"label", "long_label"}) | APP_OPTIONS
     return LOOK_OPTIONS
 
 

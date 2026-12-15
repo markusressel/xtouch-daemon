@@ -15,6 +15,7 @@ from xtouch_daemon.config.values import (
     VOLUME_LIMIT,
     ColorName,
     Label,
+    LongLabel,
     MeterPoint,
     MuteLed,
 )
@@ -49,6 +50,11 @@ class VoipStripConfig(Model):
     """
     label: Label | None = None
     """The top line of the LCD of a strip with `person`; by default the first name of `person`."""
+    long_label: LongLabel | None = None
+    """
+    The name of the channel outside the LCD, without its limit of 7 characters, e.g. in a status bar. By default
+    `label`.
+    """
     color: Annotated[ColorName, COLORS] = "white"
     """The backlight of the LCD while the participant is there and quiet."""
     talking_color: Annotated[ColorName, COLORS] = "green"

@@ -80,8 +80,8 @@ A candidate in the table form takes options of the look at this place. The built
 
 | Candidate | Options |
 |---|---|
-| a channel | `color`, `lit_when_idle` (keep the LCD lit while the strip has nothing to control), `rec`, `solo` (what the LEDs of these buttons show), `mute_led` (Mute lit or flashing while muted), `meter`, `meter_point`, `label` |
-| `apps`, `auto` | `color`, `lit_when_idle`, `rec`, `solo`, `mute_led`, `meter`, `meter_point` (no `label`: the strip shows the application's name), and `encoder`, `min_volume`, `max_volume` |
+| a channel | `color`, `lit_when_idle` (keep the LCD lit while the strip has nothing to control), `rec`, `solo` (what the LEDs of these buttons show), `mute_led` (Mute lit or flashing while muted), `meter`, `meter_point`, `label`, `long_label` (a `label` without a `long_label` goes without the channel's) |
+| `apps`, `auto` | `color`, `lit_when_idle`, `rec`, `solo`, `mute_led`, `meter`, `meter_point` (no `label` or `long_label`: the strip shows the application's name), and `encoder`, `min_volume`, `max_volume` |
 | `devices` | those of `apps`, and `select = false` (Select does not make the output the default) |
 | `people` | `color`, `meter`, `meter_point`, `mute_led` |
 | a pool of channels | none: each channel brings its own look |

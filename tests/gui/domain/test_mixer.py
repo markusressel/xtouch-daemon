@@ -128,6 +128,11 @@ def test_the_daemon_adds_its_channels_their_colors_and_the_strips_that_show_them
         ("Buds", False, False),
     ]
     assert (main["strip"], main["stripColor"], main["detail"]) == (1, "cyan", "Phones")
+    # long labels name the channel and its choices; the value to choose stays the label
+    named = replace(DAEMON.channels[0], channel_long_label="Main output", choice_long_labels=("Headphones", ""))
+    main = strips(replace(DAEMON, channels=(named, *DAEMON.channels[1:])))["c:main"]
+    assert (main["title"], main["subtitle"]) == ("Main output", "Headphones")
+    assert [(c["value"], c["text"]) for c in main["choices"]] == [("Phones", "Headphones"), ("Buds", "Buds")]
     browser = shown["c:browser"]
     assert (browser["hasLoudness"], browser["loudness"], browser["loudnessProfile"]) == (True, True, "movies")
     # the stream of a channel takes its color; a member of a pool shows on its strip
