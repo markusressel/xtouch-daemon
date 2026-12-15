@@ -206,11 +206,18 @@ async def test_a_boost_never_plays_louder_for_a_moment_at_its_start_or_end(
     assert backend.calls[1] == ("set_device_volume", Direction.OUTPUT, SPEAKER, 102)
 
     # its end at 90 % is 132 % without it: the default and the stream go to the output at 100 % first (quieter),
-    # then the volume
+    # then the volume, once the stream left the boost (the sound server takes a move before it links the stream)
+    monkeypatch.setattr(filters_module, "LEAVE_TIMEOUT", 5.0)
     backend.calls.clear()
     state = boosted()
-    filters.update(replace(state, outputs=(replace(state.outputs[0], volume=90, fraction=0.9),)))
-    await filters.close()
+    state = replace(state, outputs=(replace(state.outputs[0], volume=90, fraction=0.9),))
+    filters.update(state)
+    closing = asyncio.create_task(filters.close())
+    await until(lambda: ("move_stream", 7, SPEAKER, "raw") in backend.calls)
+    await asyncio.sleep(0.1)
+    assert backend.calls[-1] == ("move_stream", 7, SPEAKER, "raw")
+    filters.update(replace(state, boosts=(replace(state.boosts[0], boosted=()),)))
+    await closing
     assert backend.calls == [
         ("set_default", Direction.OUTPUT, SPEAKER, "raw"),
         ("move_stream", 7, SPEAKER, "raw"),

@@ -468,7 +468,7 @@ class Boosts(Filters[Key]):
 
         In the order that is never louder for a moment: below 100 % the volume first (through the boost into the
         quieter device, they play quieter), then the streams; at 100 % or above the streams first (to the device at
-        100 %, they play quieter), then the volume.
+        100 %, they play quieter), then the volume, once the state shows that they left the boost.
         """
         direction, name = key
         state = self.state
@@ -504,6 +504,10 @@ class Boosts(Filters[Key]):
             except AudioCommandError as e:
                 _LOGGER.warning(f"boost of {name}: #{index} stays on the boost: {e}")
         if volume >= FULL and not device.muted:
+            if moved:
+                # the sound server takes a move before it links the stream to the device (about 30 ms later, measured):
+                # through the boost into the louder device meanwhile, it would play louder
+                await self._until_left(key)
             await take_volume()
         return moved
 
