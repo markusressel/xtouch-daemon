@@ -3605,9 +3605,19 @@
 <td>Whether a fader changes a value only while the control surface reports a touch. <code>false</code> makes every move count, see <a href="#faders-without-a-touch-sensor">below</a>.</td>
 </tr>
 <tr>
+<td><code>auto_touchless</code></td>
+<td><code>true</code></td>
+<td>Whether the daemon finds faders whose touch sensor fails by itself and treats them like <code>touchless_faders</code>, see <a href="#faders-without-a-touch-sensor">below</a>.</td>
+</tr>
+<tr>
 <td><code>touchless_faders</code></td>
 <td><code>[]</code></td>
 <td>Faders whose touch sensor does not work, numbered from 1 on the left, see <a href="#faders-without-a-touch-sensor">below</a>.</td>
+</tr>
+<tr>
+<td><code>touch_faders</code></td>
+<td><code>[]</code></td>
+<td>Faders whose touch sensor works, numbered from 1 on the left: their touches always count, see <a href="#faders-without-a-touch-sensor">below</a>.</td>
 </tr>
 <tr>
 <td><code>lcd_top</code></td>
@@ -3772,18 +3782,38 @@ anyway. A strip stays lit while your finger is on its fader.</p>
 </span></code></pre></div>
 <h3 id="faders-without-a-touch-sensor">Faders without a touch sensor<a class="headerlink" href="#faders-without-a-touch-sensor" title="Permanent link">&para;</a></h3>
 <p>The daemon changes a value only while you touch the fader (see <a href="../../reference/hardware/#motor-faders">Hardware</a>),
-because the motor also moves the faders. With a broken touch sensor the daemon never sees a touch, so the motor moves
-the fader back to its value shortly after every move you make. <code>touchless_faders</code> lets that fader work without the
-sensor: a move counts as a touch, and half a second without a move counts as letting go. When you let go within 2 %
-of the fader's value, it stays where you left it. Its motor still pushes while it moves the fader, because nothing
-tells the control surface about your hand. Count the faders from 1 on
-the left. The GUI has toggles for it under Settings, Extender.</p>
-<p>You don't need to find the broken fader yourself. If you move a fader 3 times in a row and the motor moves it back
-each time, the GUI shows a warning above the virtual device. Its button <strong>Use without touch</strong> adds that fader to
-<code>touchless_faders</code> and saves the file. <a href="../../reference/hardware/#motor-faders">Hardware</a> says exactly what counts.</p>
+because the motor also moves the faders. A touch sensor can fail in two ways:</p>
+<ul>
+<li>It misses your touch. The daemon never sees a touch, so the motor moves the fader back to its value shortly after
+  every move you make.</li>
+<li>It sticks on. The daemon sees a touch that never ends, so the motor stops following the value: when the volume
+  changes somewhere else, the fader stays where it is.</li>
+</ul>
+<p>A fader without a working sensor works without it: a move counts as a touch, and half a second without a move counts
+as letting go. The touch its sensor reports counts for nothing, so a sensor that sticks on does no harm, and a
+release it reports still lets go at once. When you let go within 2 % of the fader's value, the fader stays where you
+left it. Its motor still pushes while it moves the fader, because nothing tells the control surface about your hand.</p>
+<p>You don't need to find the broken faders yourself. With <code>auto_touchless</code> (on by default), the daemon watches what
+each touch sensor reports. A sensor that misses touches of your hand, or keeps reporting a touch for a long time
+without a move, makes its fader work without the sensor. The daemon keeps watching, so a sensor that works again
+counts again after a few touches. One odd touch decides nothing, so a working sensor keeps its trust when your
+finger rests on a fader for once. The log of the daemon says each time it marks a fader, or trusts it again, and
+why. The daemon remembers this across restarts. <a href="../../reference/hardware/#motor-faders">Hardware</a> says exactly what
+counts.</p>
+<p>Two lists override what the daemon finds. Count the faders from 1 on the left:</p>
+<ul>
+<li><code>touchless_faders</code> lists faders whose sensor is broken: they always work without it.</li>
+<li><code>touch_faders</code> lists faders whose sensor works: their touches always count.</li>
+</ul>
+<p>A fader can't be in both. The GUI has toggles for them under Settings, Extender.</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[device]</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">touchless_faders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w">   </span><span class="c1"># the touch sensor of fader 1 is broken</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">auto_touchless</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">    </span><span class="c1"># the daemon finds the other broken sensors</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">touchless_faders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w">   </span><span class="c1"># the touch sensor of fader 1 is broken</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">touch_faders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w">       </span><span class="c1"># the touch sensor of fader 8 works, whatever the daemon finds</span>
 </span></code></pre></div>
+<p>With <code>auto_touchless = false</code>, the GUI shows a warning above the virtual device when you move a fader 3 times in a
+row and the motor moves it back each time. Its button <strong>Use without touch</strong> adds that fader to <code>touchless_faders</code>
+and saves the file.</p>
 <p><code>touch_required = false</code> does the same for all faders, with the limits below. Use it also if a working sensor does
 not notice your finger, e.g. when you push the fader from below.</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[device]</span>
