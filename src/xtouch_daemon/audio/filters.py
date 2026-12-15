@@ -688,13 +688,21 @@ class Filters[K](abc.ABC):
         Waits until the sound server tells that nothing plays to (records) the filter any more, and then a moment for
         PipeWire to link them anew (at most `LEAVE_TIMEOUT`): a filter ended before that still pauses a browser.
         """
+        if await self._until_left(key):
+            await asyncio.sleep(LEAVE_SETTLE)
+
+    async def _until_left(self, key: K) -> bool:
+        """
+        Waits until the sound server tells that nothing plays to (records) the filter any more, at most
+        `LEAVE_TIMEOUT`: it tells once PipeWire linked them elsewhere, not when it took the move. Whether they left.
+        """
         loop = asyncio.get_running_loop()
         deadline = loop.time() + LEAVE_TIMEOUT
         while self._occupied(key):
             if loop.time() >= deadline:
-                return
+                return False
             await asyncio.sleep(0.05)
-        await asyncio.sleep(LEAVE_SETTLE)
+        return True
 
     async def _set_params(self, key: K, node: str, pairs: str) -> bool:
         """

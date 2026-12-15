@@ -85,6 +85,11 @@ class AppStrip(VolumeStrip):
         self._output: Stream | None = None
         """The stream that comes out of the loudness filter, while there is one."""
         self._moving: set[int] = set()
+        self._arriving: set[int] = set()
+        """
+        The streams moved to the loudness filter, still at their volume: they go to 100 % once a state shows them in it
+        (see `_move_in`).
+        """
         self._move_failures: dict[int, int] = {}
         """How often each stream failed to go to the loudness filter."""
         self._profile_notice: str | None = None
@@ -278,6 +283,10 @@ class AppStrip(VolumeStrip):
                 self._unmute_in = {index for index, stream in streams.items() if stream.muted}
         self._output = output
         self._moving &= {index for index, stream in streams.items() if stream.sink != sink}
+        self._arriving &= set(streams)
+        for index in [index for index in self._arriving if streams[index].sink == sink]:
+            self._arriving.discard(index)
+            self.run_command(self._arrived(streams[index]), f"loudness filter for {streams[index].app}")
         for index, stream in streams.items():
             if stream.sink != sink and index not in self._moving and self._move_failures.get(index, 0) < MOVE_TRIES:
                 self._moving.add(index)
@@ -294,27 +303,36 @@ class AppStrip(VolumeStrip):
 
     async def _move_in(self, stream: Stream, sink: str) -> None:
         """
-        A stream goes to the loudness filter at 100 %: the strip sets the volume after the filter. It moves first: at
-        100 % on the output, it would play louder for a moment. It keeps its Mute (the user may have muted this
-        application), unless the strip muted it before the filter took over: the filter's output is muted then.
+        A stream goes to the loudness filter at 100 %: the strip sets the volume after the filter. It moves first, at
+        its volume, and goes to 100 % only once a state shows it in the filter (`_arrived()`): the sound server
+        confirms a move before it links the stream to the filter (about 40 ms later, measured), and at 100 % on the
+        output meanwhile it would play louder for a moment. In the filter at its volume it plays quieter for that
+        moment instead.
         Once it moved, the next state that shows it elsewhere moves it again: something else moved it away meanwhile,
         e.g. the daemon's repair of a boost (`audio.reconcile`) with a state from before this move.
         """
-        backend = self.env.backend
         try:
-            await backend.move_stream(stream.index, sink)
+            await self.env.backend.move_stream(stream.index, sink)
         except AudioCommandError:
             await self._move_failed(stream)
             raise
-        self._move_failures.pop(stream.index, None)
-        try:
-            await backend.set_stream_volume(stream.index, 100)
-            if stream.index in self._unmute_in:
-                self._unmute_in.discard(stream.index)
-                if stream.muted:
-                    await backend.set_stream_mute(stream.index, False)
         finally:
             self._moving.discard(stream.index)
+        self._move_failures.pop(stream.index, None)
+        self._arriving.add(stream.index)
+
+    async def _arrived(self, stream: Stream) -> None:
+        """
+        A stream is in the loudness filter: it goes to 100 %. It keeps its Mute (the user may have muted this
+        application), unless the strip muted it before the filter took over: the filter's output is muted then.
+        """
+        backend = self.env.backend
+        if stream.volume != 100:
+            await backend.set_stream_volume(stream.index, 100)
+        if stream.index in self._unmute_in:
+            self._unmute_in.discard(stream.index)
+            if stream.muted:
+                await backend.set_stream_mute(stream.index, False)
 
     async def _move_failed(self, stream: Stream) -> None:
         """

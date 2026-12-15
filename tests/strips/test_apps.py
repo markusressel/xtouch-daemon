@@ -715,12 +715,13 @@ async def test_through_the_loudness_filter_the_fader_sets_the_volume_after_it(
     strip.update(first)
     await settle()
     # the first time, the filter plays as loud as the browser did; the browser goes through it at 100 %, raised only
-    # in the filter: at 100 % on the speaker, it would be louder for a moment
-    assert backend.calls == [
-        ("set_stream_volume", 50, 40),
-        ("move_stream", 1, sink),
-        ("set_stream_volume", 1, 100),
-    ]
+    # once a state shows it in the filter: the sound server links it a moment after the move, and at 100 % on the
+    # speaker meanwhile it would be louder
+    assert backend.calls == [("set_stream_volume", 50, 40), ("move_stream", 1, sink)]
+    backend.calls.clear()
+    strip.update(replace(first, streams=(replace(stream(1, volume=40), sink=sink),)))
+    await settle()
+    assert backend.calls == [("set_stream_volume", 1, 100)]
     # before the fader, the meter shows the browser as it plays; after it, what comes out of the filter
     assert strip.meter_targets(first) == {CaptureTarget("1", monitor=False)}
     strip.look = replace(strip.look, meter_point="post_fader")
@@ -732,7 +733,7 @@ async def test_through_the_loudness_filter_the_fader_sets_the_volume_after_it(
     backend.calls.clear()
     strip.update(replace(state(replace(stream(1, volume=100), sink="boost")), filters=(replace(output, volume=40),)))
     await settle()
-    assert backend.calls == [("move_stream", 1, sink), ("set_stream_volume", 1, 100)]
+    assert backend.calls == [("move_stream", 1, sink)]
 
     backend.calls.clear()
     through = replace(state(replace(stream(1, volume=100), sink=sink)), filters=(replace(output, volume=40),))
@@ -821,8 +822,11 @@ async def test_a_stream_the_loudness_filter_did_not_take_plays_at_the_strips_vol
     backend.failing.clear()
     await asyncio.sleep(MOVE_RETRY)
     await settle()
-    # again, by itself, without a new state
-    assert backend.calls == [("move_stream", 1, sink), ("set_stream_volume", 1, 100)]
+    # again, by itself, without a new state; 100 % once it is in
+    assert backend.calls == [("move_stream", 1, sink)]
+    strip.update(replace(state(replace(stream(1, volume=40), sink=sink)), filters=(output,)))
+    await settle()
+    assert backend.calls[1:] == [("set_stream_volume", 1, 100)]
 
 
 async def test_the_streams_bound_for_the_loudness_filter_are_the_strips_while_its_filter_plays(
@@ -940,6 +944,10 @@ async def test_a_stream_the_strip_muted_before_the_filter_started_plays_into_the
     backend.calls.clear()
     strip.update(replace(state(replace(stream(1, volume=40, muted=True), sink="speaker")), filters=(output,)))
     await settle()
-    # the filter's output carries the Mute now, not the stream as well
+    # the filter's output carries the Mute now, not the stream as well, once it is in the filter
     assert ("set_stream_mute", 50, True) in backend.calls
+    assert ("set_stream_mute", 1, False) not in backend.calls
+    sink = sink_name(ID.id)
+    strip.update(replace(state(replace(stream(1, volume=40, muted=True), sink=sink)), filters=(output,)))
+    await settle()
     assert ("set_stream_mute", 1, False) in backend.calls

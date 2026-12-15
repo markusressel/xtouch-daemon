@@ -187,6 +187,44 @@ async def test_a_boost_takes_the_volume_holds_the_output_and_gives_it_back(
     assert not config.exists()
 
 
+async def test_a_boost_never_plays_louder_for_a_moment_at_its_start_or_end(
+    bin: Path, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(filters_module, "LEAVE_TIMEOUT", 0.0)
+    monkeypatch.setattr(filters_module, "LEAVE_SETTLE", 0.0)
+    filters = boosts(bin, backend)
+    # the output at 150 % before its boost: streams that WirePlumber moves to the new boost at once would play
+    # through it into 150 %, so the output goes to 100 % first
+    # it starts before the first state, as at the start of the daemon
+    filters.want({OUT: Wanted(10.0, "Speaker")})
+    filters.update(AudioState(outputs=(output(SPEAKER, volume=150),), default_output=SPEAKER))
+    await until(lambda: backend.calls)
+    assert backend.calls == [("set_device_volume", Direction.OUTPUT, SPEAKER, 100, "raw")]
+    # the boost takes the 150 % it had: 102 % with 10 dB
+    filters.update(boosted(volume=100))
+    await until(lambda: len(backend.calls) == 2)
+    assert backend.calls[1] == ("set_device_volume", Direction.OUTPUT, SPEAKER, 102)
+
+    # its end at 90 % is 132 % without it: the default and the stream go to the output at 100 % first (quieter),
+    # then the volume, once the stream left the boost (the sound server takes a move before it links the stream)
+    monkeypatch.setattr(filters_module, "LEAVE_TIMEOUT", 5.0)
+    backend.calls.clear()
+    state = boosted()
+    state = replace(state, outputs=(replace(state.outputs[0], volume=90, fraction=0.9),))
+    filters.update(state)
+    closing = asyncio.create_task(filters.close())
+    await until(lambda: ("move_stream", 7, SPEAKER, "raw") in backend.calls)
+    await asyncio.sleep(0.1)
+    assert backend.calls[-1] == ("move_stream", 7, SPEAKER, "raw")
+    filters.update(replace(state, boosts=(replace(state.boosts[0], boosted=()),)))
+    await closing
+    assert backend.calls == [
+        ("set_default", Direction.OUTPUT, SPEAKER, "raw"),
+        ("move_stream", 7, SPEAKER, "raw"),
+        ("set_device_volume", Direction.OUTPUT, SPEAKER, 132, "raw"),
+    ]
+
+
 async def test_without_the_plugin_no_boost_runs(
     bin: Path, backend: FakeBackend, caplog: pytest.LogCaptureFixture
 ) -> None:
