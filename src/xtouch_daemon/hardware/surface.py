@@ -588,6 +588,9 @@ class Surface:
             if isinstance(event, protocol.FaderTouched) and event.touched:
                 self.touch_watch.touched(event.strip)
             match event:
+                case protocol.FaderTouched(strip=index, touched=True) if index in self.touchless:
+                    # its sensor is not trusted, it may be stuck on: only moves tell a touch, a release still lets go
+                    continue
                 case protocol.FaderMoved(strip=index) if not strip.touched and self._move_is_touch(index):
                     # no touch sensor: the move is the touch
                     self._fingers[index] = self._let_go_later(index)
@@ -596,11 +599,12 @@ class Surface:
                     # the finger is still there
                     self._fingers[index].cancel()
                     self._fingers[index] = self._let_go_later(index)
-                case protocol.FaderTouched(strip=index, touched=touched) if index in self._fingers:
-                    # the sensor works after all: from now on it tells when the finger is gone
+                case protocol.FaderTouched(strip=index, touched=False) if index in self._fingers:
+                    # the sensor works after all: its release lets go at once
                     self._fingers.pop(index).cancel()
-                    if touched:
-                        continue
+                case protocol.FaderTouched(strip=index, touched=False) if index in self.touchless:
+                    # the release of a touch that counted for nothing
+                    continue
                 case protocol.FaderMoved(strip=index, value=value) if not strip.touched:
                     # a hand or the device itself: the touch tells (see TOUCH_GRACE)
                     strip.moved_by_hand(value)

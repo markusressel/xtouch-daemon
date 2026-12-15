@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **A stuck touch sensor holds no fader.** On a fader in `touchless_faders`, the touch its sensor reports counts for
+  nothing: only moves do. Before, a sensor that stuck on held the fader as touched, and its motor stopped following.
+  See [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor).
 - **The changelog is whole again.** A merge had removed the versions 0.1.0 to 0.9.0 and nine entries of 0.10.0 from
   `CHANGELOG.md`; they are back, and so are those nine in the notes of the 0.10.0 release. ([#164])
 

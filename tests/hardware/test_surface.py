@@ -671,29 +671,34 @@ async def test_a_touchless_fader_stays_where_the_hand_left_it_near_its_target(
     assert surface.faders(0)[-1] == protocol.fader_value(0.5)
 
 
-async def test_a_touch_sensor_that_works_after_all_takes_over(
+async def test_a_touchless_fader_takes_only_moves_as_a_touch_and_a_release_as_letting_go(
     surface: RecordingSurface, touchless: list[protocol.StripEvent]
 ) -> None:
-    surface._on_data(bytes([0xE0, 0x00, 0x30]))
-    # the touch comes late: the fader is touched already
+    # a sensor stuck on: its touch alone holds nothing, the motor still follows the value
     surface._on_data(bytes([0x90, 0x68, 0x7F]))
     await asyncio.sleep(0.1)
-    assert touchless == [protocol.FaderTouched(0, True), protocol.FaderMoved(0, 0x1800)]
-    assert surface.strips[0].touched
+    assert touchless == []
+    assert not surface.strips[0].touched
 
-    # its release lets go, once
-    surface._on_data(bytes([0x90, 0x68, 0x00]))
+    # a move is the touch; the touch of the sensor adds nothing, and half a second without a move lets go
+    surface._on_data(bytes([0xE0, 0x00, 0x30]))
+    surface._on_data(bytes([0x90, 0x68, 0x7F]))
     await asyncio.sleep(0.1)
-    assert touchless[2:] == [protocol.FaderTouched(0, False)]
+    assert touchless == [
+        protocol.FaderTouched(0, True),
+        protocol.FaderMoved(0, 0x1800),
+        protocol.FaderTouched(0, False),
+    ]
 
-    # a release without a touch before it ends the touch of the moves too
+    # a release of a sensor that works after all lets go at once, before the pause
     surface._on_data(bytes([0xE0, 0x00, 0x30, 0x90, 0x68, 0x00]))
-    await asyncio.sleep(0.1)
     assert touchless[3:] == [
         protocol.FaderTouched(0, True),
         protocol.FaderMoved(0, 0x1800),
         protocol.FaderTouched(0, False),
     ]
+    await asyncio.sleep(0.1)
+    assert len(touchless) == 6
 
 
 async def test_moves_right_after_a_connect_are_the_device_s_own(

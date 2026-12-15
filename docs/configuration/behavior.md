@@ -116,7 +116,8 @@ sleep_peek = 10        # for 10 seconds after the last touch
 The daemon changes a value only while you touch the fader (see [Hardware](../reference/hardware.md#motor-faders)),
 because the motor also moves the faders. With a broken touch sensor the daemon never sees a touch, so the motor moves
 the fader back to its value shortly after every move you make. `touchless_faders` lets that fader work without the
-sensor: a move counts as a touch, and half a second without a move counts as letting go. When you let go within 2 %
+sensor: a move counts as a touch, and half a second without a move counts as letting go. The touch its sensor reports
+counts for nothing, so a sensor that sometimes works, or sticks on, does no harm. When you let go within 2 %
 of the fader's value, it stays where you left it. Its motor still pushes while it moves the fader, because nothing
 tells the control surface about your hand. Count the faders from 1 on
 the left. The GUI has toggles for it under Settings, Extender.

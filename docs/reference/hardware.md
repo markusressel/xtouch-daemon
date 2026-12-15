@@ -145,7 +145,8 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
   place once as its target, so the X-Touch Extender doesn't move it back to an older one, and the motor has nothing
   to push. Further away, it glides to its value as other faders do. While the daemon moves such a fader (its value
   changed elsewhere), its motor pushes against a hand that grips it: nothing tells the X-Touch Extender about the
-  hand. This works for a fader with a flaky sensor too. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
+  hand. The touch its sensor reports counts for nothing, so a sensor that sticks on doesn't hold the fader; a release
+  still lets go at once. This works for a fader with a flaky sensor too. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
   stopped in about a fifth of the moves; with 4 steps it rarely does.
 - **Hands first:** while a finger is on a fader, its motor stays still (see [Motor faders](#motor-faders)).
 - **The startup and shutdown sequence `show`:** the faders rise and fall with the light of their strips, at the pace
