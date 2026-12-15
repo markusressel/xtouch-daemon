@@ -404,6 +404,7 @@ Exit codes: 4 if no daemon runs (or it did not answer), 5 if the daemon is older
 
 ```shell
 xtouch-daemon channel [CHANNEL]
+xtouch-daemon channel CHANNEL [--format TEMPLATE] [--watch]
 xtouch-daemon channel CHANNEL choose CHOICE | --next | --previous | --toggle A,B [--only A,B] [--wait]
 xtouch-daemon channel CHANNEL volume N | +N | -N
 xtouch-daemon channel CHANNEL mute [on | off | toggle]
@@ -438,6 +439,37 @@ Device: alsa_output.pci-0000_11_00.4.iec958-stereo
 - Buds
 ```
 
+`--format` prints one line with the fields of the channel that you pick, e.g. for a status bar:
+
+```
+$ xtouch-daemon channel main_output --format '{label} {volume}%'
+Speaker 50%
+```
+
+The fields are the keys of `--json`, in braces. A field that has no value, e.g. the volume of an idle channel, is
+empty. A few fields are written for a bar:
+
+| Field | What it holds |
+|---|---|
+| `{label}` | The top line of the channel's LCD: the choice of an output, the name of an application. |
+| `{name}` | The name of the channel in the configuration: its `label`, else its id. |
+| `{choice}` | The choice the channel shows, e.g. `Speaker`. Empty while none of its choices is there. |
+| `{volume}` | The volume, in percent, without the `%`. |
+| `{muted}` | `muted` while the channel is muted, else empty. |
+| `{level}` | The volume with `%`, and `muted` after it while muted, e.g. `50% muted`. |
+| `{boost}` | The [boost](../configuration/behavior.md#boost) of its output or input, e.g. `+6 dB`. Empty without one. |
+| `{loudness_profile}` | The profile of its [even loudness](../configuration/channels/applications.md#even-loudness), e.g. `music`. |
+| `{value_text}` | The value of a `custom` channel as its `format` writes it, e.g. `72%`. |
+
+Python's format specs work too: `{volume:>3}` pads the volume to 3 places. A field that doesn't exist fails with exit
+code 2 and lists the fields.
+
+`--watch` keeps running: it prints the line once, and again each time it changes. Without `--format` it prints
+`{label} {level}`, e.g. `Speaker 50%`. With `--json` it prints the channel as one line of JSON per change. While no
+daemon runs, or the configuration has no such channel, it prints an empty line (`null` with `--json`), and it tries
+again every 2 seconds, so a restart of the daemon needs no restart of the bar. It ends with Ctrl+C or when the bar
+closes its output. The guide [Status bar](../guides/status-bar.md) shows a whole polybar module.
+
 `choose` switches the channel to another choice, the same way Select on its strip does: the card switches its
 profile first if the choice needs one, the media of browsers don't pause, and the strip and Home Assistant show the
 new choice. It works while the channel is on no strip, too. A choice is named by its label (upper or lower case), or by
@@ -455,7 +487,7 @@ through Phones and all of them.
   starts.
 
 In a [polybar](https://github.com/polybar/polybar) module, a left click switches between your headphones and a right
-click picks the speakers:
+click picks the speakers (the whole module is in [Status bar](../guides/status-bar.md)):
 
 ```ini
 click-left = xtouch-daemon channel main_output choose --toggle Phones,Buds

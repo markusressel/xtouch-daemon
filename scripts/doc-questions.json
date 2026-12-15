@@ -722,5 +722,11 @@
     "topic": "home-assistant",
     "question": "When I leave my room, I want the lights and displays of the control surface to go off, from Home Assistant, without the faders moving. When I come back and touch a fader, can it light up again?",
     "answer": "Yes: sleep. With `[mqtt]`, Home Assistant has the switch `switch.<ns>_sleep` (`switch.xtouch_sleep` by default); on turns off the LCDs and their backlight, the LEDs, the rings and the meters (the meters also stop reading audio), the faders stay where they are and follow the volumes, so nothing moves on waking. Off wakes it. Also `xtouch-daemon sleep on|off|toggle` and the button Sleep above the drawing in the GUI. A touch while asleep follows `[device] sleep_wake`: `strip` (default) lights up the touched strip until `sleep_peek` seconds (default 5) after the last touch, `all` ends sleep (the switch turns off), `none` keeps it dark and the controls work blind. The press or encoder turn that wakes a strip does nothing else; a fader works at once. The broker keeps the switch's state across restarts of the daemon."
+  },
+  {
+    "id": "q42",
+    "topic": "status-bar",
+    "question": "I use polybar. Can my bar show which output my main strip is on and its volume, update right away when I press Select, and switch the output when I click it?",
+    "answer": "Yes: a `custom/script` module with `exec = xtouch-daemon channel <id> --watch` and `tail = true`. It prints `{label} {level}` (e.g. `Phones 60%`, `Phones 60% muted`) and a new line on each change, an empty line while no daemon runs (it reconnects every 2 s, so a daemon restart needs no bar restart). `--format` picks fields (`{label}`, `{choice}`, `{volume}`, `{muted}`, `{level}`, `{boost}`, `{value_text}`, ... the keys of `--json`). Clicks: `click-left = xtouch-daemon channel <id> choose --toggle A,B`, `click-right = ... choose Speaker`, `click-middle = ... mute`, `scroll-up/down = ... volume +5/-5`. The guide is Status bar; the ids come from `xtouch-daemon channel`."
   }
 ]

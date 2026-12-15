@@ -9,9 +9,11 @@ import socket
 import threading
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from xtouch_daemon import cli
+from xtouch_daemon.cli import channels
 from xtouch_daemon.live.codec import decode_request, encode, encode_reply
 from xtouch_daemon.live.messages import Act, ChannelView, Reply, Request, Snapshot
 
@@ -108,3 +110,69 @@ def test_channel_volume_mute_and_loudness_send_their_actions(live_socket: Path) 
     assert sent("loudness-profile", "--next") == [Act("channel:main_output", "loudness_profile", {"step": 1})]
     assert CliRunner().invoke(cli.main, ["channel", "main_output", "volume", "loud"]).exit_code == 2
     assert CliRunner().invoke(cli.main, ["channel", "main_output", "loudness-profile"]).exit_code == 2
+
+
+def test_channel_format_prints_one_line(live_socket: Path) -> None:
+    boosted = dataclasses.replace(MAIN, label="Speaker", volume=50, muted=True, boost=6.0)
+    path = live_socket
+    path.unlink(missing_ok=True)
+    fake = FakeDaemon(path)
+    fake.snapshot = dataclasses.replace(fake.snapshot, channels=(boosted,))
+    # the value of --format stays with it when the options move before the channel
+    result = CliRunner().invoke(cli.main, ["channel", "main_output", "--format", "{label} {level} ({boost})"])
+    fake.close()
+    assert (result.exit_code, result.output) == (0, "Speaker 50% muted (+6 dB)\n")
+    unknown = CliRunner().invoke(cli.main, ["channel", "main_output", "--format", "{loud}"])
+    assert unknown.exit_code == 2
+    assert "no field {loud}" in unknown.output
+
+
+class Connections:
+    """A daemon that serves one list of snapshots per connection, closing it after each; none after the last."""
+
+    def __init__(self, path: Path, connections: list[list[Snapshot]]):
+        self.server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.server.bind(str(path))
+        self.server.listen(len(connections))
+        self.connections = connections
+        self.thread = threading.Thread(target=self._serve, daemon=True)
+        self.thread.start()
+
+    def _serve(self) -> None:
+        for snapshots in self.connections:
+            connection, _ = self.server.accept()
+            with connection:
+                connection.sendall(b"".join(encode(snapshot) for snapshot in snapshots))
+        self.server.close()
+
+    def close(self) -> None:
+        self.thread.join(2)
+
+
+def test_channel_watch_prints_each_change_and_waits_for_the_daemon(
+    live_socket: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def snapshot(**changes: object) -> Snapshot:
+        view = dataclasses.replace(MAIN, **{"label": "Speaker", "volume": 50, "muted": False, **changes})  # type: ignore[arg-type]
+        return Snapshot("abc", True, True, None, (), features=("act",), channels=(view, ChannelView("mic")))
+
+    live_socket.unlink(missing_ok=True)
+    # a snapshot that changes nothing of the channel (a meter moved) prints nothing; then the daemon restarts
+    daemon = Connections(
+        live_socket,
+        [[snapshot(), snapshot(), snapshot(volume=40)], [snapshot(label="Phones", muted=True)]],
+    )
+    waits: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        waits.append(seconds)
+        if len(waits) == 2:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(channels.time, "sleep", sleep)
+    result = CliRunner().invoke(cli.main, ["channel", "main_output", "--watch"])
+    daemon.close()
+    assert result.exit_code == 0
+    # an empty line while no daemon runs, so the bar doesn't show a stale volume
+    assert result.output.split("\n") == ["Speaker 50%", "Speaker 40%", "", "Phones 50% muted", "", ""]
+    assert waits == [channels.RECONNECT, channels.RECONNECT]

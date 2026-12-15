@@ -3,8 +3,10 @@ Telling the running daemon what to do with a channel, over the socket of its liv
 bar, a hotkey or a script. See docs/development/design/actions.md.
 """
 
+import json
+import string
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import asdict
 from typing import Any, get_args
 
@@ -21,6 +23,10 @@ PROFILES: tuple[Profile, ...] = get_args(Profile)
 """The profiles of even loudness."""
 WAIT = 15.0
 """Seconds `--wait` waits for a switch (a card that switches profile takes a few)."""
+RECONNECT = 2.0
+"""Seconds `--watch` waits before it tries again to reach a daemon that doesn't run."""
+FORMAT = "{label} {level}"
+"""What `--watch` prints without `--format`: e.g. `Phones 60%`, `Phones 60% muted`."""
 
 
 class Refused(click.ClickException):
@@ -126,20 +132,129 @@ def _choice_lines(view: ChannelView) -> list[str]:
     return [f"{marks[choice]} {choice}" for choice in view.choices]
 
 
+def format_fields(view: ChannelView) -> dict[str, object]:
+    """
+    The fields `--format` fills in: those of `--json`, with nothing for None, and in words where that reads better
+    in a bar: `muted` is `muted` or nothing, `level` the volume with `muted` after it, `boost` e.g. `+6 dB`.
+    """
+    fields: dict[str, object] = {}
+    for key, value in asdict(view).items():
+        if value is None:
+            fields[key] = ""
+        elif isinstance(value, (list, tuple)):
+            fields[key] = ", ".join(str(each) for each in value if not isinstance(each, dict))
+        else:
+            fields[key] = value
+    fields["muted"] = "muted" if view.muted else ""
+    fields["level"] = _level(view)
+    fields["boost"] = "" if view.boost is None else decibels_text(view.boost)
+    return fields
+
+
+def _renderer(template: str) -> Callable[[ChannelView], str]:
+    """The line `--format` prints for a channel; a field that doesn't exist fails at once, not at the first change."""
+    known = format_fields(ChannelView(""))
+    try:
+        names = [name for _, name, _, _ in string.Formatter().parse(template) if name is not None]
+    except ValueError as e:
+        raise click.UsageError(f"--format {template!r}: {e}") from e
+    for name in names:
+        if name.split(".")[0].split("[")[0] not in known:
+            raise click.UsageError(f"--format knows no field {{{name}}}; the fields: {', '.join(known)}")
+    try:
+        template.format(**known)
+    except (ValueError, TypeError, IndexError, AttributeError, KeyError) as e:
+        raise click.UsageError(f"--format {template!r}: {e}") from e
+
+    def render(view: ChannelView) -> str:
+        try:
+            return template.format(**format_fields(view)).strip()
+        except ValueError, TypeError, IndexError, AttributeError, KeyError:
+            # a format spec that fits a number, while the field is empty (e.g. `{volume:>3}` is fine, `{volume:03d}`
+            # not while idle)
+            return ""
+
+    return render
+
+
+def _json_line(view: ChannelView | None) -> str:
+    """One line of `--watch --json`: the channel as `--json` prints it, `null` while it isn't there."""
+    return json.dumps(None if view is None else asdict(view), ensure_ascii=False, separators=(",", ":"))
+
+
+def _watch(name: str, line: Callable[[ChannelView | None], str]) -> None:
+    """
+    Prints `line` of the channel, and again each time it changes, until it is stopped. While no daemon runs, or it
+    has no such channel, `line(None)`; it reconnects every `RECONNECT` seconds.
+    """
+    last: str | None = None
+
+    def show(text: str) -> None:
+        nonlocal last
+        if text != last:
+            click.echo(text)
+            last = text
+
+    try:
+        while True:
+            try:
+                with _Daemon() as daemon:
+                    # the daemon sends a snapshot when something changes, and nothing meanwhile
+                    daemon.sock.settimeout(None)
+                    snapshot: Snapshot | None = daemon.snapshot
+                    while snapshot is not None:
+                        view = next((view for view in snapshot.channels if view.id == name), None)
+                        show(line(view))
+                        snapshot = next((m for m in daemon.messages if isinstance(m, Snapshot)), None)
+            except NoDaemon, OSError:
+                # none runs, or it went away (a restart): try again
+                pass
+            show(line(None))
+            time.sleep(RECONNECT)
+    except BrokenPipeError, KeyboardInterrupt:
+        # the bar went away, or Ctrl+C
+        return
+
+
+_GROUP_VALUES = ("--format",)
+"""The options of the group that take a value: it stays with them when they move before the channel."""
+
+
 class _ChannelGroup(click.Group):
     """`channel CHANNEL --json` too: the options of the group may follow the channel when no command does."""
 
     def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
         if not any(arg in self.commands for arg in args[1:2]):
-            args = [arg for arg in args if arg.startswith("-")] + [arg for arg in args if not arg.startswith("-")]
+            options: list[str] = []
+            rest: list[str] = []
+            values = iter(args)
+            for arg in values:
+                if arg in _GROUP_VALUES:
+                    options += [arg, next(values, "")]
+                elif arg.startswith("-"):
+                    options.append(arg)
+                else:
+                    rest.append(arg)
+            args = options + rest
         return super().parse_args(ctx, args)
 
 
 @click.group(cls=_ChannelGroup, invoke_without_command=True)
 @click.argument("name", metavar="CHANNEL", required=False)
 @JSON_OPTION
+@click.option(
+    "--format",
+    "template",
+    metavar="TEMPLATE",
+    help="Print one line of the fields of CHANNEL, e.g. '{label} {volume}%'; the fields are those of --json.",
+)
+@click.option(
+    "--watch",
+    is_flag=True,
+    help=f"Print the line of CHANNEL again each time it changes, for a status bar (default --format '{FORMAT}').",
+)
 @click.pass_context
-def channel(ctx: click.Context, name: str | None, as_json: bool) -> None:
+def channel(ctx: click.Context, name: str | None, as_json: bool, template: str | None, watch: bool) -> None:
     """
     The channels of the running daemon, or one CHANNEL with its volume, even loudness and choices (`*` chosen, `-`
     not there); a command tells the daemon what to do with it, as the device does. Exit codes: 1 refused, 3 none of
@@ -147,37 +262,59 @@ def channel(ctx: click.Context, name: str | None, as_json: bool) -> None:
     """
     ctx.obj = name
     if ctx.invoked_subcommand is not None:
+        if template is not None or watch:
+            raise click.UsageError("--format and --watch go without a command")
+        return
+    if (template is not None or watch) and name is None:
+        raise click.UsageError("Name the channel: xtouch-daemon channel CHANNEL --watch")
+    if template is not None and as_json:
+        raise click.UsageError("--format and --json don't go together")
+    # a wrong field fails before the daemon is asked
+    render = _renderer(template or FORMAT)
+    if watch:
+        _watch(name or "", _json_line if as_json else (lambda view: "" if view is None else render(view)))
         return
     with _Daemon() as daemon:
         if name is None:
-            views = daemon.snapshot.channels
-            if as_json:
-                echo_json({"channels": [asdict(view) for view in views]})
-                return
-            rows = [(view.id, view.choice or "", _level(view), _loudness(view)) for view in views]
-            # the columns some channel has, each as wide as its widest
-            widths = [max(len(row[column]) for row in rows) for column in range(4)] if rows else []
-            for row in rows:
-                cells = [f"{cell:<{width}}" for cell, width in zip(row, widths, strict=True) if width]
-                click.echo("  ".join(cells).rstrip())
+            _list(daemon.snapshot.channels, as_json)
             return
         view = daemon.channel(name)
-        if as_json:
-            echo_json(asdict(view))
-            return
-        if view.volume is not None:
-            click.echo(f"Volume: {view.volume}%")
-            click.echo(f"Muted: {'yes' if view.muted else 'no'}")
-        if view.devices:
-            click.echo(f"Device: {', '.join(view.devices)}")
-        if view.loudness is not None:
-            click.echo(f"Even loudness: {'on, ' + str(view.loudness_profile) if view.loudness else 'off'}")
-        if view.boost is not None:
-            click.echo(f"Boost: {decibels_text(view.boost)}")
-        if not view.choices and view.volume is None and view.loudness is None:
-            click.echo(f"{name} has no choices")
-        for line in _choice_lines(view):
-            click.echo(line)
+    if template is not None:
+        click.echo(render(view))
+    elif as_json:
+        echo_json(asdict(view))
+    else:
+        _show(view)
+
+
+def _list(views: tuple[ChannelView, ...], as_json: bool) -> None:
+    """`channel`: a row per channel with its choice, volume and even loudness."""
+    if as_json:
+        echo_json({"channels": [asdict(view) for view in views]})
+        return
+    rows = [(view.id, view.choice or "", _level(view), _loudness(view)) for view in views]
+    # the columns some channel has, each as wide as its widest
+    widths = [max(len(row[column]) for row in rows) for column in range(4)] if rows else []
+    for row in rows:
+        cells = [f"{cell:<{width}}" for cell, width in zip(row, widths, strict=True) if width]
+        click.echo("  ".join(cells).rstrip())
+
+
+def _show(view: ChannelView) -> None:
+    """`channel CHANNEL`: its volume, output or input, even loudness, boost and choices."""
+    if view.volume is not None:
+        click.echo(f"Volume: {view.volume}%")
+        click.echo(f"Muted: {'yes' if view.muted else 'no'}")
+    if view.devices:
+        click.echo(f"Device: {', '.join(view.devices)}")
+    if view.loudness is not None:
+        click.echo(f"Even loudness: {'on, ' + str(view.loudness_profile) if view.loudness else 'off'}")
+    if view.boost is not None:
+        click.echo(f"Boost: {decibels_text(view.boost)}")
+    if not view.choices and view.volume is None and view.loudness is None:
+        click.echo(f"{view.id} has no choices")
+    for line in _choice_lines(view):
+        click.echo(line)
 
 
 @channel.command()
