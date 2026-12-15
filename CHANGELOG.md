@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **The channel in your status bar.** `xtouch-daemon channel CHANNEL --watch` prints what the channel's LCD shows,
   e.g. `Phones 60%`, and again each time it changes: polybar, Waybar or i3blocks show it, and need no restart when
-  the daemon restarts. `--format` picks the fields. See [Status bar](docs/guides/status-bar.md).
+  the daemon restarts. `--format` picks the fields. See [Status bar](docs/guides/status-bar.md). ([#171])
 
 ## [0.11.0] - 2026-12-15
 
@@ -1260,3 +1260,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#167]: https://github.com/markusressel/xtouch-daemon/pull/167
 [#168]: https://github.com/markusressel/xtouch-daemon/pull/168
 [#169]: https://github.com/markusressel/xtouch-daemon/pull/169
+[#171]: https://github.com/markusressel/xtouch-daemon/pull/171
