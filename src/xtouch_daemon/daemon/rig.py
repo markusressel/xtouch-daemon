@@ -103,6 +103,8 @@ class Rig:
     def _configure_surface(self, config: Config) -> None:
         """The options of the [device] and [faders] sections that apply without a restart."""
         self.surface.touchless = touchless(config)
+        self.surface.touch_faders = frozenset(number - 1 for number in config.device.touch_faders)
+        self.surface.auto_touchless = config.device.auto_touchless
         self.surface.motion = config.faders.motion()
         self.surface.align_lcds((config.device.lcd_top, config.device.lcd_bottom))
         self.surface.sleep.wake = config.device.sleep_wake

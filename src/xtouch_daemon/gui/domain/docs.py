@@ -95,7 +95,9 @@ STRIP_TYPE_OPTIONS: dict[tuple[str, str], str] = {
 SECTION_OPTIONS: dict[str, dict[str, str]] = {
     "device": {
         "touch_required": "configuration/behavior/#faders-without-a-touch-sensor",
+        "auto_touchless": "configuration/behavior/#faders-without-a-touch-sensor",
         "touchless_faders": "configuration/behavior/#faders-without-a-touch-sensor",
+        "touch_faders": "configuration/behavior/#faders-without-a-touch-sensor",
         "startup": "configuration/behavior/#startup-and-shutdown-sequences",
         "shutdown": "configuration/behavior/#startup-and-shutdown-sequences",
     },

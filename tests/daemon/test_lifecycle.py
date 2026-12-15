@@ -357,6 +357,10 @@ async def test_the_options_of_the_device_apply_with_a_reload(
     config_path.write_text("[device]\ntouchless_faders = [2]\n" + SPEAKER)
     assert daemon.reload()
     assert surface.touchless == {1}
+    # those whose sensor works, and whether the daemon finds the broken ones
+    config_path.write_text("[device]\nauto_touchless = false\ntouch_faders = [3]\n" + SPEAKER)
+    assert daemon.reload()
+    assert (surface.auto_touchless, surface.touch_faders) == (False, {2})
     # every fader, without the need of a touch
     config_path.write_text("[device]\ntouch_required = false\ntouchless_faders = [2]\n" + SPEAKER)
     assert daemon.reload()

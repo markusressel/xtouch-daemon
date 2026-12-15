@@ -67,10 +67,20 @@ class DeviceConfig(Model):
     A fader changes its value only while you touch it, so a fader the motor moves changes nothing. Off, every move
     counts, e.g. a fader pushed with a fingertip the sensor does not notice.
     """
+    auto_touchless: bool = True
+    """
+    The daemon finds faders whose touch sensor fails, and they work like `touchless_faders`. It keeps watching, so a
+    sensor that works again counts again.
+    """
     touchless_faders: tuple[FaderNumber, ...] = ()
     """
     Faders whose touch sensor is broken, numbered from 1 on the left. A move counts as a touch, half a second
-    without a move as letting go.
+    without a move as letting go, whatever `auto_touchless` finds.
+    """
+    touch_faders: tuple[FaderNumber, ...] = ()
+    """
+    Faders whose touch sensor works, numbered from 1 on the left. Their touches always count, whatever
+    `auto_touchless` finds.
     """
     lcd_top: Annotated[LcdAlign, LCD_ALIGNS] = "center"
     """Where the top line of each LCD puts its text: the label of the strip."""
@@ -114,6 +124,12 @@ class DeviceConfig(Model):
     """
     sleep_peek: Annotated[SleepPeek, ShownWith("sleep_wake", "strip")] = 5
     """Seconds a strip that a touch woke stays lit after the last touch."""
+
+    @model_validator(mode="after")
+    def _touch_either_way(self) -> DeviceConfig:
+        if both := sorted(set(self.touchless_faders) & set(self.touch_faders)):
+            raise ValueError(f"faders {both} are in both touchless_faders and touch_faders")
+        return self
 
     def pace(self, startup: bool) -> Pace:
         """The startup sequence (`startup`) or the shutdown sequence, with the options of its type."""

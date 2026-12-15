@@ -67,13 +67,27 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
   no touch yet for 0.3 s, and does not drive the motor meanwhile. If a touch comes in that time, the hand made the
   move, and the move counts. If none comes, the X-Touch Extender moved the fader itself (e.g. its faders going down after it
   was switched on), and the daemon sends the fader back to its value. A fader whose touch sensor failed can't change
-  the volume until you repair it, or list it in [`touchless_faders`](../configuration/behavior.md#faders-without-a-touch-sensor). With the option `touch_required = false` of
+  the volume until you repair it, or until the daemon marks it (see below) or you list it in [`touchless_faders`](../configuration/behavior.md#faders-without-a-touch-sensor). With the option `touch_required = false` of
   [`[device]`](../configuration/behavior.md#device), every move of every fader counts.
-- **A broken touch sensor:** the daemon counts the moves that went back because no touch came. A move counts only if it
-  took the fader at least 5 % of its travel away from the value the daemon had set. It doesn't count in the first 3 s after a connect,
-  or when 3 or more faders moved within 1 s of each other: then the X-Touch Extender moved them, not a hand. After 3
-  such moves of one fader, with no touch of it in between, the daemon logs a warning, and the GUI offers to add the
-  fader to `touchless_faders`. A touch of the fader resets its count.
+- **A broken touch sensor** (`auto_touchless`): the daemon keeps a record per fader of what its touch sensor did.
+  It counts three things:
+    - **A missed touch:** a move without a touch within 0.3 s (a touch that comes later than the move but within
+      that time is no miss). A move counts only if it took the fader at least 5 % of its travel away from its
+      value. It doesn't count in the first 3 s after a connect, or when 3 or more faders moved within 1 s of each
+      other: then the X-Touch Extender moved them, not a hand.
+    - **A stuck touch:** a touch that stays 10 s without a move, and again for each further 10 s.
+    - **A working touch:** a touch that ends with a release.
+
+  Each new observation of a fader weighs 0.9 of what came before it, so older ones fade. A new fader starts as if
+  its sensor had worked 3 times. The share of failures is (missed + stuck + 0.5) / (all + 1). At 50 % the daemon
+  marks the fader: it works like one of the `touchless_faders`, and a touch its sensor reports at that moment lets
+  go. At 25 % or less it trusts the fader again. So a new sensor that misses touches is marked after 3 misses, a new
+  sensor that sticks after 30 s, and a sensor with a long working history only after about a minute without a move.
+  A marked sensor that works again counts again after about 6 touches. Each mark and each trust again is logged as
+  a warning or an info, with the record. The records are kept per control surface (by name) in
+  `~/.local/state/xtouch-daemon/touch-sensors.json` and survive restarts; the virtual device teaches nothing.
+  `touchless_faders` and `touch_faders` override them. With `auto_touchless = false`, a marked fader stays as it is
+  set, and the GUI offers to add it to `touchless_faders`.
 - **Motion:** a fader glides to a new value instead of jumping there; see [Fader motion](#fader-motion).
 - **Startup and shutdown sequences:** after a connect the strips light up and their faders come up; when the daemon
   stops they go dark and their faders go down. By default the strips come one after the other from the left at
@@ -140,12 +154,13 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
   Then the daemon sends the exact target, and sends it twice more, after 0.15 s and 0.4 s, in case the motor stopped
   short of it. Not to a fader in `touchless_faders`: each target engages its motor again, against a hand that may
   grip the fader.
-- **Faders without a working touch sensor** (`touchless_faders`): a move counts as a touch, and half a second without
+- **Faders without a working touch sensor** (`touchless_faders`, and those the daemon marked): a move counts as a touch, and half a second without
   a move as letting go. Let go within 2 % of its value, the fader stays where the hand left it: the daemon sends that
   place once as its target, so the X-Touch Extender doesn't move it back to an older one, and the motor has nothing
   to push. Further away, it glides to its value as other faders do. While the daemon moves such a fader (its value
   changed elsewhere), its motor pushes against a hand that grips it: nothing tells the X-Touch Extender about the
-  hand. This works for a fader with a flaky sensor too. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
+  hand. The touch its sensor reports counts for nothing, so a sensor that sticks on doesn't hold the fader; a release
+  still lets go at once. This works for a fader with a flaky sensor too. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
   stopped in about a fifth of the moves; with 4 steps it rarely does.
 - **Hands first:** while a finger is on a fader, its motor stays still (see [Motor faders](#motor-faders)).
 - **The startup and shutdown sequence `show`:** the faders rise and fall with the light of their strips, at the pace
