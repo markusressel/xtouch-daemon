@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+The daemon finds broken touch sensors by itself and stops trusting them, so a stuck sensor no longer holds a fader.
+A restart no longer plays the sound louder for a moment.
+
 ### Added
 
 - **Broken touch sensors found by themselves.** With `auto_touchless` (on by default), the daemon learns which touch
@@ -23,7 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **No loud blip when the daemon restarts.** An application that moves into its loudness filter goes to 100 % only
   once it plays through the filter, and a boost starts and ends in an order that is never louder for a moment.
-  Before, the sound played louder for a moment after a restart. ([#168])
+  Before, the sound played louder for a moment after a restart. ([#168], [#169])
 - **A stuck touch sensor holds no fader.** On a fader in `touchless_faders`, the touch its sensor reports counts for
   nothing: only moves do. Before, a sensor that stuck on held the fader as touched, and its motor stopped following.
   See [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor). ([#167])
@@ -1247,3 +1250,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#164]: https://github.com/markusressel/xtouch-daemon/pull/164
 [#167]: https://github.com/markusressel/xtouch-daemon/pull/167
 [#168]: https://github.com/markusressel/xtouch-daemon/pull/168
+[#169]: https://github.com/markusressel/xtouch-daemon/pull/169
