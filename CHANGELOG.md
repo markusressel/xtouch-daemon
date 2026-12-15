@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-15
+
 The daemon finds broken touch sensors by itself and stops trusting them, so a stuck sensor no longer holds a fader.
 A restart no longer plays the sound louder for a moment.
 
@@ -1105,7 +1107,8 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 - **Balance near the center.** A balance a hair off the center no longer lights only the center LED of the ring.
 - **Volumes above 153 %.** Volumes up to `max_volume` 200 no longer end at 153 %.
 
-[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.10.0...HEAD
+[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.11.0...HEAD
+[0.11.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.11.0
 [0.10.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.10.0
 [0.9.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.9.0
 [0.8.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.8.0
