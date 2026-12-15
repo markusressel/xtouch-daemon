@@ -21,6 +21,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **No loud blip when the daemon restarts.** An application that moves into its loudness filter goes to 100 % only
+  once it plays through the filter, and a boost starts and ends in an order that is never louder for a moment.
+  Before, the sound played louder for a moment after a restart. (PR)
 - **A stuck touch sensor holds no fader.** On a fader in `touchless_faders`, the touch its sensor reports counts for
   nothing: only moves do. Before, a sensor that stuck on held the fader as touched, and its motor stopped following.
   See [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor). ([#167])

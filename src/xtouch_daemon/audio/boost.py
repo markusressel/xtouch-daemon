@@ -21,7 +21,10 @@ passive: the microphone sleeps while nobody records the boost.
 
 PulseAudio's volume is cubic: a boost of G dB at a volume v sounds like the device itself at v * 10^(G/60)
 (`volume_factor()`). When a boost starts while the device itself is not at 100 %, the boost gets the volume of the
-device divided by that, and the device goes to 100 %: nothing jumps. When a boost ends, the device gets the volume of
+device divided by that, and the device goes to 100 %: nothing jumps. A device above 100 % goes to 100 % already before
+its boost starts, and a boost that ends hands the volume back in the order that never plays louder for a moment: a
+change of the volume and a move of the streams can't happen at once, so each passes through quieter (`_lower()`,
+`_release()`). When a boost ends, the device gets the volume of
 the boost times that, becomes the default if the boost was, and gets its streams back before the process ends (a sink
 that goes away under a browser's stream pauses it, a stream that moves does not). WirePlumber restores the volume of
 the boost by its node name when it comes back (a restart of the daemon or of PipeWire); the device itself is at 100 %
@@ -289,6 +292,11 @@ class Boosts(Filters[Key]):
         """The boosts the sound server had since they started: their handover is done, or underway."""
         self._busy: set[Key] = set()
         """The boosts something is done to now: the handover, or their end."""
+        self._lowered: dict[Key, int] = {}
+        """
+        The devices set to 100 % before their boost started, with the volume they had: the handover gives it to the
+        boost (see `_lower()`).
+        """
         self.on_settled: Callable[[], None] = lambda: None
         """Called when a boost took the volume of its device: `settled()` has one more."""
 
@@ -314,6 +322,7 @@ class Boosts(Filters[Key]):
             self._wanted[key] = wanted
             if key not in self._running:
                 _LOGGER.info(f"boost of {key[1]}: {decibels_text(wanted.decibels)}")
+                self._lower(key)
                 self._launch(key)
             elif before is not None and before.decibels != wanted.decibels:
                 _LOGGER.info(f"boost of {key[1]}: {decibels_text(wanted.decibels)}")
@@ -351,6 +360,28 @@ class Boosts(Filters[Key]):
         nodes = [node for node in state.nodes if node.name == name and node.direction == key[0]]
         return any(node.pid in ours for node in nodes) or all(node.pid is None for node in nodes)
 
+    def _lower(self, key: Key) -> None:
+        """
+        A device above 100 % goes to 100 % before its boost starts. Applications may play to the boost the moment it is
+        there (WirePlumber moves them to a default it remembers), and through the boost into the device above 100 %
+        they would play louder for a moment, until the handover. At 100 % they play quieter for that moment instead.
+        A device at or below 100 % stays: through the boost into it, they play quieter already.
+        """
+        device = self.state.device(*key)
+        if self.state.boost_of(*key) is not None or device is None or device.volume <= FULL:
+            # the boost of a daemon before runs (it took the volume), or nothing to lower
+            return
+        self._lowered[key] = device.volume
+        _LOGGER.info(f"boost of {key[1]}: the device itself to {FULL}% before the boost starts, from {device.volume}%")
+        self._start(self._set_full(key), f"the device itself to {FULL}% before its boost")
+
+    async def _set_full(self, key: Key) -> None:
+        try:
+            await self.backend.set_device_volume(key[0], key[1], FULL, raw=True)
+        except AudioCommandError as e:
+            self._lowered.pop(key, None)
+            _LOGGER.warning(f"boost of {key[1]}: {e}")
+
     async def _hand_over(self, key: Key, boost: Boost) -> None:
         """
         The volume and Mute of the device itself go to the boost (`volume_factor()`), the first time its sink or source
@@ -359,9 +390,11 @@ class Boosts(Filters[Key]):
         direction, device = key
         try:
             self._seen.add(key)
-            if boost.volume != FULL or boost.muted:
-                volume = round(boost.volume / volume_factor(self._wanted[key].decibels))
-                _LOGGER.info(f"boost of {device}: its volume {boost.volume}% is {volume}% with the boost")
+            # the volume it had before it went to 100 % for the start of its boost
+            before = self._lowered.pop(key, boost.volume)
+            if before != FULL or boost.muted:
+                volume = round(before / volume_factor(self._wanted[key].decibels))
+                _LOGGER.info(f"boost of {device}: its volume {before}% is {volume}% with the boost")
                 await self.backend.set_device_volume(direction, device, volume)
                 if boost.muted:
                     await self.backend.set_device_mute(direction, device, True)
@@ -413,12 +446,17 @@ class Boosts(Filters[Key]):
 
     def _ended(self, key: Key) -> None:
         self._busy.discard(key)
+        self._lowered.pop(key, None)
         self._seen.discard(key)
 
     async def _release(self, key: Key) -> bool:
         """
         The volume and Mute of the boost to the device itself (`volume_factor()`), the default too, and the streams of
         the boost back to the device: nothing jumps, nothing pauses. Whether it moved any.
+
+        In the order that is never louder for a moment: below 100 % the volume first (through the boost into the
+        quieter device, they play quieter), then the streams; at 100 % or above the streams first (to the device at
+        100 %, they play quieter), then the volume.
         """
         direction, name = key
         state = self.state
@@ -426,13 +464,22 @@ class Boosts(Filters[Key]):
         device = state.device(direction, name)
         if boost is None or device is None:
             return False
+        fraction = device.fraction if device.fraction is not None else device.volume / 100
+        volume = round(fraction * 100 * volume_factor(self._wanted[key].decibels))
+        _LOGGER.info(f"boost of {name}: ends, its volume {device.volume}% is {volume}% without it")
+
+        async def take_volume() -> None:
+            try:
+                await self.backend.set_device_volume(direction, name, volume, raw=True)
+                if device.muted != boost.muted:
+                    await self.backend.set_device_mute(direction, name, device.muted, raw=True)
+            except AudioCommandError as e:
+                _LOGGER.warning(f"boost of {name}: {e}")
+
+        # a Mute first too: the streams come to the device muted
+        if volume < FULL or device.muted:
+            await take_volume()
         try:
-            fraction = device.fraction if device.fraction is not None else device.volume / 100
-            volume = round(fraction * 100 * volume_factor(self._wanted[key].decibels))
-            _LOGGER.info(f"boost of {name}: ends, its volume {device.volume}% is {volume}% without it")
-            await self.backend.set_device_volume(direction, name, volume, raw=True)
-            if device.muted != boost.muted:
-                await self.backend.set_device_mute(direction, name, device.muted, raw=True)
             if state.default_name(direction) == name and not boost.default:
                 await self.backend.set_default(direction, name, raw=True)
         except AudioCommandError as e:
@@ -444,6 +491,8 @@ class Boosts(Filters[Key]):
                 moved = True
             except AudioCommandError as e:
                 _LOGGER.warning(f"boost of {name}: #{index} stays on the boost: {e}")
+        if volume >= FULL and not device.muted:
+            await take_volume()
         return moved
 
     def _occupied(self, key: Key) -> bool:
