@@ -83,6 +83,7 @@ These options apply to `output`, `input` and `apps` channels. Strings need their
 | Option | Default | Meaning |
 |---|---|---|
 | `label` | see [Labels](#labels) | The top line of the LCD. `apps` channels need one. |
+| `long_label` | `label` | The name of the channel outside the LCD, e.g. `"Main output"`: up to 60 characters, any letters. See [Long labels](#long-labels). |
 | `color` | `"white"` | The LCD backlight: `"off"`, `"red"`, `"green"`, `"yellow"`, `"blue"`, `"magenta"`, `"cyan"` or `"white"`. Also `"homeassistant"`, `{ watch = "command" }` or `{ poll = "command" }`: the color comes from Home Assistant or from a program of your own ([Bindings](../strip/bindings.md)). The backlight is dark while the strip has nothing to control, unless `lit_when_idle` is on. |
 | `lit_when_idle` | `false` | `true` keeps the backlight on while the strip has nothing to control (no application plays, the output is not there). On an `apps` channel that played before, the fader stays at its volume too, and the fader and Mute set what its next stream plays at. Otherwise the fader goes to the bottom. |
 | `meter` | `true` | `false` turns the LED meter of this strip off. It works only if `behavior.meters` is on. `"homeassistant"`, `{ watch, min, max }` or `{ poll, min, max }` show a level from Home Assistant or a program, see [Bindings](../strip/bindings.md). |
@@ -123,6 +124,31 @@ the strip (`muted`, `idle`, `off`). Where a row lists several sources, the first
 | Pool `devices` in a slot | The start of the description of the output or input. |
 | `person` | `label`, else the first name of `person`. People from a pool show their name. |
 | `homeassistant` | What Home Assistant sets, until then `label`. |
+
+### Long labels
+
+Seven characters are often too few: `Speaker` fits, `Speakers` doesn't. Where there is more room than on the LCD,
+e.g. in your [status bar](../../guides/status-bar.md), `long_label` gives the full name:
+
+```toml
+[channel.out]
+type = "output"
+long_label = "Main output"
+
+[[channel.out.choices]]
+label = "Speaker"
+long_label = "Speakers"
+device = "alsa_output.pci-0000_11_00.4.iec958-stereo"
+
+[[channel.out.choices]]
+label = "Phones"
+device = "alsa_output.pci-0000_11_00.4.analog-stereo"
+```
+
+The long label goes with the label that the LCD shows. While the strip shows `Speaker`, the long label is
+`Speakers`. While it shows `Phones`, a choice without a long label, the long label is `Phones` too: the long label of
+the channel, `Main output`, counts only while the LCD shows the channel's own label. A [choice](devices.md#choices)
+and a [profile](devices.md#profiles) can have one, and so can `output`, `input` and `apps` channels.
 
 ## Volume range
 

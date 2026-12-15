@@ -25,8 +25,8 @@ WAIT = 15.0
 """Seconds `--wait` waits for a switch (a card that switches profile takes a few)."""
 RECONNECT = 2.0
 """Seconds `--watch` waits before it tries again to reach a daemon that doesn't run."""
-FORMAT = "{label} {level}"
-"""What `--watch` prints without `--format`: e.g. `Phones 60%`, `Phones 60% muted`."""
+FORMAT = "{long_label} {level}"
+"""What `--watch` prints without `--format`: e.g. `Speakers 60%`, `Speakers 60% muted`."""
 
 
 class Refused(click.ClickException):
@@ -135,7 +135,8 @@ def _choice_lines(view: ChannelView) -> list[str]:
 def format_fields(view: ChannelView) -> dict[str, object]:
     """
     The fields `--format` fills in: those of `--json`, with nothing for None, and in words where that reads better
-    in a bar: `muted` is `muted` or nothing, `level` the volume with `muted` after it, `boost` e.g. `+6 dB`.
+    in a bar: `muted` is `muted` or nothing, `level` the volume with `muted` after it, `boost` e.g. `+6 dB`,
+    `long_label` the label where the channel has no long one.
     """
     fields: dict[str, object] = {}
     for key, value in asdict(view).items():
@@ -148,6 +149,8 @@ def format_fields(view: ChannelView) -> dict[str, object]:
     fields["muted"] = "muted" if view.muted else ""
     fields["level"] = _level(view)
     fields["boost"] = "" if view.boost is None else decibels_text(view.boost)
+    # a daemon before long labels tells none
+    fields["long_label"] = view.long_label or view.label
     return fields
 
 

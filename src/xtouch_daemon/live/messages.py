@@ -427,6 +427,11 @@ class ChannelView:
     The `description` of a custom channel: the mixer shows it under its name. Empty without one, for another channel,
     and from a daemon that doesn't tell it.
     """
+    long_label: str = ""
+    """
+    Its name outside the LCD: the `long_label` that goes with `label` (of the choice or profile it shows, else of the
+    channel), else `label`. Empty from a daemon that doesn't tell it.
+    """
 
 
 @dataclass(frozen=True)

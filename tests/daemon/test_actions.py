@@ -24,7 +24,7 @@ from xtouch_daemon.strips.device import ChoiceStrip
 
 CHOICES = (
     ChoiceConfig(label="Phones", device="phones"),
-    ChoiceConfig(label="Speaker", device="speaker"),
+    ChoiceConfig(label="Speaker", long_label="Speakers", device="speaker"),
     ChoiceConfig(label="Buds", device="buds"),
 )
 
@@ -66,8 +66,15 @@ async def test_choose_switches_as_select_does_and_says_why_not(
             choice_patterns=("phones", "speaker", "buds"),
             # where its fader ends: `behavior.max_volume`
             max_volume=100,
+            # the name of the choice outside the LCD, e.g. in a status bar
+            long_label="Speakers",
         ),
     )
+    # a choice without a long label of its own goes by its label, not by the long label of the channel
+    strip.set_look(Look(None, "cyan", long_label="Main output"))
+    strip.update(sound("phones"))
+    assert channel_views(channels, {"main_output": "output"})[0].long_label == "Phones"
+    strip.update(sound("speaker"))
     # the toggle of polybar: none of the two was the default since the start but Phones
     assert choose(step=1, only=["Phones", "Buds"]) == (True, None, "Phones")
     assert choose(choice="#2") == (True, None, "Speaker")
@@ -160,6 +167,7 @@ async def test_loudness_and_its_profile_go_as_the_buttons_do(
             loudness_profile="music",
             name="Strip 1",
             max_volume=100,
+            long_label="Browser",
         ),
     )
     assert do("loudness", toggle=True).data == {"channel": "browser", "loudness": False, "profile": "music"}

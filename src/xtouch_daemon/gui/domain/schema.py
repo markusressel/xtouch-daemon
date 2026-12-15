@@ -469,6 +469,7 @@ STRIP_OPTION_ORDER = (
     # meter, the buttons, the fader
     "encoder",
     "label",
+    "long_label",
     "lcd",
     "color",
     "talking_color",

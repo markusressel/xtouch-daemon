@@ -59,6 +59,7 @@ def look_of(config: StripConfig, meter_point: MeterPoint = "pre_fader", mute_led
                 config.lit_when_idle,
                 parts_of(config),
                 config.mute_led or mute_led,
+                config.long_label if not isinstance(config, AutoStripConfig) else None,
             )
         case _ as unreachable:
             assert_never(unreachable)

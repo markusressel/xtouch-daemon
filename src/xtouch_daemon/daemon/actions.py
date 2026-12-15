@@ -238,10 +238,12 @@ def _view(
     bottom, top = ChannelView.min_volume, ChannelView.max_volume
     if isinstance(controller, VolumeStrip):
         label, color = controller.label, controller.color_name
+        long_label = controller.long_label()
         volume, muted = controller.volume, controller.muted
         bottom, top = controller.volume_range()
     else:
         label, color = controller.look.label or "", _color_name(controller.color)
+        long_label = controller.look.long_label or label
     devices = (controller.device.name,) if isinstance(controller, DeviceStrip) and controller.device is not None else ()
     streams: tuple[int, ...] = ()
     loudness: bool | None = None
@@ -272,6 +274,7 @@ def _view(
         **custom,
         max_volume=top,
         min_volume=bottom,
+        long_label=long_label,
         boost=boost(controller.direction, controller.device.name)
         if isinstance(controller, DeviceStrip) and controller.device is not None
         else None,

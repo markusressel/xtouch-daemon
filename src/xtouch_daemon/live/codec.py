@@ -251,6 +251,8 @@ def _channel(value: dict[str, Any]) -> ChannelView:
         value.get("value_format", ""),
         # a daemon before descriptions of custom channels doesn't tell it
         value.get("description", ""),
+        # a daemon before long labels doesn't tell them
+        value.get("long_label", ""),
     )
 
 

@@ -140,6 +140,8 @@ class Look:
     """The parts bound to programs of your own or to Home Assistant (`config.bindings`)."""
     mute_led: MuteLed = "on"
     """The LED of Mute while muted: lit, or flashing."""
+    long_label: str | None = None
+    """The name outside the LCD (`long_label`, e.g. in a status bar); None for `label`."""
 
     @property
     def muted_led(self) -> Led:
@@ -382,6 +384,10 @@ class VolumeStrip(StripController):
         self.label = look.label or self.label
         self._make_launches()
         self._rebind_parts()
+
+    def long_label(self) -> str:
+        """The name outside the LCD: the `long_label` that goes with the label it shows, else that label."""
+        return self.look.long_label or self.label
 
     def _bind_parts(self) -> None:
         """Runs the programs of the bound parts of the look; Home Assistant gets their values."""

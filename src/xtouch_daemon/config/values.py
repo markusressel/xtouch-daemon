@@ -145,6 +145,8 @@ def color_of(name: ColorName) -> Color:
 
 
 Label = Annotated[str, Field(max_length=protocol.LCD_CELL_WIDTH, pattern=r"^[\x20-\x7e]*$")]
+LongLabel = Annotated[str, Field(min_length=1, max_length=60)]
+"""A name outside the LCD (`long_label`): any characters, e.g. "Speakers" or "Kopfhörer"."""
 """What fits on the LCD: 7 characters of ASCII."""
 
 

@@ -20,18 +20,22 @@ either changes:
 $ xtouch-daemon channel out --watch
 Phones 60%
 Phones 55%
-Speaker 55%
-Speaker 55% muted
+Speakers 55%
+Speakers 55% muted
 ```
+
+The name is the label of the LCD, or its long label where you gave one. The LCD has room for 7 characters, the bar
+for more: `long_label = "Speakers"` on the choice `Speaker` makes the bar say `Speakers`. See
+[Long labels](../configuration/channels/index.md#long-labels).
 
 It keeps running until the bar stops it. While the daemon doesn't run, it prints an empty line, so the bar shows
 nothing instead of an old volume. It finds the daemon again by itself when it starts.
 
-`--format` picks what the line says. `{label}` is the top line of the LCD, `{volume}` the volume in percent, and
-`{muted}` the word `muted` while the channel is muted:
+`--format` picks what the line says. `{long_label}` is the name, `{label}` the top line of the LCD, `{volume}` the
+volume in percent, and `{muted}` the word `muted` while the channel is muted:
 
 ```
-$ xtouch-daemon channel out --watch --format '{label} {volume}% {muted}'
+$ xtouch-daemon channel out --watch --format '{long_label} {volume}% {muted}'
 Phones 60%
 ```
 
@@ -61,7 +65,7 @@ scroll-down = xtouch-daemon channel out volume -5
 
 Add `xtouch-out` to `modules-left`, `modules-center` or `modules-right` of your bar, and restart polybar.
 
-The same works for any channel: an application (`--format '{label} {volume}%'` shows e.g. `Firefox 40%`), your
+The same works for any channel: an application (`--format '{long_label} {volume}%'` shows e.g. `Firefox 40%`), your
 microphone, or a `custom` channel such as the brightness of a screen (`--format '{value_text}'` shows e.g. `72%`).
 
 ## Other bars

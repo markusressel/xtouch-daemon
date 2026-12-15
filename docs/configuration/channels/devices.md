@@ -144,6 +144,7 @@ A choice also works as an inline table in `choices = [...]`: `{ label = "Buds", 
 |---|---|---|
 | `device` | required | The node name or description, wildcards as above. Without `card`, a wildcard stands for every output it matches; see [Several devices of one pattern](#several-devices-of-one-pattern). With `card`, the first match. |
 | `label` | the start of the description | The top line while this choice is active (7 characters). |
+| `long_label` | `label` | The name of the choice outside the LCD, e.g. `"Speakers"`. See [Long labels](index.md#long-labels). |
 | `card` | none | The sound card whose `profile` the choice needs: its name or description, wildcards allowed. Only with `profile`. |
 | `profile` | none | The name or description of the profile of `card` that the choice needs. Only with `card`. Without both, the strip uses the output as it is. |
 | `min_volume` | the strip's | The volume of the fader at the bottom while this choice is active. |
@@ -253,6 +254,7 @@ profiles = [
 | Option | Default | Meaning |
 |---|---|---|
 | `label` | required | The top line while the card is in this profile (7 characters). |
+| `long_label` | `label` | The name of the profile outside the LCD. See [Long labels](index.md#long-labels). |
 | `profile` | required | The name or description of the profile, from `xtouch-daemon list-devices`. |
 | `min_volume` | the strip's | The volume of the fader at the bottom in this profile. |
 | `max_volume` | the strip's | The volume of the fader at the top in this profile, e.g. 200 for weak speakers. |

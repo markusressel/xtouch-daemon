@@ -29,6 +29,7 @@ type = "input"              # the default input
 # type = "apps"
 # match = ["@browsers"]
 # label = "Browser"
+# long_label = "Web browsers"  # its name outside the LCD (7 characters there), e.g. in a status bar
 # loudness = "on"              # or "off": the filter starts switched off
 # loudness_profile = "movies"  # or "music", "speech" for a voice chat, "night" for screams turned down
 # loudness_profiles = ["movies", "night"]   # what Rec switches through; by default all four
