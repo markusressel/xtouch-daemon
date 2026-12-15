@@ -93,6 +93,18 @@ def test_a_place_sets_the_led_of_a_button_and_keeps_the_press_of_the_channel():
     assert (rec["press"], rec["led"]) == ("cycle_modes", "muted")
 
 
+def test_a_label_of_a_place_goes_without_the_long_label_of_the_channel():
+    config = parse_config(
+        '[channel.out]\ntype = "output"\nlabel = "Speaker"\nlong_label = "Speakers"\n'
+        + '[slots]\n1 = "out"\n2 = [{ show = "out", label = "Desk" }]\n'
+        + '3 = [{ show = "out", label = "Desk", long_label = "Desk speakers" }]\n'
+    )
+    assert config.slots is not None
+    long_labels = {slot: config.slots.strips[(slot, 0, "out")].model_dump()["long_label"] for slot in (1, 2, 3)}
+    # the channel's long label names its own label, not the one a place gives it
+    assert long_labels == {1: "Speakers", 2: None, 3: "Desk speakers"}
+
+
 def test_auto_never_takes_screen_readers_unless_exclude_says_otherwise():
     for text, exclude in (("", ("speech-dispatcher",)), ('[pool.apps]\nexclude = ["beep"]\n', ("beep",))):
         apps = parse_config(text).slots.scene.pools["apps"]

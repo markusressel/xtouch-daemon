@@ -152,7 +152,11 @@ def setup(config: Config, data: Mapping[str, Any]) -> Config:
             if candidate.show is None:
                 add((slot, index, None), where, {"type": "empty"})
             elif candidate.show in scene.channels:
-                add((slot, index, candidate.show), where, over(channel_strip(candidate.show), own))
+                strip = over(channel_strip(candidate.show), own)
+                if "label" in own and "long_label" not in own:
+                    # the channel's long label names its own label, not the one of the place
+                    strip.pop("long_label", None)
+                add((slot, index, candidate.show), where, strip)
             else:
                 look = {key: value for key, value in pools.get(candidate.show, {}).items() if key not in POOL_ONLY}
                 add((slot, index, None), where, _pool_place(candidate.show, scene, look, own))

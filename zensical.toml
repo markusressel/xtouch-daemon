@@ -34,6 +34,7 @@ nav = [
     { "Loudness normalization" = "guides/loudness.md" },
     { "Mixer" = "guides/mixer.md" },
     { "Mumble" = "guides/mumble.md" },
+    { "Status bar" = "guides/status-bar.md" },
     { "TeamSpeak" = "guides/teamspeak.md" },
     { "Troubleshooting" = "guides/troubleshooting.md" },
   ] },

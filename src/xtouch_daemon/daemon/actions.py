@@ -227,21 +227,25 @@ def _view(
     choice: str | None = None
     choice_devices: tuple[str, ...] = ()
     choice_patterns: tuple[str, ...] = ()
+    choice_long_labels: tuple[str, ...] = ()
     if isinstance(controller, ChoiceStrip):
         choices = controller.options
         available = tuple(controller.options[index] for index in controller.available)
         choice = None if controller.choice is None else controller.options[controller.choice]
         choice_devices = controller.choice_devices
         choice_patterns = tuple(each.device for each in controller.choices)
+        choice_long_labels = tuple(each.long_label or "" for each in controller.choices)
     volume: int | None = None
     muted: bool | None = None
     bottom, top = ChannelView.min_volume, ChannelView.max_volume
     if isinstance(controller, VolumeStrip):
         label, color = controller.label, controller.color_name
+        long_label = controller.long_label()
         volume, muted = controller.volume, controller.muted
         bottom, top = controller.volume_range()
     else:
         label, color = controller.look.label or "", _color_name(controller.color)
+        long_label = controller.look.long_label or label
     devices = (controller.device.name,) if isinstance(controller, DeviceStrip) and controller.device is not None else ()
     streams: tuple[int, ...] = ()
     loudness: bool | None = None
@@ -272,6 +276,9 @@ def _view(
         **custom,
         max_volume=top,
         min_volume=bottom,
+        long_label=long_label,
+        channel_long_label=controller.look.long_label or "",
+        choice_long_labels=choice_long_labels,
         boost=boost(controller.direction, controller.device.name)
         if isinstance(controller, DeviceStrip) and controller.device is not None
         else None,

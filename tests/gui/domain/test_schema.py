@@ -102,6 +102,7 @@ def test_the_options_of_a_strip_take_their_kinds_bounds_and_columns_from_the_mod
         profiles,
         encoder,
         label,
+        long_label,
         _,
         color,
         _,
@@ -154,10 +155,13 @@ def test_the_options_of_a_strip_take_their_kinds_bounds_and_columns_from_the_mod
     # unset by default: the default device, the default label
     assert (device.kind, device.default, device.required) == (Kind.LIST, (), False)
     assert (label.max_length, label.required) == (7, False)
+    # outside the LCD, without its limit
+    assert (long_label.kind, long_label.max_length) == (Kind.TEXT, 60)
     # a list of tables, with options of their own
     assert (profiles.kind, profiles.default) == (Kind.TABLES, ())
     assert [(column.name, column.kind, column.max_length) for column in profiles.columns] == [
         ("label", Kind.TEXT, 7),
+        ("long_label", Kind.TEXT, 60),
         ("profile", Kind.TEXT, None),
         ("min_volume", Kind.INTEGER, None),
         ("max_volume", Kind.INTEGER, None),
@@ -165,6 +169,7 @@ def test_the_options_of_a_strip_take_their_kinds_bounds_and_columns_from_the_mod
     assert (choices.kind, choices.default) == (Kind.TABLES, ())
     assert [(column.name, column.kind, column.required) for column in choices.columns] == [
         ("label", Kind.TEXT, False),
+        ("long_label", Kind.TEXT, False),
         ("device", Kind.TEXT, True),
         ("card", Kind.TEXT, False),
         ("profile", Kind.TEXT, False),

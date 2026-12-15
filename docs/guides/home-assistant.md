@@ -125,6 +125,7 @@ it has no suggestions.
 |---|---|---|
 | `type` | required | `"homeassistant"`. |
 | `label` | none | The top line of the LCD until Home Assistant sets one. It also starts the names of the entities in Home Assistant (`Living fader`); without it, the id of the channel does. The entity IDs always use the id. |
+| `long_label` | `label` | The name of the channel outside the LCD. It starts the names of the entities instead of `label` (`Living room fader`). See [Long labels](../configuration/channels/index.md#long-labels). |
 | `color` | `"white"` | The LCD color until Home Assistant sets one. |
 
 ```toml
@@ -200,7 +201,8 @@ With `[mqtt]`, an `output` or `input` channel with [`choices`](../configuration/
 `select.<ns>_<id>_output` (`select.<ns>_<id>_input`): the choice the strip shows, one option per choice, named by its
 `label` (or its `device`; a second choice of the same name gets a number, e.g. `Out 2`). Choosing one switches to it
 like Select on the control surface; one that isn't there is refused and the select goes back. The select follows the strip,
-also when the default changes elsewhere.
+also when the default changes elsewhere. The options stay the labels, also for a choice with a `long_label`, so your
+automations keep working; the name of the select starts with the `long_label` of the channel.
 
 ## States, modes and slots
 
@@ -213,7 +215,7 @@ With `[mqtt]`, Home Assistant sees and sets the [states and modes](../configurat
 | `select.<ns>_state_<id>` | The override of each state that is no mode: `auto`, `on`, `off`. |
 | `switch.<ns>_state_<id>_input` | For states with `homeassistant = true`: what Home Assistant feeds into them. |
 | `binary_sensor.<ns>_<id>_shown` | Whether a channel is on a slot. |
-| `sensor.<ns>_slot_<n>` | What slot n shows (a channel id, `app:<name>`, `person:<name>` or `none`), with `label`, `kind`, `via` and `reason`. |
+| `sensor.<ns>_slot_<n>` | What slot n shows (a channel id, `app:<name>`, `person:<name>` or `none`), with `label`, `long_label` (the [long label](../configuration/channels/index.md#long-labels) of a channel, else `label`), `kind`, `via` and `reason`. |
 
 For example, an automation sets the mode `gaming` (defined in `[state.gaming]`) while the PC runs a game:
 

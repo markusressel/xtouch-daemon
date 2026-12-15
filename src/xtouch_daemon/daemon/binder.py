@@ -142,7 +142,8 @@ class SlotMixer:
         self.places: dict[Key, Place] = {}
         """Where each controller with a volume is now (see `_dress()`)."""
         self.channels: dict[str, StripController] = {
-            name: self._build(("channel", name), strip, Identity(name, self._look(strip).label or name))
+            # its name in Home Assistant and the logs: the long label first, there is room
+            name: self._build(("channel", name), strip, Identity(name, self._name(strip, name)))
             for name, strip in self.setup.channels.items()
         }
         """A controller per channel, for as long as the configuration."""
@@ -240,6 +241,10 @@ class SlotMixer:
             home_assistant=key[0] == "channel",
             taken=self.setup.scene.taken_before(key[1]) if key[0] == "channel" else (),
         )
+
+    def _name(self, strip: StripConfig, channel: str) -> str:
+        look = self._look(strip)
+        return look.long_label or look.label or channel
 
     def _look(self, strip: StripConfig) -> Look:
         return look_of(strip, self.config.meter_point(strip), self.config.behavior.mute_led)

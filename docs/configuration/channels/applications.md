@@ -17,6 +17,7 @@ An `apps` channel controls all playback streams of a group of applications at on
 | `type` | required | `"apps"`. |
 | `match` | required | Parts of application names or binaries, ignoring case, or [presets](../presets.md) like `"@browsers"`. |
 | `label` | required | The top line of the LCD. |
+| `long_label` | `label` | The name of the channel outside the LCD, e.g. `"Web browsers"`. See [Long labels](index.md#long-labels). |
 | `encoder` | `"media"` | `media`, `volume`, `balance` or `homeassistant`, see [Encoders](../strip/encoders.md). |
 | `launch` | none | A command that Select starts while the application does not run, see [Launching the application](#launching-the-application). |
 | `launch_when_running` | `false` | Select starts `launch` also while the application runs. |

@@ -415,8 +415,15 @@ click-left = xtouch-daemon channel main_output choose --next --only Phones,Buds
 click-right = xtouch-daemon channel main_output choose Speaker
 ```
 
-In phase 2 `exec = xtouch-daemon watch channel main_output --format '{choice}'` with `tail = true` replaces the
-interval.
+In phase 2 `exec = xtouch-daemon channel main_output --watch --format '{label}'` with `tail = true` replaces the
+interval. It became an option of `channel` instead of a command `watch`: the channel is named once, and `--format`
+prints one line without `--watch` too. `cli/channels.py` (`_watch()`) keeps the connection without a timeout (the
+daemon sends a snapshot only when something changes), prints the line only when it differs from the last, prints an
+empty line while no daemon runs or the channel isn't there, and connects again every `RECONNECT` (2 s). The filter is
+in the client, as planned. A snapshot costs about 0.25 ms to decode, measured with music playing: about 10 a second,
+so a watcher takes about 0.25 % of a core. The fields of `--format` are those of `ChannelView`, with words where a bar
+needs them (`format_fields()`: `level`, `muted`, `boost`). The guide is
+[Status bar](../../guides/status-bar.md).
 
 ## 9. Decisions and open questions
 

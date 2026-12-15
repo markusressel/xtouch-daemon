@@ -147,6 +147,12 @@ class DeviceStrip(VolumeStrip):
             top if profile.max_volume is None else profile.max_volume,
         )
 
+    def long_label(self) -> str:
+        # the long label of the profile whose label it shows, else of the channel
+        if (profile := self._profile()) is not None:
+            return profile.long_label or profile.label
+        return super().long_label()
+
     def _profile(self) -> ProfileConfig | None:
         """The profile the card is in (or switches to), None for another one."""
         if self._switch is not None:
@@ -668,6 +674,16 @@ class ChoiceStrip(DeviceStrip):
 
     def _choice_config(self) -> ChoiceConfig | None:
         return self.choices[self.choice] if self.choice is not None else None
+
+    def long_label(self) -> str:
+        # a choice with a label of its own has its own name; one without shows the label of the channel
+        choice = self._choice_config()
+        if choice is not None and choice.long_label is not None:
+            return choice.long_label
+        if choice is not None and choice.label is not None:
+            return choice.label
+        # as `_update_label()`: no profiles here
+        return self.look.long_label or self.label
 
     def _update_label(self) -> None:
         """The label of the choice, else the configured one, else the start of the description of its device."""

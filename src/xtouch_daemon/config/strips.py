@@ -41,7 +41,7 @@ from xtouch_daemon.config.buttons import (
     table_of,
 )
 from xtouch_daemon.config.strip import STRIP_TYPE_MEANINGS
-from xtouch_daemon.config.values import COLORS, ColorName, Label
+from xtouch_daemon.config.values import COLORS, ColorName, Label, LongLabel
 from xtouch_daemon.config.voip_strips import VoipStripConfig
 
 
@@ -57,6 +57,11 @@ class HomeAssistantStripConfig(Model):
     type: Annotated[Literal["homeassistant"], STRIP_TYPE_MEANINGS]
     label: Label | None = None
     """The top line of the LCD until Home Assistant sets one. The names of the entities start with it."""
+    long_label: LongLabel | None = None
+    """
+    The name of the channel outside the LCD, without its limit of 7 characters, e.g. in a status bar. By default
+    `label`.
+    """
     color: Annotated[ColorName, COLORS] = "white"
     """The backlight of the LCD until Home Assistant sets one."""
 
@@ -81,6 +86,11 @@ class CustomStripConfig(Model):
     type: Annotated[Literal["custom"], STRIP_TYPE_MEANINGS]
     label: Label | None = None
     """The top line of the LCD. By default the name of the channel, or of the target with `targets`."""
+    long_label: LongLabel | None = None
+    """
+    The name of the channel outside the LCD, without its limit of 7 characters, e.g. in a status bar. By default
+    `label`.
+    """
     description: str | None = None
     """
     The line under the name of the channel in the mixer, e.g. "Brightness of the left screen". By default "Custom ·

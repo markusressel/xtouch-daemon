@@ -14,7 +14,7 @@ from xtouch_daemon.config.loudness import Profile
 from xtouch_daemon.config.names import StreamNames, WithPresets
 from xtouch_daemon.config.sections import BehaviorConfig
 from xtouch_daemon.config.strip import STRIP_TYPE_MEANINGS, BaseStripConfig
-from xtouch_daemon.config.values import LAUNCH_HELP, LAUNCH_WHEN_RUNNING_HELP, Command, Label, Volume
+from xtouch_daemon.config.values import LAUNCH_HELP, LAUNCH_WHEN_RUNNING_HELP, Command, Label, LongLabel, Volume
 
 
 class ProfileConfig(Model):
@@ -22,6 +22,11 @@ class ProfileConfig(Model):
 
     label: Label
     """The top line of the LCD while the card is in this profile, e.g. "Phones" for the analog output."""
+    long_label: LongLabel | None = None
+    """
+    The name of the profile outside the LCD, without its limit of 7 characters, e.g. in a status bar. By default
+    `label`.
+    """
     profile: str
     """
     The profile, by its name (`output:iec958-stereo+input:analog-stereo`) or description. `xtouch-daemon
@@ -41,6 +46,11 @@ class ChoiceConfig(Model):
 
     label: Label | None = None
     """The top line of the LCD while this choice is active; by default the start of the description of the device."""
+    long_label: LongLabel | None = None
+    """
+    The name of the choice outside the LCD, without its limit of 7 characters, e.g. in a status bar. By default
+    `label`.
+    """
     device: str
     """
     The device, by its node name or description (`xtouch-daemon list-devices`). `*` and `?` are wildcards. Without
@@ -104,6 +114,11 @@ class DeviceStripConfig(BaseStripConfig):
     """
     The top line of the LCD; by default "Output", "Input" or the start of the description of the device. The label
     of the active profile comes first.
+    """
+    long_label: LongLabel | None = None
+    """
+    The name of the channel outside the LCD, without its limit of 7 characters, e.g. in a status bar. By default
+    `label`.
     """
     choices: tuple[ChoiceConfig, ...] = ()
     """
@@ -195,6 +210,11 @@ class AppsStripConfig(BaseStripConfig, WithPresets):
     """
     label: Label
     """The top line of the LCD, e.g. "VoIP"."""
+    long_label: LongLabel | None = None
+    """
+    The name of the channel outside the LCD, without its limit of 7 characters, e.g. in a status bar. By default
+    `label`.
+    """
     launch: Command | None = Field(default=None, description=LAUNCH_HELP)
     launch_when_running: bool = Field(default=False, description=LAUNCH_WHEN_RUNNING_HELP)
     loudness: Annotated[Literal["on", "off"], LOUDNESS_STARTS] | None = None

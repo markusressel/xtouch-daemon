@@ -30,7 +30,7 @@ changed.
 | The entities of a channel (`number.xtouch_<id>_fader`, `select.xtouch_<id>_output`, ...) | Named by the channel id, registered once per configuration: they stay available (and keep their state) while the channel is not shown or moves; the buttons of a `homeassistant` channel send events only while it is shown. |
 | The entities of the controls of a slot (`number.xtouch_slot_<n>_fader`, `event.xtouch_slot_<n>_buttons`, ..., or `<id>` instead of `slot_<n>`) | Registered once per configuration, whatever the slot shows. |
 | `binary_sensor.xtouch_<id>_shown` | Whether the channel is on a slot. |
-| `sensor.xtouch_slot_<n>` | What slot n shows: a channel id, `app:<application>`, `person:<name>`, or `none`. Attributes `label`, `kind` (`channel`, `app`, `person`, `none`), `via` (the candidate), `reason`. |
+| `sensor.xtouch_slot_<n>` | What slot n shows: a channel id, `app:<application>`, `person:<name>`, or `none`. Attributes `label`, `long_label`, `kind` (`channel`, `app`, `person`, `none`), `via` (the candidate), `reason`. |
 | `binary_sensor.xtouch_state_<id>` | The state. Attributes `since`, `source` (which source turned it on), `override`. |
 | `select.xtouch_state_<id>` | The override: `auto`, `on`, `off`. |
 | `switch.xtouch_state_<id>_input` | Only with `homeassistant = true`: what Home Assistant feeds into the state. |

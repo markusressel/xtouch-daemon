@@ -112,10 +112,12 @@ def list_rows(values: Mapping[str, Any], validation: Validation) -> list[Row]:
         kind = CHANNEL_TYPES.get(str(channel.get("type")))
         sound = sound_of(channel.get("type"))
         tags = ", ".join(channel.get("tags", ()))
+        # its name outside the LCD first, else its label
+        shown = channel.get("long_label") or channel.get("label")
         rows.append(
             _entry(
                 ("channel", name),
-                title=f"{channel['label']}  ·  {name}" if channel.get("label") else name,
+                title=f"{shown}  ·  {name}" if shown else name,
                 tags=f"[{tags}]" if tags else "",
                 below=rich(", ".join(uses(values, name)) or "not used"),
                 icon=kind.icon if kind else "help",

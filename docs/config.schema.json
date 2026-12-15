@@ -276,6 +276,9 @@
           "label": {
             "$ref": "#/$defs/strip.label"
           },
+          "long_label": {
+            "$ref": "#/$defs/strip.long_label"
+          },
           "choices": {
             "$ref": "#/$defs/strip.choices"
           },
@@ -384,6 +387,9 @@
             "label": {
               "$ref": "#/$defs/strip.label"
             },
+            "long_label": {
+              "$ref": "#/$defs/strip.long_label"
+            },
             "choices": {
               "$ref": "#/$defs/strip.choices"
             },
@@ -477,6 +483,9 @@
             },
             "label": {
               "$ref": "#/$defs/strip.label"
+            },
+            "long_label": {
+              "$ref": "#/$defs/strip.long_label"
             },
             "choices": {
               "$ref": "#/$defs/strip.choices"
@@ -599,6 +608,9 @@
             "label": {
               "$ref": "#/$defs/strip.label"
             },
+            "long_label": {
+              "$ref": "#/$defs/strip.long_label"
+            },
             "choices": {
               "$ref": "#/$defs/strip.choices"
             },
@@ -711,6 +723,9 @@
             },
             "label": {
               "$ref": "#/$defs/strip.label"
+            },
+            "long_label": {
+              "$ref": "#/$defs/strip.long_label"
             },
             "choices": {
               "$ref": "#/$defs/strip.choices"
@@ -841,6 +856,9 @@
               "label": {
                 "$ref": "#/$defs/strip.label"
               },
+              "long_label": {
+                "$ref": "#/$defs/strip.long_label"
+              },
               "choices": {
                 "$ref": "#/$defs/strip.choices"
               },
@@ -953,6 +971,9 @@
               },
               "label": {
                 "$ref": "#/$defs/strip.label"
+              },
+              "long_label": {
+                "$ref": "#/$defs/strip.long_label"
               },
               "choices": {
                 "$ref": "#/$defs/strip.choices"
@@ -1090,6 +1111,9 @@
               },
               "label": {
                 "$ref": "#/$defs/strip.label"
+              },
+              "long_label": {
+                "$ref": "#/$defs/strip.long_label"
               },
               "choices": {
                 "$ref": "#/$defs/strip.choices"
@@ -1250,6 +1274,9 @@
                     },
                     "label": {
                       "$ref": "#/$defs/strip.label"
+                    },
+                    "long_label": {
+                      "$ref": "#/$defs/strip.long_label"
                     }
                   },
                   "required": [
@@ -1690,6 +1717,21 @@
           "default": null,
           "description": "The top line of the LCD while this choice is active; by default the start of the description of the device.",
           "title": "Label"
+        },
+        "long_label": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The name of the choice outside the LCD, without its limit of 7 characters, e.g. in a status bar. By default\n`label`.",
+          "title": "Long Label"
         },
         "device": {
           "description": "The device, by its node name or description (`xtouch-daemon list-devices`). `*` and `?` are wildcards. Without\n`card`, a wildcard makes a choice of every device it matches that no other choice names, e.g. `bluez_output.*`.",
@@ -3013,6 +3055,21 @@
           "title": "Label",
           "type": "string"
         },
+        "long_label": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The name of the profile outside the LCD, without its limit of 7 characters, e.g. in a status bar. By default\n`label`.",
+          "title": "Long Label"
+        },
         "profile": {
           "description": "The profile, by its name (`output:iec958-stereo+input:analog-stereo`) or description. `xtouch-daemon\nlist-devices` lists them.",
           "title": "Profile",
@@ -3911,6 +3968,20 @@
       "default": false,
       "description": "Keeps the LCD lit while the strip has nothing to control, e.g. no application plays or the device is not there.\nOn an `apps` channel, the fader stays at the volume too: it sets what the next stream plays at.",
       "type": "boolean"
+    },
+    "strip.long_label": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The name of the channel outside the LCD, without its limit of 7 characters, e.g. in a status bar. By default\n`label`."
     },
     "strip.loudness": {
       "anyOf": [
