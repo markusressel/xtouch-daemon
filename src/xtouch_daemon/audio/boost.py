@@ -297,6 +297,8 @@ class Boosts(Filters[Key]):
         The devices set to 100 % before their boost started, with the volume they had: the handover gives it to the
         boost (see `_lower()`).
         """
+        self._unlowered: set[Key] = set()
+        """The boosts that started before a state told the volume of their device: `_lower()` once one does."""
         self.on_settled: Callable[[], None] = lambda: None
         """Called when a boost took the volume of its device: `settled()` has one more."""
 
@@ -322,6 +324,7 @@ class Boosts(Filters[Key]):
             self._wanted[key] = wanted
             if key not in self._running:
                 _LOGGER.info(f"boost of {key[1]}: {decibels_text(wanted.decibels)}")
+                self._unlowered.add(key)
                 self._lower(key)
                 self._launch(key)
             elif before is not None and before.decibels != wanted.decibels:
@@ -342,6 +345,9 @@ class Boosts(Filters[Key]):
 
     def update(self, state: AudioState) -> None:
         super().update(state)
+        # at the start of the daemon the boosts start before the first state
+        for key in list(self._unlowered):
+            self._lower(key)
         for boost in state.boosts:
             key = (boost.direction, boost.device)
             # one that may be adopted (`_fresh`) took the volume already, with the daemon before
@@ -368,8 +374,13 @@ class Boosts(Filters[Key]):
         A device at or below 100 % stays: through the boost into it, they play quieter already.
         """
         device = self.state.device(*key)
-        if self.state.boost_of(*key) is not None or device is None or device.volume <= FULL:
-            # the boost of a daemon before runs (it took the volume), or nothing to lower
+        running = self.state.boost_of(*key) is not None
+        if not running and device is None:
+            # not known yet (no state yet, or the device is away): a later state tells
+            return
+        self._unlowered.discard(key)
+        if running or device is None or device.volume <= FULL:
+            # the boost runs already (of a daemon before, it took the volume), or nothing to lower
             return
         self._lowered[key] = device.volume
         _LOGGER.info(f"boost of {key[1]}: the device itself to {FULL}% before the boost starts, from {device.volume}%")
@@ -447,6 +458,7 @@ class Boosts(Filters[Key]):
     def _ended(self, key: Key) -> None:
         self._busy.discard(key)
         self._lowered.pop(key, None)
+        self._unlowered.discard(key)
         self._seen.discard(key)
 
     async def _release(self, key: Key) -> bool:

@@ -195,8 +195,9 @@ async def test_a_boost_never_plays_louder_for_a_moment_at_its_start_or_end(
     filters = boosts(bin, backend)
     # the output at 150 % before its boost: streams that WirePlumber moves to the new boost at once would play
     # through it into 150 %, so the output goes to 100 % first
-    filters.update(AudioState(outputs=(output(SPEAKER, volume=150),), default_output=SPEAKER))
+    # it starts before the first state, as at the start of the daemon
     filters.want({OUT: Wanted(10.0, "Speaker")})
+    filters.update(AudioState(outputs=(output(SPEAKER, volume=150),), default_output=SPEAKER))
     await until(lambda: backend.calls)
     assert backend.calls == [("set_device_volume", Direction.OUTPUT, SPEAKER, 100, "raw")]
     # the boost takes the 150 % it had: 102 % with 10 dB
