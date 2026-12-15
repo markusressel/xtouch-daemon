@@ -507,6 +507,8 @@
       
         
       
+        
+      
     
     
     
@@ -858,6 +860,33 @@
     
   
   Mumble
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../status-bar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Status bar
 
     
   </span>
@@ -3406,6 +3435,8 @@
       
         
       
+        
+      
     
     
     
@@ -3673,6 +3704,11 @@ it has no suggestions.</p>
 <td>The top line of the LCD until Home Assistant sets one. It also starts the names of the entities in Home Assistant (<code>Living fader</code>); without it, the id of the channel does. The entity IDs always use the id.</td>
 </tr>
 <tr>
+<td><code>long_label</code></td>
+<td><code>label</code></td>
+<td>The name of the channel outside the LCD. It starts the names of the entities instead of <code>label</code> (<code>Living room fader</code>). See <a href="../../configuration/channels/#long-labels">Long labels</a>.</td>
+</tr>
+<tr>
 <td><code>color</code></td>
 <td><code>"white"</code></td>
 <td>The LCD color until Home Assistant sets one.</td>
@@ -3772,7 +3808,8 @@ restart of the daemon the strips show it again. While the broker can't be reache
 <code>select.&lt;ns&gt;_&lt;id&gt;_output</code> (<code>select.&lt;ns&gt;_&lt;id&gt;_input</code>): the choice the strip shows, one option per choice, named by its
 <code>label</code> (or its <code>device</code>; a second choice of the same name gets a number, e.g. <code>Out 2</code>). Choosing one switches to it
 like Select on the control surface; one that isn't there is refused and the select goes back. The select follows the strip,
-also when the default changes elsewhere.</p>
+also when the default changes elsewhere. The options stay the labels, also for a choice with a <code>long_label</code>, so your
+automations keep working; the name of the select starts with the <code>long_label</code> of the channel.</p>
 <h2 id="states-modes-and-slots">States, modes and slots<a class="headerlink" href="#states-modes-and-slots" title="Permanent link">&para;</a></h2>
 <p>With <code>[mqtt]</code>, Home Assistant sees and sets the <a href="../../configuration/slots/#states-and-modes">states and modes</a>:</p>
 <table>
@@ -3805,7 +3842,7 @@ also when the default changes elsewhere.</p>
 </tr>
 <tr>
 <td><code>sensor.&lt;ns&gt;_slot_&lt;n&gt;</code></td>
-<td>What slot n shows (a channel id, <code>app:&lt;name&gt;</code>, <code>person:&lt;name&gt;</code> or <code>none</code>), with <code>label</code>, <code>kind</code>, <code>via</code> and <code>reason</code>.</td>
+<td>What slot n shows (a channel id, <code>app:&lt;name&gt;</code>, <code>person:&lt;name&gt;</code> or <code>none</code>), with <code>label</code>, <code>long_label</code> (the <a href="../../configuration/channels/#long-labels">long label</a> of a channel, else <code>label</code>), <code>kind</code>, <code>via</code> and <code>reason</code>.</td>
 </tr>
 </tbody>
 </table>

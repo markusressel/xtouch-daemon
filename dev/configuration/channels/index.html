@@ -505,6 +505,8 @@
       
         
       
+        
+      
     
     
     
@@ -699,6 +701,33 @@
     
   
   Mumble
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/status-bar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Status bar
 
     
   </span>
@@ -3129,6 +3158,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Labels">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#long-labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Long labels
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3438,6 +3484,11 @@
 <td>The top line of the LCD. <code>apps</code> channels need one.</td>
 </tr>
 <tr>
+<td><code>long_label</code></td>
+<td><code>label</code></td>
+<td>The name of the channel outside the LCD, e.g. <code>"Main output"</code>, in the status bar, the mixer, the editor and Home Assistant: up to 60 characters, any letters. See <a href="#long-labels">Long labels</a>.</td>
+</tr>
+<tr>
 <td><code>color</code></td>
 <td><code>"white"</code></td>
 <td>The LCD backlight: <code>"off"</code>, <code>"red"</code>, <code>"green"</code>, <code>"yellow"</code>, <code>"blue"</code>, <code>"magenta"</code>, <code>"cyan"</code> or <code>"white"</code>. Also <code>"homeassistant"</code>, <code>{ watch = "command" }</code> or <code>{ poll = "command" }</code>: the color comes from Home Assistant or from a program of your own (<a href="../strip/bindings/">Bindings</a>). The backlight is dark while the strip has nothing to control, unless <code>lit_when_idle</code> is on.</td>
@@ -3553,16 +3604,48 @@ the strip (<code>muted</code>, <code>idle</code>, <code>off</code>). Where a row
 </tr>
 </tbody>
 </table>
+<h3 id="long-labels">Long labels<a class="headerlink" href="#long-labels" title="Permanent link">&para;</a></h3>
+<p>Seven characters are often too few: <code>Speaker</code> fits, <code>Speakers</code> doesn't. Where there is more room than on the LCD,
+e.g. in your <a href="../../guides/status-bar/">status bar</a>, <code>long_label</code> gives the full name:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[channel.out]</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"output"</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">long_label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Main output"</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">[[channel.out.choices]]</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Speaker"</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">long_label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Speakers"</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"alsa_output.pci-0000_11_00.4.iec958-stereo"</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="k">[[channel.out.choices]]</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Phones"</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"alsa_output.pci-0000_11_00.4.analog-stereo"</span>
+</span></code></pre></div>
+<p>The long label goes with the label that the LCD shows. While the strip shows <code>Speaker</code>, the long label is
+<code>Speakers</code>. While it shows <code>Phones</code>, a choice without a long label, the long label is <code>Phones</code> too: the long label of
+the channel, <code>Main output</code>, counts only while the LCD shows the channel's own label. Every channel with a <code>label</code> can
+have one, and so can a <a href="devices/#choices">choice</a>, a <a href="devices/#profiles">profile</a> and a
+<a href="../slots/#places">place in a slot</a> that sets <code>label</code>.</p>
+<p>Where the long label shows:</p>
+<ul>
+<li>Your <a href="../../guides/status-bar/">status bar</a> shows the long label that goes with the LCD.</li>
+<li>The <a href="../../guides/mixer/">mixer</a> names a row by the long label of the channel (<code>Main output</code>), and its choices by
+  theirs (<code>Speakers</code>).</li>
+<li>The editor of the GUI names channels and choices by their long labels in its lists; a choice shows its label below
+  it (<code>LCD: Speaker</code>).</li>
+<li>In <a href="../../guides/home-assistant/">Home Assistant</a>, the names of a channel's entities start with its long label,
+  and the sensors of the slots have it as the attribute <code>long_label</code>. The options of the select of a channel with
+  choices stay the labels, so automations that pick a choice keep working.</li>
+</ul>
 <h2 id="volume-range">Volume range<a class="headerlink" href="#volume-range" title="Permanent link">&para;</a></h2>
 <p>The fader and the encoder cover <code>min_volume</code> at the bottom to <code>max_volume</code> at the top (the travel in between is
 mapped <a href="#100-at-the-0-db-mark">below</a>). Without them the range is 0 % to <code>behavior.max_volume</code> (130 % by default).
 For example, speakers that need amplification:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[channel.desk]</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"output"</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"alsa_output.usb-Generic_USB_Audio-00.analog-stereo"</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Desk"</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">min_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[channel.desk]</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"output"</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"alsa_output.usb-Generic_USB_Audio-00.analog-stereo"</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Desk"</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">min_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">max_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span>
 </span></code></pre></div>
 <ul>
 <li>Above 100 % the sound server amplifies the audio in software.</li>
@@ -3706,8 +3789,8 @@ it, and offers no audio from before them, so the daemon can only divide the volu
 (muted, or at 0), there is nothing to show. A hardware mixer, or a mixer program such as a DAW, measures before its
 own fader instead.</p>
 <h2 id="empty-slots">Empty slots<a class="headerlink" href="#empty-slots" title="Permanent link">&para;</a></h2>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[slots]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"game if gaming"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-"</span><span class="p">]</span><span class="w">   </span><span class="c1"># dark while not gaming</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[slots]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"game if gaming"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-"</span><span class="p">]</span><span class="w">   </span><span class="c1"># dark while not gaming</span>
 </span></code></pre></div>
 <p><code>-</code> is a dark strip that does nothing. Its fader stays at the bottom.</p>
 

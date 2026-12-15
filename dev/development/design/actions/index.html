@@ -505,6 +505,8 @@
       
         
       
+        
+      
     
     
     
@@ -699,6 +701,33 @@
     
   
   Mumble
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/status-bar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Status bar
 
     
   </span>
@@ -4410,8 +4439,15 @@ new.</p>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="na">click-left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">xtouch-daemon channel main_output choose --next --only Phones,Buds</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="na">click-right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">xtouch-daemon channel main_output choose Speaker</span>
 </span></code></pre></div>
-<p>In phase 2 <code>exec = xtouch-daemon watch channel main_output --format '{choice}'</code> with <code>tail = true</code> replaces the
-interval.</p>
+<p>In phase 2 <code>exec = xtouch-daemon channel main_output --watch --format '{label}'</code> with <code>tail = true</code> replaces the
+interval. It became an option of <code>channel</code> instead of a command <code>watch</code>: the channel is named once, and <code>--format</code>
+prints one line without <code>--watch</code> too. <code>cli/channels.py</code> (<code>_watch()</code>) keeps the connection without a timeout (the
+daemon sends a snapshot only when something changes), prints the line only when it differs from the last, prints an
+empty line while no daemon runs or the channel isn't there, and connects again every <code>RECONNECT</code> (2 s). The filter is
+in the client, as planned. A snapshot costs about 0.25 ms to decode, measured with music playing: about 10 a second,
+so a watcher takes about 0.25 % of a core. The fields of <code>--format</code> are those of <code>ChannelView</code>, with words where a bar
+needs them (<code>format_fields()</code>: <code>level</code>, <code>muted</code>, <code>boost</code>). The guide is
+<a href="../../../guides/status-bar/">Status bar</a>.</p>
 <h2 id="9-decisions-and-open-questions">9. Decisions and open questions<a class="headerlink" href="#9-decisions-and-open-questions" title="Permanent link">&para;</a></h2>
 <p>Decided for phase 1: the group is <code>channel</code>, with <code>ch</code> as a short name. A subset follows the order of the file. From a
 choice outside the subset, <code>--next --only</code> goes back to the member that was the default last. A request returns when
