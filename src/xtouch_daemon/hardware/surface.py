@@ -16,7 +16,7 @@ from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import Button, Color, Led, RingMode
 from xtouch_daemon.hardware.sleep import Sleep
 from xtouch_daemon.hardware.strip import FADER_REST, FADER_TICK, Strip
-from xtouch_daemon.hardware.touch_watch import TouchWatch
+from xtouch_daemon.hardware.touch_watch import CROWD_WINDOW, STUCK_AFTER, TouchWatch
 from xtouch_daemon.hardware.transport import AlsaPort, Port, SocketPort, Transport
 from xtouch_daemon.simulator.device import SimulatedDevice
 from xtouch_daemon.system.tasks import contained, spawn
@@ -126,7 +126,7 @@ class Surface:
     and connects again whenever it was unplugged or switched off.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0915  # declares the state of the whole device, one attribute after the other
         self,
         device_name: str = DEVICE_NAME,
         proc_asound_cards: Path | None = None,
@@ -144,15 +144,17 @@ class Surface:
         """How the strips light up after a connect and go dark at the end, and how fast (see `steps()`)."""
         self.motion: FaderMotion | None = None
         """How fast the faders glide (`[faders]`); None for the built-in smooth times (see `strip.smooth_time()`)."""
-        self.touchless: frozenset[int] = frozenset()
+        self.touchless_faders: frozenset[int] = frozenset()
+        """The strips (from 0) whose fader is set to have no working touch sensor (`touchless_faders`)."""
+        self.touch_faders: frozenset[int] = frozenset()
+        """The strips (from 0) whose fader is set to have a working touch sensor (`touch_faders`): never marked."""
+        self.auto_touchless = True
+        """Whether the faders the touch watch marks work as touchless (`auto_touchless`)."""
         self.lcd_align: tuple[LcdAlign, LcdAlign] = ("left", "left")
         """Where the top and the bottom line of the LCDs put their text (`[device] lcd_top`, `lcd_bottom`)."""
-        """
-        The strips (from 0) whose fader has no working touch sensor: a move counts as a touch, a pause of
-        TOUCHLESS_LET_GO as letting go.
-        """
-        self.touch_watch = TouchWatch()
-        """The faders a hand moves without a touch: their sensor may be broken (see `broken_touch`)."""
+        self.touch_watch = TouchWatch(self.device_name)
+        """Which touch sensors fail (see `touchless`, `broken_touch`)."""
+        self.touch_watch.on_mark = self._marked
         self.strips = [Strip(self, index) for index in range(protocol.STRIPS)]
         self.sleep = Sleep(self)
         """Whether the strips sleep: dark, with their faders where they are (see `hardware.sleep`)."""
@@ -181,6 +183,16 @@ class Surface:
         """The faders that moved without a touch: where to, and the timer that gives up waiting (TOUCH_GRACE)."""
         self._fingers: dict[int, asyncio.TimerHandle] = {}
         """The touchless faders a finger moves, with the timer that lets go of them (TOUCHLESS_LET_GO)."""
+        self._sensors: dict[int, asyncio.TimerHandle] = {}
+        """
+        The faders whose sensor reports a touch (whether it counts or not), with the timer after which it counts as
+        stuck (STUCK_AFTER without a move).
+        """
+        self._unsensed: dict[int, tuple[int, int, asyncio.TimerHandle]] = {}
+        """
+        The touchless faders a move took without a touch of their sensor: from where, to where, and the timer that tells
+        the touch watch it missed one (TOUCH_GRACE).
+        """
         self._connected_at = -math.inf
         """When the device was connected last (the time of the event loop), see TOUCHLESS_STARTUP."""
         self.on_unknown: Callable[[bytes], None] = lambda message: _LOGGER.debug(
@@ -495,6 +507,7 @@ class Surface:
             self._on_closed()
         self.port = port
         self.device_name = port.name
+        self.touch_watch.device = port.name
         # another device: it gets the startup sequence
         self._shown = False
 
@@ -566,6 +579,12 @@ class Surface:
         for timer in self._fingers.values():
             timer.cancel()
         self._fingers.clear()
+        for timer in self._sensors.values():
+            timer.cancel()
+        self._sensors.clear()
+        for _, _, timer in self._unsensed.values():
+            timer.cancel()
+        self._unsensed.clear()
         self._lit.clear()
         # an interrupted wave of `show` drives no fader any more
         self._waving.clear()
@@ -585,15 +604,18 @@ class Surface:
             if isinstance(event, protocol.HostQuery):
                 continue
             strip = self.front[event.strip]
-            if isinstance(event, protocol.FaderTouched) and event.touched:
-                self.touch_watch.touched(event.strip)
+            self._sense(event)
             match event:
                 case protocol.FaderTouched(strip=index, touched=True) if index in self.touchless:
                     # its sensor is not trusted, it may be stuck on: only moves tell a touch, a release still lets go
                     continue
-                case protocol.FaderMoved(strip=index) if not strip.touched and self._move_is_touch(index):
+                case protocol.FaderMoved(strip=index, value=value) if not strip.touched and self._move_is_touch(index):
                     # no touch sensor: the move is the touch
                     self._fingers[index] = self._let_go_later(index)
+                    if index not in self._sensors and index not in self._unsensed and strip.fader is not None:
+                        # whether its sensor misses it (see `touch_watch`)
+                        timer = asyncio.get_running_loop().call_later(TOUCH_GRACE, self._missed, index)
+                        self._unsensed[index] = (strip.fader, value, timer)
                     self._handle(protocol.FaderTouched(index, True))
                 case protocol.FaderMoved(strip=index) if index in self._fingers:
                     # the finger is still there
@@ -639,6 +661,91 @@ class Surface:
             case _:
                 pass
 
+    def _sense(self, event: protocol.StripEvent) -> None:
+        """What the touch sensor of a fader reports, whether it counts or not: for the touch watch."""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            # outside the event loop (a test that feeds bytes): nothing to time
+            return
+        match event:
+            case protocol.FaderTouched(strip=index, touched=True):
+                if (unsensed := self._unsensed.pop(index, None)) is not None:
+                    # a late touch: it did not miss it
+                    unsensed[2].cancel()
+                if index in self._sensors:
+                    self._sensors[index].cancel()
+                self._sensors[index] = loop.call_later(STUCK_AFTER, self._stuck, index)
+            case protocol.FaderTouched(strip=index, touched=False) if index in self._sensors:
+                self._sensors.pop(index).cancel()
+                if self._learns():
+                    self.touch_watch.observe(index, "worked")
+            case protocol.FaderMoved(strip=index, value=value):
+                if index in self._sensors:
+                    # a finger moves it: the touch is not stuck
+                    self._sensors[index].cancel()
+                    self._sensors[index] = loop.call_later(STUCK_AFTER, self._stuck, index)
+                elif (unsensed := self._unsensed.get(index)) is not None:
+                    self._unsensed[index] = (unsensed[0], value, unsensed[2])
+            case _:
+                pass
+
+    def _learns(self) -> bool:
+        """Whether what the sensors report teaches the touch watch: not from the virtual device, whose are drawn."""
+        return not isinstance(self.port, SocketPort)
+
+    def _stuck(self, index: int) -> None:
+        """A touch stayed STUCK_AFTER without a move: its sensor may stick (see `touch_watch`)."""
+        self._sensors[index] = asyncio.get_running_loop().call_later(STUCK_AFTER, self._stuck, index)
+        # once marked, more of it tells nothing new (and a sensor stuck for hours would write the records on and on)
+        if self._learns() and index not in self.touch_watch.marked:
+            self.touch_watch.observe(index, "stuck")
+
+    def _missed(self, index: int) -> None:
+        """A touchless fader moved, and its sensor reported no touch (see `touch_watch`)."""
+        start, end, _ = self._unsensed.pop(index)
+        if self._learns():
+            self._tell_missed(index, abs(end - start))
+
+    def _tell_missed(self, index: int, travel: int) -> None:
+        loop = asyncio.get_running_loop()
+        self.touch_watch.moved(index, travel, loop.time())
+        # it counts once the moves of other faders at the same time are known
+        loop.call_later(CROWD_WINDOW + 0.01, lambda: self.touch_watch.settle(loop.time()))
+
+    @property
+    def touchless(self) -> frozenset[int]:
+        """
+        The strips (from 0) whose fader counts as without a working touch sensor: a move counts as a touch, a pause of
+        TOUCHLESS_LET_GO as letting go. Those of `touchless_faders`, and those the touch watch marked (with
+        `auto_touchless`, not those of `touch_faders`).
+        """
+        marked = self.touch_watch.marked - self.touch_faders if self.auto_touchless else frozenset()
+        return self.touchless_faders | marked
+
+    @touchless.setter
+    def touchless(self, strips: frozenset[int]) -> None:
+        self.touchless_faders = strips
+
+    def _marked(self, index: int, marked: bool) -> None:
+        """The touch watch marked a fader, or trusts it again."""
+        number = index + 1
+        if index in self.touchless_faders:
+            _LOGGER.info(f"Fader {number} stays without its touch sensor: it is one of `touchless_faders`")
+        elif index in self.touch_faders:
+            _LOGGER.info(f"Fader {number} keeps counting its touches: it is one of `touch_faders`")
+        elif not self.auto_touchless:
+            _LOGGER.info(f"Fader {number} stays as it is: `auto_touchless` is off")
+        elif marked:
+            _LOGGER.info(f"Fader {number} works without its touch sensor now: only its moves count as touches")
+        else:
+            _LOGGER.info(f"Fader {number} counts the touches of its sensor again")
+        strip = self.front[index]
+        if marked and index in self.touchless and strip.touched and index not in self._fingers:
+            # a touch of its sensor, maybe stuck, counts no longer
+            self._handle(protocol.FaderTouched(index, False))
+        self.on_change()
+
     def _move_is_touch(self, index: int) -> bool:
         """Whether a move of the fader without a touch counts as one (see `touchless`)."""
         return index in self.touchless and self._past_startup()
@@ -650,10 +757,10 @@ class Surface:
     @property
     def broken_touch(self) -> frozenset[int]:
         """
-        The strips (from 0) whose fader a hand moved several times without a touch, and that are not `touchless`:
-        their touch sensor seems broken (see `touch_watch`).
+        The strips (from 0) whose touch sensor the touch watch marked, but that are not `touchless`
+        (`auto_touchless` is off, or they are `touch_faders`).
         """
-        return self.touch_watch.suspects - self.touchless
+        return self.touch_watch.marked - self.touchless
 
     def _let_go_later(self, index: int) -> asyncio.TimerHandle:
         return asyncio.get_running_loop().call_later(TOUCHLESS_LET_GO, self._let_go, index)
@@ -667,9 +774,9 @@ class Surface:
         """No touch came: the device moved the fader, which goes back to its value."""
         value, _ = self._unconfirmed.pop(index)
         strip = self.front[index]
-        if strip.fader is not None and self._past_startup():
+        if strip.fader is not None and self._past_startup() and self._learns():
             # or a hand on a fader whose sensor is broken
-            self.touch_watch.moved(index, abs(value - strip.fader), asyncio.get_running_loop().time())
+            self._tell_missed(index, abs(value - strip.fader))
         strip.held = False
         self.on_change()
         _LOGGER.debug(f"Fader {index + 1} moved without a touch: back to its value")

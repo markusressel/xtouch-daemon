@@ -38,6 +38,7 @@ from xtouch_daemon.config.audio_strips import AppsStripConfig
 from xtouch_daemon.config.base import ConfigError
 from xtouch_daemon.config.files import default_config_path, parse_config, read_config
 from xtouch_daemon.config.model import Config
+from xtouch_daemon.daemon import touch_sensors
 from xtouch_daemon.daemon.actions import channel_views
 from xtouch_daemon.daemon.binder import SlotMixer
 from xtouch_daemon.daemon.device_memory import DEVICES_FILE_NAME, DeviceMemory
@@ -47,6 +48,7 @@ from xtouch_daemon.daemon.last_good import LAST_GOOD_FILE_NAME, keep
 from xtouch_daemon.daemon.metrics import readings
 from xtouch_daemon.daemon.rig import Rig
 from xtouch_daemon.daemon.slots import PROCESS_INTERVAL, focused_apps
+from xtouch_daemon.daemon.touch_sensors import TOUCH_SENSORS_FILE_NAME
 from xtouch_daemon.daemon.twin import Twin
 from xtouch_daemon.hardware.protocol import StripEvent
 from xtouch_daemon.hardware.selftest import TestBench, sweep
@@ -388,6 +390,8 @@ class Daemon(Rig):
             commands=commands,
             latency=latencies.of if latencies is not None else lambda node: 0.0,
         )
+        if state_dir is not None:
+            touch_sensors.keep(self.surface.touch_watch, state_dir / TOUCH_SENSORS_FILE_NAME)
         backend.set_hide_streams(config.behavior.hide_streams)
         self.reloads: collections.Counter[bool] = collections.Counter()
         """The reloads of the file, by whether the daemon took it, for the metrics."""

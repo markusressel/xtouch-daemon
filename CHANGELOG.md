@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Broken touch sensors found by themselves.** With `auto_touchless` (on by default), the daemon learns which touch
+  sensors miss touches or stick on, treats those faders like `touchless_faders`, keeps watching them, and remembers
+  it across restarts; the log says each decision and why. `touch_faders` lists faders whose sensor always counts.
+  See [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor). ([#167])
+
 ### Changed
 
 - **Prettier release notes.** Each entry of the changelog starts with a bold lead-in, links its pull request and

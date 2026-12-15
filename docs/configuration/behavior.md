@@ -19,7 +19,9 @@ The [GUI](../guides/gui.md) has them on the page Settings.
 | `name` | `"X-Touch-Ext"` | Part of the name of the sound card of the control surface, as `/proc/asound/cards` lists it. The daemon takes the first card whose id or description contains this text, with the same upper and lower case. In the card line `0 [XTouchExt      ]: USB-Audio - X-Touch-Ext`, the id is `XTouchExt` and the description is `USB-Audio - X-Touch-Ext`. The default fits the X-Touch Extender, so you rarely change it. |
 | `virtual` | `false` | Drive the [virtual device](../getting-started/without-a-device.md) (the control surface drawn in the GUI) instead of the physical control surface (`xtouch-daemon run --virtual-device` does the same for one run). |
 | `touch_required` | `true` | Whether a fader changes a value only while the control surface reports a touch. `false` makes every move count, see [below](#faders-without-a-touch-sensor). |
+| `auto_touchless` | `true` | Whether the daemon finds faders whose touch sensor fails by itself and treats them like `touchless_faders`, see [below](#faders-without-a-touch-sensor). |
 | `touchless_faders` | `[]` | Faders whose touch sensor does not work, numbered from 1 on the left, see [below](#faders-without-a-touch-sensor). |
+| `touch_faders` | `[]` | Faders whose touch sensor works, numbered from 1 on the left: their touches always count, see [below](#faders-without-a-touch-sensor). |
 | `lcd_top` | `"center"` | Where the top line of each LCD puts its text, the label of the strip: `"center"` in the middle, `"left"` at the left edge. |
 | `lcd_bottom` | `"left"` | Where the bottom line puts its text, e.g. the volume: `"left"` or `"center"`. |
 | `startup` | `"sweep"` | How the strips light up after a connect, see [below](#startup-and-shutdown-sequences). |
@@ -114,22 +116,43 @@ sleep_peek = 10        # for 10 seconds after the last touch
 ### Faders without a touch sensor
 
 The daemon changes a value only while you touch the fader (see [Hardware](../reference/hardware.md#motor-faders)),
-because the motor also moves the faders. With a broken touch sensor the daemon never sees a touch, so the motor moves
-the fader back to its value shortly after every move you make. `touchless_faders` lets that fader work without the
-sensor: a move counts as a touch, and half a second without a move counts as letting go. The touch its sensor reports
-counts for nothing, so a sensor that sometimes works, or sticks on, does no harm. When you let go within 2 %
-of the fader's value, it stays where you left it. Its motor still pushes while it moves the fader, because nothing
-tells the control surface about your hand. Count the faders from 1 on
-the left. The GUI has toggles for it under Settings, Extender.
+because the motor also moves the faders. A touch sensor can fail in two ways:
 
-You don't need to find the broken fader yourself. If you move a fader 3 times in a row and the motor moves it back
-each time, the GUI shows a warning above the virtual device. Its button **Use without touch** adds that fader to
-`touchless_faders` and saves the file. [Hardware](../reference/hardware.md#motor-faders) says exactly what counts.
+- It misses your touch. The daemon never sees a touch, so the motor moves the fader back to its value shortly after
+  every move you make.
+- It sticks on. The daemon sees a touch that never ends, so the motor stops following the value: when the volume
+  changes somewhere else, the fader stays where it is.
+
+A fader without a working sensor works without it: a move counts as a touch, and half a second without a move counts
+as letting go. The touch its sensor reports counts for nothing, so a sensor that sticks on does no harm, and a
+release it reports still lets go at once. When you let go within 2 % of the fader's value, the fader stays where you
+left it. Its motor still pushes while it moves the fader, because nothing tells the control surface about your hand.
+
+You don't need to find the broken faders yourself. With `auto_touchless` (on by default), the daemon watches what
+each touch sensor reports. A sensor that misses touches of your hand, or keeps reporting a touch for a long time
+without a move, makes its fader work without the sensor. The daemon keeps watching, so a sensor that works again
+counts again after a few touches. One odd touch decides nothing, so a working sensor keeps its trust when your
+finger rests on a fader for once. The log of the daemon says each time it marks a fader, or trusts it again, and
+why. The daemon remembers this across restarts. [Hardware](../reference/hardware.md#motor-faders) says exactly what
+counts.
+
+Two lists override what the daemon finds. Count the faders from 1 on the left:
+
+- `touchless_faders` lists faders whose sensor is broken: they always work without it.
+- `touch_faders` lists faders whose sensor works: their touches always count.
+
+A fader can't be in both. The GUI has toggles for them under Settings, Extender.
 
 ```toml
 [device]
+auto_touchless = true    # the daemon finds the other broken sensors
 touchless_faders = [1]   # the touch sensor of fader 1 is broken
+touch_faders = [8]       # the touch sensor of fader 8 works, whatever the daemon finds
 ```
+
+With `auto_touchless = false`, the GUI shows a warning above the virtual device when you move a fader 3 times in a
+row and the motor moves it back each time. Its button **Use without touch** adds that fader to `touchless_faders`
+and saves the file.
 
 `touch_required = false` does the same for all faders, with the limits below. Use it also if a working sensor does
 not notice your finger, e.g. when you push the fader from below.

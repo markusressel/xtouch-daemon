@@ -11,7 +11,9 @@
         "name": "X-Touch-Ext",
         "virtual": false,
         "touch_required": true,
+        "auto_touchless": true,
         "touchless_faders": [],
+        "touch_faders": [],
         "lcd_top": "center",
         "lcd_bottom": "left",
         "startup": "sweep",
@@ -1982,15 +1984,32 @@
           "title": "Touch Required",
           "type": "boolean"
         },
+        "auto_touchless": {
+          "default": true,
+          "description": "The daemon finds faders whose touch sensor fails, and they work like `touchless_faders`. It keeps watching, so a\nsensor that works again counts again.",
+          "title": "Auto Touchless",
+          "type": "boolean"
+        },
         "touchless_faders": {
           "default": [],
-          "description": "Faders whose touch sensor is broken, numbered from 1 on the left. A move counts as a touch, half a second\nwithout a move as letting go.",
+          "description": "Faders whose touch sensor is broken, numbered from 1 on the left. A move counts as a touch, half a second\nwithout a move as letting go, whatever `auto_touchless` finds.",
           "items": {
             "maximum": 8,
             "minimum": 1,
             "type": "integer"
           },
           "title": "Touchless Faders",
+          "type": "array"
+        },
+        "touch_faders": {
+          "default": [],
+          "description": "Faders whose touch sensor works, numbered from 1 on the left. Their touches always count, whatever\n`auto_touchless` finds.",
+          "items": {
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Touch Faders",
           "type": "array"
         },
         "lcd_top": {
