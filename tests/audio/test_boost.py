@@ -225,6 +225,31 @@ async def test_a_boost_never_plays_louder_for_a_moment_at_its_start_or_end(
     ]
 
 
+async def test_a_stream_that_does_not_leave_the_boost_is_waited_for_once(
+    bin: Path, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(filters_module, "LEAVE_TIMEOUT", 0.3)
+    monkeypatch.setattr(filters_module, "LEAVE_SETTLE", 0.0)
+    filters = boosts(bin, backend)
+    filters.want({OUT: Wanted(10.0, "Speaker")})
+    await until(lambda: (bin / "pipewire.log").exists())
+    state = boosted()
+    # its end at 90 %, and the state keeps showing the stream on the boost
+    filters.update(replace(state, outputs=(replace(state.outputs[0], volume=90, fraction=0.9),)))
+    waits: list[None] = []
+    until_left = filters._until_left
+
+    async def counted(key: tuple[Direction, str]) -> bool:
+        waits.append(None)
+        return await until_left(key)
+
+    monkeypatch.setattr(filters, "_until_left", counted)
+    await filters.close()
+    # the volume after the wait, and no second wait
+    assert backend.calls[-1] == ("set_device_volume", Direction.OUTPUT, SPEAKER, 132, "raw")
+    assert len(waits) == 1
+
+
 async def test_without_the_plugin_no_boost_runs(
     bin: Path, backend: FakeBackend, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -504,10 +504,11 @@ class Boosts(Filters[Key]):
             except AudioCommandError as e:
                 _LOGGER.warning(f"boost of {name}: #{index} stays on the boost: {e}")
         if volume >= FULL and not device.muted:
-            if moved:
-                # the sound server takes a move before it links the stream to the device (about 30 ms later, measured):
-                # through the boost into the louder device meanwhile, it would play louder
-                await self._until_left(key)
+            # the sound server takes a move before it links the stream to the device (about 30 ms later, measured):
+            # through the boost into the louder device meanwhile, it would play louder
+            if moved and not await self._until_left(key):
+                # waited long enough: no second wait for them (`_left()`)
+                moved = False
             await take_volume()
         return moved
 

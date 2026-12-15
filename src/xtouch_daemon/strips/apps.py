@@ -210,6 +210,7 @@ class AppStrip(VolumeStrip):
         if output is not None:
             return self._through(output, state)
         self._output = None
+        self._arriving.clear()
         streams = {stream.index: stream for stream in self.streams_in(state)}
         group_volume = self.group_volume
         for index, stream in streams.items():
@@ -314,10 +315,10 @@ class AppStrip(VolumeStrip):
         try:
             await self.env.backend.move_stream(stream.index, sink)
         except AudioCommandError:
+            # it stays moving until it tries again, after MOVE_RETRY (`_move_failed()`)
             await self._move_failed(stream)
             raise
-        finally:
-            self._moving.discard(stream.index)
+        self._moving.discard(stream.index)
         self._move_failures.pop(stream.index, None)
         self._arriving.add(stream.index)
 
