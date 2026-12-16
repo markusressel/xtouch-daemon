@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from xtouch_daemon.config.files import Problem
-from xtouch_daemon.gui.domain import sources
+from xtouch_daemon.gui.domain import mapping, sources
 from xtouch_daemon.gui.domain.commands import command_text
 from xtouch_daemon.gui.domain.entities import data_text
 from xtouch_daemon.gui.domain.schema import Kind, Option, chips_of, describe
@@ -19,7 +19,7 @@ from xtouch_daemon.gui.quick.forms.suggestions import NO_SUGGESTIONS, NO_SUGGEST
 
 MATCHED = frozenset({"device", "card", "profile"})
 """The options whose value names something of the sound server, with what it matches under the field."""
-TALL = (Kind.TABLES, Kind.BUTTON, Kind.CLAIM, Kind.BINDING)
+TALL = (Kind.TABLES, Kind.BUTTON, Kind.CLAIM, Kind.BINDING, Kind.MAPPING)
 """The kinds that are a list of entries: their name and reset button are at the top, not beside the middle."""
 
 
@@ -108,6 +108,8 @@ def _shown(spec: RowSpec, kind: Kind, value: Any, shown: Any) -> Any:
         return [dict(table) for table in shown if isinstance(table, Mapping)] if isinstance(shown, list | tuple) else []
     if kind == Kind.DATA:
         return data_text(value)
+    if kind == Kind.MAPPING:
+        return mapping.rows_of(shown)
     if kind == Kind.CHOICE:
         return shown if shown in option.choices else None
     return value

@@ -14,6 +14,7 @@ from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright:
 from PyQt6.QtWidgets import QFileDialog
 
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState
+from xtouch_daemon.gui.domain import mapping
 from xtouch_daemon.gui.domain.commands import command_text
 from xtouch_daemon.gui.domain.entities import data_text, parse_data
 from xtouch_daemon.gui.domain.places import program_text
@@ -161,6 +162,32 @@ class FormContext(QObject):
     def commandText(self, value: Any) -> str:
         """The line of a command (`commands.command_text`): a cell gives a list or a string as written."""
         return command_text(value)
+
+    @pyqtSlot("QVariantList", "QVariantList", result="QVariantList")
+    def mappingSynced(self, draft: list[Any], shown: list[Any]) -> list[Any]:
+        """The rows of names and numbers a field shows (see `mapping.synced`): its draft while it writes the file's."""
+        return mapping.synced(draft, mapping.written(shown))
+
+    @pyqtSlot("QVariantList", result="QVariant")
+    def mappingWritten(self, rows: list[Any]) -> Any:
+        """What the rows of names and numbers write into the file, None for nothing."""
+        return mapping.written(rows)
+
+    @pyqtSlot("QVariantList", result="QVariantList")
+    def mappingDuplicates(self, rows: list[Any]) -> list[bool]:
+        return mapping.duplicates(rows)
+
+    @pyqtSlot("QVariantList", int, str, "QVariant", result="QVariantList")
+    def mappingPut(self, rows: list[Any], index: int, key: str, value: Any) -> list[Any]:
+        return mapping.put(rows, index, key, value)
+
+    @pyqtSlot("QVariantList", float, result="QVariantList")
+    def mappingAdd(self, rows: list[Any], number: float) -> list[Any]:
+        return mapping.added(rows, number)
+
+    @pyqtSlot("QVariantList", int, result="QVariantList")
+    def mappingRemove(self, rows: list[Any], index: int) -> list[Any]:
+        return mapping.removed(rows, index)
 
     @pyqtSlot("QVariantList", "QVariantList", result="QVariantList")
     def tableSynced(self, draft: list[Any], shown: list[Any]) -> list[Any]:

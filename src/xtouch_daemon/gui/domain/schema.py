@@ -53,6 +53,11 @@ class Kind(StrEnum):
     """The path of a file."""
     DATA = "data"
     """A table of data for a service of Home Assistant, typed as an inline table: `{ brightness_pct = 50 }`."""
+    MAPPING = "mapping"
+    """
+    A table of names and numbers (`dict[str, float]`), e.g. the decibels of each output in `[boost]`: a row per name.
+    `minimum` and `maximum` bound the numbers.
+    """
     NUMBERS = "numbers"
     """Some of the whole numbers from `minimum` to `maximum`, e.g. faders."""
     TABLES = "tables"
@@ -256,8 +261,11 @@ def _kind(annotation: Any) -> Kind:
         return Kind.CHOICE
     if annotation == tuple[str, ...] or _listed_words(annotation):
         return Kind.LIST
+    if get_origin(annotation) is dict and _unwrap(get_args(annotation)[1])[0] in (int, float):
+        # names and their numbers, e.g. the boosts by device
+        return Kind.MAPPING
     if annotation == ServiceData or get_origin(annotation) is dict:
-        # a table typed as an inline table of TOML: the data of a service, the boosts by device
+        # a table typed as an inline table of TOML: the data of a service
         return Kind.DATA
     if get_origin(annotation) is tuple and _unwrap(get_args(annotation)[0])[0] is int:
         return Kind.NUMBERS
@@ -290,6 +298,9 @@ def option(name: str, field: FieldInfo) -> Option:
     if kind == Kind.NUMBERS:
         # the bounds of each number
         constraints += _unwrap(get_args(annotation)[0])[1]
+    if kind == Kind.MAPPING:
+        # the bounds of the numbers of the names
+        constraints += _unwrap(get_args(annotation)[1])[1]
     if kind == Kind.LIST and any(constraint is SPLIT_COMMAND for constraint in constraints):
         kind = Kind.COMMAND
     bounds = _bounds(constraints, kind)

@@ -16,6 +16,7 @@ ProgramChoice 1.0 ProgramChoice.qml
 FeedField 1.0 FeedField.qml
 NumbersField 1.0 NumbersField.qml
 TablesField 1.0 TablesField.qml
+MappingField 1.0 MappingField.qml
 TableEntry 1.0 TableEntry.qml
 ButtonField 1.0 ButtonField.qml
 BindingField 1.0 BindingField.qml

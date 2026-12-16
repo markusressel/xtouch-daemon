@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   move its motor, and nothing the daemon sends changes that. The daemon now logs it, and the window "Device" says
   which fader it is until the sensor lets go; Hide hides the message until then. See
   [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor). ([#172])
+- **Boosts as rows in the settings.** The outputs and inputs of `[boost]` are a row each on the page Boost: the
+  name, picked from your outputs or inputs or typed with wildcards, and its decibels. No more typing a table as text.
 
 ## [0.11.0] - 2026-12-15
 
