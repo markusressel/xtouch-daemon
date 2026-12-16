@@ -120,12 +120,15 @@ because the motor also moves the faders. A touch sensor can fail in two ways:
 
 - It misses your touch. The daemon never sees a touch, so the motor moves the fader back to its value shortly after
   every move you make.
-- It sticks on. The daemon sees a touch that never ends, so the motor stops following the value: when the volume
-  changes somewhere else, the fader stays where it is.
+- It sticks on. The control surface itself holds the motor of a touched fader still, so the fader stops following
+  the value: when the volume changes somewhere else, the fader stays where it is. Nothing the daemon sends moves it
+  until the sensor lets go; switching the control surface off and on makes it let go.
 
 A fader without a working sensor works without it: a move counts as a touch, and half a second without a move counts
-as letting go. The touch its sensor reports counts for nothing, so a sensor that sticks on does no harm, and a
-release it reports still lets go at once. When you let go within 2 % of the fader's value, the fader stays where you
+as letting go. The touch its sensor reports counts for nothing, so your moves still change the value while the
+sensor sticks on, and a release it reports still lets go at once. The motor of a fader whose sensor sticks on stays
+still all the same: the daemon logs a warning, and the window "Device" of the [GUI](../guides/gui.md) says which
+fader it is until the sensor lets go or you hide the message. When you let go within 2 % of the fader's value, the fader stays where you
 left it. Its motor still pushes while it moves the fader, because nothing tells the control surface about your hand.
 
 You don't need to find the broken faders yourself. With `auto_touchless` (on by default), the daemon watches what

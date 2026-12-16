@@ -94,6 +94,21 @@ Rectangle {
             }
         }
 
+        BannerReveal {
+            shown: panel.device.stuckNotice.shown
+            bannerName: "stuckBanner"
+            tone: "warn"
+            text: panel.device.stuckNotice.text
+            Layout.fillWidth: true
+            Button {
+                objectName: "stuckHideButton"
+                text: "Hide"
+                icon.source: "image://icon/eye-off-outline"
+                property string tip: "Hides this until the touch ends; a fader that sticks later shows it again"
+                onClicked: panel.device.hideStuckNotice()
+            }
+        }
+
         DrawingStage {
             id: stage
             drawing: panel.device.drawingModel

@@ -397,3 +397,34 @@ def test_faders_that_move_without_a_touch_are_offered_to_use_without_one(
     assert device.document.get(("device", "touchless_faders")) == [3]
     assert not device.document.modified
     assert daemon.reloads
+
+
+def test_a_stuck_touch_shows_until_hidden_and_again_when_another_sticks(
+    make_ui: MakeUi, live_daemon: FakeLiveDaemon, daemon: RecordingInstance
+) -> None:
+    ui = make_ui(live_socket=live_daemon.path, find_daemon=lambda: daemon)
+    ui.wait_until(lambda: bool(live_daemon.clients))
+    live_daemon.send(snapshot(ui, stuck_touch=(7,)))
+    ui.wait_until(lambda: ui.shows("stuckHideButton"))
+    banner = ui.find("stuckBanner")
+    assert banner is not None
+    assert "Fader 7 reports a touch but doesn't move" in banner.property("text")
+
+    # hidden, it stays hidden while the same touch lasts
+    ui.click("stuckHideButton")
+    ui.wait_until(lambda: not ui.shows("stuckHideButton"))
+    live_daemon.send(snapshot(ui, stuck_touch=(7,), sounding=("x",)))
+    ui.wait_until(lambda: ui.app.shell.live.snapshot is not None and ui.app.shell.live.snapshot.sounding == ("x",))
+    assert not ui.shows("stuckHideButton")
+
+    # another fader sticks: it shows again
+    live_daemon.send(snapshot(ui, stuck_touch=(2, 7)))
+    ui.wait_until(lambda: ui.shows("stuckHideButton"))
+    ui.click("stuckHideButton")
+    ui.wait_until(lambda: not ui.shows("stuckHideButton"))
+
+    # the touch ended, and sticks again later: it shows again
+    live_daemon.send(snapshot(ui))
+    ui.wait_until(lambda: ui.app.shell.live.snapshot is not None and not ui.app.shell.live.snapshot.stuck_touch)
+    live_daemon.send(snapshot(ui, stuck_touch=(7,)))
+    ui.wait_until(lambda: ui.shows("stuckHideButton"))

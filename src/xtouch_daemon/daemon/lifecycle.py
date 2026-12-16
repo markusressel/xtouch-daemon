@@ -1345,6 +1345,7 @@ class Daemon(Rig):
                 (participant.name for participant in self.voip.participants if participant.talking),
             ),
             broken_touch=tuple(sorted(index + 1 for index in self.surface.broken_touch)),
+            stuck_touch=tuple(sorted(index + 1 for index in self.surface.stuck_touch)),
             channels=channel_views(self.mixer.channels, self.mixer.kinds, self.boosts.decibels),
             hide_streams=self.config.behavior.hide_streams,
             last_good=self.last_good is not None,

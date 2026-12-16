@@ -491,6 +491,11 @@ class Snapshot:
     The faders (from 1) that a hand moved several times without a touch: their touch sensor seems broken (see
     `hardware.touch_watch`), and the GUI offers to make them `touchless_faders`. Empty from an older daemon.
     """
+    stuck_touch: tuple[int, ...] = ()
+    """
+    The faders (from 1) whose touch sensor reports a touch without a move for a while (see `Surface.stuck_touch`):
+    the X-Touch Extender doesn't move their motor until it lets go. Empty from an older daemon.
+    """
     daemon_code: str | None = None
     """
     The code the daemon runs (`system.code`): its version, in a git checkout with a hash of its source. None until
@@ -724,6 +729,7 @@ PARTS: dict[str, tuple[str, ...]] = {
         "device_plugged",
         "homeassistant",
         "broken_touch",
+        "stuck_touch",
         "daemon_code",
         "file_taken",
         "config_file",
