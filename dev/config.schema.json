@@ -53,6 +53,7 @@
         "meter_point": "pre_fader",
         "meter_smoothing": "dips",
         "meter_fall": 20.0,
+        "meter_dip_hold": 50,
         "mute_led": "on",
         "follow_focus": true,
         "hide_streams": "filters"
@@ -1383,6 +1384,14 @@
           "minimum": 5,
           "title": "Meter Fall",
           "type": "number"
+        },
+        "meter_dip_hold": {
+          "default": 50,
+          "description": "Milliseconds a dip by one LED has to last before the meter shows it. Longer is calmer, shorter follows the music\nmore closely.",
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Meter Dip Hold",
+          "type": "integer"
         },
         "mute_led": {
           "default": "on",

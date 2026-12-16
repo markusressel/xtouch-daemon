@@ -3957,6 +3957,11 @@ sequence <code>show</code> moves the faders at its own pace (<code>startup_show_
 <td>Decibels a second a meter falls with <code>meter_smoothing = "fall"</code>, 5..200. One LED is 5 dB.</td>
 </tr>
 <tr>
+<td><code>meter_dip_hold</code></td>
+<td><code>50</code></td>
+<td>Milliseconds a dip by one LED has to last before the meter shows it, with <code>meter_smoothing = "dips"</code>, 0..500.</td>
+</tr>
+<tr>
 <td><code>mute_led</code></td>
 <td><code>"on"</code></td>
 <td>The <a href="../strip/leds/">LED</a> of Mute while a strip is muted: <code>"on"</code> lights it, <code>"flash"</code> makes it flash, so nothing muted goes unnoticed. A channel, a pool or the entry of one slot may have its own <code>mute_led</code>.</td>
@@ -3997,7 +4002,7 @@ how the meters calm it, for all strips:</p>
 <tbody>
 <tr>
 <td><code>"dips"</code> (the default)</td>
-<td>It rises and falls at once. Only a dip by a single LED waits until it lasts 50 ms. A beat and a pause in the music show at once, and the flicker is gone.</td>
+<td>It rises and falls at once. Only a dip by a single LED waits until it lasts <code>meter_dip_hold</code> milliseconds (50 by default). A beat and a pause in the music show at once, and the flicker is gone. A longer hold is calmer; a shorter one follows the music more closely.</td>
 </tr>
 <tr>
 <td><code>"fall"</code></td>
