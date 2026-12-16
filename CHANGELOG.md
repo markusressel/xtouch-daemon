@@ -30,7 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **"available" instead of "always" in the info bar.** A channel that needs nothing to be there, such as an output
   without `devices`, no longer reads as if its slot always showed it: a candidate above it still wins while its condition
-  holds. `xtouch-daemon why` says "always available". See [GUI](docs/guides/gui.md).
+  holds. `xtouch-daemon why` says "always available". See [GUI](docs/guides/gui.md). ([#178])
 - **"Not set" apart from a chosen value in the settings.** A choice has an entry such as `default: dips` first, which
   leaves the option out of the file; picking `dips` writes it. A switch says `default` beside it while it is not
   set. So choosing "fall" and back to the default leaves nothing to save. See [GUI](docs/guides/gui.md). ([#177])
@@ -1301,3 +1301,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#175]: https://github.com/markusressel/xtouch-daemon/pull/175
 [#176]: https://github.com/markusressel/xtouch-daemon/pull/176
 [#177]: https://github.com/markusressel/xtouch-daemon/pull/177
+[#178]: https://github.com/markusressel/xtouch-daemon/pull/178
