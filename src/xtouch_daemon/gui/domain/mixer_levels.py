@@ -14,12 +14,15 @@ from collections.abc import Callable, Iterable, Mapping
 
 from xtouch_daemon.audio.meter import Capturer, CaptureTarget, Meter
 from xtouch_daemon.audio.model import AudioState, Direction
+from xtouch_daemon.config.values import MeterSmoothing
 from xtouch_daemon.gui.domain.mixer import DaemonView
 
 INTERVAL = 0.05
 """Seconds between two readings of the levels: 20 a second, enough for LEDs that step."""
 FALL = 1
-"""LEDs a meter falls per reading while nothing louder comes: from full to dark in about 0.7 s, as the device."""
+"""LEDs a meter falls per reading without audio: from full to dark in about 0.7 s, as the device lets its LEDs fall."""
+DEFAULT_SMOOTHING: tuple[MeterSmoothing, float, float] = ("dips", 20.0, 0.05)
+"""How the meters keep from flickering without a daemon: the defaults of `behavior`."""
 
 
 APPLICATION = "xtouch-mixer"
@@ -88,6 +91,7 @@ class LevelBank:
         self._clock = clock
         self._audio = AudioState()
         self._meters: dict[str, Meter] = {}
+        self._smoothing = DEFAULT_SMOOTHING
         self._shown: dict[str, int] = {}
         self._closing: set[asyncio.Task[None]] = set()
         """The ends of the meters that stopped: their captures still end their processes."""
@@ -95,6 +99,12 @@ class LevelBank:
     def update(self, audio: AudioState) -> None:
         """The sound server's state: whether targets play and their volumes."""
         self._audio = audio
+
+    def smooth(self, smoothing: tuple[MeterSmoothing, float, float]) -> None:
+        """How every meter keeps from flickering: the daemon's `meter_smoothing`, `meter_fall`, `meter_dip_hold`."""
+        self._smoothing = smoothing
+        for meter in self._meters.values():
+            meter.smooth(*smoothing)
 
     def watch(self, targets: Mapping[str, Iterable[CaptureTarget]]) -> None:
         """Meters these strips (by key) with their targets; the others stop."""
@@ -116,17 +126,21 @@ class LevelBank:
                     capturer=self._capturer,
                     application=APPLICATION,
                 )
+                meter.smooth(*self._smoothing)
                 self._meters[key] = meter
             wanted = frozenset(wanted)
             if meter.targets != wanted:
                 meter.watch(wanted)
 
     def take(self) -> dict[str, int]:
-        """The level of each strip metered, falling by `FALL` LEDs a reading while nothing louder comes."""
+        """
+        The level of each strip metered, as the device shows it: a level at once (the smoothing decides it, as for the
+        device), and without audio falling by `FALL` LEDs a reading.
+        """
         for key, meter in self._meters.items():
             level = meter.take_level()
             before = self._shown.get(key, 0)
-            self._shown[key] = max(level, before - FALL) if level is not None else max(0, before - FALL)
+            self._shown[key] = level if level is not None else max(0, before - FALL)
         return dict(self._shown)
 
     async def run(self, show: Callable[[dict[str, int]], None]) -> None:

@@ -167,3 +167,39 @@ def test_names_and_numbers_are_rows_of_their_own(ui: Ui):
 
     ui.click("mapping_remove_outputs_0")
     assert document.get(("boost", "outputs")) is None
+
+
+def test_a_choice_has_an_entry_that_leaves_it_out_of_the_file(ui: Ui):
+    # not set: the entry "default: dips" is chosen; "fall" and back to it is no change of the file
+    show(ui, "behavior")
+    document = ui.app.editor.document
+    settings(ui).reveal(["behavior", "meter_smoothing"])
+    ui.settle()
+    combo = ui.item("choice_meter_smoothing")
+    assert combo.property("displayText") == "default: dips"
+
+    def pick(item: str) -> None:
+        ui.click("choice_meter_smoothing")
+        ui.wait_until(lambda: ui.shows(item))
+        ui.click(item)
+        ui.settle()
+
+    pick("choice_item_fall")
+    assert document.get(("behavior", "meter_smoothing")) == "fall"
+    pick("choice_item_unset")
+    assert document.get(("behavior", "meter_smoothing")) is None
+    assert not document.modified
+    # "dips" itself is written: it stays when a new version changes the default
+    pick("choice_item_dips")
+    assert document.get(("behavior", "meter_smoothing")) == "dips"
+    ui.settle()
+    assert combo.property("displayText") == "dips"
+
+
+def test_an_unset_switch_says_so(ui: Ui):
+    show(ui, "behavior")
+    settings(ui).reveal(["behavior", "meters"])
+    ui.settle()
+    assert ui.shows("switch_unset_meters")
+    ui.click("switch_meters")
+    assert not ui.shows("switch_unset_meters")

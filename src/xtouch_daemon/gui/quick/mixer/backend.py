@@ -38,7 +38,7 @@ from xtouch_daemon.gui.domain.mixer import (
     volume_text,
 )
 from xtouch_daemon.gui.domain.mixer_holds import StreamHolds, hold_timer
-from xtouch_daemon.gui.domain.mixer_levels import level_targets
+from xtouch_daemon.gui.domain.mixer_levels import DEFAULT_SMOOTHING, level_targets
 from xtouch_daemon.gui.domain.mixer_writes import Change, Control, MixerBackend, act_of, write_of
 from xtouch_daemon.gui.domain.tokens import Size
 from xtouch_daemon.gui.domain.volume import FINE_STEP, PAGE_STEP, STEP, Range
@@ -686,6 +686,7 @@ class Mixer(QObject):
         self.daemon = view
         if self.connection is not None:
             self.connection.hide_streams(view.hide_streams if view is not None else "filters")
+            self.connection.smooth_meters(view.meter_smoothing if view is not None else DEFAULT_SMOOTHING)
         config = view.config if view is not None else None
         if config != self._boost_config:
             # another file, or the same one changed: its boosts (the note under them follows the daemon too)

@@ -82,7 +82,7 @@ whole. The device's meters change 40 times a second; a change of the strips alon
     - `meters`: the level of each meter and when it was set, `[[level, meter_at], ...]` (`MetersChanged`), about
       250 bytes;
     - `part`: one part of the snapshot (`PartChanged`) with its fields by name: `slots` (the slots and `simulated`),
-      `channels` (with `hide_streams`), `sounding`, `voip`, and `daemon` (the rest: the connections, the
+      `channels` (with `hide_streams` and `meter_smoothing`), `sounding`, `voip`, and `daemon` (the rest: the connections, the
       configuration, the preview, the test, Home Assistant, what failed). `PARTS` lists them; a test checks that
       every field of `Snapshot` is in one, so a new field needs a place.
 - **Found by comparing.** The daemon builds the snapshot as for the others (or only its strips, for a meter) and

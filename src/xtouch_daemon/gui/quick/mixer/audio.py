@@ -17,8 +17,8 @@ from xtouch_daemon.audio.backend import AudioCommandError
 from xtouch_daemon.audio.media import MediaPlayers, player_of, process_names
 from xtouch_daemon.audio.meter import Capturer, CaptureTarget
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Stream
-from xtouch_daemon.config.values import HideStreams
-from xtouch_daemon.gui.domain.mixer_levels import LevelBank
+from xtouch_daemon.config.values import HideStreams, MeterSmoothing
+from xtouch_daemon.gui.domain.mixer_levels import DEFAULT_SMOOTHING, LevelBank
 from xtouch_daemon.gui.domain.mixer_writes import Coalescer, MixerBackend, Write
 
 log = logging.getLogger(__name__)
@@ -60,6 +60,7 @@ class MixerAudio(QObject):
         self._bank: LevelBank | None = None
         self._watched: dict[str, frozenset[CaptureTarget]] = {}
         self._hide_streams: HideStreams = "filters"
+        self._smoothing: tuple[MeterSmoothing, float, float] = DEFAULT_SMOOTHING
         self._backend: MixerBackend | None = None
         self._media: MediaPlayers | None = None
         self._thread: threading.Thread | None = None
@@ -116,6 +117,14 @@ class MixerAudio(QObject):
         if (backend := self._backend) is not None:
             backend.set_hide_streams(hide)
 
+    def smooth_meters(self, smoothing: tuple[MeterSmoothing, float, float]) -> None:
+        """The meters keep from flickering as the daemon's do; kept for a later connection."""
+        self._smoothing = smoothing
+        loop, bank = self._loop, self._bank
+        if loop is not None and bank is not None:
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(bank.smooth, smoothing)
+
     def stop(self) -> None:
         loop, task, thread = self._loop, self._task, self._thread
         if loop is not None and task is not None:
@@ -135,6 +144,7 @@ class MixerAudio(QObject):
         self._backend = backend
         self._writes = Coalescer(backend, lambda message: self._emit(self.failed, message))
         self._bank = LevelBank(self._capturer)
+        self._bank.smooth(self._smoothing)
         self._bank.watch(self._watched)
         self._task = asyncio.current_task()
         self._loop = asyncio.get_running_loop()
