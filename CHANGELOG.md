@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-16
+
+Your status bar can show a channel's LCD with `xtouch-daemon channel --watch`, and channels get long labels for places
+with more room. The window "Device" warns about a stuck touch sensor, and the settings tell "not set" apart from a
+chosen value.
+
 ### Added
 
 - **The channel in your status bar.** `xtouch-daemon channel CHANNEL --watch` prints what the channel's LCD shows,
@@ -1147,7 +1153,8 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 - **Balance near the center.** A balance a hair off the center no longer lights only the center LED of the ring.
 - **Volumes above 153 %.** Volumes up to `max_volume` 200 no longer end at 153 %.
 
-[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.11.0...HEAD
+[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.12.0...HEAD
+[0.12.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.12.0
 [0.11.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.11.0
 [0.10.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.10.0
 [0.9.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.9.0
