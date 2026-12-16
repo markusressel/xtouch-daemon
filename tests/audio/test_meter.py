@@ -129,6 +129,16 @@ def test_a_meter_shows_a_dip_by_one_led_only_when_it_lasts():
     assert meter.take_level() == 0
     meter.feed(0.5)
     assert meter.take_level() == 11
+    # a longer hold (`meter_dip_hold`): the same dip waits longer
+    meter.smooth("dips", 20.0, 0.1)
+    meter.feed(0.5)
+    assert meter.take_level() == 11
+    levels = []
+    for _ in range(5):
+        meter.feed(0.3)
+        levels.append(meter.take_level())
+        now += 0.025
+    assert levels == [11, 11, 11, 11, 10]
 
 
 def test_a_meter_falls_slowly_or_shows_every_level_by_its_smoothing():

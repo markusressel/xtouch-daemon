@@ -132,10 +132,10 @@ class Desk:
 
         return Meter(playing, command, gain=gain, capturer=capturer, latency=lambda target: self._latency(target.node))
 
-    def smooth_meters(self, smoothing: MeterSmoothing, fall: float) -> None:
-        """How every meter keeps from flickering (`behavior.meter_smoothing` and `meter_fall`)."""
+    def smooth_meters(self, smoothing: MeterSmoothing, fall: float, dip_hold: float) -> None:
+        """How every meter keeps from flickering (`behavior.meter_smoothing`, `meter_fall`, `meter_dip_hold`)."""
         for meter in self.meters:
-            meter.smooth(smoothing, fall)
+            meter.smooth(smoothing, fall, dip_hold)
 
     def bind(self, strip: int, presenter: Presenter | None, meter_point: MeterPoint = "pre_fader") -> None:
         """

@@ -219,6 +219,11 @@ class BehaviorConfig(WithPresets):
     """How the meters calm the level of music, which jumps up and down by an LED all the time."""
     meter_fall: Annotated[float, Field(ge=5, le=200), ShownWith("meter_smoothing", "fall")] = 20.0
     """Decibels a second a meter falls, with `meter_smoothing = "fall"`. One LED is 5 dB."""
+    meter_dip_hold: Annotated[int, Field(ge=0, le=500), ShownWith("meter_smoothing", "dips")] = 50
+    """
+    Milliseconds a dip by one LED has to last before the meter shows it. Longer is calmer, shorter follows the music
+    more closely.
+    """
     mute_led: Annotated[MuteLed, MUTE_LEDS] = "on"
     """The LED of Mute while a strip is muted: lit, or flashing. A channel, a pool or a place may have its own."""
 
@@ -239,6 +244,10 @@ class BehaviorConfig(WithPresets):
         if self.reset_volume > self.max_volume:
             raise ValueError(f"reset_volume ({self.reset_volume}) is above max_volume ({self.max_volume})")
         return self
+
+    def meter_smoothing_args(self) -> tuple[MeterSmoothing, float, float]:
+        """How the meters keep from flickering, for `Desk.smooth_meters()`: the dip hold in seconds."""
+        return self.meter_smoothing, self.meter_fall, self.meter_dip_hold / 1000
 
 
 class MqttConfig(Model):

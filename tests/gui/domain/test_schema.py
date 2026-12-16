@@ -56,6 +56,7 @@ def test_options_come_from_the_models_with_bounds_defaults_and_help():
         ("meter_point", Kind.CHOICE),
         ("meter_smoothing", Kind.CHOICE),
         ("meter_fall", Kind.NUMBER),
+        ("meter_dip_hold", Kind.INTEGER),
         ("mute_led", Kind.CHOICE),
         ("follow_focus", Kind.SWITCH),
         ("hide_streams", Kind.CHOICE),
