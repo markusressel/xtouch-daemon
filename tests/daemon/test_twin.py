@@ -3,12 +3,18 @@ The virtual twin on its own, without a daemon: its backend, its hands and what i
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Coroutine, Sequence
+import dataclasses
+from collections.abc import AsyncIterator, Callable, Coroutine, Sequence
 from typing import Any
+
+import pytest
 
 from tests.support.waiting import until
 from tests.support.watches import ProgramCommands
+from xtouch_daemon.audio.meter import CaptureTarget
+from xtouch_daemon.audio.model import AudioState, Device, Direction, Stream
 from xtouch_daemon.config.files import parse_config
+from xtouch_daemon.daemon import twin as twin_module
 from xtouch_daemon.daemon.twin import Twin
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.slots.outcomes import Situation
@@ -169,3 +175,45 @@ async def test_a_twin_shows_parts_in_home_assistant_as_offline():
         task.cancel()
         twin.close()
         await twin.wait_closed()
+
+
+async def test_a_twin_of_the_world_now_records_the_real_audio_and_a_simulation_makes_it_up(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    real = AudioState(
+        streams=(Stream(index=42, app="Firefox", binary="firefox", volume=50, muted=False, corked=False),)
+    )
+    twin = Twin(parse_config(CONFIG), HOME, Names(apps=("Firefox",)), real=True, real_state=lambda: real)
+    stand_in = twin.sound.state.streams[0]
+    # the stream of the twin stands for the real one of its application; an output has its real name already
+    assert twin.real_target(CaptureTarget(str(stand_in.index), monitor=False)) == CaptureTarget("42", monitor=False)
+    assert twin.real_target(CaptureTarget("alsa_output.x", monitor=True)) == CaptureTarget("alsa_output.x", True)
+
+    recorded: list[CaptureTarget] = []
+    fed: list[float] = []
+
+    async def record(target: CaptureTarget, feed: Callable[[float], None], *_: object) -> None:
+        recorded.append(target)
+        feed(0.1)
+
+    monkeypatch.setattr(twin_module, "capture", record)
+    await twin._capture(CaptureTarget(str(stand_in.index), monitor=False), fed.append, lambda: True, lambda: 1.0)
+    assert recorded == [CaptureTarget("42", monitor=False)]
+    # recorded after its real volume (50 %: a gain of 0.125), fed as before it: the twin's own volume counts
+    assert fed == [pytest.approx(0.8)]
+    # an input too, by its real volume; the monitor of an output comes before the volume: as it is
+    real = dataclasses.replace(
+        real, inputs=(Device("mic", "Mic", Direction.INPUT, volume=50, muted=False, running=True),)
+    )
+    await twin._capture(CaptureTarget("mic", monitor=False), fed.append, lambda: True, lambda: 1.0)
+    assert fed[-1] == pytest.approx(0.8)
+    await twin._capture(CaptureTarget("alsa_output.x", monitor=True), fed.append, lambda: True, lambda: 1.0)
+    assert fed[-1] == pytest.approx(0.1)
+
+    # the application is gone from reality, or the twin simulates: made up
+    real = AudioState()
+    assert twin.real_target(CaptureTarget(str(stand_in.index), monitor=False)) is None
+    twin.set_situation(HOME, real=False)
+    assert twin.real_target(CaptureTarget("alsa_output.x", monitor=True)) is None
+    twin.close()
+    await twin.wait_closed()

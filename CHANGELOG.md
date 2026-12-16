@@ -26,6 +26,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   name, picked from your outputs or inputs or typed with wildcards, and its decibels. No more typing a table as text.
   ([#175])
 
+### Changed
+
+- **Real audio on the meters of the preview.** A preview of your edits in the GUI (not Simulate) shows the meters
+  of the audio that really plays, so `meter_smoothing` and `meter_dip_hold` look as on the control surface. Simulate
+  still shows a made-up signal. ([#176])
+
 ### Fixed
 
 - **All loudness profiles in the settings.** The page Loudness showed only Music and Movies: Speech and Night were
@@ -1284,3 +1290,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#173]: https://github.com/markusressel/xtouch-daemon/pull/173
 [#174]: https://github.com/markusressel/xtouch-daemon/pull/174
 [#175]: https://github.com/markusressel/xtouch-daemon/pull/175
+[#176]: https://github.com/markusressel/xtouch-daemon/pull/176
