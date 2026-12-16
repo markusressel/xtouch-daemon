@@ -26,6 +26,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   name, picked from your outputs or inputs or typed with wildcards, and its decibels. No more typing a table as text.
   ([#175])
 
+### Fixed
+
+- **All loudness profiles in the settings.** The page Loudness showed only Music and Movies: Speech and Night were
+  missing. It shows all four now. ([#174])
+
 ## [0.11.0] - 2026-12-15
 
 The daemon finds broken touch sensors by itself and stops trusting them, so a stuck sensor no longer holds a fader.
@@ -1277,4 +1282,5 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#171]: https://github.com/markusressel/xtouch-daemon/pull/171
 [#172]: https://github.com/markusressel/xtouch-daemon/pull/172
 [#173]: https://github.com/markusressel/xtouch-daemon/pull/173
+[#174]: https://github.com/markusressel/xtouch-daemon/pull/174
 [#175]: https://github.com/markusressel/xtouch-daemon/pull/175
