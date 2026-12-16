@@ -50,8 +50,10 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
 
 ## Motor faders
 
-- **Touch:** while a finger is on a fader, its motor does not follow outside changes. When the fader is let go, it
-  moves to the strip's current value, usually the one that was set last.
+- **Touch:** while the touch sensor of a fader feels a finger, the X-Touch Extender doesn't drive its motor: it
+  ignores every target. When the fader is let go, it moves to the strip's current value, usually the one that was set
+  last. This is the firmware's own lock, not the daemon's (measured 2026-12-16, firmware V1.22, see
+  [What ends a touch](#what-ends-a-touch)). A sensor that sticks on locks its motor the same way.
 - **What the motor does by itself** (measured 2026-12-10, on a fader with a dead touch sensor and the daemon stopped):
     - A target engages the motor until the fader gets there; then the motor lets go, and a hand moves the fader
       freely. Each new target engages it again.
@@ -60,8 +62,8 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
       where it goes.
     - While the motor drives a fader, the X-Touch Extender reports no positions. A hand that forces the fader against
       the motor is reported, as moves.
-    - Mackie Control has no message that stops a motor. Only the touch sensor lets go of it. A higher touch
-      sensitivity (sysex `0E`) doesn't bring back a dead sensor.
+    - Mackie Control has no message that stops a motor. Only the touch sensor lets go of it, and no message makes
+      the sensor let go (see [What ends a touch](#what-ends-a-touch)).
 - **Only a touched fader sets a value:** the daemon counts a fader move only if the X-Touch Extender also reports a touch. The
   touch report comes late: about 50-100 ms after the first moves of a quick hand. So the daemon holds a move that has
   no touch yet for 0.3 s, and does not drive the motor meanwhile. If a touch comes in that time, the hand made the
@@ -113,6 +115,31 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
 - **Fast moves:** a fader moved by hand sends many positions per second. The daemon sets one volume at a time: while
   the sound server still works on one, newer positions replace each other, and only the latest is set next. So a
   slow sound server doesn't build up a queue.
+
+### What ends a touch
+
+Measured 2026-12-16 on firmware V1.22 (the version query `F0 00 00 66 15 13 F7` answers `V1.22`), with the daemon
+stopped: a finger rested still on fader 8, so its sensor reported a touch and no release. After each message below,
+fader 8 got a new target, 3 s apart, alternating between 20 % and 80 %:
+
+| Message | What happened |
+|---|---|
+| A target alone (3 times) | The motor didn't move. |
+| `0E 07 <v>`, touch sensitivity of fader 8, for v = 0..9 and 127 | Nothing: no release, the motor didn't move. |
+| `0C 00`, then `0C 01` (touchless movable faders) | Nothing. |
+| `09 00` (recalibrate the faders, in Ardour) | Nothing. |
+| `0F 7F` (go offline) | Nothing. |
+| `61` (all faders to the bottom) | Fader 8 stayed. The others were at the bottom already, so this shows nothing about them. |
+| `08 00` (reset, in Ardour), `63` (reset, in Mackie Control) | Nothing. |
+
+The X-Touch Extender answered none of these messages. So while a sensor reports a touch,
+nothing the host sends moves that fader's motor or ends the touch; only the sensor's release does, or switching the
+X-Touch Extender off and on (its faders go to the bottom and come back with the next targets).
+
+**Touch sensitivity (`0E`):** Mackie Control documents `F0 00 00 66 15 0E <fader 0..7, 8 the master> <value> F7`
+(values 0..5, default 3; Ardour allows 0..9). On the X-Touch Extender it changes nothing we could measure with a finger: at 0 and at 5, a
+finger tapping fader 8 gave the same touches and releases, a touch held during the change stayed, and a higher value
+doesn't bring back a dead sensor. The daemon doesn't send it.
 
 ## Fader motion
 
