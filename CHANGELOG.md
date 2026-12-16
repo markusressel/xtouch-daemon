@@ -23,7 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - **All loudness profiles in the settings.** The page Loudness showed only Music and Movies: Speech and Night were
-  missing. It shows all four now.
+  missing. It shows all four now. ([#174])
 
 ## [0.11.0] - 2026-12-15
 
@@ -1275,3 +1275,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#169]: https://github.com/markusressel/xtouch-daemon/pull/169
 [#171]: https://github.com/markusressel/xtouch-daemon/pull/171
 [#172]: https://github.com/markusressel/xtouch-daemon/pull/172
+[#174]: https://github.com/markusressel/xtouch-daemon/pull/174
