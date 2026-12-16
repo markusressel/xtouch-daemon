@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor). ([#172])
 - **Boosts as rows in the settings.** The outputs and inputs of `[boost]` are a row each on the page Boost: the
   name, picked from your outputs or inputs or typed with wildcards, and its decibels. No more typing a table as text.
+  ([#175])
 
 ## [0.11.0] - 2026-12-15
 
@@ -1272,3 +1273,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#169]: https://github.com/markusressel/xtouch-daemon/pull/169
 [#171]: https://github.com/markusressel/xtouch-daemon/pull/171
 [#172]: https://github.com/markusressel/xtouch-daemon/pull/172
+[#175]: https://github.com/markusressel/xtouch-daemon/pull/175
