@@ -468,6 +468,12 @@ value) and a "Learn more" link; a button that sets the option
 back to its default; and its errors next to it, with the messages of `xtouch-daemon check-config`. The problems button
 in the footer lists them all. The mouse wheel never changes a value.
 
+An option that is not set is left out of the file, and its default applies. A new version may change that default,
+so the GUI shows "not set" apart from a value you chose. A choice has an entry for it first, e.g. `default: dips`
+for `meter_smoothing`: picking it leaves the option out, while picking `dips` writes `meter_smoothing = "dips"`,
+which stays when the default changes. A switch says `default` beside it while it is not set. Its reset button leaves
+it out again.
+
 `choices` and `profiles`
 :   A list of entries; the pencil or a double click opens one. Drag ⠿ (or ++ctrl+up++ / ++ctrl+down++) to change the
     order, which is the order Select goes through them. A channel has `choices` or `device` and `profiles`, not both.

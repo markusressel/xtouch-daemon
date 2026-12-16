@@ -80,6 +80,7 @@ def state_of(spec: RowSpec, value: Any, values: Mapping[str, Any], problems: lis
         "matches": _matches(spec, value),
         "helpDefault": option.default_text or (_default_help(spec)),
         "inherited": spec.inherited or "",
+        "unsetText": _unset_entry(spec),
     }
     if kind == Kind.BINDING:
         state.update(_binding_state(spec, value))
@@ -135,6 +136,20 @@ def _placeholder(spec: RowSpec, value: object) -> str:
             return (ph or "") if not value else ""
         case _:
             return ""
+
+
+def _unset_entry(spec: RowSpec) -> str:
+    """
+    For a choice, the entry that leaves the option out of the file, e.g. `default: dips` (what applies then may change
+    with a new version, or comes from elsewhere); for a switch, the word beside it while it is not set. "" for none.
+    """
+    option = spec.option
+    if option.required or option.kind not in (Kind.CHOICE, Kind.SWITCH):
+        return ""
+    if option.kind == Kind.SWITCH:
+        return spec.inherited or "default"
+    applies = spec.placeholder() if spec.placeholder else option.default
+    return unset_text(spec.inherited, applies) or "not set"
 
 
 def _default_help(spec: RowSpec) -> str:

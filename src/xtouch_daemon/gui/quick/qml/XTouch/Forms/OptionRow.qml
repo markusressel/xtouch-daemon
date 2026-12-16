@@ -45,6 +45,8 @@ Item {
         return value === null ? (spec.default === undefined ? null : spec.default) : value
     }
     readonly property string placeholder: info.placeholder ?? ""
+    // the entry of a choice that leaves the option out of the file (`default: dips`), the word beside an unset switch
+    readonly property string unsetText: info.unsetText ?? ""
     readonly property string problems: info.problems ?? ""
     readonly property bool problem: problems !== ""
     readonly property bool tall: spec.tall ?? false

@@ -28,6 +28,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **"Not set" apart from a chosen value in the settings.** A choice has an entry such as `default: dips` first, which
+  leaves the option out of the file; picking `dips` writes it. A switch says `default` beside it while it is not
+  set. So choosing "fall" and back to the default leaves nothing to save. See [GUI](docs/guides/gui.md).
 - **Real audio on the meters of the preview.** A preview of your edits in the GUI (not Simulate) shows the meters
   of the audio that really plays, so `meter_smoothing` and `meter_dip_hold` look as on the control surface. Simulate
   still shows a made-up signal. ([#176])
