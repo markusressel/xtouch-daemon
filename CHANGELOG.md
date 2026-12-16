@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **A warning for a stuck touch sensor.** While a fader reports a touch without moving, the X-Touch Extender doesn't
   move its motor, and nothing the daemon sends changes that. The daemon now logs it, and the window "Device" says
   which fader it is until the sensor lets go; Hide hides the message until then. See
-  [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor).
+  [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor). ([#172])
 
 ## [0.11.0] - 2026-12-15
 
@@ -1269,3 +1269,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#168]: https://github.com/markusressel/xtouch-daemon/pull/168
 [#169]: https://github.com/markusressel/xtouch-daemon/pull/169
 [#171]: https://github.com/markusressel/xtouch-daemon/pull/171
+[#172]: https://github.com/markusressel/xtouch-daemon/pull/172
