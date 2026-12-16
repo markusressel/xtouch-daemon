@@ -129,7 +129,7 @@ check at each effect.
 | `AudioBackend` (the sound server) | `TwinBackend`: an `AudioState` in memory. Commands change it and report it, like the sound server does. |
 | `AudioState` | Made from the situation (`slots/world.py`). The real one is never passed on. |
 | Voice chat provider | `DemoProvider` with the people of the situation. |
-| Meters (`pw-record` per target) | A made-up signal, fed through the same `Meter`, scaled by the gain of the target. |
+| Meters (`pw-record` per target) | A twin of the world as it is now (a preview of edits without Simulate) records the real audio: an output or an input by its node name, a stream of the twin as the real stream of its application (`Twin.real_target`), so `meter_smoothing` looks as on the device. While it simulates, a made-up signal (a slow swell) instead. Either goes through the same `Meter`, scaled by the gain of the target in the twin. |
 | `launch` | A launcher that starts nothing. |
 | MQTT, Home Assistant, media players | None. |
 | `state_dir` (choices, people) | None: no file is read or written. |

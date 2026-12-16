@@ -378,6 +378,8 @@ class Daemon(Rig):
         commands.hass = self.hass
         commands.easyeffects = self.easyeffects
         commands.loudness = self.loudness
+        self.capture_command = capture_command
+        """What records the audio of the meters, also of the twins of the GUI that show the world as it is now."""
         self.devices_seen = DeviceMemory(state_dir / DEVICES_FILE_NAME if state_dir is not None else None)
         """The devices the sound server had, for the suggestions of the GUI (see `daemon.device_memory`)."""
         super().__init__(
@@ -843,7 +845,13 @@ class Daemon(Rig):
         session = self._twins.get(client)
         if session is None:
             twin = Twin(
-                config, situation, self._names(), real=real, commands=SimulatedCommands(self.hass, self.easyeffects)
+                config,
+                situation,
+                self._names(),
+                real=real,
+                commands=SimulatedCommands(self.hass, self.easyeffects),
+                real_state=lambda: self.mixer.state,
+                capture_command=self.capture_command,
             )
             twin.on_change = lambda: self._twin_changed(client)
             task = asyncio.create_task(twin.run(), name="virtual twin")

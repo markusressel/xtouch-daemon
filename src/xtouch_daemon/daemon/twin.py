@@ -3,7 +3,9 @@ The virtual twin (see docs/development/design/previews.md): the strips of a conf
 device of their own. It is built from the parts of the real path (`Surface`, `Desk`, `SlotMixer`, `SlotEngine`, the
 strip controllers) and from a `Config` and the `Names` of what is real right now, and from nothing else: it holds no
 reference to the sound server, the voice chat, Home Assistant or the files of the daemon, so nothing it does reaches
-them. What the GUI draws of it is the mirror of its `Surface`, as for the device.
+them. One thing it reads: a twin of the world as it is now (`real`) records the real audio for its meters, so they move
+as the device's would (see `Twin._capture`); while it simulates, its meters show a made-up signal. What the GUI draws
+of it is the mirror of its `Surface`, as for the device.
 """
 
 import asyncio
@@ -14,7 +16,7 @@ import math
 import time
 from collections.abc import Callable
 
-from xtouch_daemon.audio.meter import CaptureTarget
+from xtouch_daemon.audio.meter import PW_RECORD, CaptureTarget, capture
 from xtouch_daemon.audio.model import AudioState, Device, Direction, Stream
 from xtouch_daemon.config.model import Config
 from xtouch_daemon.config.values import HideStreams
@@ -193,12 +195,17 @@ class Twin(Rig):
         clock: Callable[[], float] = time.monotonic,
         real: bool = False,
         commands: Commands | None = None,
+        real_state: Callable[[], AudioState] | None = None,
+        capture_command: str = PW_RECORD,
     ):
         """
         `real`: the world is the one of now (`world_of_now()`, a preview of edits without Simulate); `situation` gives
         only the mode and the states then. `commands` runs the programs of custom channels (by default
-        `SimulatedCommands`: watches only).
+        `SimulatedCommands`: watches only). `real_state` is what the real sound server shows: with `real`, the meters
+        record its streams and devices (with `capture_command`) instead of a made-up signal.
         """
+        self._real_state = real_state
+        self._capture_command = capture_command
         self.situation = situation
         self.real = real
         self.names = names or Names()
@@ -213,7 +220,7 @@ class Twin(Rig):
             Surface(port=NoPort()),
             self.sound,
             self.people,
-            capturer=pulse,
+            capturer=self._capture,
             clock=clock,
             logger=_LOGGER,
             commands=commands,
@@ -245,8 +252,14 @@ class Twin(Rig):
         """Another situation: a new world, the overrides and the mode picked of the situation (see `real`)."""
         if (situation, real) == (self.situation, self.real):
             return
+        recording = self.real != real
         self.situation, self.real = situation, real
         self._apply_situation()
+        if recording:
+            # the real audio, or the made-up signal: the captures start anew with the other
+            for meter in self.desk.meters:
+                meter.close()
+            self.desk.watch(self.desk.state)
 
     def set_names(self, names: Names) -> None:
         """The real applications and people changed: the stand-ins follow."""
@@ -276,6 +289,58 @@ class Twin(Rig):
         self.sound.set_state(made.audio)
         self.people.set_people(made.people)
         self.wake_slots()
+
+    # -- the meters ---------------------------------------------------------------------------------------------------
+
+    async def _capture(
+        self,
+        target: CaptureTarget,
+        feed: Callable[[float], None],
+        playing: Callable[[], bool],
+        gain: Callable[[], float | None],
+    ) -> None:
+        """The peaks of a target of the twin: of the real audio while it shows the world as it is now, else made up."""
+        real = self.real_target(target)
+        if real is not None:
+            # a stream or an input is recorded after its real volume: before it, so the twin's own volume counts
+            real_gain = self._real_gain(real)
+            unscaled = feed if not real_gain else lambda peak: feed(peak / real_gain)
+            await capture(real, unscaled, playing, self._capture_command)
+        else:
+            await pulse(target, feed, playing, gain)
+
+    def _real_gain(self, target: CaptureTarget) -> float | None:
+        """The real volume (with Mute) a capture of `target` comes after: none for the monitor of an output."""
+        if target.monitor:
+            return None
+        state = self._real_state() if self._real_state is not None else AudioState()
+        stream = next((stream for stream in state.streams if str(stream.index) == target.node), None)
+        if stream is not None:
+            return stream.gain
+        device = next((device for device in state.inputs if device.endpoint == target.node), None)
+        return device.gain if device is not None else None
+
+    def real_target(self, target: CaptureTarget) -> CaptureTarget | None:
+        """
+        What to record for a target of the twin, None for the made-up signal (it simulates, or the application is
+        gone). An output or an input has its real node name already; a stream of the twin is a stand-in, numbered by
+        the twin: the real stream of its application is recorded.
+        """
+        if not self.real or self._real_state is None:
+            return None
+        stand_in = next((stream for stream in self.sound.state.streams if str(stream.index) == target.node), None)
+        if target.monitor or stand_in is None:
+            return target
+        found = next(
+            (
+                stream
+                for stream in self._real_state().streams
+                # a stand-in names its binary only where it differs from the application (`App (binary)`)
+                if stream.app == stand_in.app and stand_in.binary in (stream.binary, stand_in.app)
+            ),
+            None,
+        )
+        return CaptureTarget(str(found.index), monitor=False) if found is not None else None
 
     # -- running ----------------------------------------------------------------------------------------------------
 
