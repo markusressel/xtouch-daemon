@@ -57,7 +57,10 @@ MeterSmoothing = Literal["dips", "fall", "off"]
 """How a meter keeps from flickering, see `METER_SMOOTHINGS`."""
 METER_SMOOTHINGS = Meanings(
     {
-        "dips": "The meter rises and falls at once. Only a dip by one LED waits 50 ms, so the meter doesn't flicker.",
+        "dips": (
+            "The meter rises and falls at once. Only a dip by one LED waits, by `meter_dip_hold`, so the meter "
+            "doesn't flicker."
+        ),
         "fall": "The meter rises at once and falls slowly, by `meter_fall`, like the meters of most audio programs.",
         "off": "The meter shows each level as it comes, 40 times a second. It reacts fastest, and flickers with music.",
     }

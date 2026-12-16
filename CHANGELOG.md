@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   move its motor, and nothing the daemon sends changes that. The daemon now logs it, and the window "Device" says
   which fader it is until the sensor lets go; Hide hides the message until then. See
   [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor). ([#172])
+- **How long a dip waits.** `behavior.meter_dip_hold` sets how many milliseconds a dip by one LED has to last before
+  the meter shows it, with `meter_smoothing = "dips"` (50 by default). See
+  [Meter smoothing](docs/configuration/behavior.md#meter-smoothing).
 
 ## [0.11.0] - 2026-12-15
 

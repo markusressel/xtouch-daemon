@@ -74,7 +74,8 @@ Seconds the audio of a target has to come later to the ear than to the meter bef
 """
 DIP_HOLD = 0.05
 """
-Seconds a level one LED below the shown one has to last before the meter shows it (`smoothing = "dips"`). At 40
+Seconds a level one LED below the shown one has to last before the meter shows it (`smoothing = "dips"`), by
+default (`behavior.meter_dip_hold`). At 40
 levels a second, each the peak of 25 ms, the level of music flickers up and down by one LED from one to the next. A
 rise shows at once, a drop by two LEDs or more too (a pause in the music); only a dip by one waits this long.
 """
@@ -325,6 +326,8 @@ class Meter:
         """How the level keeps from flickering (`behavior.meter_smoothing`, see `smooth()`)."""
         self.fall = 20.0
         """Decibels a second the level falls with `smoothing = "fall"` (`behavior.meter_fall`)."""
+        self.dip_hold = DIP_HOLD
+        """Seconds a dip by one LED waits with `smoothing = "dips"` (`behavior.meter_dip_hold`)."""
         self._gains: dict[CaptureTarget, tuple[float, list[tuple[float, float]]]] = {}
         """For each target: its gain, and the gains before it with when they stop counting (see GAIN_SETTLE)."""
         self._peak: float | None = None
@@ -343,10 +346,13 @@ class Meter:
         self._ending: set[asyncio.Task[None]] = set()
         """Captures that are cancelled and still end their process."""
 
-    def smooth(self, smoothing: MeterSmoothing, fall: float) -> None:
-        """Smooths the level by `smoothing`, falling by `fall` decibels a second with "fall"; from the next level on."""
-        if (smoothing, fall) != (self.smoothing, self.fall):
-            self.smoothing, self.fall = smoothing, fall
+    def smooth(self, smoothing: MeterSmoothing, fall: float, dip_hold: float = DIP_HOLD) -> None:
+        """
+        Smooths the level by `smoothing`, falling by `fall` decibels a second with "fall", a dip by one LED waiting
+        `dip_hold` seconds with "dips"; from the next level on.
+        """
+        if (smoothing, fall, dip_hold) != (self.smoothing, self.fall, self.dip_hold):
+            self.smoothing, self.fall, self.dip_hold = smoothing, fall, dip_hold
             self._shown = self._since = None
 
     @property
@@ -431,7 +437,7 @@ class Meter:
             # a dip by one LED: shown when it lasts
             since = now if since is None else since
             self._since = since
-            return shown if now - since < DIP_HOLD else self._show(level, None)
+            return shown if now - since < self.dip_hold else self._show(level, None)
         if self.smoothing == "fall" and shown is not None and since is not None:
             fallen = math.ceil(shown - self.fall / DB_PER_LED * (now - since))
             if fallen > level:
