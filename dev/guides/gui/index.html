@@ -4481,6 +4481,11 @@ scroll through a long card, the drawing stays in view beside its options.</p>
 value) and a "Learn more" link; a button that sets the option
 back to its default; and its errors next to it, with the messages of <code>xtouch-daemon check-config</code>. The problems button
 in the footer lists them all. The mouse wheel never changes a value.</p>
+<p>An option that is not set is left out of the file, and its default applies. A new version may change that default,
+so the GUI shows "not set" apart from a value you chose. A choice has an entry for it first, e.g. <code>default: dips</code>
+for <code>meter_smoothing</code>: picking it leaves the option out, while picking <code>dips</code> writes <code>meter_smoothing = "dips"</code>,
+which stays when the default changes. A switch says <code>default</code> beside it while it is not set. Its reset button leaves
+it out again.</p>
 <dl>
 <dt><code>choices</code> and <code>profiles</code></dt>
 <dd>A list of entries; the pencil or a double click opens one. Drag ⠿ (or <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-arrow-up">Up</kbd></span> / <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-arrow-down">Down</kbd></span>) to change the

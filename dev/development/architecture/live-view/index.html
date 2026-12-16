@@ -3513,7 +3513,7 @@ whole. The device's meters change 40 times a second; a change of the strips alon
 <li><code>meters</code>: the level of each meter and when it was set, <code>[[level, meter_at], ...]</code> (<code>MetersChanged</code>), about
   250 bytes;</li>
 <li><code>part</code>: one part of the snapshot (<code>PartChanged</code>) with its fields by name: <code>slots</code> (the slots and <code>simulated</code>),
-  <code>channels</code> (with <code>hide_streams</code>), <code>sounding</code>, <code>voip</code>, and <code>daemon</code> (the rest: the connections, the
+  <code>channels</code> (with <code>hide_streams</code> and <code>meter_smoothing</code>), <code>sounding</code>, <code>voip</code>, and <code>daemon</code> (the rest: the connections, the
   configuration, the preview, the test, Home Assistant, what failed). <code>PARTS</code> lists them; a test checks that
   every field of <code>Snapshot</code> is in one, so a new field needs a place.</li>
 </ul>
