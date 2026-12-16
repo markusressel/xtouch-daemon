@@ -33,12 +33,20 @@ _WORDS = {
     "device": "connected",
     "state": "on",
     "hold": "stopped",
-    "always": "always",
+    "always": "available",
 }
 
 
+_TEXTS = {
+    "always": "Always available: shows while no candidate above it holds",
+}
+"""The longer text of a kind whose short word alone would mislead: `always` keeps a channel there, not on its slot."""
+
+
 def reason_text(reason: HoldReason) -> str:
-    """`Brave paused`, `in_call on`, `always`: the reason in two words or so."""
+    """`Brave paused`, `in_call on`, `Always available: ...`: the reason in a few words."""
+    if reason.kind in _TEXTS:
+        return _TEXTS[reason.kind]
     word = _WORDS.get(reason.kind, reason.kind)
     return f"{reason.what} {word}" if reason.what else word
 
