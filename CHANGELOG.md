@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   more room than the 7 characters of the LCD: the status bar, the mixer, the editor, and the entity names and slot
   sensors in Home Assistant, e.g. `Speakers`. The options of the selects stay the labels. See
   [Long labels](docs/configuration/channels/index.md#long-labels). ([#171])
+- **A warning for a stuck touch sensor.** While a fader reports a touch without moving, the X-Touch Extender doesn't
+  move its motor, and nothing the daemon sends changes that. The daemon now logs it, and the window "Device" says
+  which fader it is until the sensor lets go; Hide hides the message until then. See
+  [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor).
 
 ## [0.11.0] - 2026-12-15
 

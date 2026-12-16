@@ -77,7 +77,11 @@ ring (see the table [To the X-Touch Extender](#to-the-device)).
       that time is no miss). A move counts only if it took the fader at least 5 % of its travel away from its
       value. It doesn't count in the first 3 s after a connect, or when 3 or more faders moved within 1 s of each
       other: then the X-Touch Extender moved them, not a hand.
-    - **A stuck touch:** a touch that stays 10 s without a move, and again for each further 10 s.
+    - **A stuck touch:** a touch that stays 10 s without a move, and again for each further 10 s. Its motor follows no
+      value meanwhile, marked or not, so the daemon also logs a warning once, and the window "Device" of the GUI
+      shows which faders it holds until the sensor reports the release (or the control surface goes away). The
+      message has a button Hide: it stays hidden until that touch ends, and shows again for another fader that
+      sticks.
     - **A working touch:** a touch that ends with a release.
 
   Each new observation of a fader weighs 0.9 of what came before it, so older ones fade. A new fader starts as if
@@ -186,8 +190,9 @@ desktop) would jerk along, stopping and starting at each step. So the daemon dri
   place once as its target, so the X-Touch Extender doesn't move it back to an older one, and the motor has nothing
   to push. Further away, it glides to its value as other faders do. While the daemon moves such a fader (its value
   changed elsewhere), its motor pushes against a hand that grips it: nothing tells the X-Touch Extender about the
-  hand. The touch its sensor reports counts for nothing, so a sensor that sticks on doesn't hold the fader; a release
-  still lets go at once. This works for a fader with a flaky sensor too. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
+  hand. The touch its sensor reports counts for nothing, so a sensor that sticks on doesn't keep the daemon from
+  counting its moves; a release still lets go at once. Its motor stays still all the same while the sensor sticks
+  on: that lock is the X-Touch Extender's (see [What ends a touch](#what-ends-a-touch)). This works for a fader with a flaky sensor too. Stopping the daemon waits for that. A last jump of 48 steps (0.3 %) made the motor click as it
   stopped in about a fifth of the moves; with 4 steps it rarely does.
 - **Hands first:** while a finger is on a fader, its motor stays still (see [Motor faders](#motor-faders)).
 - **The startup and shutdown sequence `show`:** the faders rise and fall with the light of their strips, at the pace

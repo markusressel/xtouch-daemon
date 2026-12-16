@@ -20,10 +20,12 @@ from xtouch_daemon.gui.domain.status import (
     DeviceOffer,
     Reason,
     Status,
+    StuckNotice,
     Tone,
     TouchOffer,
     offers_virtual_device,
     play_unavailable,
+    stuck_notice,
     test_unavailable,
     touch_offer,
 )
@@ -124,6 +126,9 @@ class DevicePanel(QObject):
         self.slots_status: Status | None = None
         self.offer: DeviceOffer | None = None
         self.touch: TouchOffer | None = None
+        self.stuck: StuckNotice | None = None
+        self.hidden_stuck: frozenset[int] = frozenset()
+        """The faders (from 1) whose stuck touch the user hid: until it ends, the notice shows only for others."""
         self._mode_text = ""
         self._hand_status: Status | None = None
         self._play_reason: Reason | None = None
@@ -158,6 +163,9 @@ class DevicePanel(QObject):
         self.slots_status = shell.slots_status_text()
         self.offer = shell.device_offer()
         self.touch = touch_offer(snapshot)
+        self.stuck = stuck_notice(snapshot)
+        # a touch that ended and sticks again later shows again
+        self.hidden_stuck &= frozenset(self.stuck.faders if self.stuck is not None else ())
         self._show_mode()
         self.snapshotChanged.emit(snapshot)
 
@@ -436,6 +444,21 @@ class DevicePanel(QObject):
             return {"shown": False, "text": "", "action": ""}
         action = "Use without touch" if len(touch.faders) == 1 else "Use them without touch"
         return {"shown": True, "text": touch.text, "action": action}
+
+    @pyqtProperty("QVariantMap", notify=barChanged)
+    def stuckNotice(self) -> dict[str, str | bool]:  # pyright: ignore[reportRedeclaration]
+        """Faders report a touch that doesn't end: `shown` (not while the user hid it), `text`."""
+        stuck = self.stuck
+        if stuck is None or set(stuck.faders) <= self.hidden_stuck:
+            return {"shown": False, "text": ""}
+        return {"shown": True, "text": stuck.text}
+
+    @pyqtSlot()
+    def hideStuckNotice(self) -> None:
+        """The user read the notice: hidden until the touch of these faders ends, shown again for another fader."""
+        if self.stuck is not None:
+            self.hidden_stuck = frozenset(self.stuck.faders)
+            self.barChanged.emit()
 
     # -- picking and moving strips ---------------------------------------------------------------------------------
 

@@ -188,6 +188,12 @@ class Surface:
         The faders whose sensor reports a touch (whether it counts or not), with the timer after which it counts as
         stuck (STUCK_AFTER without a move).
         """
+        self.stuck_touch: set[int] = set()
+        """
+        The strips (from 0) whose sensor has reported a touch for STUCK_AFTER without a move, until it reports the
+        release. The X-Touch Extender doesn't drive the motor of a touched fader, and nothing the host sends ends the
+        touch (see the hardware reference), so such a fader follows no value until its sensor lets go.
+        """
         self._unsensed: dict[int, tuple[int, int, asyncio.TimerHandle]] = {}
         """
         The touchless faders a move took without a touch of their sensor: from where, to where, and the timer that tells
@@ -582,6 +588,8 @@ class Surface:
         for timer in self._sensors.values():
             timer.cancel()
         self._sensors.clear()
+        # switched off and on, the device starts without the touch
+        self.stuck_touch.clear()
         for _, _, timer in self._unsensed.values():
             timer.cancel()
         self._unsensed.clear()
@@ -680,6 +688,10 @@ class Surface:
                 self._sensors.pop(index).cancel()
                 if self._learns():
                     self.touch_watch.observe(index, "worked")
+                if index in self.stuck_touch:
+                    self.stuck_touch.discard(index)
+                    _LOGGER.info(f"Fader {index + 1}: its touch sensor let go, its motor moves again")
+                    self.on_change()
             case protocol.FaderMoved(strip=index, value=value):
                 if index in self._sensors:
                     # a finger moves it: the touch is not stuck
@@ -697,6 +709,15 @@ class Surface:
     def _stuck(self, index: int) -> None:
         """A touch stayed STUCK_AFTER without a move: its sensor may stick (see `touch_watch`)."""
         self._sensors[index] = asyncio.get_running_loop().call_later(STUCK_AFTER, self._stuck, index)
+        if self._learns() and index not in self.stuck_touch:
+            # the device holds its motor still until the sensor lets go, marked or not
+            self.stuck_touch.add(index)
+            _LOGGER.warning(
+                f"Fader {index + 1}: its touch sensor has reported a touch for {STUCK_AFTER:.0f} s without a move, so "
+                "its motor follows no value until the sensor lets go: switching the control surface off and on does "
+                "that"
+            )
+            self.on_change()
         # once marked, more of it tells nothing new (and a sensor stuck for hours would write the records on and on)
         if self._learns() and index not in self.touch_watch.marked:
             self.touch_watch.observe(index, "stuck")

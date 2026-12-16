@@ -721,10 +721,20 @@ async def test_a_sensor_stuck_on_is_marked_and_lets_go_of_its_fader(
     assert not strip.touched
     assert events == [protocol.FaderTouched(0, True), protocol.FaderTouched(0, False)]
     assert "Fader 1: its touch sensor fails" in caplog.text
+    # the daemon sends the value again, but the device holds the motor of a touched fader still: the touch is stuck
     surface.sent.clear()
     strip.set_fader(0.3)
     await surface.settled()
     assert surface.faders(0)[-1] == protocol.fader_value(0.3)
+    assert surface.stuck_touch == {0}
+    assert caplog.text.count("its motor follows no value") == 1
+    # still stuck after more of it: told once
+    await asyncio.sleep(3.0)
+    assert caplog.text.count("its motor follows no value") == 1
+
+    # the sensor lets go: no longer stuck
+    surface._on_data(bytes([0x90, 0x68, 0x00]))
+    assert surface.stuck_touch == set()
 
     # set to work, it is trusted whatever the watch found
     surface.touch_faders = frozenset({0})

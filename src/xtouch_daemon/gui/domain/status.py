@@ -138,6 +138,30 @@ class TouchOffer:
     """From 1, for `touchless_faders`."""
 
 
+@dataclass(frozen=True)
+class StuckNotice:
+    """Faders whose touch sensor seems stuck on: what the GUI says about them."""
+
+    text: str
+    faders: tuple[int, ...]
+    """From 1: the notice stays hidden for these once the user hid it."""
+
+
+def stuck_notice(snapshot: Snapshot | None) -> StuckNotice | None:
+    """What the GUI says while faders of the device report a touch without a move; None otherwise."""
+    faders = snapshot.stuck_touch if snapshot is not None else ()
+    if not faders:
+        return None
+    if len(faders) == 1:
+        named = f"Fader {faders[0]} reports a touch but doesn't move, so its motor follows no value"
+        motor = "It moves again once its touch sensor lets go"
+    else:
+        listed = ", ".join(str(fader) for fader in faders[:-1])
+        named = f"Faders {listed} and {faders[-1]} report a touch but don't move, so their motors follow no value"
+        motor = "They move again once their touch sensors let go"
+    return StuckNotice(f"{named}. {motor}: switching the control surface off and on does that.", faders)
+
+
 def touch_offer(snapshot: Snapshot | None) -> TouchOffer | None:
     """What the GUI offers while faders of the device seem to have a broken touch sensor; None otherwise."""
     faders = snapshot.broken_touch if snapshot is not None else ()

@@ -143,6 +143,7 @@ _FIELDS: dict[str, Callable[[Any], Any]] = {
     "homeassistant": _optional(lambda value: HomeAssistantState(**value)),
     "sounding": tuple,
     "broken_touch": tuple,
+    "stuck_touch": tuple,
     # a daemon before 0.8.0 tells no channels
     "channels": lambda value: tuple(_channel(channel) for channel in value),
     "last_good": bool,

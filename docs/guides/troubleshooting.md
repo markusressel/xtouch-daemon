@@ -53,6 +53,12 @@ pushes the fader back otherwise. `xtouch-daemon test` (or "Test the device" in t
 you touch the fader; if it does not, the sensor is broken. Until you repair it,
 [`touchless_faders`](../configuration/behavior.md#faders-without-a-touch-sensor) makes the fader work without it.
 
+**A fader doesn't follow when the volume changes elsewhere.** Its touch sensor probably reports a touch that doesn't
+end: the control surface doesn't move the motor of a touched fader, and nothing the daemon sends changes that. After
+10 s the log says `Fader 7: its touch sensor has reported a touch for 10 s without a move`, and the window "Device" of
+the GUI names the fader. Switch the control surface off and on: the sensor starts released. If it happens often, see
+[Faders without a touch sensor](../configuration/behavior.md#faders-without-a-touch-sensor).
+
 **A fader jumps on its first move after the daemon started.** The X-Touch Extender can't report where its faders are, so the
 daemon assumes the bottom. If you moved a fader while the daemon did not run, the first move starts from the old
 position. Nothing is broken. See [Hardware](../reference/hardware.md#motor-faders).
