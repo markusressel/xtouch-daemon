@@ -1,6 +1,6 @@
 """The words of the timers of the holds ("Coming up")."""
 
-from xtouch_daemon.gui.domain.holds import span, timer_words, upcoming
+from xtouch_daemon.gui.domain.holds import chip, reason_text, span, timer_words, upcoming
 from xtouch_daemon.live.messages import HoldReason, HoldView, Pending, SlotsState, SlotView, StateView
 
 
@@ -28,3 +28,10 @@ def test_the_timers_come_soonest_first_in_sentences():
     ]
     assert upcoming(SlotsState("default", None, (), (), {}), 100.0) == []
     assert timer_words(leaving, 100.0) == "leaves in 12 s if nothing changes"
+
+
+def test_a_channel_that_needs_nothing_reads_as_available_not_as_always_shown():
+    always = HoldReason("always", "")
+    assert chip(HoldView("speakers", True, (always,))) == ("pin-outline", "available")
+    assert reason_text(always).startswith("Always available")
+    assert reason_text(HoldReason("playing", "Brave")) == "Brave plays"
