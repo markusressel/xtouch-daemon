@@ -37,7 +37,7 @@ _REASONS = {
     "device": "{} is there",
     "state": "state {}",
     "hold": "{} stopped, and stays a while",
-    "always": "always there",
+    "always": "always available",
 }
 """How `why` says each kind of `HoldReason`."""
 
