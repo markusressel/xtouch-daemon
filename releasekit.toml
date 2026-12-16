@@ -1,0 +1,24 @@
+# Releases and AUR publishing with releasekit (see RELEASING.md).
+
+[project]
+default_branch = "main"
+
+[release]
+version_files = [{ path = "pyproject.toml", pattern = '^version = "(.*)"$' }]
+after_version = [["uv", "lock", "--quiet"]]
+changelog = "CHANGELOG.md"
+workflow = "release.yml"
+notes_command = ["python3", "scripts/release_notes.py", "{version}", "--pull-requests", "{pull_requests}"]
+bump_pkgbuilds = true
+
+# --nodeps: nothing is compiled, and the GUI's xtouch-daemon-bin of the new version isn't installed yet
+
+[[aur.packages]]
+name = "xtouch-daemon-bin"
+dir = "packaging/aur/xtouch-daemon-bin"
+makepkg_flags = ["--noconfirm", "--nodeps"]
+
+[[aur.packages]]
+name = "xtouch-daemon-gui-bin"
+dir = "packaging/aur/xtouch-daemon-gui-bin"
+makepkg_flags = ["--noconfirm", "--nodeps"]

@@ -81,7 +81,7 @@ jobs:
         run: uv run diff-cover .build/coverage/coverage.xml --compare-branch=origin/${{ github.base_ref }} --fail-under=80
       - name: Check the packaging scripts
         if: matrix.part == 'tests'
-        run: for script in packaging/build-release.sh packaging/aur/publish.sh packaging/release.sh; do bash -n "$script"; done
+        run: bash -n packaging/build-release.sh
 
   # the bundle Mumble installs (integrations/mumble); tests/voip/test_mumble_plugin.py tests it in the job above
   mumble-plugin:
