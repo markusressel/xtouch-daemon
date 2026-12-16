@@ -21,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor). ([#172])
 - **How long a dip waits.** `behavior.meter_dip_hold` sets how many milliseconds a dip by one LED has to last before
   the meter shows it, with `meter_smoothing = "dips"` (50 by default). See
-  [Meter smoothing](docs/configuration/behavior.md#meter-smoothing).
+  [Meter smoothing](docs/configuration/behavior.md#meter-smoothing). ([#173])
 
 ## [0.11.0] - 2026-12-15
 
@@ -1273,3 +1273,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#169]: https://github.com/markusressel/xtouch-daemon/pull/169
 [#171]: https://github.com/markusressel/xtouch-daemon/pull/171
 [#172]: https://github.com/markusressel/xtouch-daemon/pull/172
+[#173]: https://github.com/markusressel/xtouch-daemon/pull/173
