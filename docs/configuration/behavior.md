@@ -214,6 +214,7 @@ The GUI's virtual device glides with the same times. A change applies when the d
 | `meters` | `true` | Whether the LED meters show audio levels at all. The `meter` option of a channel turns off a single one. |
 | `meter_smoothing` | `"dips"` | How the meters keep from flickering with music: `"dips"`, `"fall"` or `"off"`. See [Meter smoothing](#meter-smoothing). |
 | `meter_fall` | `20` | Decibels a second a meter falls with `meter_smoothing = "fall"`, 5..200. One LED is 5 dB. |
+| `meter_dip_hold` | `50` | Milliseconds a dip by one LED has to last before the meter shows it, with `meter_smoothing = "dips"`, 0..500. |
 | `mute_led` | `"on"` | The [LED](strip/leds.md) of Mute while a strip is muted: `"on"` lights it, `"flash"` makes it flash, so nothing muted goes unnoticed. A channel, a pool or the entry of one slot may have its own `mute_led`. |
 | `follow_focus` | `true` | The window you switch to brings its application onto a strip, if it plays but waits in its pool without one. See [below](#the-window-in-focus). |
 | `hide_streams` | `"filters"` | The streams that don't count as applications, so no strip and no row of the mixer shows them: `"filters"` leaves out the output of filter chains, `"virtual"` also that of loopbacks and other virtual devices, `"none"` leaves out nothing. See [below](#streams-that-are-not-applications). |
@@ -235,7 +236,7 @@ meter_fall = 30              # 30 dB a second: 6 LEDs
 
 | `meter_smoothing` | What the meter does |
 |---|---|
-| `"dips"` (the default) | It rises and falls at once. Only a dip by a single LED waits until it lasts 50 ms. A beat and a pause in the music show at once, and the flicker is gone. |
+| `"dips"` (the default) | It rises and falls at once. Only a dip by a single LED waits until it lasts `meter_dip_hold` milliseconds (50 by default). A beat and a pause in the music show at once, and the flicker is gone. A longer hold is calmer; a shorter one follows the music more closely. |
 | `"fall"` | It rises at once and falls by `meter_fall` decibels a second, like the meters of most audio programs. It looks calm, but at a slow fall it lags behind a pause in the music. |
 | `"off"` | It shows every level as it comes. It reacts fastest, and flickers. |
 
