@@ -82,7 +82,8 @@ A row has, from the left:
 - **The meter**: the 8 [LEDs](../configuration/strip/leds.md) of a strip of the control surface, stacked from the
   bottom: 4 green, 3 orange, and the red clip LED on top. It shows the level of what you hear from the row, after its
   volume and Mute. The level isn't the volume: a loud song lights orange LEDs even at a volume of 50 %, and the red LED lights only when
-  the sound clips. The loudest LED stays lit for a second.
+  the sound clips. The loudest LED stays lit for a second. While the daemon runs, the meter calms the flicker of
+  music as the control surface does, by [`meter_smoothing`](../configuration/behavior.md#meter-smoothing).
 - **The volume** in percent, and under it in decibels (dB): 0.0 dB at 100 %, −∞ dB at 0 %.
 - **Mute**: the speaker (or microphone) turns red while muted.
 - **Default**, on an output or input: the check turns green while new sound goes there; click it to make it the default.

@@ -23,7 +23,7 @@ from typing import Any
 from xtouch_daemon.audio.loudness import PROFILES, sink_name
 from xtouch_daemon.audio.model import AudioFormat, AudioState, Card, Device, Direction, Stream
 from xtouch_daemon.config.bindings import format_value
-from xtouch_daemon.config.values import HideStreams
+from xtouch_daemon.config.values import HideStreams, MeterSmoothing
 from xtouch_daemon.gui.domain.boost_file import Keys, decibels_of
 from xtouch_daemon.gui.domain.mixer_holds import Held
 from xtouch_daemon.gui.domain.mixer_writes import FOLLOW_DEFAULT
@@ -150,6 +150,8 @@ class DaemonView:
     """The daemon tells the value, meter and buttons of its custom channels and takes them as `Act` (`custom`)."""
     hide_streams: HideStreams = "filters"
     """The streams the daemon takes for no applications (`behavior.hide_streams`): the mixer leaves them out too."""
+    meter_smoothing: tuple[MeterSmoothing, float, float] = ("dips", 20.0, 0.05)
+    """How the daemon's meters keep from flickering (see `Snapshot.meter_smoothing`): the mixer's do the same."""
     config: str = ""
     """The fingerprint of the configuration the daemon runs: a new one is a new `[boost]` for the mixer too."""
     kept: tuple[KeptApp, ...] | None = None
@@ -207,6 +209,7 @@ def daemon_view(snapshot: Snapshot | None) -> DaemonView | None:
         "mix" in features,
         customs="custom" in features,
         hide_streams=snapshot.hide_streams,
+        meter_smoothing=snapshot.meter_smoothing,
         config=snapshot.config,
         kept=snapshot.slots.kept if "kept" in features and snapshot.slots is not None else None,
     )

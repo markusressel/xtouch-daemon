@@ -1356,6 +1356,7 @@ class Daemon(Rig):
             stuck_touch=tuple(sorted(index + 1 for index in self.surface.stuck_touch)),
             channels=channel_views(self.mixer.channels, self.mixer.kinds, self.boosts.decibels),
             hide_streams=self.config.behavior.hide_streams,
+            meter_smoothing=self.config.behavior.meter_smoothing_args(),
             last_good=self.last_good is not None,
             asleep=self.surface.sleep.asleep,
             failing=tuple(

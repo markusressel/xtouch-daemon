@@ -11,7 +11,7 @@ from typing import Any, Literal
 from pydantic import SecretStr
 
 from xtouch_daemon.config.model import Config
-from xtouch_daemon.config.values import HideStreams
+from xtouch_daemon.config.values import HideStreams, MeterSmoothing
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.hardware.protocol import StripEvent
 from xtouch_daemon.hardware.strip import glided, smooth_time
@@ -519,6 +519,11 @@ class Snapshot:
     """The channels of the configuration, in the order of the file; empty from an older daemon."""
     hide_streams: HideStreams = "filters"
     """The streams that are no applications (`behavior.hide_streams`): the mixer hides them too."""
+    meter_smoothing: tuple[MeterSmoothing, float, float] = ("dips", 20.0, 0.05)
+    """
+    How the meters keep from flickering (`behavior.meter_smoothing`, `meter_fall`, `meter_dip_hold` in seconds): the
+    meters of the mixer do the same. The defaults from an older daemon.
+    """
     last_good: bool = False
     """
     Whether the daemon runs the last configuration that loaded, because the file had errors when it started (see
@@ -712,7 +717,7 @@ type Request = DaemonRequest | LogRequest | StartStream
 
 PARTS: dict[str, tuple[str, ...]] = {
     "slots": ("slots", "simulated"),
-    "channels": ("channels", "hide_streams"),
+    "channels": ("channels", "hide_streams", "meter_smoothing"),
     "sounding": ("sounding",),
     "voip": ("voip",),
     "daemon": (

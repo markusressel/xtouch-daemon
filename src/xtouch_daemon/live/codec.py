@@ -144,6 +144,7 @@ _FIELDS: dict[str, Callable[[Any], Any]] = {
     "sounding": tuple,
     "broken_touch": tuple,
     "stuck_touch": tuple,
+    "meter_smoothing": tuple,
     # a daemon before 0.8.0 tells no channels
     "channels": lambda value: tuple(_channel(channel) for channel in value),
     "last_good": bool,

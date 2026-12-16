@@ -83,3 +83,28 @@ async def test_the_strips_in_view_are_captured_and_their_meters_fall_like_the_de
     bank.watch({})
     await bank.close()
     assert captures.feeds == {}
+
+
+async def test_the_meters_keep_from_flickering_as_the_daemon_says():
+    now = 100.0
+    captures = FakeCaptures()
+    bank = LevelBank(captures, clock=lambda: now)
+    bank.update(AUDIO)
+    stream = CaptureTarget("7", monitor=False)
+    bank.watch({"s:7": {stream}})
+    await asyncio.sleep(0)
+
+    # the daemon's "fall" at 20 dB a second: 2 LEDs in half a second, not to the quiet level at once
+    bank.smooth(("fall", 20.0, 0.05))
+    captures.feeds[stream](0.5)
+    assert bank.take()["s:7"] == 11
+    now += 0.5
+    captures.feeds[stream](0.001)
+    assert bank.take()["s:7"] == 9
+    # "off": a drop shows at once, as the device shows each level it gets
+    bank.smooth(("off", 20.0, 0.05))
+    captures.feeds[stream](0.5)
+    assert bank.take()["s:7"] == 11
+    captures.feeds[stream](0.01)
+    assert bank.take()["s:7"] == 4
+    await bank.close()
