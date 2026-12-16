@@ -20,6 +20,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   which fader it is until the sensor lets go; Hide hides the message until then. See
   [Faders without a touch sensor](docs/configuration/behavior.md#faders-without-a-touch-sensor). ([#172])
 
+### Fixed
+
+- **All loudness profiles in the settings.** The page Loudness showed only Music and Movies: Speech and Night were
+  missing. It shows all four now.
+
 ## [0.11.0] - 2026-12-15
 
 The daemon finds broken touch sensors by itself and stops trusting them, so a stuck sensor no longer holds a fader.

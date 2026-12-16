@@ -21,6 +21,13 @@ def test_the_page_lists_its_sections(ui: Ui):
     assert ui.shows("settings_nav_aliases")
 
 
+def test_a_page_shows_every_section_of_its_entry(ui: Ui):
+    # the four profiles of the loudness, one below the other: not only the first two
+    show(ui, "loudness")
+    for profile in ("music", "movies", "speech", "night"):
+        assert ui.find(f"section_loudness.{profile}") is not None
+
+
 def test_typing_into_one_option_is_one_undo_step(ui: Ui):
     show(ui, "behavior")
     ui.focus("field_max_volume")
