@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import ValidationError
 from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
 
+from xtouch_daemon.audio.model import Direction
 from xtouch_daemon.config.model import Config
 from xtouch_daemon.config.sections import HomeAssistantConfig, MqttConfig
 from xtouch_daemon.gui.domain import docs, entities, sources
@@ -185,6 +186,12 @@ class SectionBackend(QObject):
         self.editor = context.editor
         name = section.name
         suggest = {"ignore": lambda: sources.patterns(context.audio())}
+        if name == "boost":
+            # the outputs and inputs there are, and those the daemon remembers, by node name
+            for option_name, direction in (("outputs", Direction.OUTPUT), ("inputs", Direction.INPUT)):
+                suggest[option_name] = lambda direction=direction: sources.devices(
+                    context.audio(), direction, context.known(), context.clock()
+                )
         self._form = Form(
             context,
             [

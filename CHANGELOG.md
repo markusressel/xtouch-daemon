@@ -22,6 +22,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **How long a dip waits.** `behavior.meter_dip_hold` sets how many milliseconds a dip by one LED has to last before
   the meter shows it, with `meter_smoothing = "dips"` (50 by default). See
   [Meter smoothing](docs/configuration/behavior.md#meter-smoothing). ([#173])
+- **Boosts as rows in the settings.** The outputs and inputs of `[boost]` are a row each on the page Boost: the
+  name, picked from your outputs or inputs or typed with wildcards, and its decibels. No more typing a table as text.
+  ([#175])
 
 ### Fixed
 
@@ -1280,3 +1283,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#172]: https://github.com/markusressel/xtouch-daemon/pull/172
 [#173]: https://github.com/markusressel/xtouch-daemon/pull/173
 [#174]: https://github.com/markusressel/xtouch-daemon/pull/174
+[#175]: https://github.com/markusressel/xtouch-daemon/pull/175

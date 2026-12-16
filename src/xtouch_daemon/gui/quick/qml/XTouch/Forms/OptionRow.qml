@@ -60,6 +60,7 @@ Item {
         feed: "FeedField.qml",
         numbers: "NumbersField.qml",
         tables: "TablesField.qml",
+        mapping: "MappingField.qml",
         button: "ButtonField.qml", claim: "ButtonField.qml",
         binding: "BindingField.qml",
     })

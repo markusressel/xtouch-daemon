@@ -149,3 +149,21 @@ def test_the_sections_of_loudness_share_a_page_and_write_their_own_tables(ui: Ui
     ui.type("12")
     assert ui.app.editor.document.get(("loudness", "movies", "max_lift")) == 12
     assert not ui.app.editor.document.has_section("loudness.music")
+
+
+def test_names_and_numbers_are_rows_of_their_own(ui: Ui):
+    # the decibels of each output: a row per name instead of a table typed as text
+    show(ui, "boost")
+    document = ui.app.editor.document
+    ui.click("add_outputs")
+    ui.wait_until(lambda: ui.find("mapping_name_outputs_0") is not None)
+    assert document.get(("boost", "outputs")) is None
+    ui.focus("mapping_name_outputs_0")
+    ui.type("speakers")
+    ui.focus("mapping_number_outputs_0")
+    ui.item("mapping_number_outputs_0").setProperty("text", "")
+    ui.type("6")
+    assert document.get(("boost", "outputs")) == {"speakers": 6}
+
+    ui.click("mapping_remove_outputs_0")
+    assert document.get(("boost", "outputs")) is None
