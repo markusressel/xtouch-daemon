@@ -8,7 +8,8 @@ version_files = [{ path = "pyproject.toml", pattern = '^version = "(.*)"$' }]
 after_version = [["uv", "lock", "--quiet"]]
 changelog = "CHANGELOG.md"
 workflow = "release.yml"
-notes_command = ["python3", "scripts/release_notes.py", "{version}", "--pull-requests", "{pull_requests}"]
+docs_url = "https://markusressel.github.io/xtouch-daemon/{version}/"
+install = "**Install or update:** `yay -Syu xtouch-daemon-bin xtouch-daemon-gui-bin` from the AUR, or the tarballs below ([how](docs/getting-started/install.md))."
 bump_pkgbuilds = true
 
 # --nodeps: nothing is compiled, and the GUI's xtouch-daemon-bin of the new version isn't installed yet
