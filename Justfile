@@ -121,15 +121,18 @@ release-build out="dist":
     packaging/build-release.sh {{out}}
 
 # release step 1: version, uv.lock and changelog of a release, committed and pushed to main once you confirm (RELEASING.md)
-release-prepare version:
+# without a version, releasekit proposes one from [Unreleased] of CHANGELOG.md
+release-prepare version="":
     releasekit release prepare {{version}}
 
-# release step 2: tag, wait for the Release workflow, publish the AUR packages, bump the PKGBUILDs (RELEASING.md)
+# release step 2: the GitHub release with its notes (and so the tag), the Release workflow, the AUR packages, the
+# PKGBUILDs (RELEASING.md)
 release-publish version:
     releasekit release publish {{version}}
 
-# write the text of the GitHub release of a version anew from CHANGELOG.md (asks before it changes the release)
-release-notes version:
+# the release notes of a version from CHANGELOG.md, and replace the text of its GitHub release after you confirm;
+# without a version, a preview of [Unreleased]
+release-notes version="":
     releasekit release notes {{version}}
 
 # pin haad-mqtt-autodiscovery to the commit checked out in ../haad-mqtt-autodiscovery (CI and releases build that one)

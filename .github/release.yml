@@ -1,0 +1,19 @@
+# The categories of GitHub's generated release notes, by the labels of the pull requests. releasekit folds this list
+# away at the end of a release; the text of a release is its section in CHANGELOG.md (see RELEASING.md).
+changelog:
+  categories:
+    - title: ✨ Features and enhancements
+      labels:
+        - enhancement
+    - title: 🐛 Bug fixes
+      labels:
+        - bug
+    - title: ♿ Accessibility
+      labels:
+        - accessibility
+    - title: 📖 Documentation
+      labels:
+        - documentation
+    - title: 🧰 Other changes
+      labels:
+        - "*"

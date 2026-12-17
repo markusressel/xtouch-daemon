@@ -50,12 +50,16 @@ Two recipes do the steps below with releasekit, the maintainer's release tool (c
 [`releasekit.toml`](releasekit.toml)), on Arch Linux with your AUR SSH key and `gh` logged in:
 
 ```shell
+just release-notes           # a preview of the release notes of [Unreleased]
 just release-prepare 0.3.0   # step 1: version, uv.lock, changelog; shows the diff, pushes to main once you confirm
-just release-publish 0.3.0   # steps 3-5: tag, wait for the Release workflow, AUR, PKGBUILDs
+just release-publish 0.3.0   # steps 3-5: GitHub release and tag, Release workflow, AUR, PKGBUILDs
 ```
 
-Look over the changelog section between the two. `release-publish` stops when the Release workflow fails or when
-you answer N to the AUR; run it again to go on from the tag. The steps by hand:
+`just release-prepare` without a version proposes one from the section `[Unreleased]` of the changelog: the major
+version for `### Upgrade notes`, the minor version for `### Added`, else the patch version. Look over the changelog
+section between the two. `release-publish` shows the release notes and, once you confirm, creates the GitHub release
+with them, which creates the tag. It stops when the Release workflow fails or when you answer N to the AUR; run it
+again to go on from the release. The steps by hand:
 
 1. **Set the version** in `pyproject.toml` (`version = "0.2.0"`), run `uv lock`, and give the topmost section of
    [`CHANGELOG.md`](CHANGELOG.md) the version and the date (`## [0.2.0] - 2026-12-01`). The release notes are that
@@ -75,17 +79,13 @@ you answer N to the AUR; run it again to go on from the tag. The steps by hand:
    "$root"/xtouch-daemon-0.2.0-x86_64/usr/bin/xtouch-daemon --help
    ```
 
-3. **Tag and push:**
+3. **Create the GitHub release; this creates the tag.** `releasekit release publish 0.2.0` shows the text (see
+   [Release notes](#release-notes)) and creates the published release of the commit on `main` after you confirm.
 
-   ```shell
-   git tag 0.2.0
-   git push origin main 0.2.0
-   ```
-
-   The Release workflow checks that the tag is the version in `pyproject.toml`, builds the tarballs, test-builds both
-   AUR packages from them in an Arch Linux container, installs them there and runs them, and then creates the GitHub
-   release of the tag with the tarballs, `sha256sums.txt` and its text (see [Release notes](#release-notes)). A release that exists
-   already (e.g. created by hand) gets the tarballs added.
+   The tag starts the Release workflow. It checks that the tag is the version in `pyproject.toml`, builds the
+   tarballs, test-builds both AUR packages from them in an Arch Linux container, installs them there and runs them,
+   and then attaches the tarballs and `sha256sums.txt` to the release. A tag pushed by hand, without a release, gets
+   a release with GitHub's generated notes; replace them with `just release-notes 0.2.0`.
 
    The [Documentation workflow](.github/workflows/docs.yml) publishes the documentation of the tag as its version
    (`/0.2.0/`), moves the alias `latest` to it and makes it the default of the site. `main` is the version `dev`.
@@ -117,21 +117,24 @@ you answer N to the AUR; run it again to go on from the tag. The steps by hand:
 
 ## Release notes
 
-The text of a GitHub release is the section of its version in [`CHANGELOG.md`](CHANGELOG.md), as
-[`scripts/release_notes.py`](scripts/release_notes.py) prepares it:
+The text of a GitHub release is the section of its version in [`CHANGELOG.md`](CHANGELOG.md), as releasekit
+prepares it (`docs_url` and `install` in [`releasekit.toml`](releasekit.toml)):
 
 - an icon before each heading (`### ✨ Added`, `### 🐛 Fixed`, ...);
 - links that work outside the repository: `docs/configuration/behavior.md#meter-smoothing` goes to the page of the
-  documentation of the version, another file of the repository to the file at the tag;
+  documentation of the version, an image to the file at the tag (so it shows in the release), another file of the
+  repository to the file at the tag;
 - the definitions of the references to pull requests (`[#163]`) of the section;
 - a footer: how to install or update, the documentation of the version, the changes since the version before, and
-  GitHub's own list of the pull requests in between, folded away.
+  GitHub's own list of the pull requests in between, folded away (sorted by the labels in
+  [`.github/release.yml`](.github/release.yml)).
 
 How to write the section is in [AGENTS.md](AGENTS.md#writing-the-changelog). To fix the text of a released version,
 fix its section on `main`, then:
 
 ```shell
 just release-notes 0.10.0   # shows the new text and asks before it replaces the one of the release
+just release-notes          # a preview of the text of [Unreleased]
 ```
 
 ## AUR packages

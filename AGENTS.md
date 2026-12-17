@@ -145,8 +145,8 @@ The pages of `docs/` are for someone who meets the project for the first time. T
 ## Writing the changelog
 
 `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); its section of a version is the
-text of the GitHub release (`scripts/release_notes.py` adds icons, links and the list of pull requests). Write it for
-someone who uses the project and decides whether to update:
+text of the GitHub release (releasekit adds icons, links and the list of pull requests; `just release-notes` shows a
+preview of `[Unreleased]`). Write it for someone who uses the project and decides whether to update:
 
 - Each entry starts with a bold lead-in, a short noun phrase in sentence case with a period inside the bold, then one
   to three sentences: what changes for the user, with the option or command in backticks. At most about four lines
@@ -158,8 +158,14 @@ someone who uses the project and decides whether to update:
   (`[#163]: https://github.com/markusressel/xtouch-daemon/pull/163`) sit with the links at the end of the file. The
   number exists only once the pull request does: add it in a commit right after `gh pr create`.
 - Under the heading of a released version, before the first `###`, one to three sentences name its highlights.
-- The headings stay the standard's: `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`,
-  `### Security`, in that order, each at most once per version.
+- The headings stay the standard's, with `### Upgrade notes` first: `### Upgrade notes`, `### Added`, `### Changed`,
+  `### Deprecated`, `### Removed`, `### Fixed`, `### Security`, in that order, each at most once per version
+  (releasekit refuses others). `### Upgrade notes` is for what someone must do after updating (a breaking change); it
+  makes the next version a major one, `### Added` a minor one.
+- An image is optional: for a headline feature that users see, on its own line after the entry, indented like the
+  entry: `  ![The mixer with long labels](docs/assets/releases/0.13.0-long-labels.webp)`. Keep it small (WebP or
+  PNG, under about 300 KB, under `docs/assets/releases/`): it stays in the history. `scripts/screenshot.py` and
+  `scripts/screenshot_mixer.py` make screenshots.
 - The rules of "Writing docs" apply: full sentences, the same words ("the control surface", "an output").
 
 Example:
