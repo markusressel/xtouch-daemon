@@ -46,7 +46,8 @@ commit next to the project.
 
 ## Cutting a release
 
-Two recipes do the steps below, on Arch Linux with your AUR SSH key and `gh` logged in:
+Two recipes do the steps below with releasekit, the maintainer's release tool (configured in
+[`releasekit.toml`](releasekit.toml)), on Arch Linux with your AUR SSH key and `gh` logged in:
 
 ```shell
 just release-prepare 0.3.0   # step 1: version, uv.lock, changelog; shows the diff, pushes to main once you confirm
@@ -96,22 +97,23 @@ you answer N to the AUR; run it again to go on from the tag. The steps by hand:
 4. **Publish the AUR packages** once the workflow has passed. On an Arch Linux machine with your AUR SSH key:
 
    ```shell
-   packaging/aur/publish.sh 0.2.0
+   releasekit aur publish 0.2.0
    ```
 
-   The script updates your AUR clones (`$AUR_DIR/xtouch-daemon-bin` and `$AUR_DIR/xtouch-daemon-gui-bin`, default
-   `AUR_DIR=~/programming/AUR`; missing clones are created), sets `pkgver` and `pkgrel` in temporary copies of the
-   PKGBUILDs, downloads the release tarballs for the checksums (`updpkgsums`), test-builds both packages, generates
-   `.SRCINFO`, shows the diff and pushes after you confirm. Nothing in the clones changes before that. See
-   `packaging/aur/publish.sh --help` for options.
+   It updates your AUR clones (`xtouch-daemon-bin` and `xtouch-daemon-gui-bin` in releasekit's AUR directory; missing
+   clones are created), takes the PKGBUILDs from the tag, sets `pkgver` and `pkgrel`, downloads the release tarballs
+   for the checksums (`updpkgsums`), test-builds both packages in a temporary directory, generates `.SRCINFO`, shows
+   the diff and pushes after you confirm. Answering "no" restores the clones; so does an error.
 
    A packaging-only fix of a released version: raise `pkgrel` in the PKGBUILD of the package in this repository,
-   commit, and run `packaging/aur/publish.sh <version>`. It takes each package's `pkgrel` from here while the
-   PKGBUILD has that version, so only the changed package gets a new release (`--pkgrel N` sets both).
+   commit and push, and run `releasekit aur publish <version> --ref origin/main`. It takes each package's `pkgrel`
+   from there while the PKGBUILD has that version, so only the changed package gets a new release (`--pkgrel N` sets
+   both).
 
 5. **Bump the PKGBUILDs in this repository** to the released version (`pkgver=0.2.0`, `pkgrel=1`), regenerate their
    `.SRCINFO` (`makepkg --printsrcinfo > .SRCINFO` in each directory) and commit, so they show what the AUR has.
-   Their `sha256sums` stay `SKIP`: `publish.sh` fills in the real ones.
+   Their `sha256sums` stay `SKIP`: releasekit fills in the real ones. `just release-publish` does this step too
+   (`bump_pkgbuilds`), and asks before it pushes.
 
 ## Release notes
 
@@ -142,15 +144,15 @@ directly, the next release overwrites them.
 - `xtouch-daemon-gui-bin`: the GUI tarball, `arch=('any')` (it contains no compiled code).
 - There is no `-git` package yet.
 
-Publishing is deliberately manual (`packaging/aur/publish.sh`): an AUR SSH key grants push access to every package of
+Publishing is deliberately manual (`releasekit aur publish`): an AUR SSH key grants push access to every package of
 the account, and a PKGBUILD runs code on users' machines, so the key is not stored in GitHub.
 
 A pull request that changes `packaging/`, `pyproject.toml`, `uv.lock` or the Release workflow runs the workflow too,
 for the version in `pyproject.toml`: it builds the tarballs and builds, installs and runs both AUR packages, but
 creates no release. So does a run by hand (`gh workflow run release.yml --ref <branch>`).
 
-To create the AUR packages the first time, nothing has to be done on the AUR website: the first push of `publish.sh`
-creates them.
+To create the AUR packages the first time, nothing has to be done on the AUR website: the first push of
+`releasekit aur publish` creates them.
 
 ## Testing the packages locally
 

@@ -2,7 +2,7 @@ name: Release
 
 # For a tag X.Y.Z: builds the release tarballs with packaging/build-release.sh, test-builds and installs the AUR
 # packages from them in an Arch Linux container, and attaches the tarballs to the GitHub release of the tag.
-# The AUR packages are published by the maintainer with packaging/aur/publish.sh (see RELEASING.md).
+# The AUR packages are published by the maintainer with releasekit (releasekit.toml, see RELEASING.md).
 # A pull request that changes the packaging, and a run by hand, do the same for the version in pyproject.toml, without
 # the release.
 
@@ -89,8 +89,8 @@ jobs:
         with:
           name: release
           path: dist
-      - name: Check the publish script
-        run: bash -n packaging/aur/publish.sh
+      - name: Check the releasekit config
+        run: python3 -c 'import tomllib; tomllib.load(open("releasekit.toml", "rb"))'
       - name: Build the packages from the tarballs of this run
         shell: bash
         run: |
