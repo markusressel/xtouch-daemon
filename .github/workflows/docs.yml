@@ -2,7 +2,7 @@
 # itself) to the branch gh-pages, which GitHub Pages serves (Settings > Pages > Source: Deploy from a branch,
 # gh-pages, / (root)). main is the version "dev"; a tag X.Y.Z is the version X.Y.Z, also as "latest", which the root
 # of the site redirects to once a release exists (before that: dev). Each run builds only its own version: the others
-# stay as they were built, with the Zensical of their time.
+# stay as they were built, with the Zensical of their time. A pull request that changes the docs only builds them.
 name: Documentation
 
 on:
@@ -11,14 +11,22 @@ on:
       - main
     tags:
       - '*.*.*'
+  # a pull request that changes the docs builds them (strict) without deploying
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'pages/**'
+      - 'zensical.toml'
+      - 'src/xtouch_daemon/gui/quick/images/icon.svg'
+      - '.github/workflows/docs.yml'
 
 permissions:
   contents: write
 
 # one deployment at a time: each one commits to gh-pages
 concurrency:
-  group: docs
-  cancel-in-progress: false
+  group: docs-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   deploy:
@@ -34,26 +42,28 @@ jobs:
       # --strict: a broken link or anchor fails the build (mike builds without it)
       - run: zensical build --clean --strict
       - name: Prepare gh-pages
+        if: github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # the versions deployed so far; none before the first deployment
           git fetch origin gh-pages --depth=1 || true
       - name: Deploy dev
-        if: github.ref_type == 'branch'
+        if: github.event_name == 'push' && github.ref_type == 'branch'
         run: |
           mike deploy --push dev
           if ! mike list latest > /dev/null 2>&1; then
             mike set-default --push dev
           fi
       - name: Deploy the release
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         run: |
           mike deploy --push --update-aliases "$GITHUB_REF_NAME" latest
           mike set-default --push latest
       # GitHub Pages has no redirects: its 404 page forwards an address without a version (or of a version not
       # deployed) to the version the root shows (see pages/404.html)
       - name: Forward addresses without a version
+        if: github.event_name == 'push'
         run: |
           git fetch origin gh-pages --depth=1
           git worktree add --detach "$RUNNER_TEMP/pages" origin/gh-pages
