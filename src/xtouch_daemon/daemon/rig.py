@@ -86,6 +86,7 @@ class Rig:
         """The strips of the device and the hands on them, for every mixer."""
         self.desk.hands_free.append(self.wake_slots)
         self.desk.smooth_meters(*config.behavior.meter_smoothing_args())
+        self.desk.meter_latency = config.behavior.meter_latency
         surface.sleep.on_change = self._sleep_changed
         self.slots = SlotEngine(config, state_dir, clock=clock, logger=logger)
         """The states, the members and what each slot shows."""
@@ -188,6 +189,7 @@ class Rig:
         self._configure_surface(config)
         self.desk.chord = chord_of(config)
         self.desk.smooth_meters(*config.behavior.meter_smoothing_args())
+        self.desk.meter_latency = config.behavior.meter_latency
         self.config = config
         self.slots.reconfigure(config)
         self._replace_mixer()

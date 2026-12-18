@@ -110,6 +110,7 @@ SECTION_OPTIONS: dict[str, dict[str, str]] = {
         "meter_smoothing": "configuration/behavior/#meter-smoothing",
         "meter_fall": "configuration/behavior/#meter-smoothing",
         "meter_dip_hold": "configuration/behavior/#meter-smoothing",
+        "meter_latency": "configuration/channels/#meters",
         "follow_focus": "configuration/behavior/#the-window-in-focus",
         "hide_streams": "configuration/behavior/#streams-that-are-not-applications",
     },

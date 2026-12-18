@@ -32,6 +32,7 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "meter_smoothing": "chart-bell-curve",
         "meter_fall": "trending-down",
         "meter_dip_hold": "timer-sand",
+        "meter_latency": "headphones-bluetooth",
         "follow_focus": "cursor-default-click-outline",
         "hide_streams": "eye-off-outline",
         "mute_led": "volume-off",

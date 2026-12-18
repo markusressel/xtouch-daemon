@@ -215,6 +215,7 @@ The GUI's virtual device glides with the same times. A change applies when the d
 | `meter_smoothing` | `"dips"` | How the meters keep from flickering with music: `"dips"`, `"fall"` or `"off"`. See [Meter smoothing](#meter-smoothing). |
 | `meter_fall` | `20` | Decibels a second a meter falls with `meter_smoothing = "fall"`, 5..200. One LED is 5 dB. |
 | `meter_dip_hold` | `50` | Milliseconds a dip by one LED has to last before the meter shows it, with `meter_smoothing = "dips"`, 0..500. |
+| `meter_latency` | `true` | Whether the meters wait until you hear the sound: on Bluetooth headphones, about a quarter of a second. `false` shows the level as the application plays it. See [Meters](channels/index.md#meters). |
 | `mute_led` | `"on"` | The [LED](strip/leds.md) of Mute while a strip is muted: `"on"` lights it, `"flash"` makes it flash, so nothing muted goes unnoticed. A channel, a pool or the entry of one slot may have its own `mute_led`. |
 | `follow_focus` | `true` | The window you switch to brings its application onto a strip, if it plays but waits in its pool without one. See [below](#the-window-in-focus). |
 | `hide_streams` | `"filters"` | The streams that don't count as applications, so no strip and no row of the mixer shows them: `"filters"` leaves out the output of filter chains, `"virtual"` also that of loopbacks and other virtual devices, `"none"` leaves out nothing. See [below](#streams-that-are-not-applications). |

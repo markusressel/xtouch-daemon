@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Meters without the delay of Bluetooth.** `behavior.meter_latency = false` makes the meters show the level as the
+  application plays it, instead of waiting until you hear it on Bluetooth headphones. See
+  [Meters](docs/configuration/channels/index.md#meters). ([#184])
+
 ## [0.12.0] - 2026-12-16
 
 Your status bar can show a channel's LCD with `xtouch-daemon channel --watch`, and channels get long labels for places
@@ -1309,3 +1315,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#176]: https://github.com/markusressel/xtouch-daemon/pull/176
 [#177]: https://github.com/markusressel/xtouch-daemon/pull/177
 [#178]: https://github.com/markusressel/xtouch-daemon/pull/178
+[#184]: https://github.com/markusressel/xtouch-daemon/pull/184
