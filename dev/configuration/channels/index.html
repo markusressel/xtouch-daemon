@@ -3736,7 +3736,11 @@ single LED: that dip shows only when it lasts 50 ms, so the meter doesn't flicke
 <a href="../behavior/#meter-smoothing"><code>meter_smoothing</code></a> picks another way.</p>
 <p>The meter lights up with what you hear. Bluetooth headphones play the sound about a quarter of a second after the
 application sends it, so the meter of an application or an output that plays on them waits that long too. A browser
-delays its video for the same reason. The meter of an input doesn't wait: it shows what you say, as you say it.</p>
+delays its video for the same reason. The meter of an input doesn't wait: it shows what you say, as you say it.
+To see the level as the application plays it instead, turn this off:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[behavior]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">meter_latency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+</span></code></pre></div>
 <p><code>meter_point</code> says where the level is taken, like the pre-fader and post-fader meters of a hardware mixer.
 <code>"pre_fader"</code> (the default) takes it before the strip's volume, so the meter keeps showing the audio while the
 fader is down. <code>"post_fader"</code> takes it after the volume and Mute: what you hear, dark while muted.</p>
@@ -3789,8 +3793,8 @@ it, and offers no audio from before them, so the daemon can only divide the volu
 (muted, or at 0), there is nothing to show. A hardware mixer, or a mixer program such as a DAW, measures before its
 own fader instead.</p>
 <h2 id="empty-slots">Empty slots<a class="headerlink" href="#empty-slots" title="Permanent link">&para;</a></h2>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[slots]</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"game if gaming"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-"</span><span class="p">]</span><span class="w">   </span><span class="c1"># dark while not gaming</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[slots]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"game if gaming"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-"</span><span class="p">]</span><span class="w">   </span><span class="c1"># dark while not gaming</span>
 </span></code></pre></div>
 <p><code>-</code> is a dark strip that does nothing. Its fader stays at the bottom.</p>
 

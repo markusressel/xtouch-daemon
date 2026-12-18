@@ -3962,6 +3962,11 @@ sequence <code>show</code> moves the faders at its own pace (<code>startup_show_
 <td>Milliseconds a dip by one LED has to last before the meter shows it, with <code>meter_smoothing = "dips"</code>, 0..500.</td>
 </tr>
 <tr>
+<td><code>meter_latency</code></td>
+<td><code>true</code></td>
+<td>Whether the meters wait until you hear the sound: on Bluetooth headphones, about a quarter of a second. <code>false</code> shows the level as the application plays it. See <a href="../channels/#meters">Meters</a>.</td>
+</tr>
+<tr>
 <td><code>mute_led</code></td>
 <td><code>"on"</code></td>
 <td>The <a href="../strip/leds/">LED</a> of Mute while a strip is muted: <code>"on"</code> lights it, <code>"flash"</code> makes it flash, so nothing muted goes unnoticed. A channel, a pool or the entry of one slot may have its own <code>mute_led</code>.</td>
