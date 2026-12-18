@@ -100,6 +100,8 @@ class Desk:
     ):
         """`latency` tells the seconds the audio of a node takes to the ear, for the meters (see `audio.latency`)."""
         self._latency = latency
+        self.meter_latency = True
+        """Whether the meters wait as long as the audio takes to the ear (`behavior.meter_latency`)."""
         self.surface = surface
         self.chord = chord
         self.on_chord = on_chord
@@ -130,7 +132,10 @@ class Desk:
             presenter = self.presenters[strip]
             return presenter.target_gain(target, self.state) if presenter is not None else None
 
-        return Meter(playing, command, gain=gain, capturer=capturer, latency=lambda target: self._latency(target.node))
+        return Meter(playing, command, gain=gain, capturer=capturer, latency=self._target_latency)
+
+    def _target_latency(self, target: CaptureTarget) -> float:
+        return self._latency(target.node) if self.meter_latency else 0.0
 
     def smooth_meters(self, smoothing: MeterSmoothing, fall: float, dip_hold: float) -> None:
         """How every meter keeps from flickering (`behavior.meter_smoothing`, `meter_fall`, `meter_dip_hold`)."""

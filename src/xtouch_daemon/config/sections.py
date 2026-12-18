@@ -224,6 +224,11 @@ class BehaviorConfig(WithPresets):
     Milliseconds a dip by one LED has to last before the meter shows it. Longer is calmer, shorter follows the music
     more closely.
     """
+    meter_latency: bool = True
+    """
+    The meters light up when you hear the sound, not when the application plays it. Bluetooth headphones play it
+    about a quarter of a second later. Off, the meters show the level at once.
+    """
     mute_led: Annotated[MuteLed, MUTE_LEDS] = "on"
     """The LED of Mute while a strip is muted: lit, or flashing. A channel, a pool or a place may have its own."""
 

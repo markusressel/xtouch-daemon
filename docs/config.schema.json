@@ -54,6 +54,7 @@
         "meter_smoothing": "dips",
         "meter_fall": 20.0,
         "meter_dip_hold": 50,
+        "meter_latency": true,
         "mute_led": "on",
         "follow_focus": true,
         "hide_streams": "filters"
@@ -1392,6 +1393,12 @@
           "minimum": 0,
           "title": "Meter Dip Hold",
           "type": "integer"
+        },
+        "meter_latency": {
+          "default": true,
+          "description": "The meters light up when you hear the sound, not when the application plays it. Bluetooth headphones play it\nabout a quarter of a second later. Off, the meters show the level at once.",
+          "title": "Meter Latency",
+          "type": "boolean"
         },
         "mute_led": {
           "default": "on",

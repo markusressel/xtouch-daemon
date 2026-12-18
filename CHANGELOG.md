@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Meters without the delay of Bluetooth.** `behavior.meter_latency = false` makes the meters show the level as the
+  application plays it, instead of waiting until you hear it on Bluetooth headphones. See
+  [Meters](docs/configuration/channels/index.md#meters).
+
 ## [0.12.0] - 2026-12-16
 
 Your status bar can show a channel's LCD with `xtouch-daemon channel --watch`, and channels get long labels for places

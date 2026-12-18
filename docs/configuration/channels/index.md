@@ -228,6 +228,12 @@ single LED: that dip shows only when it lasts 50 ms, so the meter doesn't flicke
 The meter lights up with what you hear. Bluetooth headphones play the sound about a quarter of a second after the
 application sends it, so the meter of an application or an output that plays on them waits that long too. A browser
 delays its video for the same reason. The meter of an input doesn't wait: it shows what you say, as you say it.
+To see the level as the application plays it instead, turn this off:
+
+```toml
+[behavior]
+meter_latency = false
+```
 
 `meter_point` says where the level is taken, like the pre-fader and post-fader meters of a hardware mixer.
 `"pre_fader"` (the default) takes it before the strip's volume, so the meter keeps showing the audio while the

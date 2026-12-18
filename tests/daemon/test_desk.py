@@ -299,3 +299,17 @@ async def test_a_sleeping_strip_captures_nothing(surface: RecordingSurface) -> N
     assert desk.meters[0].targets == {SPEAKER}
     desk.close()
     await desk.wait_closed()
+
+
+@pytest.mark.parametrize(("meter_latency", "waits"), [(True, True), (False, False)])
+def test_the_meters_wait_for_the_latency_unless_it_is_off(
+    surface: RecordingSurface, meter_latency: bool, waits: bool
+) -> None:
+    desk = Desk(surface, latency=lambda node: 0.3)  # Bluetooth headphones
+    desk.meter_latency = meter_latency
+    desk.bind(0, Recorder({SPEAKER}))
+    desk.state = STATE
+
+    desk.meters[0].feed_from(SPEAKER, 0.5)
+
+    assert (desk.meters[0].take_level() is None) == waits
