@@ -6,7 +6,7 @@ import asyncio
 import logging
 import os
 import signal
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Sequence
 from pathlib import Path
 
 import pytest
@@ -17,6 +17,7 @@ from tests.support.hardware import RecordingSurface
 from tests.support.simulator import MemoryPort
 from tests.support.tasks import settle
 from tests.support.waiting import until
+from xtouch_daemon.audio.default_volume import DefaultVolume
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.files import parse_config
 from xtouch_daemon.config.values import FaderMotion, Pace
@@ -38,6 +39,7 @@ from xtouch_daemon.live.messages import (
     WatchLog,
     text_hash,
 )
+from xtouch_daemon.system.tasks import Tasks
 
 
 async def test_the_daemon_runs_until_it_is_stopped_and_leaves_the_surface_dark(
@@ -409,6 +411,31 @@ async def test_the_streams_hidden_change_with_a_reload_and_the_mixer_is_told(
     assert daemon.reload()
     assert backend.hide_streams == "virtual"
     assert daemon.snapshot().hide_streams == "virtual"
+    daemon.mixer.close()
+    await settle()
+
+
+async def test_the_volume_of_new_applications_goes_to_wireplumber_with_a_reload(
+    config_path: Path, surface: RecordingSurface, backend: FakeBackend, notifications: Notifications
+) -> None:
+    runs: list[list[str]] = []
+
+    async def wpctl(argv: Sequence[str]) -> None:
+        runs.append(list(argv))
+
+    daemon = Daemon(
+        parse_config(config_path.read_text()),
+        backend,
+        surface,
+        config_path,
+        capture_command=QUIET,
+        default_volume=DefaultVolume(Tasks(), wpctl),
+    )
+    config_path.write_text("[behavior]\nnew_app_volume = 50\n" + SPEAKER)
+    assert daemon.reload()
+    await settle()
+
+    assert [run[-1] for run in runs] == ["0.125000"]
     daemon.mixer.close()
     await settle()
 

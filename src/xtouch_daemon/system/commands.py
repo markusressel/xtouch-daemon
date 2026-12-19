@@ -132,6 +132,11 @@ class SimulatedCommands(Commands):
         pass
 
 
+async def run_program(argv: Sequence[str], limit: float = RUN_TIMEOUT) -> None:
+    """Runs a program of the daemon itself to its end; CommandError if it can't start, fails, or takes too long."""
+    await _run(argv, limit, output=False)
+
+
 async def _run(argv: Sequence[str], limit: float, output: bool) -> bytes:
     """Runs a program to its end, and returns what it printed if `output`; see `Commands.run()`."""
     try:

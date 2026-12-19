@@ -52,6 +52,7 @@ def test_options_come_from_the_models_with_bounds_defaults_and_help():
         ("unity_at", Kind.INTEGER),
         ("encoder_step", Kind.INTEGER),
         ("reset_volume", Kind.INTEGER),
+        ("new_app_volume", Kind.INTEGER),
         ("meters", Kind.SWITCH),
         ("meter_point", Kind.CHOICE),
         ("meter_smoothing", Kind.CHOICE),

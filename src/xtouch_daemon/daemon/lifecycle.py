@@ -28,6 +28,7 @@ from xtouch_daemon import __version__
 from xtouch_daemon.audio import boost, filters, reconcile
 from xtouch_daemon.audio.backend import AudioBackend
 from xtouch_daemon.audio.boost import Boosts
+from xtouch_daemon.audio.default_volume import DefaultVolume
 from xtouch_daemon.audio.latency import Latencies
 from xtouch_daemon.audio.loudness import LOUDNESS_FILE_NAME, LoudnessFilters, Wanted, leveling
 from xtouch_daemon.audio.media import MediaPlayers
@@ -251,6 +252,7 @@ class Daemon(Rig):
         boosts: Boosts | None = None,
         last_good: str | None = None,
         latencies: Latencies | None = None,
+        default_volume: DefaultVolume | None = None,
     ):
         """
         `bridge` is by default the one of the [mqtt] section, if there is one. `capture_command` is what the meters
@@ -312,6 +314,8 @@ class Daemon(Rig):
         """What the daemon does in the background and that ends (e.g. the availability on MQTT)."""
         self._closing = Tasks()
         """The twins that ended and are stopping (see `_close_twin()`): the shutdown waits for them, uncancelled."""
+        self.default_volume = default_volume if default_volume is not None else DefaultVolume(self._tasks)
+        """WirePlumber's volume of applications that play for the first time (`behavior.new_app_volume`)."""
         self.heartbeat = Heartbeat(systemd.watchdog_seconds())
         """Tells systemd that the event loop runs, and measures its lag (see `daemon.heartbeat`)."""
         self.code: str | None = None
@@ -529,6 +533,7 @@ class Daemon(Rig):
         self.file_config = config
         self.file_taken = _hash_of(text)
         self.file_rejected = None
+        self._want_default_volume()
         if self.last_good is not None:
             _LOGGER.info("The configuration file loads again: it replaces the last good configuration")
             self.last_good = None
@@ -574,6 +579,13 @@ class Daemon(Rig):
         self._connect_hass()
         self.metrics.configure(config.metrics)
         self._changed()
+
+    def _want_default_volume(self) -> None:
+        """
+        The volume of new applications of the file's configuration, not of a preview: WirePlumber saves it, and would
+        keep the one of a preview after it ended.
+        """
+        self.default_volume.want(self.file_config.behavior.new_app_volume)
 
     def _want_loudness(self) -> None:
         """Runs a loudness filter for each channel with `loudness`, and none for the others."""
@@ -1133,6 +1145,7 @@ class Daemon(Rig):
         if self.bridge is not None:
             supervise("mqtt", self.bridge.run)
         self._want_loudness()
+        self._want_default_volume()
         self._start_mixer()
         self._connect_hass()
         self._start_voip()

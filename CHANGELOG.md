@@ -11,6 +11,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Meters without the delay of Bluetooth.** `behavior.meter_latency = false` makes the meters show the level as the
   application plays it, instead of waiting until you hear it on Bluetooth headphones. See
   [Meters](docs/configuration/channels/index.md#meters). ([#184])
+- **The volume of new applications.** `behavior.new_app_volume` sets the volume of an application that plays for the
+  first time, e.g. `50` for a game you start for the first time. Applications with a saved volume keep it. See
+  [The volume of new applications](docs/configuration/behavior.md#the-volume-of-new-applications).
+
+### Fixed
+
+- **A new game no longer starts at 0 %.** On its first start, a game could end up at 0 % on its strip, and
+  WirePlumber then saved that 0 for the game. If that happened to you, move the game's fader up once.
 
 ## [0.12.0] - 2026-12-16
 
