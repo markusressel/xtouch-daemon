@@ -257,6 +257,15 @@ async def test_the_loudness_filters_are_neither_outputs_nor_streams_of_applicati
     assert state.filters[0].sink == pulse.sinks[0].name
 
 
+async def test_a_stream_without_channels_yet_has_no_known_volume():
+    pulse = FakePulse()
+    pulse.sink_inputs = [sink_input(30, {"application.name": "Game"}, values=()), sink_input(31, {})]
+
+    state = await PulseBackend.snapshot(pulse)
+
+    assert [(s.index, s.volume, s.ready) for s in state.streams] == [(30, 0, False), (31, 60, True)]
+
+
 async def test_a_snapshot_lists_the_nodes_of_the_filters_and_hold_sinks_with_their_processes():
     pulse = FakePulse()
     ours = sink(7, "xtouch_loudness_browser")

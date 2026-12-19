@@ -205,13 +205,20 @@ class AppStrip(VolumeStrip):
             stream.index for stream in self.streams_in(state) if self._move_failures.get(stream.index, 0) < MOVE_TRIES
         )
 
+    def _ready_streams(self, state: AudioState) -> dict[int, Stream]:
+        """
+        Its streams whose volume is known, by index. One that just started has none yet (it reads 0 %): the strip
+        would take that 0 as its volume, and give it to the streams that follow (a game opens several at its start).
+        """
+        return {stream.index: stream for stream in self.streams_in(state) if stream.ready}
+
     def current(self, state: AudioState) -> tuple[Level | None, bool]:
         output = self.filter_output(state)
         if output is not None:
             return self._through(output, state)
         self._output = None
         self._arriving.clear()
-        streams = {stream.index: stream for stream in self.streams_in(state)}
+        streams = self._ready_streams(state)
         group_volume = self.group_volume
         for index, stream in streams.items():
             if index not in self.streams and group_volume is not None and stream.volume != group_volume:
@@ -267,7 +274,7 @@ class AppStrip(VolumeStrip):
         """`current()` with the loudness filter: the streams go to it, the strip shows the stream out of it."""
         assert self.loudness is not None
         sink = sink_name(self.loudness)
-        streams = {stream.index: stream for stream in self.streams_in(state)}
+        streams = self._ready_streams(state)
         volume, muted = output.volume, output.muted
         if self._output is None or self._output.index != output.index:
             # a new filter (the daemon started it, or again): it plays at the volume of the strip
