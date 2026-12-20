@@ -14,6 +14,7 @@ from pathlib import Path
 from xtouch_daemon.audio.media import MediaPlayers, process_names
 from xtouch_daemon.audio.model import AudioState
 from xtouch_daemon.config.model import Config
+from xtouch_daemon.config.values import color_of
 from xtouch_daemon.daemon.slot_files import (
     CHOICES_FILE_NAME,
     PEOPLE_FILE_NAME,
@@ -23,6 +24,7 @@ from xtouch_daemon.daemon.slot_files import (
     write_choices,
     write_people,
 )
+from xtouch_daemon.hardware.protocol import Color
 from xtouch_daemon.live.messages import KeptApp, SlotsState, SlotView, StateView, VoipState
 from xtouch_daemon.slots.holds import Holds, member_key
 from xtouch_daemon.slots.inputs import App, Channel, Member, excluded, owner_of, pool_of_app
@@ -172,6 +174,10 @@ class SlotEngine:
     def mode_label(self, mode: str) -> str:
         label = self.scene.states[mode].label if mode in self.scene.states else None
         return label or mode.capitalize()
+
+    def mode_color(self, mode: str) -> Color:
+        """The color of the LCDs during the banner of `mode`; white for one without a section (`default`)."""
+        return color_of(self.scene.states[mode].color) if mode in self.scene.states else Color.WHITE
 
     def wall_time(self, moment: float) -> str:
         """A time of the clock of the steps (e.g. when a state got its value) as an ISO time of the wall clock."""

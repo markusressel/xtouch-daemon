@@ -14,11 +14,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The volume of new applications.** `behavior.new_app_volume` sets the volume of an application that plays for the
   first time, e.g. `50` for a game you start for the first time. Applications that played before keep their volume. See
   [The volume of new applications](docs/configuration/behavior.md#the-volume-of-new-applications). ([#185])
+- **A color for each mode.** `color` of a mode (e.g. `color = "magenta"` in `[state.gaming]`) turns all LCDs that
+  color while they show its label when the mode comes, so you recognize it at once. Before, the banner kept the colors
+  of the strips, and on a dark strip it couldn't be read.
+  See [States and modes](docs/configuration/slots.md#states-and-modes). ([#186])
 
 ### Fixed
 
-- **A new game no longer starts at 0 %.** On its first start, a game could end up at 0 % on its strip, and
-  WirePlumber then saved that 0 for the game. If that happened to you, move the game's fader up once. ([#185])
+- **A game no longer starts at 0 %.** When a game started, its strip could take the 0 % of a stream that had just
+  begun and set it on the game, and WirePlumber then saved that 0 for the game. If that happened to you, move the
+  game's fader up once. ([#185], [#186])
 
 ## [0.12.0] - 2026-12-16
 
@@ -1325,3 +1330,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#178]: https://github.com/markusressel/xtouch-daemon/pull/178
 [#184]: https://github.com/markusressel/xtouch-daemon/pull/184
 [#185]: https://github.com/markusressel/xtouch-daemon/pull/185
+[#186]: https://github.com/markusressel/xtouch-daemon/pull/186

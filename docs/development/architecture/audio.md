@@ -15,10 +15,14 @@ the file: it takes the setting from the daemon's `Snapshot.hide_streams`, `"filt
 
 ## New streams
 
-A stream that just started has no channels until its format is set up and WirePlumber restored its volume:
-pipewire-pulse reports an empty volume, which `_percent()` reads as 0. `Stream.ready` is False for it, and an `AppStrip`
-leaves it out (`_ready_streams()`) until it is ready: otherwise a strip without a volume yet takes the 0 and sets it on
-the streams that follow (a game opens several short streams at its first start), and WirePlumber saves it.
+A stream that just started reads 0 % until WirePlumber restored the volume saved for its application: pipewire-pulse
+shows it with its channels at 0 (3 to 90 ms in traces of games), the same as a saved 0. PipeWire tells them apart: the
+stream's node has empty `channelVolumes` until then. `PulseBackend` marks a stream that comes at 0 not `ready`
+(`audio/restore.py`, `Restores`) until its volume changes, or until `pw-dump -m <node>` shows its node with channel
+volumes that are all 0 (about 50 to 100 ms, most of it the start of `pw-dump`). Without `pw-dump` it counts as it is
+after `FALLBACK` (1 s), and the backend takes a snapshot again then. An `AppStrip` leaves a stream that is not ready
+out (`_ready_streams()`): otherwise a strip without a volume yet takes the 0 and sets it on the streams that follow
+(a game opens several short streams at its start), and WirePlumber saves it.
 
 `behavior.new_app_volume` is WirePlumber's own setting `node.stream.default-playback-volume`, the volume of a stream
 whose application has no saved volume (`audio/default_volume.py`). The daemon sets it with `wpctl settings --save` at

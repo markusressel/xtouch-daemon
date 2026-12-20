@@ -36,6 +36,7 @@ from xtouch_daemon.audio.model import (
     Profile,
     Stream,
 )
+from xtouch_daemon.audio.restore import Restores
 from xtouch_daemon.config.values import HideStreams
 from xtouch_daemon.system.processes import alive
 from xtouch_daemon.system.tasks import answered, describe, timed_out
@@ -312,6 +313,7 @@ def _stream(info: Any, sinks: dict[int, str]) -> Stream:
         positions=positions,
         format=_format(info),
         node=_id(properties, "object.id"),
+        serial=_id(properties, "object.serial"),
         ready=bool(list(info.volume.values)),
     )
 
@@ -577,6 +579,7 @@ class PulseBackend:
         *,
         clears_unmarked_holds: bool = False,
         alive: Callable[[int], bool] = alive,
+        restores: Restores | None = None,
     ):
         self._factory = pulse_factory
         self._clears_unmarked_holds = clears_unmarked_holds
@@ -596,6 +599,10 @@ class PulseBackend:
         self._switching = asyncio.Lock()
         self._profiles: dict[str, str] = {}
         """The profile each card was asked for last: a switch asked for before it is skipped."""
+        self._restores = restores if restores is not None else Restores()
+        """The new streams that wait for their volume from WirePlumber (see `audio.restore`)."""
+        self._recheck: asyncio.TimerHandle | None = None
+        """The snapshot again when the next of them is taken as it is."""
 
     async def run(self, on_state: Callable[[AudioState], None]) -> None:
         was_connected = True
@@ -692,6 +699,7 @@ class PulseBackend:
 
         listener = asyncio.create_task(listen())
         self._wake = wake
+        self._restores.changed = wake
         try:
             on_state(await self._snapshot(pulse))
             while True:
@@ -706,12 +714,25 @@ class PulseBackend:
                 on_state(await self._snapshot(pulse))
         finally:
             self._wake = None
+            self._restores.changed = lambda: None
+            if self._recheck is not None:
+                self._recheck.cancel()
+                self._recheck = None
+            await self._restores.close()
             listener.cancel()
             with contextlib.suppress(asyncio.CancelledError, *PULSE_ERRORS):
                 await listener
 
     async def _snapshot(self, pulse: Any) -> AudioState:
         state = await self.snapshot(pulse, self._hide_streams)
+        loop = asyncio.get_running_loop()
+        streams, due = self._restores.mark(state.streams, loop.time())
+        state = replace(state, streams=streams)
+        if self._recheck is not None:
+            self._recheck.cancel()
+            self._recheck = None
+        if due is not None and self._wake is not None:
+            self._recheck = loop.call_later(due, self._wake)
         self._boosts = {
             (device.direction, device.name): device.boost_node
             for device in (*state.outputs, *state.inputs)

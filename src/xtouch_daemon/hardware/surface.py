@@ -228,6 +228,8 @@ class Surface:
         self._waving: set[Strip] = set()
         """The strips whose fader the wave of `show` drives at the moment (see `in_wave()`)."""
         self._banner: asyncio.TimerHandle | None = None
+        self._banner_color = Color.WHITE
+        """The color of all LCDs while the banner is up."""
         self._flashes: dict[int, asyncio.TimerHandle] = {}
         """The strips (from 0) that flash something (see `flash()`), with the timer that ends it."""
 
@@ -276,11 +278,11 @@ class Surface:
         for strip in self.strips:
             strip.send_text()
 
-    def banner(self, top: str, bottom: str, seconds: float) -> None:
+    def banner(self, top: str, bottom: str, seconds: float, color: Color = Color.WHITE) -> None:
         """
         Shows two lines of text across the LCDs of all strips for `seconds` (centered, 7 characters per strip), e.g.
-        the label of a mode that comes. The strips keep showing what they show underneath, and again after it. Not
-        while a test has the device.
+        the label of a mode that comes, with all LCDs in `color`. The strips keep showing what they show underneath,
+        and again after it. Not while a test has the device.
         """
         if self.lent is not None:
             return
@@ -294,7 +296,9 @@ class Surface:
         for strip in self.strips:
             start = strip.index * width
             strip.set_overlay((lines[0][start : start + width], lines[1][start : start + width]))
+        self._banner_color = color
         self._banner = asyncio.get_running_loop().call_later(seconds, self.end_banner)
+        self.send_colors()
 
     def flash(self, index: int, top: str, bottom: str, seconds: float) -> None:
         """
@@ -307,11 +311,13 @@ class Surface:
             timer.cancel()
         width = protocol.LCD_CELL_WIDTH
         self.strips[index].set_overlay((protocol.centered(top, width), protocol.centered(bottom, width)))
+        self._light_overlays()
         self._flashes[index] = asyncio.get_running_loop().call_later(seconds, self._end_flash, index)
 
     def _end_flash(self, index: int) -> None:
         del self._flashes[index]
         self.strips[index].set_overlay(None)
+        self._light_overlays()
 
     def end_banner(self) -> None:
         if self._banner is not None:
@@ -319,6 +325,21 @@ class Surface:
             self._banner = None
         for strip in self.strips:
             strip.set_overlay(None)
+        self.send_colors()
+
+    def _light_overlays(self) -> None:
+        """The colors again after a flash came or went: a dark LCD is white while it shows one (`_lit_color()`)."""
+        if any(strip.color == Color.BLACK for strip in self.strips):
+            self.send_colors()
+
+    def _lit_color(self, strip: Strip) -> Color:
+        """
+        The backlight of a strip: the color of the banner while one is up, white while a flash shows on its dark LCD,
+        else its own color.
+        """
+        if self._banner is not None:
+            return self._banner_color
+        return Color.WHITE if strip.color == Color.BLACK and strip.overlay is not None else strip.color
 
     @property
     def connected(self) -> bool:
@@ -355,7 +376,7 @@ class Surface:
                 [
                     Color.WHITE
                     if strip.index in self._lit
-                    else strip.color
+                    else self._lit_color(strip)
                     if strip.shown and not strip.dark
                     else Color.BLACK
                     for strip in self.front

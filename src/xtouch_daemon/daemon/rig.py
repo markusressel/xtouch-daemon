@@ -160,7 +160,12 @@ class Rig:
         self.mixer.refresh()
         self._stepped(result)
         if new_mode and seconds > 0:
-            self.surface.banner(slots.mode_label(states.mode), states.reasons.get(states.mode, ""), seconds)
+            self.surface.banner(
+                slots.mode_label(states.mode),
+                states.reasons.get(states.mode, ""),
+                seconds,
+                slots.mode_color(states.mode),
+            )
 
     async def follow(self) -> None:
         """

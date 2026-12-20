@@ -215,6 +215,7 @@ delay_off = 5               # seconds
 [state.gaming]
 mode = true                 # one mode at a time; without one, "default"
 label = "Gaming"            # the banner across the LCDs
+color = "magenta"           # all LCDs turn magenta while the banner shows
 processes = ["@steam-games"]
 ```
 
@@ -240,7 +241,9 @@ Delays
 
 Modes
 :   Modes are states with `mode = true`: the one with the highest `priority` whose sources are on is the mode, else
-    `default`. When the mode changes, the LCDs show its `label` across the strips for `switching.banner` seconds.
+    `default`. When the mode changes, the LCDs show its `label` across the strips for `switching.banner` seconds,
+    all in the mode's `color` (`red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `white`, the default), so you
+    know the mode before you read it. The banner of `default` is white.
 
 `apps` and `processes` take parts of names, ignoring case, and [presets](presets.md).
 
@@ -385,7 +388,7 @@ a mode changes:
 | Option of `[switching]` | Default | Meaning |
 |---|---|---|
 | `chord` | `[1, 8]` | The slots (from 1 on the left) whose Solo buttons, held together, cycle the modes; `[]` for no chord. `chord = { strips = [1, 8], action = "toggle:call" }` does another action. |
-| `banner` | `1.5` | Seconds the LCDs show the label of a new mode. A slot that shows something else because of a state (e.g. `gaming`) shows its new label and that state for as long; a slot that changes for another reason (an application starts) shows its strip at once. `0` for none. |
+| `banner` | `1.5` | Seconds the LCDs show the label of a new mode, all in the `color` of the mode. A slot that shows something else because of a state (e.g. `gaming`) shows its new label and that state for as long; a slot that changes for another reason (an application starts) shows its strip at once. `0` for none. |
 
 ## Home Assistant
 
