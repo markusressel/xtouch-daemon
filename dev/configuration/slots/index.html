@@ -3755,9 +3755,10 @@ default: it follows the states it names, which have theirs already. A delay you 
 <dt>Modes</dt>
 <dd>Modes are states with <code>mode = true</code>: the one with the highest <code>priority</code> whose sources are on is the mode, else
 <code>default</code>. When the mode changes, the LCDs show its <code>label</code> across the strips: for <code>switching.banner</code> seconds
-when you picked it, for <code>switching.banner_auto</code> seconds when it came by itself (a game started),
-all in the mode's <code>color</code> (<code>red</code>, <code>green</code>, <code>yellow</code>, <code>blue</code>, <code>magenta</code>, <code>cyan</code> or <code>white</code>, the default), so you
-know the mode before you read it. The banner of <code>default</code> is white.</dd>
+when you picked it, for <code>switching.banner_auto</code> seconds when it came by itself (a game started). Each LCD shows
+whole words, so no word is split by the gap between two LCDs (a word longer than 7 characters goes on after a
+hyphen). The LCDs are all in the mode's <code>color</code> (<code>red</code>, <code>green</code>, <code>yellow</code>, <code>blue</code>, <code>magenta</code>, <code>cyan</code> or
+<code>white</code>, the default), so you know the mode before you read it. The banner of <code>default</code> is white.</dd>
 </dl>
 <p><code>apps</code> and <code>processes</code> take parts of names, ignoring case, and <a href="../presets/">presets</a>.</p>
 <details class="tip">
