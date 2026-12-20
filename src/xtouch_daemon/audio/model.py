@@ -257,6 +257,8 @@ class Stream:
     format: AudioFormat | None = None
     node: int | None = None
     """The PipeWire id of its node (`object.id`): the subject of its pin (`audio.pins`)."""
+    serial: int | None = None
+    """The PipeWire `object.serial` of its node: another node may get its id later, never its serial."""
     pinned: bool | None = None
     """
     Whether it is pinned to its output; False: it follows the default output. None while that isn't known (no
@@ -264,8 +266,8 @@ class Stream:
     """
     ready: bool = True
     """
-    Whether its volume is known. A new stream has no channels for a moment, until its format is set up and WirePlumber
-    gave it the volume saved for its application: until then `volume` reads 0, which it is not.
+    Whether its volume is known. A new stream reads 0 % for a moment, until WirePlumber gave it the volume saved for
+    its application (no channels at all, or channels at 0, see `audio.restore`): not the volume it gets.
     """
 
     @property

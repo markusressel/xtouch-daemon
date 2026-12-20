@@ -207,8 +207,9 @@ class AppStrip(VolumeStrip):
 
     def _ready_streams(self, state: AudioState) -> dict[int, Stream]:
         """
-        Its streams whose volume is known, by index. One that just started has none yet (it reads 0 %): the strip
-        would take that 0 as its volume, and give it to the streams that follow (a game opens several at its start).
+        Its streams whose volume is known (`Stream.ready`), by index. One that just started reads 0 % for a moment: the
+        strip would take that 0 as its volume, and give it to the streams that follow (a game opens several at its
+        start).
         """
         return {stream.index: stream for stream in self.streams_in(state) if stream.ready}
 

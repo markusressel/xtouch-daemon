@@ -6,6 +6,7 @@ from typing import Any
 import pulsectl
 import pytest
 
+from tests.audio.test_restore import FakeDump
 from tests.support.pulse import RUNNING, FakePulse, sink, sink_input, source, source_output, volume
 from xtouch_daemon.audio import pulse as pulse_module
 from xtouch_daemon.audio.backend import AudioCommandError
@@ -23,9 +24,11 @@ from xtouch_daemon.audio.model import (
 from xtouch_daemon.audio.pulse import (
     PROFILE_TIMEOUT,
     PULSE_TIMEOUT,
+    SETTLE_DELAY,
     PulseBackend,
     scaled_volume,
 )
+from xtouch_daemon.audio.restore import FALLBACK, Restores
 from xtouch_daemon.config.values import HideStreams
 
 
@@ -107,6 +110,45 @@ async def test_follows_the_sound_server_and_takes_a_snapshot_after_events():
     fake.events.put_nowait("server change")
     await wait_for(lambda: len(states) >= 2)
     assert states[-1].streams == ()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+async def test_a_new_stream_at_0_waits_for_its_volume_from_wireplumber():
+    # pipewire-pulse shows a new stream with its channels at 0 until WirePlumber restored its volume; here PipeWire
+    # can't tell (no pw-dump): the fallback
+    fake = FakePulse()
+    fake.sink_inputs = [sink_input(30, {"application.name": "Game", "object.id": "50"}, values=(0.0, 0.0))]
+    backend = PulseBackend(lambda name: fake, restores=Restores(FakeDump(missing=True)))
+    states: list[AudioState] = []
+    task = asyncio.create_task(backend.run(states.append))
+    await wait_for(lambda: len(states) == 1)
+    assert [s.ready for s in states[-1].streams] == [False]
+
+    # restored: ready at once
+    fake.sink_inputs = [sink_input(30, {"application.name": "Game"}, values=(1.0, 1.0))]
+    fake.events.put_nowait("sink_input change")
+    await wait_for(lambda: states[-1].streams[0].volume == 100)
+    assert states[-1].streams[0].ready
+
+    # a second one that stays at 0 (saved at 0): ready after the fallback, without an event
+    fake.sink_inputs = [*fake.sink_inputs, sink_input(31, {"application.name": "Quiet"}, values=(0.0, 0.0))]
+    fake.events.put_nowait("sink_input new")
+    await wait_for(lambda: len(states[-1].streams) == 2)
+    assert [s.ready for s in states[-1].streams] == [True, False]
+    count = len(states)
+    await asyncio.sleep(FALLBACK - SETTLE_DELAY * 2)
+    assert len(states) == count
+    await asyncio.sleep(SETTLE_DELAY * 4)
+    assert len(states) == count + 1
+    assert [s.ready for s in states[-1].streams] == [True, True]
+
+    # a stream turned down to 0 later is not new: it stays ready
+    fake.sink_inputs = [sink_input(30, {"application.name": "Game"}, values=(0.0, 0.0)), fake.sink_inputs[1]]
+    fake.events.put_nowait("sink_input change")
+    await wait_for(lambda: states[-1].streams[0].volume == 0)
+    assert states[-1].streams[0].ready
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task

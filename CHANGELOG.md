@@ -17,8 +17,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- **A new game no longer starts at 0 %.** On its first start, a game could end up at 0 % on its strip, and
-  WirePlumber then saved that 0 for the game. If that happened to you, move the game's fader up once. ([#185])
+- **A game no longer starts at 0 %.** When a game started, its strip could take the 0 % of a stream that had just
+  begun and set it on the game, and WirePlumber then saved that 0 for the game. If that happened to you, move the
+  game's fader up once. ([#185])
 
 ## [0.12.0] - 2026-12-16
 
