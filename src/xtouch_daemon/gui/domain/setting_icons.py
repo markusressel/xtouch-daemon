@@ -58,6 +58,7 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
     "switching": {
         "chord": "gesture-tap-button",
         "banner": "message-text-outline",
+        "banner_auto": "message-alert-outline",
         "chord_action": "lightning-bolt-outline",
     },
     "voip": {
