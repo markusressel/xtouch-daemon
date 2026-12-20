@@ -814,6 +814,16 @@ async def test_a_banner_shows_across_the_lcds_and_goes(surface: RecordingSurface
     assert protocol.lcd_text(3, 0, "Phones") in surface.sent
 
 
+async def test_a_banner_lights_the_dark_lcds_while_it_shows(surface: RecordingSurface) -> None:
+    # a strip with nothing to show is dark: the banner across it can't be read without its backlight
+    surface.strips[1].set_color(Color.GREEN)
+    surface.sent.clear()
+    surface.banner("Gaming", "", 0.02)
+    assert protocol.lcd_colors([Color.WHITE, Color.GREEN, *[Color.WHITE] * 6]) in surface.sent
+    await asyncio.sleep(0.05)
+    assert surface.sent[-1] == protocol.lcd_colors([Color.BLACK, Color.GREEN, *[Color.BLACK] * 6])
+
+
 async def test_a_virtual_strip_shows_on_the_strip_it_is_on(surface: RecordingSurface) -> None:
     strip = VirtualStrip(surface, 12)
     strip.set_text(0, "Spotify long")

@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **A game no longer starts at 0 %.** When a game started, its strip could take the 0 % of a stream that had just
   begun and set it on the game, and WirePlumber then saved that 0 for the game. If that happened to you, move the
   game's fader up once. ([#185])
+- **The banner of a mode on dark LCDs.** The label of a new mode (e.g. "Gaming") shows on a strip that had nothing to
+  show too: its LCD lights up white while the banner is up, instead of staying dark.
 
 ## [0.12.0] - 2026-12-16
 

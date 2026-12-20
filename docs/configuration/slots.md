@@ -385,7 +385,7 @@ a mode changes:
 | Option of `[switching]` | Default | Meaning |
 |---|---|---|
 | `chord` | `[1, 8]` | The slots (from 1 on the left) whose Solo buttons, held together, cycle the modes; `[]` for no chord. `chord = { strips = [1, 8], action = "toggle:call" }` does another action. |
-| `banner` | `1.5` | Seconds the LCDs show the label of a new mode. A slot that shows something else because of a state (e.g. `gaming`) shows its new label and that state for as long; a slot that changes for another reason (an application starts) shows its strip at once. `0` for none. |
+| `banner` | `1.5` | Seconds the LCDs show the label of a new mode. A dark LCD lights up white for it. A slot that shows something else because of a state (e.g. `gaming`) shows its new label and that state for as long; a slot that changes for another reason (an application starts) shows its strip at once. `0` for none. |
 
 ## Home Assistant
 
