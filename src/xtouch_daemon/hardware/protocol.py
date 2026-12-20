@@ -235,6 +235,45 @@ def centered(text: str, width: int = LCD_CELL_WIDTH) -> str:
     return (" " * ((width - len(text)) // 2) + text).ljust(width)
 
 
+def word_cells(line: str, width: int = LCD_CELL_WIDTH) -> list[str]:
+    """
+    `line` in LCDs of `width` characters, so that no gap between two LCDs falls inside a word: each LCD holds whole
+    words, left-aligned, with one space between them. A word longer than `width` goes on to the next LCD after a
+    hyphen ("Dictat-", "ing").
+    """
+    cells: list[str] = []
+    current = ""
+    for word in line.split():
+        if current and len(current) + 1 + len(word) <= width:
+            current += " " + word
+            continue
+        if current:
+            cells.append(current)
+        while len(word) > width:
+            cells.append(word[: width - 1] + "-")
+            word = word[width - 1 :]
+        current = word
+    if current:
+        cells.append(current)
+    return [cell.ljust(width) for cell in cells]
+
+
+def banner_cells(top: str, bottom: str) -> list[tuple[str, str]]:
+    """
+    The two lines of a banner across the LCDs of all strips, as the two lines of each LCD: whole words per LCD
+    (`word_cells()`), and the LCDs of the longer line in the middle (half an LCD to the left for an odd number), the
+    other line from the same LCD on. A line that needs more LCDs than there are is spread by characters, centered.
+    """
+    width = LCD_CELL_WIDTH
+    lines = [word_cells(top), word_cells(bottom)]
+    if max(len(cells) for cells in lines) > STRIPS:
+        spread = [centered(text, width * STRIPS) for text in (top, bottom)]
+        return [(spread[0][i * width : (i + 1) * width], spread[1][i * width : (i + 1) * width]) for i in range(STRIPS)]
+    start = (STRIPS - max(len(cells) for cells in lines)) // 2
+    top_cells, bottom_cells = ([" " * width] * start + cells + [" " * width] * STRIPS for cells in lines)
+    return list(zip(top_cells[:STRIPS], bottom_cells[:STRIPS], strict=True))
+
+
 def lcd_text(strip: int, line: int, text: str) -> bytes:
     """The text of one strip on line 0 (top) or 1 (bottom): up to LCD_CELL_WIDTH characters of ASCII."""
     _check_strip(strip)

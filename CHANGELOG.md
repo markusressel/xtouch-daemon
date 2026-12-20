@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Banners without split words.** The banner of a mode puts whole words on each LCD, left-aligned, so the gap
+  between two LCDs never falls inside a word: "Gaming" and "reaper runs" instead of "Gam|ing" and "rea|per run|s". A
+  word longer than an LCD goes on after a hyphen. The banner sits up to half an LCD left of the middle. ([#188])
+
 ### Added
 
 - **Meters without the delay of Bluetooth.** `behavior.meter_latency = false` makes the meters show the level as the
@@ -1334,3 +1340,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#185]: https://github.com/markusressel/xtouch-daemon/pull/185
 [#186]: https://github.com/markusressel/xtouch-daemon/pull/186
 [#187]: https://github.com/markusressel/xtouch-daemon/pull/187
+[#188]: https://github.com/markusressel/xtouch-daemon/pull/188

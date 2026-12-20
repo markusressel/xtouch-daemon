@@ -109,3 +109,25 @@ def test_the_host_reads_what_the_device_sends():
             assert decode(protocol.encoder_turned(strip, steps)) == protocol.EncoderTurned(strip, steps)
     serial, challenge = b"ABCDEFG", b"\x01\x02\x03\x04"
     assert decode(protocol.host_query(serial, challenge)) == protocol.HostQuery(serial, challenge)
+
+
+def cells_of(top: str, bottom: str) -> tuple[str, str]:
+    """The banner as two lines, `|` at the gaps between the LCDs."""
+    cells = protocol.banner_cells(top, bottom)
+    return "|".join(cell[0] for cell in cells), "|".join(cell[1] for cell in cells)
+
+
+def test_a_banner_puts_whole_words_on_each_lcd_and_centers_them_by_lcds() -> None:
+    blank = " " * 7
+    # no gap inside a word, no LCD that starts with a space; the other line from the same LCD
+    assert cells_of("Gaming", "reaper runs") == (
+        "|".join([blank] * 3 + ["Gaming "] + [blank] * 4),
+        "|".join([blank] * 3 + ["reaper ", "runs   "] + [blank] * 3),
+    )
+    # short words share an LCD
+    assert cells_of("In call", "")[0] == "|".join([blank] * 3 + ["In call"] + [blank] * 4)
+    # a word longer than an LCD goes on after a hyphen
+    assert cells_of("Dictating", "")[0] == "|".join([blank] * 3 + ["Dictat-", "ing    "] + [blank] * 3)
+    # more than 8 LCDs: spread by characters, centered, as before
+    words = " ".join(["Gaming7"] * 9)
+    assert cells_of(words, "")[0].replace("|", "") == protocol.centered(words, 56)
