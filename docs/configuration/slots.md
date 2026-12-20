@@ -242,9 +242,10 @@ Delays
 Modes
 :   Modes are states with `mode = true`: the one with the highest `priority` whose sources are on is the mode, else
     `default`. When the mode changes, the LCDs show its `label` across the strips: for `switching.banner` seconds
-    when you picked it, for `switching.banner_auto` seconds when it came by itself (a game started),
-    all in the mode's `color` (`red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `white`, the default), so you
-    know the mode before you read it. The banner of `default` is white.
+    when you picked it, for `switching.banner_auto` seconds when it came by itself (a game started). Each LCD shows
+    whole words, so no word is split by the gap between two LCDs (a word longer than 7 characters goes on after a
+    hyphen). The LCDs are all in the mode's `color` (`red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or
+    `white`, the default), so you know the mode before you read it. The banner of `default` is white.
 
 `apps` and `processes` take parts of names, ignoring case, and [presets](presets.md).
 

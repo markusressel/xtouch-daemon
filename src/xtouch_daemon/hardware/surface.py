@@ -280,7 +280,8 @@ class Surface:
 
     def banner(self, top: str, bottom: str, seconds: float, color: Color = Color.WHITE) -> None:
         """
-        Shows two lines of text across the LCDs of all strips for `seconds` (centered, 7 characters per strip), e.g.
+        Shows two lines of text across the LCDs of all strips for `seconds` (whole words per LCD, see
+        `protocol.banner_cells()`), e.g.
         the label of a mode that comes, with all LCDs in `color`. The strips keep showing what they show underneath,
         and again after it. Not while a test has the device.
         """
@@ -291,11 +292,9 @@ class Surface:
         for timer in self._flashes.values():
             timer.cancel()
         self._flashes.clear()
-        width = protocol.LCD_CELL_WIDTH
-        lines = [protocol.centered(text, width * protocol.STRIPS) for text in (top, bottom)]
+        cells = protocol.banner_cells(top, bottom)
         for strip in self.strips:
-            start = strip.index * width
-            strip.set_overlay((lines[0][start : start + width], lines[1][start : start + width]))
+            strip.set_overlay(cells[strip.index])
         self._banner_color = color
         self._banner = asyncio.get_running_loop().call_later(seconds, self.end_banner)
         self.send_colors()

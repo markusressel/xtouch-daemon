@@ -799,16 +799,15 @@ async def test_a_banner_shows_across_the_lcds_and_goes(surface: RecordingSurface
     surface.strips[3].set_text(0, "Speaker")
     surface.sent.clear()
     surface.banner("Gaming", "steam", 0.02)
-    assert surface.strips[3].shown_text == ("    Gam", "    ste")
-    assert surface.strips[4].shown_text == ("ing    ", "am     ")
-    assert surface.strips[0].shown_text == (" " * 7, " " * 7)
-    assert protocol.lcd_text(3, 0, "    Gam") in surface.sent
+    assert surface.strips[3].shown_text == ("Gaming ", "steam  ")
+    assert surface.strips[4].shown_text == (" " * 7, " " * 7)
+    assert protocol.lcd_text(3, 0, "Gaming ") in surface.sent
     # what the strips show meanwhile comes after the banner
     surface.strips[3].set_text(0, "Phones")
     assert protocol.lcd_text(3, 0, "Phones") not in surface.sent
     assert surface.strips[3].text == ["Phones", ""]
     # a connect shows the banner too
-    assert protocol.lcd_text(3, 0, "    Gam") in surface.strips[3].connected()
+    assert protocol.lcd_text(3, 0, "Gaming ") in surface.strips[3].connected()
     await asyncio.sleep(0.05)
     assert surface.strips[3].shown_text == ("Phones", "")
     assert protocol.lcd_text(3, 0, "Phones") in surface.sent
