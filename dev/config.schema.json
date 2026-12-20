@@ -3347,6 +3347,21 @@
           "description": "What the LCDs show across the strips when the mode comes; by default its name.",
           "title": "Label"
         },
+        "color": {
+          "default": "white",
+          "description": "The color of all LCDs while they show the label of the mode. Only for a mode.",
+          "enum": [
+            "red",
+            "green",
+            "yellow",
+            "blue",
+            "magenta",
+            "cyan",
+            "white"
+          ],
+          "title": "Color",
+          "type": "string"
+        },
         "priority": {
           "default": 0,
           "description": "Of several modes whose sources are on, the one with the highest priority is on.",

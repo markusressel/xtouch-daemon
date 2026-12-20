@@ -3731,7 +3731,8 @@ game you start goes to slot 3:</p>
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">[state.gaming]</span>
 </span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">                 </span><span class="c1"># one mode at a time; without one, "default"</span>
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Gaming"</span><span class="w">            </span><span class="c1"># the banner across the LCDs</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">processes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"@steam-games"</span><span class="p">]</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"magenta"</span><span class="w">           </span><span class="c1"># all LCDs turn magenta while the banner shows</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">processes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"@steam-games"</span><span class="p">]</span>
 </span></code></pre></div>
 <dl>
 <dt>Sources</dt>
@@ -3753,7 +3754,9 @@ its sources held the new value that long. A state with <code>when</code> has no 
 default: it follows the states it names, which have theirs already. A delay you give it comes on top.</dd>
 <dt>Modes</dt>
 <dd>Modes are states with <code>mode = true</code>: the one with the highest <code>priority</code> whose sources are on is the mode, else
-<code>default</code>. When the mode changes, the LCDs show its <code>label</code> across the strips for <code>switching.banner</code> seconds.</dd>
+<code>default</code>. When the mode changes, the LCDs show its <code>label</code> across the strips for <code>switching.banner</code> seconds,
+all in the mode's <code>color</code> (<code>red</code>, <code>green</code>, <code>yellow</code>, <code>blue</code>, <code>magenta</code>, <code>cyan</code> or <code>white</code>, the default), so you
+know the mode before you read it. The banner of <code>default</code> is white.</dd>
 </dl>
 <p><code>apps</code> and <code>processes</code> take parts of names, ignoring case, and <a href="../presets/">presets</a>.</p>
 <details class="tip">
@@ -3956,7 +3959,7 @@ a mode changes:</p>
 <tr>
 <td><code>banner</code></td>
 <td><code>1.5</code></td>
-<td>Seconds the LCDs show the label of a new mode. A slot that shows something else because of a state (e.g. <code>gaming</code>) shows its new label and that state for as long; a slot that changes for another reason (an application starts) shows its strip at once. <code>0</code> for none.</td>
+<td>Seconds the LCDs show the label of a new mode, all in the <code>color</code> of the mode. A slot that shows something else because of a state (e.g. <code>gaming</code>) shows its new label and that state for as long; a slot that changes for another reason (an application starts) shows its strip at once. <code>0</code> for none.</td>
 </tr>
 </tbody>
 </table>
