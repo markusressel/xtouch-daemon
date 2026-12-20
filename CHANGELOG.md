@@ -19,7 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   of the strips, and on a dark strip it couldn't be read.
   See [States and modes](docs/configuration/slots.md#states-and-modes). ([#186])
 - **A longer banner for a mode that comes by itself.** When a mode comes by itself, e.g. when a game starts, its label
-  stays on the LCDs for 3 seconds (`switching.banner_auto`). A mode you pick keeps `switching.banner`.
+  stays on the LCDs for 3 seconds (`switching.banner_auto`). A mode you pick keeps `switching.banner`. ([#187])
 
 ### Fixed
 
@@ -1333,3 +1333,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#184]: https://github.com/markusressel/xtouch-daemon/pull/184
 [#185]: https://github.com/markusressel/xtouch-daemon/pull/185
 [#186]: https://github.com/markusressel/xtouch-daemon/pull/186
+[#187]: https://github.com/markusressel/xtouch-daemon/pull/187
