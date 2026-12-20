@@ -1467,6 +1467,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#the-volume-of-new-applications" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The volume of new applications
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3461,6 +3472,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#the-volume-of-new-applications" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The volume of new applications
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3942,6 +3964,11 @@ sequence <code>show</code> moves the faders at its own pace (<code>startup_show_
 <td>The volume a push on a <code>volume</code> encoder sets, 0..200. A value above <code>max_volume</code> is an error that <code>xtouch-daemon check-config</code> reports. If a channel has its own range, the push sets the nearest volume inside that range.</td>
 </tr>
 <tr>
+<td><code>new_app_volume</code></td>
+<td>not set</td>
+<td>The volume, in percent (0..100), that an application gets the first time it plays. Not set, the daemon leaves it to WirePlumber, which plays a new application at 100 %. See <a href="#the-volume-of-new-applications">below</a>.</td>
+</tr>
+<tr>
 <td><code>meters</code></td>
 <td><code>true</code></td>
 <td>Whether the LED meters show audio levels at all. The <code>meter</code> option of a channel turns off a single one.</td>
@@ -4071,14 +4098,29 @@ again.</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[behavior]</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">hide_streams</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"virtual"</span><span class="w">   </span><span class="c1"># also no strip for a loopback</span>
 </span></code></pre></div>
+<h3 id="the-volume-of-new-applications">The volume of new applications<a class="headerlink" href="#the-volume-of-new-applications" title="Permanent link">&para;</a></h3>
+<p>WirePlumber, the part of PipeWire that remembers volumes, saves the volume of each application the first time it
+plays, and again whenever you change it. The next time the application plays, it gets that volume back. An
+application that plays for the first time has no saved volume yet: WirePlumber plays it at its default, 100 %, and
+saves that. A game that you start for the first time can be loud.</p>
+<p><code>new_app_volume</code> sets that default:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">[behavior]</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">new_app_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="w">   </span><span class="c1"># a game played for the first time starts at 50 %</span>
+</span></code></pre></div>
+<p>Only applications that never played before start at 50 %. Every application that played once has a saved volume
+and keeps it, even if you never changed it. So a new value applies to applications that are new from then on, not to
+the ones that played before. The daemon stores the value in WirePlumber's own settings, as <code>wpctl settings --save
+node.stream.default-playback-volume</code> does. So the value holds while the daemon is stopped too, and removing the
+option doesn't bring back 100 %: set <code>new_app_volume = 100</code> for that. The daemon applies a change when it loads the
+file again.</p>
 <h2 id="aliases"><code>[aliases]</code><a class="headerlink" href="#aliases" title="Permanent link">&para;</a></h2>
 <p>The name that a strip shows for an application, in place of the name the sound server reports. It applies to strips
 that take their application from the pools <code>apps</code> and <code>auto</code>, and to pools of your own with <code>kind = "apps"</code>
 (<a href="../channels/applications/#apps-and-auto">Applications</a>). An <code>apps</code> channel shows its <code>label</code> instead. An alias has
 at most 7 ASCII characters, to fit the LCD; <code>check-config</code> reports a longer one.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">[aliases]</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">[aliases]</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="s2">"WEBRTC VoiceEngine"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Discord"</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="s2">"Chromium"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Browser"</span>
 </span></code></pre></div>
 <p>The key is the application name the sound server reports, with the same upper and lower case. <code>xtouch-daemon list-apps</code>
 and the GUI's suggestions show it.</p>
@@ -4088,12 +4130,12 @@ headphones at 40 %. A boost makes an output or an input louder by a number of de
 A volume above 100 % (<code>max_volume</code>) makes it louder too, but loud parts then clip. A boost has a limiter that keeps
 the loud peaks below full scale, so they don't clip. The daemon runs the boost as a filter: a virtual sound device of
 its own in front of yours, with the same name.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">[boost.outputs]</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="s2">"alsa_output.pci-0000_11_00.4.iec958-stereo"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">   </span><span class="c1"># the speakers: 10 dB louder</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="s2">"bluez_output.*"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">                                 </span><span class="c1"># all Bluetooth headphones: 3 dB louder</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="k">[boost.inputs]</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="s2">"Blue Yeti"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">6</span><span class="w">                                      </span><span class="c1"># a quiet microphone, by its description</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">[boost.outputs]</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="s2">"alsa_output.pci-0000_11_00.4.iec958-stereo"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">   </span><span class="c1"># the speakers: 10 dB louder</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="s2">"bluez_output.*"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">                                 </span><span class="c1"># all Bluetooth headphones: 3 dB louder</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="k">[boost.inputs]</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="s2">"Blue Yeti"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">6</span><span class="w">                                      </span><span class="c1"># a quiet microphone, by its description</span>
 </span></code></pre></div>
 <p><code>[boost.outputs]</code> has the outputs, <code>[boost.inputs]</code> the inputs. Each key names a sound device, each value is the
 boost in dB, from 0 to 20:</p>
@@ -4124,10 +4166,10 @@ applies without a gap in the sound.</p>
 <p>The daemon can serve its metrics to <a href="https://prometheus.io/">Prometheus</a>, a program that collects numbers over time:
 whether the control surface is connected, which channel each slot shows, which states are on, how often you press each
 button. Grafana can then draw them on a dashboard.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">[metrics]</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">listen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="w">   </span><span class="c1"># Prometheus runs on another machine</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9798</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="k">[metrics]</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">listen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="w">   </span><span class="c1"># Prometheus runs on another machine</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9798</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -4160,10 +4202,10 @@ of the applications that play and of your states. A reload takes every option: t
 metrics without a restart. If the port is taken, the log says so and the daemon runs on without metrics.</p>
 <p>Prometheus reads the metrics with a job like this one in its <code>prometheus.yml</code> (<code>desktop</code> is the name of the computer
 that runs the daemon):</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nt">scrape_configs</span><span class="p">:</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xtouch-daemon</span>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"desktop:9798"</span><span class="p p-Indicator">]</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nt">scrape_configs</span><span class="p">:</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xtouch-daemon</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"desktop:9798"</span><span class="p p-Indicator">]</span>
 </span></code></pre></div>
 <p><a href="../../reference/metrics/">Metrics</a> lists every metric and its labels.</p>
 <p>Next: <a href="../../reference/commands/">Commands</a>, <a href="../../guides/troubleshooting/">Troubleshooting</a>.</p>

@@ -1716,6 +1716,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#new-streams" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New streams
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#boosts" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3258,6 +3269,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#new-streams" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New streams
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#boosts" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3489,6 +3511,15 @@ goes to <code>AudioState.filters</code>; one that <code>behavior.hide_streams</c
 <code>captures</code>; the rest are applications. The sinks and sources stay outputs and inputs. A change of the setting
 (<code>set_hide_streams()</code>, on a reload) takes a new snapshot at once. The mixer has its own connection and doesn't read
 the file: it takes the setting from the daemon's <code>Snapshot.hide_streams</code>, <code>"filters"</code> without a daemon.</p>
+<h2 id="new-streams">New streams<a class="headerlink" href="#new-streams" title="Permanent link">&para;</a></h2>
+<p>A stream that just started has no channels until its format is set up and WirePlumber restored its volume:
+pipewire-pulse reports an empty volume, which <code>_percent()</code> reads as 0. <code>Stream.ready</code> is False for it, and an <code>AppStrip</code>
+leaves it out (<code>_ready_streams()</code>) until it is ready: otherwise a strip without a volume yet takes the 0 and sets it on
+the streams that follow (a game opens several short streams at its first start), and WirePlumber saves it.</p>
+<p><code>behavior.new_app_volume</code> is WirePlumber's own setting <code>node.stream.default-playback-volume</code>, the volume of a stream
+whose application has no saved volume (<code>audio/default_volume.py</code>). The daemon sets it with <code>wpctl settings --save</code> at
+its start and when the file changes, never for a preview, and leaves it alone without the option. WirePlumber's
+volumes are linear: the percent (PulseAudio's cubic scale) go in cubed, 50 % as 0.125.</p>
 <h2 id="boosts">Boosts<a class="headerlink" href="#boosts" title="Permanent link">&para;</a></h2>
 <p>A boost (<code>[boost]</code>, <code>audio/boost.py</code>) is a <code>pipewire -c &lt;file&gt;</code> of its own per sound device, like the loudness
 filters: a filter chain of a <code>linear</code> gain per channel and the Compressor of LSP Plugins (mono or stereo, with the
