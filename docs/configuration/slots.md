@@ -241,7 +241,8 @@ Delays
 
 Modes
 :   Modes are states with `mode = true`: the one with the highest `priority` whose sources are on is the mode, else
-    `default`. When the mode changes, the LCDs show its `label` across the strips for `switching.banner` seconds,
+    `default`. When the mode changes, the LCDs show its `label` across the strips: for `switching.banner` seconds
+    when you picked it, for `switching.banner_auto` seconds when it came by itself (a game started),
     all in the mode's `color` (`red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `white`, the default), so you
     know the mode before you read it. The banner of `default` is white.
 
@@ -382,13 +383,14 @@ How a claim behaves:
 - On the slots of the chord, `[controls]` can claim the LED of Solo, but not its press. There, Solo does its `press`
   when you let go of it, and not at all when the chord took it.
 
-`[switching]` has two options: the chord changes the mode from the control surface, the banner is the text on the LCDs when
-a mode changes:
+In `[switching]`, the chord changes the mode from the control surface, and the banner is the text on the LCDs when a
+mode changes:
 
 | Option of `[switching]` | Default | Meaning |
 |---|---|---|
 | `chord` | `[1, 8]` | The slots (from 1 on the left) whose Solo buttons, held together, cycle the modes; `[]` for no chord. `chord = { strips = [1, 8], action = "toggle:call" }` does another action. |
-| `banner` | `1.5` | Seconds the LCDs show the label of a new mode, all in the `color` of the mode. A slot that shows something else because of a state (e.g. `gaming`) shows its new label and that state for as long; a slot that changes for another reason (an application starts) shows its strip at once. `0` for none. |
+| `banner` | `1.5` | Seconds the LCDs show the label of a mode you pick (the chord, Home Assistant, the GUI, `xtouch-daemon mode`), all in the `color` of the mode. A slot that shows something else because of a state (e.g. `gaming`) shows its new label and that state for as long; a slot that changes for another reason (an application starts) shows its strip at once. `0` for none. |
+| `banner_auto` | `3` | Seconds the LCDs show the label of a mode that comes by itself, e.g. `gaming` when a game starts. You don't expect it, so it stays longer than `banner`. `0` for none. |
 
 ## Home Assistant
 

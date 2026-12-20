@@ -212,6 +212,38 @@ async def test_modes_by_hand_and_by_the_chord(
     await task
 
 
+async def test_a_mode_that_comes_by_itself_shows_its_banner_longer_than_one_you_pick(
+    tmp_path: Path, surface: RecordingSurface, notifications: Notifications
+) -> None:
+    path = tmp_path / "slots.toml"
+    path.write_text(SLOTS.replace("banner = 0", "banner = 0.1\nbanner_auto = 0.3"))
+    processes = Processes()
+    daemon = make(path, surface, processes)
+    task = asyncio.create_task(daemon.run())
+    await until(lambda: labels(surface, 1) == ["Speaker"])
+
+    def banner() -> bool:
+        return "Gaming" in "".join(strip.shown_text[0] for strip in surface.strips)
+
+    # a game starts: by itself
+    processes.running.add("mygame")
+    await until(banner)
+    await asyncio.sleep(0.2)
+    assert banner()
+    await asyncio.sleep(0.2)
+    assert not banner()
+
+    # picked by hand
+    assert daemon.on_request(None, SetMode("default")) == Reply("mode", True, "default")
+    assert daemon.on_request(None, SetMode("gaming")) == Reply("mode", True, "gaming")
+    assert banner()
+    await asyncio.sleep(0.15)
+    assert not banner()
+
+    daemon.stop()
+    await task
+
+
 async def test_nothing_changes_under_a_finger(
     tmp_path: Path, surface: RecordingSurface, notifications: Notifications
 ) -> None:

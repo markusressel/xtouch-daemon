@@ -159,11 +159,13 @@ class Rig:
         self.mixer.apply(result, 0.0 if new_mode else seconds)
         self.mixer.refresh()
         self._stepped(result)
-        if new_mode and seconds > 0:
+        # a mode you picked is the pick; one that came by itself stays longer: you didn't expect it
+        banner = seconds if slots.choices[1] == states.mode else self.config.switching.banner_auto
+        if new_mode and banner > 0:
             self.surface.banner(
                 slots.mode_label(states.mode),
                 states.reasons.get(states.mode, ""),
-                seconds,
+                banner,
                 slots.mode_color(states.mode),
             )
 
