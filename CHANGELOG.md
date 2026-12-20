@@ -13,12 +13,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [Meters](docs/configuration/channels/index.md#meters). ([#184])
 - **The volume of new applications.** `behavior.new_app_volume` sets the volume of an application that plays for the
   first time, e.g. `50` for a game you start for the first time. Applications that played before keep their volume. See
-  [The volume of new applications](docs/configuration/behavior.md#the-volume-of-new-applications).
+  [The volume of new applications](docs/configuration/behavior.md#the-volume-of-new-applications). ([#185])
 
 ### Fixed
 
 - **A new game no longer starts at 0 %.** On its first start, a game could end up at 0 % on its strip, and
-  WirePlumber then saved that 0 for the game. If that happened to you, move the game's fader up once.
+  WirePlumber then saved that 0 for the game. If that happened to you, move the game's fader up once. ([#185])
 
 ## [0.12.0] - 2026-12-16
 
@@ -1324,3 +1324,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#177]: https://github.com/markusressel/xtouch-daemon/pull/177
 [#178]: https://github.com/markusressel/xtouch-daemon/pull/178
 [#184]: https://github.com/markusressel/xtouch-daemon/pull/184
+[#185]: https://github.com/markusressel/xtouch-daemon/pull/185
