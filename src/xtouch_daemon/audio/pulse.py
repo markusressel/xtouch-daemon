@@ -312,6 +312,7 @@ def _stream(info: Any, sinks: dict[int, str]) -> Stream:
         positions=positions,
         format=_format(info),
         node=_id(properties, "object.id"),
+        ready=bool(list(info.volume.values)),
     )
 
 

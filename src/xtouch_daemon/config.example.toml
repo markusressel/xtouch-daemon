@@ -91,6 +91,7 @@ type = "input"              # the default input
 # "Blue Yeti" = 6            # by its description
 #
 # [behavior]
+# new_app_volume = 50        # an application that plays for the first time starts at 50 % (not set: WirePlumber's 100 %)
 # hide_streams = "filters"   # the output of filter chains (an equalizer, a boost) is no application: no strip, no row
 #                            # in the mixer; "virtual" also leaves out loopbacks and echo cancellation, "none" nothing
 #

@@ -211,6 +211,7 @@ The GUI's virtual device glides with the same times. A change applies when the d
 | `unity_at` | `77` | Where on the fader 100 % is, 10..95 percent of the travel from the bottom. The scale printed next to the faders of the X-Touch Extender marks 0 dB at about 77. See [the volume scale](#the-volume-scale). |
 | `encoder_step` | `1` | Percent per encoder step, 1..10. Used by the `volume` and `homeassistant` [encoders](strip/encoders.md), and as the default `step` of a [value of your own](channels/custom.md#a-value). |
 | `reset_volume` | `100` | The volume a push on a `volume` encoder sets, 0..200. A value above `max_volume` is an error that `xtouch-daemon check-config` reports. If a channel has its own range, the push sets the nearest volume inside that range. |
+| `new_app_volume` | not set | The volume, in percent (0..100), that an application gets the first time it plays. Not set, the daemon leaves it to WirePlumber, which plays a new application at 100 %. See [below](#the-volume-of-new-applications). |
 | `meters` | `true` | Whether the LED meters show audio levels at all. The `meter` option of a channel turns off a single one. |
 | `meter_smoothing` | `"dips"` | How the meters keep from flickering with music: `"dips"`, `"fall"` or `"off"`. See [Meter smoothing](#meter-smoothing). |
 | `meter_fall` | `20` | Decibels a second a meter falls with `meter_smoothing = "fall"`, 5..200. One LED is 5 dB. |
@@ -304,6 +305,27 @@ again.
 [behavior]
 hide_streams = "virtual"   # also no strip for a loopback
 ```
+
+### The volume of new applications
+
+WirePlumber, the part of PipeWire that remembers volumes, saves the volume of each application the first time it
+plays, and again whenever you change it. The next time the application plays, it gets that volume back. An
+application that plays for the first time has no saved volume yet: WirePlumber plays it at its default, 100 %, and
+saves that. A game that you start for the first time can be loud.
+
+`new_app_volume` sets that default:
+
+```toml
+[behavior]
+new_app_volume = 50   # a game played for the first time starts at 50 %
+```
+
+Only applications that never played before start at 50 %. Every application that played once has a saved volume
+and keeps it, even if you never changed it. So a new value applies to applications that are new from then on, not to
+the ones that played before. The daemon stores the value in WirePlumber's own settings, as `wpctl settings --save
+node.stream.default-playback-volume` does. So the value holds while the daemon is stopped too, and removing the
+option doesn't bring back 100 %: set `new_app_volume = 100` for that. The daemon applies a change when it loads the
+file again.
 
 ## `[aliases]`
 

@@ -262,6 +262,11 @@ class Stream:
     Whether it is pinned to its output; False: it follows the default output. None while that isn't known (no
     PipeWire metadata, see `audio.pins`).
     """
+    ready: bool = True
+    """
+    Whether its volume is known. A new stream has no channels for a moment, until its format is set up and WirePlumber
+    gave it the volume saved for its application: until then `volume` reads 0, which it is not.
+    """
 
     @property
     def playing(self) -> bool:

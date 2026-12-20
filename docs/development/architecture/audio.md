@@ -13,6 +13,18 @@ goes to `AudioState.filters`; one that `behavior.hide_streams` names by its link
 (`set_hide_streams()`, on a reload) takes a new snapshot at once. The mixer has its own connection and doesn't read
 the file: it takes the setting from the daemon's `Snapshot.hide_streams`, `"filters"` without a daemon.
 
+## New streams
+
+A stream that just started has no channels until its format is set up and WirePlumber restored its volume:
+pipewire-pulse reports an empty volume, which `_percent()` reads as 0. `Stream.ready` is False for it, and an `AppStrip`
+leaves it out (`_ready_streams()`) until it is ready: otherwise a strip without a volume yet takes the 0 and sets it on
+the streams that follow (a game opens several short streams at its first start), and WirePlumber saves it.
+
+`behavior.new_app_volume` is WirePlumber's own setting `node.stream.default-playback-volume`, the volume of a stream
+whose application has no saved volume (`audio/default_volume.py`). The daemon sets it with `wpctl settings --save` at
+its start and when the file changes, never for a preview, and leaves it alone without the option. WirePlumber's
+volumes are linear: the percent (PulseAudio's cubic scale) go in cubed, 50 % as 0.125.
+
 ## Boosts
 
 A boost (`[boost]`, `audio/boost.py`) is a `pipewire -c <file>` of its own per sound device, like the loudness

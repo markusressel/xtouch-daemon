@@ -49,6 +49,7 @@
         "unity_at": 77,
         "encoder_step": 1,
         "reset_volume": 100,
+        "new_app_volume": null,
         "meters": true,
         "meter_point": "pre_fader",
         "meter_smoothing": "dips",
@@ -1350,6 +1351,21 @@
           "minimum": 0,
           "title": "Reset Volume",
           "type": "integer"
+        },
+        "new_app_volume": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The volume, in percent, of an application that plays for the first time. An application that played before keeps\nits saved volume. Not set, WirePlumber's own default applies, usually 100 %.",
+          "title": "New App Volume"
         },
         "meters": {
           "default": true,

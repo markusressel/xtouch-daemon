@@ -27,6 +27,7 @@ OPTION_ICONS: dict[str, dict[str, str]] = {
         "unity_at": "equal-box",
         "encoder_step": "rotate-right",
         "reset_volume": "restore",
+        "new_app_volume": "volume-plus",
         "meters": "poll",
         "meter_point": "source-branch",
         "meter_smoothing": "chart-bell-curve",

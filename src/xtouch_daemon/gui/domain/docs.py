@@ -106,6 +106,7 @@ SECTION_OPTIONS: dict[str, dict[str, str]] = {
         "unity_at": "configuration/channels/#100-at-the-0-db-mark",
         "encoder_step": "configuration/strip/encoders/#volume",
         "reset_volume": "configuration/strip/encoders/#volume",
+        "new_app_volume": "configuration/behavior/#the-volume-of-new-applications",
         "meter_point": "configuration/channels/#meters",
         "meter_smoothing": "configuration/behavior/#meter-smoothing",
         "meter_fall": "configuration/behavior/#meter-smoothing",

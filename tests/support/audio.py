@@ -100,5 +100,6 @@ def stream(
     corked: bool = False,
     balance: float | None = 0.0,
     pid: int | None = None,
+    ready: bool = True,
 ) -> Stream:
-    return Stream(index, app, binary, volume, muted, corked, balance, pid)
+    return Stream(index, app, binary, volume, muted, corked, balance, pid, ready=ready)

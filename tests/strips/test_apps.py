@@ -135,6 +135,22 @@ async def test_streams_that_start_one_after_the_other_all_get_the_volume_of_the_
     assert strip.group_volume == 50
 
 
+async def test_a_stream_whose_volume_is_not_known_yet_gives_the_group_no_volume(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    # a game at its first start: short streams that read 0 % before WirePlumber gives them their volume, then its own
+    strip = group(surface, env)
+    strip.update(state(stream(1, volume=0, ready=False)))
+    strip.update(state())
+    strip.update(state(stream(2, volume=0, ready=False)))
+    strip.update(state(stream(2, volume=100)))
+    strip.update(state(stream(2, volume=100), stream(3, volume=0, ready=False)))
+    await settle()
+
+    assert backend.calls == []
+    assert strip.group_volume == 100
+
+
 async def test_before_the_first_stream_a_new_stream_keeps_its_volume(
     surface: RecordingSurface, env: StripEnv, backend: FakeBackend
 ) -> None:
