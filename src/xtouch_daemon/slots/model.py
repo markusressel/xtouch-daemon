@@ -51,7 +51,7 @@ from xtouch_daemon.config.bindings import (
 )
 from xtouch_daemon.config.names import Presets
 from xtouch_daemon.config.presets import Kind, expand
-from xtouch_daemon.config.values import Command
+from xtouch_daemon.config.values import Command, LitColorName
 from xtouch_daemon.hardware import protocol
 from xtouch_daemon.slots.expressions import RESERVED, Condition, ExpressionError, parse
 
@@ -656,6 +656,8 @@ class StateConfig(_Section):
     """It is a mode: one mode is on at a time, the one with the highest `priority` whose sources are on."""
     label: str | None = None
     """What the LCDs show across the strips when the mode comes; by default its name."""
+    color: LitColorName = "white"
+    """The color of all LCDs while they show the label of the mode. Only for a mode."""
     priority: int = 0
     """Of several modes whose sources are on, the one with the highest priority is on."""
     apps: Streams = ()

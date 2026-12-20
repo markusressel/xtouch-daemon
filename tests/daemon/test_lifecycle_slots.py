@@ -71,6 +71,7 @@ hold = 0
 [state.gaming]
 mode = true
 label = "Gaming"
+color = "magenta"
 processes = ["mygame"]
 delay_off = 0
 
@@ -192,6 +193,8 @@ async def test_modes_by_hand_and_by_the_chord(
     assert daemon.on_request(None, SetMode("gaming")) == Reply("mode", True, "gaming")
     assert labels(surface, 1) == ["Game"]
     assert "Gaming" in "".join(strip.shown_text[0] for strip in surface.strips)
+    # all LCDs in the color of the mode
+    assert protocol.lcd_colors([protocol.Color.MAGENTA] * 8) in surface.sent
     assert daemon.request_mode("+1") == Reply("mode", True, "default")
     assert daemon.request_mode("nope") == Reply("mode", False, "There is no mode nope (auto, default, gaming)")
     assert daemon.request_mode("auto") == Reply("mode", True, "default")

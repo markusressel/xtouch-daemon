@@ -16,6 +16,8 @@ ColorName = Literal["off", "red", "green", "yellow", "blue", "magenta", "cyan", 
 
 COLORS = Meanings({"off": "No backlight."})
 """The colors name themselves; only `off` needs a word."""
+LitColorName = Literal["red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+"""A color with the backlight on: for text that must be read, e.g. the banner of a mode."""
 
 
 Indicator = Literal["off", "recording", "playing", "default", "muted"]
