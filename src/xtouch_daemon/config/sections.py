@@ -207,8 +207,8 @@ class BehaviorConfig(WithPresets):
     """The volume a push on a `volume` encoder sets, within the range of the strip."""
     new_app_volume: Annotated[int, Field(ge=0, le=100)] | None = None
     """
-    The volume, in percent, of an application that plays for the first time. Applications you set before keep their
-    volume. Not set, WirePlumber's own default applies, usually 100 %.
+    The volume, in percent, of an application that plays for the first time. An application that played before keeps
+    its saved volume. Not set, WirePlumber's own default applies, usually 100 %.
     """
     meters: bool = True
     """

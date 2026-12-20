@@ -308,9 +308,10 @@ hide_streams = "virtual"   # also no strip for a loopback
 
 ### The volume of new applications
 
-WirePlumber, the part of PipeWire that remembers volumes, saves the volume of each application when you change it,
-and gives it back the next time the application plays. An application that plays for the first time has no saved
-volume yet: WirePlumber plays it at its default, 100 %. A game that you start for the first time can be loud.
+WirePlumber, the part of PipeWire that remembers volumes, saves the volume of each application the first time it
+plays, and again whenever you change it. The next time the application plays, it gets that volume back. An
+application that plays for the first time has no saved volume yet: WirePlumber plays it at its default, 100 %, and
+saves that. A game that you start for the first time can be loud.
 
 `new_app_volume` sets that default:
 
@@ -319,8 +320,9 @@ volume yet: WirePlumber plays it at its default, 100 %. A game that you start fo
 new_app_volume = 50   # a game played for the first time starts at 50 %
 ```
 
-Only applications without a saved volume start at 50 %. An application you turned up or down before keeps its
-volume. The daemon stores the value in WirePlumber's own settings, as `wpctl settings --save
+Only applications that never played before start at 50 %. Every application that played once has a saved volume
+and keeps it, even if you never changed it. So a new value applies to applications that are new from then on, not to
+the ones that played before. The daemon stores the value in WirePlumber's own settings, as `wpctl settings --save
 node.stream.default-playback-volume` does. So the value holds while the daemon is stopped too, and removing the
 option doesn't bring back 100 %: set `new_app_volume = 100` for that. The daemon applies a change when it loads the
 file again.

@@ -1364,7 +1364,7 @@
             }
           ],
           "default": null,
-          "description": "The volume, in percent, of an application that plays for the first time. Applications you set before keep their\nvolume. Not set, WirePlumber's own default applies, usually 100 %.",
+          "description": "The volume, in percent, of an application that plays for the first time. An application that played before keeps\nits saved volume. Not set, WirePlumber's own default applies, usually 100 %.",
           "title": "New App Volume"
         },
         "meters": {

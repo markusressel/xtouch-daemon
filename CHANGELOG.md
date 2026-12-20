@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   application plays it, instead of waiting until you hear it on Bluetooth headphones. See
   [Meters](docs/configuration/channels/index.md#meters). ([#184])
 - **The volume of new applications.** `behavior.new_app_volume` sets the volume of an application that plays for the
-  first time, e.g. `50` for a game you start for the first time. Applications with a saved volume keep it. See
+  first time, e.g. `50` for a game you start for the first time. Applications that played before keep their volume. See
   [The volume of new applications](docs/configuration/behavior.md#the-volume-of-new-applications).
 
 ### Fixed
