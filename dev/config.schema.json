@@ -111,6 +111,7 @@
           8
         ],
         "banner": 1.5,
+        "banner_auto": 3.0,
         "chord_action": "cycle_modes"
       }
     },
@@ -3523,10 +3524,18 @@
         },
         "banner": {
           "default": 1.5,
-          "description": "Seconds the LCDs show the label of a new mode. A slot that shows something else because of a state shows its new\nlabel and the state. 0 for none.",
+          "description": "Seconds the LCDs show the label of a mode you pick, e.g. with the chord. A slot that shows something else because\nof a state shows its new label and the state. 0 for none.",
           "maximum": 10,
           "minimum": 0,
           "title": "Banner",
+          "type": "number"
+        },
+        "banner_auto": {
+          "default": 3.0,
+          "description": "Seconds the LCDs show the label of a mode that comes by itself, e.g. when a game starts. You don't expect it, so\nit stays longer. 0 for none.",
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Banner Auto",
           "type": "number"
         },
         "chord_action": {
