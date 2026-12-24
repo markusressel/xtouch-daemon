@@ -31,8 +31,9 @@ The rows stand one under the other in sections; the wheel scrolls them. Each sec
 of its rows:
 
 - **Channels**: the channels of your configuration (what the strips of the control surface control), only while the
-  daemon runs. The rows a channel controls stand under it, and the other sections become "Other playback", "Other
-  recording" and so on (see [Channels from the daemon](#channels-from-the-daemon)).
+  daemon runs. The rows a channel controls stand under it, and the other sections hold the rest: Playback keeps its
+  name, the others become "Other recording", "Other outputs" and "Other inputs" (see [Channels from the
+  daemon](#channels-from-the-daemon)).
 - **Playback**: the applications that play sound. A notification sound doesn't get a row: it is gone in a moment.
 - **Recording**: the applications that record, e.g. a voice chat that hears your microphone.
 - **Outputs**: your headphones, speakers and other outputs.
@@ -153,7 +154,8 @@ headphones, each by name.
 While the daemon runs, the mixer shows more:
 
 - **The tag** of each row that a strip of the control surface shows: its number, in the color of its LCD. The LCDs of
-  the control surface tell what the strips show; the tags find their rows in the mixer.
+  the control surface tell what the strips show; the tags find their rows in the mixer. While no control surface is
+  connected, the rows have no tags.
 - **The section Channels**: a row per channel of your configuration, with the volume of the channel. Under each channel
   stand the rows it controls, indented, with a thin line from the channel: first the applications that play, then
   those that record, then its output or input. A channel with choices, e.g. `main_output` with Phones, Speaker and
@@ -171,12 +173,16 @@ While the daemon runs, the mixer shows more:
     recording stands under the channel of the same application's playback, e.g. Discord's microphone under your `apps`
     channel `voip`. It stands there so you see it next to its application, but the volume bar of the channel doesn't
     change it: the recording keeps its own volume bar. A row stands under one channel only.
-- **Other playback, Other recording, Other outputs, Other inputs**: the rows that no channel controls, with a grey
-  bar. They show at a glance which applications and sound devices no strip of the control surface handles yet.
+- **A channel with a single output or input** is one row, because the channel and the row under it would show the same
+  volume twice. For example, a channel `out` without a `device` controls the default output: its row has the name of
+  the channel, and under it the name of the output and "Default". Its details are those of the output.
+- **Playback, Other recording, Other outputs, Other inputs**: the rows that no channel controls. An application that
+  the control surface shows anyway, e.g. on an [`auto`](../configuration/slots.md) strip, has a cyan bar. A grey bar
+  says that no strip of the control surface handles the row yet.
 - **The chevron** of a channel folds the rows under it, or shows them again. The mixer remembers it per channel.
 - **Rows that move**: a row glides from one place to another when it changes hands. For example, an `input` channel
   `mic` without a `device` controls the default input: when you make another microphone the default, the old one
-  glides from under `mic` to Other inputs, and the new one glides under `mic`.
+  glides from Channels to Other inputs, and the new one glides to Channels and has the name `mic`.
 - **The dropdown** of a channel with choices, e.g. `main_output` with Phones, Speaker and Buds, lists them. Pick one to
   switch to it, as Select does on the control surface. The strip of the control surface shows the new label at once.
   If the new choice

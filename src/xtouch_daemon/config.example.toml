@@ -12,9 +12,11 @@
 
 [channel.out]
 type = "output"             # the default output
+long_label = "Main output"  # its name outside the LCD, e.g. in the mixer
 
 [channel.mic]
 type = "input"              # the default input
+long_label = "Microphone"
 
 [slots]
 7 = "mic"

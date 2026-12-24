@@ -15,6 +15,7 @@ See docs/development/design/mixer.md.
 
 import fnmatch
 import math
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
@@ -76,14 +77,17 @@ EMPTY = {
 }
 """What a section says while it has no strips."""
 OTHER_TITLES = {
-    Section.PLAYBACK: "Other playback",
+    Section.PLAYBACK: "Playback",
     Section.RECORDING: "Other recording",
     Section.OUTPUTS: "Other outputs",
     Section.INPUTS: "Other inputs",
 }
-"""The sections of the rows no channel holds, while the channels hold the others (the tree)."""
+"""
+The sections of the rows no channel holds, while the channels hold the others (the tree). Playback isn't "other": `auto`
+and the other pools show its applications on strips without a channel.
+"""
 OTHER_TIPS = {
-    Section.PLAYBACK: "The applications that play and that no channel controls: no strip handles them yet",
+    Section.PLAYBACK: "The applications that play and that no channel controls: grey while no strip shows them",
     Section.RECORDING: "The applications that record and that no channel controls",
     Section.OUTPUTS: "The outputs no channel controls",
     Section.INPUTS: "The inputs no channel controls",
@@ -114,6 +118,8 @@ COLORS = {
     Section.CARDS: "white",
 }
 """The backlight of a strip that no channel takes, by its section (names of `tokens.LCD_COLORS`)."""
+ALSA_APP = re.compile(r"(?:PipeWire ALSA|ALSA plug-in) \[(.+)\]")
+"""The name the ALSA plugins of PipeWire and PulseAudio give a program that tells none, with the program in it."""
 APART = frozenset({Section.CARDS})
 """
 The sections of settings, not volumes, that the list sets apart: more room and a line across the list over their
@@ -136,6 +142,11 @@ class DaemonView:
     """
     strips: tuple[StripState, ...] = ()
     """The strips of the control surface as they show now."""
+    connected: bool = True
+    """
+    Whether the control surface (or the virtual one) is connected. Without it the daemon still tells what the strips
+    would show, but there is no strip to find: the rows have no number.
+    """
     acts: bool = False
     """The daemon takes `Act` requests: the choices of the channels can be changed through it."""
     mixes: bool = False
@@ -205,6 +216,7 @@ def daemon_view(snapshot: Snapshot | None) -> DaemonView | None:
         snapshot.channels,
         shown,
         snapshot.strips,
+        snapshot.device,
         "act" in features,
         "mix" in features,
         customs="custom" in features,
@@ -224,6 +236,12 @@ def _choices(pairs: Iterable[tuple[str, str]], current: str | None) -> tuple[lis
     items = [{"value": value, "text": text} for value, text in pairs]
     index = next((i for i, (value, _) in enumerate(pairs) if value == current), -1)
     return items, index
+
+
+def app_title(app: str) -> str:
+    """The name of an application in its row: the program alone of `PipeWire ALSA [program]`."""
+    match = ALSA_APP.fullmatch(app)
+    return match[1] if match is not None else app
 
 
 def _strip(section: Section, title: str, icon: str, **values: Any) -> dict[str, Any]:
@@ -481,7 +499,7 @@ def _stream_strip(
         tip = "The output it plays to: pick another one, or drag the strip onto an output"
     return _strip(
         Section.PLAYBACK,
-        stream.app,
+        app_title(stream.app),
         "play-circle-outline" if stream.playing else "pause-circle-outline",
         subtitle=stream.media,
         detail=_lcd_line(stream.muted, stream.media, stream.volume),
@@ -497,7 +515,7 @@ def _stream_strip(
         routePinned=pinned and not filtered,
         drag="" if filtered else "stream",
         route=f"o:{stream.sink}" if stream.sink and not filtered else "",
-        tip=f"{stream.app}: {stream.media}" if stream.media else stream.app,
+        tip=f"{app_title(stream.app)}: {stream.media}" if stream.media else app_title(stream.app),
         # its icon plays or pauses its media player (MPRIS), if it has one
         playPause=True,
         **_channels(stream.channels, stream.positions, f"app:{stream.app}", unlocked),
@@ -534,7 +552,7 @@ def _recording_strip(
         target_text = targets[target]["text"] if target >= 0 else "Elsewhere"
     return _strip(
         Section.RECORDING,
-        capture.app,
+        app_title(capture.app),
         "record-circle-outline",
         subtitle=capture.media,
         detail=_lcd_line(capture.muted, capture.media, capture.volume),
@@ -548,7 +566,7 @@ def _recording_strip(
         routePinned=pinned,
         drag="recording",
         route=f"i:{capture.device}" if capture.device and not monitor else "",
-        tip=f"{capture.app}: {capture.media}" if capture.media else capture.app,
+        tip=f"{app_title(capture.app)}: {capture.media}" if capture.media else app_title(capture.app),
         **_channels(capture.channels, capture.positions, f"app:{capture.app}", unlocked),
         **_format(capture.format),
         **_taken_by(channel),
@@ -583,9 +601,11 @@ def _device_strip(
 ) -> dict[str, Any]:
     output = device.direction == Direction.OUTPUT
     if output:
-        users = sorted({stream.app for stream in audio.streams if stream.sink == device.name})
+        users = sorted({app_title(stream.app) for stream in audio.streams if stream.sink == device.name})
     else:
-        users = sorted({c.app for c in audio.captures if c.device == device.name and c.direction == Direction.INPUT})
+        users = sorted(
+            {app_title(c.app) for c in audio.captures if c.device == device.name and c.direction == Direction.INPUT}
+        )
     # a port that is unplugged is no choice (most jacks can't tell, they stay), unless it is the one in use
     ports, port = _choices(
         [
@@ -642,7 +662,7 @@ def choice_names(channel: ChannelView) -> dict[str, str]:
 
 
 def _channel_strip(audio: AudioState, channel: ChannelView, daemon: DaemonView) -> dict[str, Any]:
-    names = [stream.app for stream in audio.streams if stream.index in channel.streams]
+    names = [app_title(stream.app) for stream in audio.streams if stream.index in channel.streams]
     names += [device.description for device in (*audio.outputs, *audio.inputs) if device.name in channel.devices]
     names = list(dict.fromkeys(names))
     long = choice_names(channel)
@@ -876,8 +896,8 @@ def _held_strip(audio: AudioState, held: Held, daemon: DaemonView | None, home: 
         held=True,
         holdSince=held.since,
         holdUntil=held.until,
-        tip=f"{held.app}: {'its player is paused' if held.paused else 'its stream ended'}; the row stays a while,"
-        " and a volume set here goes to its next stream",
+        tip=f"{app_title(held.app)}: {'its player is paused' if held.paused else 'its stream ended'}; the row"
+        " stays a while, and a volume set here goes to its next stream",
     )
     return strip
 
@@ -965,9 +985,10 @@ def mixer_strips(  # noqa: PLR0913  # the state of the mixer's view, one argumen
     While the daemon has channels, they are a tree: under each channel the rows it holds (`tree`: `child`, the last one
     `last`; a channel with rows under it `parent`), playback first, then recording, its output and input; a channel of
     `folded` hides them; a choice whose device isn't there shows the volume and Mute set on it meanwhile (`wanted`,
-    by its key). The rows no channel holds go into the sections "Other ...", with a grey bar. Without channels,
-    the sections stand flat. Each row names the rows related to it (`links`): its channel and the rows of that channel,
-    the output a stream plays to, the streams that play to an output (the same for recordings and inputs).
+    by its key). A channel that is its one output or input is a single row, that of the device (see `_merged`). The rows
+    no channel holds go into the sections Playback and "Other ...", with a grey bar unless a strip shows them. Without
+    channels, the sections stand flat. Each row names the rows related to it (`links`): its channel and the rows of that
+    channel, the output a stream plays to, the streams that play to an output (the same for recordings and inputs).
 
     The applications (`app:<name>`) and devices (`device:<node>`) of `unlocked` show a bar per channel in their
     details. Without volumes `above` 100 %, the bars of streams and devices end at 100 % (see `_finish`). The details
@@ -1005,14 +1026,21 @@ def mixer_strips(  # noqa: PLR0913  # the state of the mixer's view, one argumen
     for section, strips, title, empty in sections:
         folded_section = section in collapsed
         # the channels count themselves, not the rows under them
-        counted = [(key, strip) for key, strip in strips if section != Section.CHANNELS or key.startswith("c:")]
+        counted = [(key, strip) for key, strip in strips if section != Section.CHANNELS or _is_channel(strip)]
         header = _header(section, len(counted), folded_section, _summary(section, counted, audio))
         if title != SECTION_TITLES[section]:
             header.update(title=title, empty="" if strips else empty, tip=OTHER_TIPS.get(section, header["tip"]))
         rows.append((f"h:{section.value}", header))
         if not folded_section:
             rows.extend(scale_groups([(key, _finish(strip, key in expanded, above)) for key, strip in strips]))
+    if daemon is not None and not daemon.connected:
+        rows = [(key, {**row, "strip": 0, "stripColor": "off"}) for key, row in rows]
     return _linked(rows)
+
+
+def _is_channel(row: Mapping[str, Any]) -> bool:
+    """Whether the row is a channel (also one merged with its device), not a row under one or of another section."""
+    return row["section"] == Section.CHANNELS.value
 
 
 def scale_groups(rows: list[tuple[str, dict[str, Any]]]) -> list[tuple[str, dict[str, Any]]]:
@@ -1024,7 +1052,7 @@ def scale_groups(rows: list[tuple[str, dict[str, Any]]]) -> list[tuple[str, dict
     """
     groups: list[list[tuple[str, dict[str, Any]]]] = []
     for key, row in rows:
-        if not groups or key.startswith("c:"):
+        if not groups or _is_channel(row):
             groups.append([])
         groups[-1].append((key, row))
     out: list[tuple[str, dict[str, Any]]] = []
@@ -1068,7 +1096,7 @@ def _tree(
     folded: frozenset[str],
     wanted: Mapping[str, tuple[int | None, bool | None]],
 ) -> list[tuple[Section, list[tuple[str, dict[str, Any]]], str, str]]:
-    """The section Channels with the rows of each channel under it, and the sections of the rest ("Other ...")."""
+    """The section Channels with the rows of each channel under it, and the sections of the rest."""
     ids = {channel.id for channel in channels}
     under: dict[str, list[tuple[str, dict[str, Any]]]] = {channel.id: [] for channel in channels}
     others: list[tuple[Section, list[tuple[str, dict[str, Any]]], str, str]] = []
@@ -1078,8 +1106,8 @@ def _tree(
             if strip["channel"] in ids:
                 under[strip["channel"]].append((key, strip))
             else:
-                # no channel holds it: grey, not a color of a channel
-                rest.append((key, {**strip, "color": ""}))
+                # no channel and no strip has it: grey. One that a pool shows on a strip keeps the color of its section
+                rest.append((key, strip if strip["strip"] else {**strip, "color": ""}))
         others.append((section, rest, OTHER_TITLES[section], OTHER_EMPTY[section]))
     tree: list[tuple[str, dict[str, Any]]] = []
     for channel in channels:
@@ -1091,6 +1119,9 @@ def _tree(
             # is the default output
             default = channel.kind == "output" and audio.default_output in channel.devices
             strip["lit"] = strip["lit"] and (default or any(child["lit"] for _, child in children))
+        if _is_its_device(channel, children, daemon):
+            tree.append(_merged(channel, strip, children[0]))
+            continue
         strip.update(tree="parent" if children and not shut else "", children=len(children), folded=shut)
         tree.append((f"c:{channel.id}", strip))
         if not shut:
@@ -1099,6 +1130,41 @@ def _tree(
                 for place, (key, child) in enumerate(children)
             ]
     return [(Section.CHANNELS, tree, SECTION_TITLES[Section.CHANNELS], EMPTY[Section.CHANNELS]), *others]
+
+
+def _is_its_device(channel: ChannelView, children: list[tuple[str, dict[str, Any]]], daemon: DaemonView) -> bool:
+    """Whether the channel is nothing but one output or input: its row and the one under it would say the same twice."""
+    return (
+        daemon.mixes
+        and channel.kind in ("output", "input")
+        and channel.volume is not None
+        and channel.loudness is None
+        and not channel.choices
+        and len(children) == 1
+        and children[0][0][0] in "oi"
+    )
+
+
+def _merged(
+    channel: ChannelView, strip: dict[str, Any], child: tuple[str, dict[str, Any]]
+) -> tuple[str, dict[str, Any]]:
+    """
+    One row for a channel and its only device: the row of the device, with its key, Default, port and boost, under the
+    name of the channel and with the range of its fader. Its changes go to the sound server, and the daemon follows.
+    """
+    key, device = child
+    # "Output · Default" under a channel: here the name of the device says what it is
+    _, _, state = device["subtitle"].partition(" · ")
+    return key, {
+        **device,
+        "section": strip["section"],
+        "title": strip["title"],
+        "subtitle": " · ".join(filter(None, (device["title"], state))),
+        "color": strip["color"],
+        "lit": strip["lit"],
+        "maxVolume": strip["maxVolume"],
+        "minVolume": strip["minVolume"],
+    }
 
 
 def _children(
