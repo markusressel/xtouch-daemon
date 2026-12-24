@@ -47,7 +47,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from xtouch_daemon.audio.backend import AudioBackend, AudioCommandError
-from xtouch_daemon.audio.filters import Filters, Launcher
+from xtouch_daemon.audio.filters import STAY_LOADED, Filters, Launcher
 from xtouch_daemon.audio.loudness import plugin_installed
 from xtouch_daemon.audio.model import AudioState, Boost, Direction, device_matches
 from xtouch_daemon.config.boost import BoostConfig
@@ -188,7 +188,7 @@ def filter_config(direction: Direction, device: str, wanted: Wanted) -> str:
     gain = {"Mult": 10 ** (wanted.decibels / 20), "Add": 0.0}
     gains = GAINS[channels]
     inputs, outputs = PORTS[channels]
-    marks = {PROPERTY: device}
+    marks: dict[str, Any] = {PROPERTY: device, **STAY_LOADED}
     # the sink or source the applications see, and the stream at the device
     shown: dict[str, Any] = {
         "node.name": name,

@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import NamedTuple, get_args
 
 from xtouch_daemon.audio.backend import AudioBackend, AudioCommandError
-from xtouch_daemon.audio.filters import Filters, Launcher
+from xtouch_daemon.audio.filters import STAY_LOADED, Filters, Launcher
 from xtouch_daemon.config.loudness import LoudnessConfig, LoudnessProfileConfig, NightConfig, Profile
 from xtouch_daemon.system.tasks import Supervisor
 
@@ -224,12 +224,14 @@ def filter_config(channel: str, description: str, enabled: bool, values: Mapping
                     "media.class": "Audio/Sink",
                     "audio.position": ["FL", "FR"],
                     PROPERTY: channel,
+                    **STAY_LOADED,
                 },
                 "playback.props": {
                     "node.name": f"{name}_out",
                     "node.passive": True,
                     "audio.position": ["FL", "FR"],
                     PROPERTY: channel,
+                    **STAY_LOADED,
                 },
             },
         },
