@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
 One output can be two choices: Select switches a laptop between its speakers and its headphone jack. The mixer is
 clearer without a configuration, and a mode can have its own color. The filters of even loudness hang less often, and
 a game no longer starts at 0 %.
@@ -1201,7 +1203,8 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 - **Balance near the center.** A balance a hair off the center no longer lights only the center LED of the ring.
 - **Volumes above 153 %.** Volumes up to `max_volume` 200 no longer end at 153 %.
 
-[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.12.0...HEAD
+[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.13.0...HEAD
+[0.13.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.13.0
 [0.12.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.12.0
 [0.11.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.11.0
 [0.10.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.10.0
