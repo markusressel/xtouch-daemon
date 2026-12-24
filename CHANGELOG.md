@@ -6,20 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Changed
-
-- **Banners without split words.** The banner of a mode puts whole words on each LCD, left-aligned, so the gap
-  between two LCDs never falls inside a word: "Gaming" and "reaper runs" instead of "Gam|ing" and "rea|per run|s". A
-  word longer than an LCD goes on after a hyphen. The banner sits up to half an LCD left of the middle. ([#188])
-- **A clearer mixer without a configuration.** A channel that controls a single output or input is one row in the mixer
-  instead of two with the same volume. Applications that no channel controls stand under "Playback" instead of "Other
-  playback", and keep their color while a strip shows them. The other "Other ..." sections show only
-  while they have rows, and the strip numbers only while a control surface is connected.
-  See [Channels from the daemon](docs/guides/mixer.md#channels-from-the-daemon). ([#190], [#191])
-- **Names of the default channels.** Without a configuration file, the channels `out` and `mic` are called "Main output"
-  and "Microphone" outside the LCDs, e.g. in the mixer. ([#190])
-- **Names of ALSA programs in the mixer.** A program that plays through ALSA shows its own name, e.g. "mpv" instead of
-  "PipeWire ALSA [mpv]". ([#190])
+One output can be two choices: Select switches a laptop between its speakers and its headphone jack. The mixer is
+clearer without a configuration, and a mode can have its own color. The filters of even loudness hang less often, and
+a game no longer starts at 0 %.
 
 ### Added
 
@@ -39,6 +28,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   See [States and modes](docs/configuration/slots.md#states-and-modes). ([#186])
 - **A longer banner for a mode that comes by itself.** When a mode comes by itself, e.g. when a game starts, its label
   stays on the LCDs for 3 seconds (`switching.banner_auto`). A mode you pick keeps `switching.banner`. ([#187])
+
+### Changed
+
+- **Banners without split words.** The banner of a mode puts whole words on each LCD, left-aligned, so the gap
+  between two LCDs never falls inside a word: "Gaming" and "reaper runs" instead of "Gam|ing" and "rea|per run|s". A
+  word longer than an LCD goes on after a hyphen. The banner sits up to half an LCD left of the middle. ([#188])
+- **A clearer mixer without a configuration.** A channel that controls a single output or input is one row in the mixer
+  instead of two with the same volume. Applications that no channel controls stand under "Playback" instead of "Other
+  playback", and keep their color while a strip shows them. The other "Other ..." sections show only
+  while they have rows, and the strip numbers only while a control surface is connected.
+  See [Channels from the daemon](docs/guides/mixer.md#channels-from-the-daemon). ([#190], [#191])
+- **Names of the default channels.** Without a configuration file, the channels `out` and `mic` are called "Main output"
+  and "Microphone" outside the LCDs, e.g. in the mixer. ([#190])
+- **Names of ALSA programs in the mixer.** A program that plays through ALSA shows its own name, e.g. "mpv" instead of
+  "PipeWire ALSA [mpv]". ([#190])
 
 ### Fixed
 
