@@ -9,7 +9,7 @@
 | [`xtouch-daemon schema`](#schema) | Prints the JSON Schema of the configuration, for editors. |
 | [`xtouch-daemon presets`](#presets) | Lists the presets and the names each one stands for. |
 | [`xtouch-daemon agent-guide`](#agent-guide) | Prints a guide for coding agents that edit the configuration for you. |
-| [`xtouch-daemon list-devices`](#list-devices) | Lists outputs, inputs, and the sound cards with their profiles. |
+| [`xtouch-daemon list-devices`](#list-devices) | Lists outputs and inputs with their ports, and the sound cards with their profiles. |
 | [`xtouch-daemon list-apps`](#list-apps) | Lists the applications that play, and which channel or slot takes each one. |
 | [`xtouch-daemon test`](#test) | Tests the LCDs, LEDs, rings, meters and faders, then shows what happens on the control surface. |
 | [`xtouch-daemon virtual-device`](#virtual-device) | Runs a virtual X-Touch Extender, for trying the daemon without a physical control surface. |
@@ -261,13 +261,19 @@ xtouch-daemon list-devices [--snippet]
 ```
 
 Lists the outputs and inputs with the node names to use as `device`, their descriptions, volumes and states (`boost +10 dB` for one with a [boost](../configuration/behavior.md#boost)); `*`
-marks the defaults. Then it lists each sound card with its outputs, inputs and profiles, for `card` and `profile` of
+marks the defaults. Under each are its ports, e.g. speakers and headphones, for `port` of
+[`choices`](../configuration/channels/devices.md#speakers-and-headphone-jack). Then it lists each sound card with its outputs, inputs and profiles, for `card` and `profile` of
 [`choices`](../configuration/channels/devices.md#choices) and for
 [`profiles`](../configuration/channels/devices.md#profiles); `*` marks the active ones. `--snippet` prints a
 `[channel.<id>]` for each output and input instead, ready to paste into the file (Bluetooth headphones by a wildcard
 like `bluez_output.*`):
 
 ```
+Outputs:
+  * alsa_output.pci-0000_11_00.4.analog-stereo
+      Family 17h/19h HD Audio Controller Analog Stereo, 64%, running
+      * port analog-output-headphones (Headphones)
+        port analog-output-lineout (Line Out, unplugged)
 Profiles of alsa_card.pci-0000_11_00.4, Family 17h/19h HD Audio Controller (alsa_output.pci-0000_11_00.4.analog-stereo):
   * output:analog-stereo+input:analog-stereo
       Analog Stereo Output + Analog Stereo Input
@@ -561,15 +567,15 @@ With `--json`, a command prints one JSON object instead of its text. The keys:
 
 | Command | Keys |
 |---|---|
-| `check-config` | `file` (`null` without a file), `valid`, `channels` (per channel its `type`, `description` and `targets`), `outcomes` (every combination, also without `--all`: its `label`, `mode`, the states `on`, the `flipped` channels and pools, and what the `slots` show), `notes`. With `--diff`: `diff` with the file it compares `against`, the `channels` `added`, `removed` and `changed`, with the `options` that changed per channel, and the `outcomes` that changed (each with `label`, `mode`, `on`, `flipped`, what the slots showed `before` and show `after`, `null` for a situation one of the files doesn't have, and the numbers of the `slots` that changed). With `--live`: `live`, per finding its `kind` (`no_device`, `no_card`, `no_profile`, `device_without_channel`, `app_without_channel`), `message` and `channel` (`null` for an output, input or application without one). A configuration with a mistake prints `valid: false` and the `error`, and exits with 1. |
+| `check-config` | `file` (`null` without a file), `valid`, `channels` (per channel its `type`, `description` and `targets`), `outcomes` (every combination, also without `--all`: its `label`, `mode`, the states `on`, the `flipped` channels and pools, and what the `slots` show), `notes`. With `--diff`: `diff` with the file it compares `against`, the `channels` `added`, `removed` and `changed`, with the `options` that changed per channel, and the `outcomes` that changed (each with `label`, `mode`, `on`, `flipped`, what the slots showed `before` and show `after`, `null` for a situation one of the files doesn't have, and the numbers of the `slots` that changed). With `--live`: `live`, per finding its `kind` (`no_device`, `no_card`, `no_profile`, `no_port`, `device_without_channel`, `app_without_channel`), `message` and `channel` (`null` for an output, input or application without one). A configuration with a mistake prints `valid: false` and the `error`, and exits with 1. |
 | `presets` | `presets`: per preset its `preset` (`@music`), `description`, `streams` and `processes` (`null` where it can't be used) and `note`. |
 | `reload` | `file`, `running` (whether the daemon runs the file now), `loaded` (whether it loaded it just now) and the `error` (`null` while it runs the file). |
-| `list-devices` | `outputs` and `inputs` (each with `name`, `description`, `default`, `volume`, `muted`, `running`, `card`, and the `boost` in dB, `null` without one), `cards` (`name`, `description`, the active `profile`, `profiles`). |
+| `list-devices` | `outputs` and `inputs` (each with `name`, `description`, `default`, `volume`, `muted`, `running`, `card`, the `boost` in dB, `null` without one, its `ports` (`name`, `description`, `available`: `null` where the card can't tell) and the name of the active `port`), `cards` (`name`, `description`, the active `profile`, `profiles`). |
 | `list-apps` | `apps`: per application its `app`, `alias`, `binary`, `presets`, `volume`, `muted`, `paused` and where it `goes_to`. |
 | `status` | `daemon_version`, the connections (`control_surface`, `virtual`, `sound_server`, `mqtt`, `homeassistant`, `voip`; `null` for one the daemon does not have), `showing` (`configuration`, `test`, `simulation` or `preview`), `asleep`, `config` (the `file`, its `state`: `running`, `changed`, `rejected`, `last_good` or `unknown` for an older daemon, and the `error` of a file the daemon didn't take), `mode`, `mode_by_hand`, `states_on` (each state with what turned it on), `waiting`, and `strips`: per strip its `slot` (`channel`, `pool`, `member`), `lcd`, `color`, `leds`, `fader` (0 to 1), `touched`, `meter`, `ring`, `ring_mode` and `controls`. |
 | `mode` | `mode`, `by_hand`, `modes`; after a pick only the `mode` picked. |
 | `sleep` | `asleep`. |
-| `channel` | `channels`: per channel its `id`, `choices`, those `available`, the `choice` it shows and whether a switch to it is on its way (`choosing`), its `kind` (the type in the configuration), `label`, `color`, `volume` and `muted` (`null` while idle), the node names of its output or input (`devices`), the indexes of its playback `streams`, its even loudness (`loudness` on or off and `loudness_profile`, `null` without), the `boost` of its output or input in dB (`null` without), its `name` in the configuration (its `label`, else its id), the node name of the output or input of each choice (`choice_devices`, empty for a choice whose output or input isn't there), the `device` option of each choice in the configuration (`choice_patterns`), and of a custom channel its `value` (between `value_min` and `value_max`, `null` while not known), the value as its `format` writes it (`value_text`), the `level` of its meter (0 to 1, `null` without one) and the `buttons` whose press does something (`name`, `tip`, `led`); with a channel only that channel. After `choose`: the `channel` and the `choice`; after `volume` the `volume`, after `mute` `muted`, after `loudness` `loudness` and `profile`, after `loudness-profile` `profile`. |
+| `channel` | `channels`: per channel its `id`, `choices`, those `available`, the `choice` it shows and whether a switch to it is on its way (`choosing`), its `kind` (the type in the configuration), `label`, `color`, `volume` and `muted` (`null` while idle), the node names of its output or input (`devices`), the indexes of its playback `streams`, its even loudness (`loudness` on or off and `loudness_profile`, `null` without), the `boost` of its output or input in dB (`null` without), its `name` in the configuration (its `label`, else its id), the node name of the output or input of each choice (`choice_devices`, empty for a choice whose output or input isn't there), the `device` option of each choice in the configuration (`choice_patterns`), the name of the port of each choice (`choice_ports`, empty while no choice has a `port`), and of a custom channel its `value` (between `value_min` and `value_max`, `null` while not known), the value as its `format` writes it (`value_text`), the `level` of its meter (0 to 1, `null` without one) and the `buttons` whose press does something (`name`, `tip`, `led`); with a channel only that channel. After `choose`: the `channel` and the `choice`; after `volume` the `volume`, after `mute` `muted`, after `loudness` `loudness` and `profile`, after `loudness-profile` `profile`. |
 | `why` | For a slot: `slot`, `candidate`, `channel`, `pool`, `member` and the lines of `why`. For a channel: `channel`, `where` and `hold`. For a slot, `hold` (`subject`, `present`, `reasons`, `pending`) and `then` come with the rest. |
 | `simulate` | `slots` (per slot `slot`, `shows`, `channel`, `pool`, `member`, `why`) and `waiting`; with `--table` the `outcomes`; with `--replay` the `events`, the `summary` and the `flaps`. |
 

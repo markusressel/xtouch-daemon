@@ -306,7 +306,7 @@ class _Choosing:
     profile: str | None = None
     """The name of the profile."""
     defaulted: bool = False
-    """Whether the device of the choice was made the default."""
+    """Whether the device of the choice was switched to its port and made the default."""
 
 
 class ChoiceStrip(DeviceStrip):
@@ -323,6 +323,10 @@ class ChoiceStrip(DeviceStrip):
     matches that no other choice names: each becomes a choice of its own when it is first there, where the pattern is
     in the list, named by the label of the pattern (the second "Buds 2", ...) or else by its description. It stays
     while the strip lives, not there while its device is gone.
+
+    Choices with a `port` can share a device: the speakers and the headphone jack of one output. Such a choice is there
+    while its port isn't unplugged (or is the active one all the same), and it is the default only while its port is
+    the active one, so the strip follows a port that the sound server switches, e.g. when headphones are plugged in.
 
     With [mqtt], `select.<ns>_<id>_output` (or `_input`) in Home Assistant chooses too: one option per entry of
     `choices`, a pattern's for all of its devices.
@@ -404,6 +408,22 @@ class ChoiceStrip(DeviceStrip):
             env.bridge.watch_commands(self.ha_select, self._chosen_in_home_assistant)
 
     @property
+    def choice_ports(self) -> tuple[str, ...]:
+        """
+        The name of the port of each choice on its device, empty for a choice without one or that isn't there; nothing
+        while no choice has a port.
+        """
+        if all(choice.port is None for choice in self.choices):
+            return ()
+        ports = [
+            device.port_matching(choice.port)
+            if (device := self._devices.get(index)) is not None and choice.port is not None
+            else None
+            for index, choice in enumerate(self.choices)
+        ]
+        return tuple(port.name if port is not None else "" for port in ports)
+
+    @property
     def choice_devices(self) -> tuple[str, ...]:
         """The node name of the device of each choice, empty for a choice whose device isn't there."""
         return tuple(self._devices[index].name if index in self._devices else "" for index in range(len(self.choices)))
@@ -411,7 +431,39 @@ class ChoiceStrip(DeviceStrip):
     # -- which choice -----------------------------------------------------------------------------------------------
 
     def _device_of(self, state: AudioState, choice: ChoiceConfig) -> Device | None:
-        return next(iter(state.devices_matching(self.direction, (choice.device,))), None)
+        """The device of the choice, if it has the port of the choice (plugged in or not)."""
+        return next(
+            (
+                device
+                for device in state.devices_matching(self.direction, (choice.device,))
+                if choice.port is None or device.port_matching(choice.port) is not None
+            ),
+            None,
+        )
+
+    @staticmethod
+    def _on_port(device: Device, choice: ChoiceConfig) -> bool:
+        """Whether the device plays to the port of the choice now (always, without one)."""
+        if choice.port is None:
+            return True
+        port = device.port_matching(choice.port)
+        return port is not None and port.name == device.port
+
+    @staticmethod
+    def _plugged(device: Device, choice: ChoiceConfig) -> bool:
+        """Whether the port of the choice may have something plugged in (some cards can't tell)."""
+        if choice.port is None:
+            return True
+        port = device.port_matching(choice.port)
+        return port is not None and port.available is not False
+
+    def _active_there(self, state: AudioState, index: int) -> bool:
+        """Whether the choice is what plays by default: its device is the default, on its port."""
+        device = self._devices.get(index)
+        return device is not None and state.is_default(device) and self._on_port(device, self.choices[index])
+
+    def is_default(self, state: AudioState) -> bool:
+        return self.choice is not None and self._active_there(state, self.choice)
 
     def _has_profile(self, state: AudioState, choice: ChoiceConfig) -> bool:
         """Whether the card of the choice is there and has its profile (its device comes with a switch)."""
@@ -424,15 +476,24 @@ class ChoiceStrip(DeviceStrip):
         if self._choosing is not None:
             return self._choosing.choice
         pinned = self._devices.get(self.pinned_choice) if self.pinned_choice is not None else None
-        if pinned is not None and not state.is_default(pinned):
+        if (
+            pinned is not None
+            and self.pinned_choice is not None
+            and not state.is_default(pinned)
+            and self._on_port(pinned, self.choices[self.pinned_choice])
+        ):
             return self.pinned_choice
         self.pinned_choice = None
-        defaults = [index for index, device in self._devices.items() if state.is_default(device)]
+        defaults = [index for index in self._devices if self._active_there(state, index)]
         if defaults:
             return self.choice if self.choice in defaults else defaults[0]
-        if self.choice in self.available:
-            return self.choice
-        return next(iter(self.available), None)
+        # none of them is the default: not one whose device plays to the port of another choice
+        there = [
+            index
+            for index in self.available
+            if index not in self._devices or self._on_port(self._devices[index], self.choices[index])
+        ] or list(self.available)
+        return self.choice if self.choice in there else next(iter(there), None)
 
     def _expand(self, state: AudioState) -> None:
         """
@@ -444,6 +505,7 @@ class ChoiceStrip(DeviceStrip):
             for entry in self.entries
             if not _expands(entry)
             for device in state.devices_matching(self.direction, (entry.device,))
+            if entry.port is None or device.port_matching(entry.port) is not None
         }
         claimed |= {device for _, device in self._keys if device is not None}
         keys = list(self._keys)
@@ -568,7 +630,7 @@ class ChoiceStrip(DeviceStrip):
         self._devices = {}
         for index, choice in enumerate(self.choices):
             device = self._device_of(state, choice)
-            if device is not None:
+            if device is not None and (self._plugged(device, choice) or self._on_port(device, choice)):
                 self._devices[index] = device
         self.available = tuple(
             index
@@ -611,25 +673,30 @@ class ChoiceStrip(DeviceStrip):
             if card.profile != choosing.profile:
                 return
             choosing = self._choosing = replace(choosing, card=None, profile=None)
-        device = self._devices.get(choosing.choice)
+        # also with its port unplugged, which shows only once the card is in the profile
+        choice = self.choices[choosing.choice]
+        device = self._device_of(state, choice)
         if device is None:
             # the device of the profile is not there yet
             return
-        if state.is_default(device):
+        if state.is_default(device) and self._on_port(device, choice):
             self._choosing = None
         elif not choosing.defaulted:
             self._choosing = replace(choosing, defaulted=True)
-            self.run_command(self._make_default(self._choosing, device.name), "make default")
+            self.run_command(self._make_default(self._choosing, device), "make default")
 
     def _follow_connections(self, state: AudioState, shown: int | None) -> None:
         """
-        Switches to a `switch_on_connect` choice whose device connected, and back to the choice before when it leaves
-        while it is shown. Not at the first state of a sound server: what is there then was there before.
+        Switches to a `switch_on_connect` choice whose device connected (or whose port got a plug), and back to the
+        choice before when it leaves while it is shown. Not at the first state of a sound server: what is there then was
+        there before.
         """
         if not state.connected:
             self._connected = None
             return
-        there = frozenset(self._devices)
+        there = frozenset(
+            index for index, device in self._devices.items() if self._plugged(device, self.choices[index])
+        )
         before, self._connected = self._connected, there
         if before is None or self._choosing is not None:
             return
@@ -660,7 +727,7 @@ class ChoiceStrip(DeviceStrip):
         """The choice whose device is the default goes last in `recent`."""
         if self._choosing is not None or self.choice is None or self.device is None:
             return
-        if not state.is_default(self.device):
+        if not self.is_default(state):
             return
         option = self.options[self.choice]
         if self.recent[-1:] != [option]:
@@ -757,16 +824,14 @@ class ChoiceStrip(DeviceStrip):
 
     def chosen(self, index: int) -> bool:
         """Whether the choice is the default already, with no switch on its way."""
-        return (
-            self._choosing is None
-            and self.choice == index
-            and self.device is not None
-            and self._state.is_default(self.device)
-        )
+        return self._choosing is None and self.choice == index and self.is_default(self._state)
 
     def show_next(self) -> None:
-        """The strip shows the next choice whose device is there; the default stays (see `pinned_choice`)."""
-        there = sorted(self._devices)
+        """
+        The strip shows the next choice whose device is there; the default stays (see `pinned_choice`). Not another port
+        of a device: its volume is that of the port that plays.
+        """
+        there = sorted(i for i, device in self._devices.items() if self._on_port(device, self.choices[i]))
         if self.choice is None or len(there) < 2 or self._choosing is not None:
             return
         after = [index for index in there if index > self.choice]
@@ -774,7 +839,7 @@ class ChoiceStrip(DeviceStrip):
         self.update(self._state)
 
     def choose(self, index: int) -> None:
-        """Switches to the choice: its profile first, if its card is in another one, then the default."""
+        """Switches to the choice: its profile first, if its card is in another one, then its port and the default."""
         self.pinned_choice = None
         # chosen: no way back from a choice that connected
         self._back.clear()
@@ -796,7 +861,7 @@ class ChoiceStrip(DeviceStrip):
         elif device is not None:
             choosing = _Choosing(index, self.choice, defaulted=True)
             self._choosing = choosing
-            self.run_command(self._make_default(choosing, device.name), "make default")
+            self.run_command(self._make_default(choosing, device), "make default")
         else:
             _LOGGER.warning(f"{self.identity.name}: {choice.title} is not there")
             return
@@ -811,9 +876,14 @@ class ChoiceStrip(DeviceStrip):
             self._failed(choosing)
             raise
 
-    async def _make_default(self, choosing: _Choosing, device: str) -> None:
+    async def _make_default(self, choosing: _Choosing, device: Device) -> None:
+        choice = self.choices[choosing.choice]
+        port = device.port_matching(choice.port) if choice.port is not None else None
         try:
-            await self.env.backend.set_default(self.direction, device)
+            if port is not None and port.name != device.port:
+                # before the default: the sound comes from the right place at once
+                await self.env.backend.set_device_port(self.direction, device.name, port.name)
+            await self.env.backend.set_default(self.direction, device.name)
         except AudioCommandError:
             self._failed(choosing)
             raise
@@ -821,7 +891,10 @@ class ChoiceStrip(DeviceStrip):
         # choice stays until `_follow_switch` sees the device as the default, or the time is up
         await asyncio.sleep(SWITCH_TIMEOUT)
         if self._choosing is choosing:
-            _LOGGER.warning(f"{self.identity.name}: {device} did not become the default in {SWITCH_TIMEOUT:g} s")
+            on_port = f" on the port {port.name}" if port is not None else ""
+            _LOGGER.warning(
+                f"{self.identity.name}: {device.name} did not become the default{on_port} in {SWITCH_TIMEOUT:g} s"
+            )
             self._choosing = None
             self.update(self._state)
 
@@ -883,8 +956,11 @@ class ChoiceStrip(DeviceStrip):
 
 
 def _expands(choice: ChoiceConfig) -> bool:
-    """Whether the choice stands for every device of a pattern (see `ChoiceStrip`): one with a card switches first."""
-    return choice.card is None and ("*" in choice.device or "?" in choice.device)
+    """
+    Whether the choice stands for every device of a pattern (see `ChoiceStrip`): one with a card switches first, and one
+    with a port names a place of one device.
+    """
+    return choice.card is None and choice.port is None and ("*" in choice.device or "?" in choice.device)
 
 
 def _options(choices: tuple[ChoiceConfig, ...]) -> tuple[str, ...]:

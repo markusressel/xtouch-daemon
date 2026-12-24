@@ -728,5 +728,21 @@
     "topic": "status-bar",
     "question": "I use polybar. Can my bar show which output my main strip is on and its volume, update right away when I press Select, and switch the output when I click it?",
     "answer": "Yes: a `custom/script` module with `exec = xtouch-daemon channel <id> --watch` and `tail = true`. It prints `{label} {level}` (e.g. `Phones 60%`, `Phones 60% muted`) and a new line on each change, an empty line while no daemon runs (it reconnects every 2 s, so a daemon restart needs no bar restart). `--format` picks fields (`{label}`, `{choice}`, `{volume}`, `{muted}`, `{level}`, `{boost}`, `{value_text}`, ... the keys of `--json`). Clicks: `click-left = xtouch-daemon channel <id> choose --toggle A,B`, `click-right = ... choose Speaker`, `click-middle = ... mute`, `scroll-up/down = ... volume +5/-5`. The guide is Status bar; the ids come from `xtouch-daemon channel`."
+  },
+  {
+    "id": "q43",
+    "topic": "configuration",
+    "question": "My laptop has speakers and a headphone jack. With the headphones plugged in, I sometimes want the sound from the speakers. Can Select switch between them?",
+    "answer": "Yes: an output channel with two choices that have the same `device` and a `port` each, e.g. `{ label = \"Speaker\", device = \"alsa_output.pci-0000_00_1f.3.analog-stereo\", port = \"analog-output-speaker\" }` and `{ label = \"Phones\", device = <the same>, port = \"analog-output-headphones\" }`. `xtouch-daemon list-devices` lists the ports (name and description, both work). Select switches the port, also while the headphones stay plugged in. With an empty jack, Phones is not there and Select skips it. When the sound server switches the port itself on a plug, the strip follows; `switch_on_connect = true` on Phones makes them take over from another output such as Bluetooth headphones too.",
+    "facts": [
+      "`port` of a choice is a port's name or description",
+      "choices of the same device need a port each",
+      "an unplugged port is not there",
+      "the strip follows a port the sound server switches"
+    ],
+    "code": [
+      "src/xtouch_daemon/config/audio_strips.py",
+      "src/xtouch_daemon/strips/device.py"
+    ]
   }
 ]

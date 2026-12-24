@@ -111,6 +111,9 @@ class TwinBackend:
     async def set_device_balance(self, direction: Direction, name: str, balance: float) -> None:
         self._device(direction, name, balance=balance)
 
+    async def set_device_port(self, direction: Direction, name: str, port: str) -> None:
+        self._device(direction, name, port=port)
+
     async def set_default(self, direction: Direction, name: str, *, raw: bool = False) -> None:
         if direction == Direction.OUTPUT:
             self._set(dataclasses.replace(self.state, default_output=name))

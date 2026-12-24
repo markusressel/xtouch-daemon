@@ -151,6 +151,17 @@ def test_a_device_channel_switches_between_two_or_more_profiles_with_rec() -> No
     assert "channel.c: profiles.0.label" in errors_of(strip + profiles.replace('"Analog"', '"Analog Stereo"'))
 
 
+def test_choices_share_a_device_only_by_its_ports() -> None:
+    speaker = '[[channel.c.choices]]\nlabel = "Speaker"\ndevice = "laptop"\nport = "speaker"\n'
+    phones = '[[channel.c.choices]]\nlabel = "Phones"\ndevice = "laptop"\n'
+    strip = channel('type = "output"\n')
+    parse_config(strip + speaker + phones + 'port = "Headphones"\n')
+
+    # without a port, it would be the speakers and the headphones at once
+    assert "another choice has a port of the same device" in errors_of(strip + speaker + phones)
+    assert "an empty port name" in errors_of(strip + speaker + phones + 'port = " "\n')
+
+
 def test_the_fader_or_the_encoder_of_an_audio_channel_in_home_assistant() -> None:
     output = channel('type = "output"\n')
     parse_config(output + 'fader = "homeassistant"\n' + MQTT)

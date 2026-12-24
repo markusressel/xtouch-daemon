@@ -34,6 +34,10 @@ class Port:
     available: bool | None = None
     """Whether something is plugged in; None while the card can't tell."""
 
+    def matches(self, name: str) -> bool:
+        """By name or description; `*` and `?` are wildcards."""
+        return device_matches(self.name, self.description, name)
+
 
 @dataclass(frozen=True)
 class AudioFormat:
@@ -88,6 +92,11 @@ class Device:
     The node name of the sink (of an output) or source (of an input) of its boost: what applications play to or record
     from, and what its meter captures. None without a boost.
     """
+
+    def port_matching(self, name: str) -> Port | None:
+        """The port of a name or description (see `Port.matches`), the active one first."""
+        found = [port for port in self.ports if port.matches(name)]
+        return next((port for port in found if port.name == self.port), None) or next(iter(found), None)
 
     @property
     def gain(self) -> float:

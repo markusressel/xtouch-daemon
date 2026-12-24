@@ -15,7 +15,7 @@ from xtouch_daemon.config.audio_strips import DeviceStripConfig
 from xtouch_daemon.config.model import Config
 from xtouch_daemon.slots.model import DEVICES
 
-FindingKind = Literal["no_device", "no_card", "no_profile", "device_without_channel", "app_without_channel"]
+FindingKind = Literal["no_device", "no_card", "no_profile", "no_port", "device_without_channel", "app_without_channel"]
 
 
 @dataclass(frozen=True)
@@ -24,8 +24,8 @@ class Finding:
 
     kind: FindingKind
     """
-    `no_device`, `no_card`, `no_profile`: the file names one that isn't there now. `device_without_channel` and
-    `app_without_channel`: an output, input or application that no channel names.
+    `no_device`, `no_card`, `no_profile`, `no_port`: the file names one that isn't there now. `device_without_channel`
+    and `app_without_channel`: an output, input or application that no channel names.
     """
     message: str
     channel: str | None = None
@@ -103,6 +103,8 @@ def _device_findings(name: str, strip: DeviceStripConfig, state: AudioState, nam
                 continue
         if not found:
             result.append(Finding("no_device", _no_device(where, choice.device, direction, devices), name))
+        elif choice.port is not None and all(device.port_matching(choice.port) is None for device in found):
+            result.append(Finding("no_port", _no_port(where, found, choice.port), name))
     cards = {device.card for device in matched if device.card}
     for profile in strip.profiles:
         for card in (card for card in state.cards if card.name in cards):
@@ -145,6 +147,11 @@ def _no_device(where: str, pattern: str, direction: Direction, devices: Iterable
 def _no_profile(where: str, card: Card, profile: str) -> str:
     names = [name for each in card.profiles for name in (each.name, each.description)]
     return f"{where}: {card.name} has no profile {profile}{_close(profile, names)}"
+
+
+def _no_port(where: str, devices: Iterable[Device], port: str) -> str:
+    names = [name for device in devices for each in device.ports for name in (each.name, each.description)]
+    return f"{where}: {', '.join(device.name for device in devices)} has no port {port}{_close(port, names)}"
 
 
 def _close(name: str, names: Iterable[str]) -> str:

@@ -1767,7 +1767,7 @@
           "title": "Long Label"
         },
         "device": {
-          "description": "The device, by its node name or description (`xtouch-daemon list-devices`). `*` and `?` are wildcards. Without\n`card`, a wildcard makes a choice of every device it matches that no other choice names, e.g. `bluez_output.*`.",
+          "description": "The device, by its node name or description (`xtouch-daemon list-devices`). `*` and `?` are wildcards. Without\n`card` or `port`, a wildcard makes a choice of every device it matches that no other choice names, e.g.\n`bluez_output.*`.",
           "title": "Device",
           "type": "string"
         },
@@ -1796,6 +1796,19 @@
           "default": null,
           "description": "The profile of `card` for this choice, by its name or description. Select switches the card to it first, then\nmakes the device the default.",
           "title": "Profile"
+        },
+        "port": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The port of the device for this choice, by its name or description, e.g. \"Headphones\". Select switches the device\nto it. Two choices with the same `device` and different ports switch between speakers and a headphone jack.",
+          "title": "Port"
         },
         "min_volume": {
           "anyOf": [

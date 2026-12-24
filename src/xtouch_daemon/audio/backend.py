@@ -36,6 +36,10 @@ class AudioBackend(Protocol):
         """Makes the device the default. The streams follow it."""
         ...
 
+    async def set_device_port(self, direction: Direction, name: str, port: str) -> None:
+        """Switches the device to the port (by its name), e.g. from the speakers to the headphone jack."""
+        ...
+
     async def set_card_profile(self, card: str, profile: str) -> None:
         """Switches the card to the profile (by its name): its devices change, e.g. from analog to digital output."""
         ...

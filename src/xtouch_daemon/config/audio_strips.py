@@ -54,7 +54,8 @@ class ChoiceConfig(Model):
     device: str
     """
     The device, by its node name or description (`xtouch-daemon list-devices`). `*` and `?` are wildcards. Without
-    `card`, a wildcard makes a choice of every device it matches that no other choice names, e.g. `bluez_output.*`.
+    `card` or `port`, a wildcard makes a choice of every device it matches that no other choice names, e.g.
+    `bluez_output.*`.
     """
     card: str | None = None
     """
@@ -65,6 +66,11 @@ class ChoiceConfig(Model):
     """
     The profile of `card` for this choice, by its name or description. Select switches the card to it first, then
     makes the device the default.
+    """
+    port: str | None = None
+    """
+    The port of the device for this choice, by its name or description, e.g. "Headphones". Select switches the device
+    to it. Two choices with the same `device` and different ports switch between speakers and a headphone jack.
     """
     min_volume: Volume | None = None
     """
@@ -86,6 +92,13 @@ class ChoiceConfig(Model):
     def _not_blank(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("an empty device name")
+        return value
+
+    @field_validator("port")
+    @classmethod
+    def _no_blank_port(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("an empty port name")
         return value
 
     @model_validator(mode="after")
@@ -173,6 +186,12 @@ class DeviceStripConfig(BaseStripConfig):
         actions = [action for name in BUTTON_NAMES for action in (self.button(name).press, self.button(name).hold)]
         if not any(action in ("default", "next") for action in actions):
             raise ValueError("choices: no button switches between them (`default` or `next`, Select by default)")
+        with_port = {choice.device for choice in self.choices if choice.port is not None}
+        for number, choice in enumerate(self.choices, start=1):
+            if choice.port is None and choice.device in with_port:
+                raise ValueError(
+                    f"choices[{number}]: another choice has a port of the same device, so this one needs one"
+                )
         return self
 
     @property

@@ -23,6 +23,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Switch between speakers and headphone jack.** A choice of an output or input can name a `port`, so the speakers and
+  the headphone jack of a laptop are two choices of one output: Select, the mixer and `xtouch-daemon channel` switch
+  between them, also while the headphones stay plugged in. `xtouch-daemon list-devices` lists the ports.
+  See [Speakers and headphone jack](docs/configuration/channels/devices.md#speakers-and-headphone-jack). ([#192])
 - **Meters without the delay of Bluetooth.** `behavior.meter_latency = false` makes the meters show the level as the
   application plays it, instead of waiting until you hear it on Bluetooth headphones. See
   [Meters](docs/configuration/channels/index.md#meters). ([#184])
@@ -1357,3 +1361,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#189]: https://github.com/markusressel/xtouch-daemon/pull/189
 [#190]: https://github.com/markusressel/xtouch-daemon/pull/190
 [#191]: https://github.com/markusressel/xtouch-daemon/pull/191
+[#192]: https://github.com/markusressel/xtouch-daemon/pull/192

@@ -436,6 +436,11 @@ class ChannelView:
     """The `long_label` of the channel itself, whatever it shows; empty without one."""
     choice_long_labels: tuple[str, ...] = ()
     """The `long_label` of each of its `choices`, in their order; empty for one without."""
+    choice_ports: tuple[str, ...] = ()
+    """
+    The name of the port of each of its `choices` on its device: two choices can share a device. Empty for one without a
+    port or whose device isn't there; empty as a whole while none has a port.
+    """
 
 
 @dataclass(frozen=True)

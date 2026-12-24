@@ -139,6 +139,7 @@ choices = [
   { label = "Digital", device = "digital", card = "alsa_card.pci", profile = "off" },
   { label = "Optical", device = "optical", card = "alsa_card.pci", profile = "iec958" },
   { label = "Usb", device = "usb", card = "usb_card", profile = "a" },
+  { label = "Jack", device = "buds", port = "headphones" },
 ]
 
 [channel.browser]
@@ -162,8 +163,8 @@ def test_check_config_live_tells_what_is_not_there_and_what_has_no_channel(tmp_p
         # Digital: its device comes when Select switches the card to the profile off
         ("no_profile", "out: choice 'Optical': alsa_card.pci has no profile iec958"),
         ("no_card", "out: choice 'Usb': card usb_card matches no sound card now"),
+        ("no_port", "out: choice 'Jack': buds has no port headphones"),
         ("device_without_channel", "output speaker (speaker description) has no channel of its own; no slot shows it"),
-        ("device_without_channel", "output buds (buds description) has no channel of its own; no slot shows it"),
         ("device_without_channel", "input mic (mic description) has no channel of its own; no slot shows it"),
         ("app_without_channel", "WEBRTC VoiceEngine (part of @voip) plays and has no channel; goes to an auto slot"),
     ]

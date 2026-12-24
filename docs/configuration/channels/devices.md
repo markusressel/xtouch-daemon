@@ -142,11 +142,12 @@ A choice also works as an inline table in `choices = [...]`: `{ label = "Buds", 
 
 | Option | Default | Meaning |
 |---|---|---|
-| `device` | required | The node name or description, wildcards as above. Without `card`, a wildcard stands for every output it matches; see [Several devices of one pattern](#several-devices-of-one-pattern). With `card`, the first match. |
+| `device` | required | The node name or description, wildcards as above. Without `card` and `port`, a wildcard stands for every output it matches; see [Several devices of one pattern](#several-devices-of-one-pattern). With one of them, the first match. |
 | `label` | the start of the description | The top line while this choice is active (7 characters). |
 | `long_label` | `label` | The name of the choice outside the LCD, e.g. `"Speakers"`. See [Long labels](index.md#long-labels). |
 | `card` | none | The sound card whose `profile` the choice needs: its name or description, wildcards allowed. Only with `profile`. |
 | `profile` | none | The name or description of the profile of `card` that the choice needs. Only with `card`. Without both, the strip uses the output as it is. |
+| `port` | none | The name or description of the port of the output that the choice needs, e.g. `"Headphones"`. See [Speakers and headphone jack](#speakers-and-headphone-jack). |
 | `min_volume` | the strip's | The volume of the fader at the bottom while this choice is active. |
 | `max_volume` | the strip's | The volume of the fader at the top while this choice is active, e.g. 200 for weak speakers. |
 | `switch_on_connect` | `false` | When the output of this choice connects, e.g. Bluetooth headphones, the strip switches to it. When it disconnects again, the strip switches back to the choice before. |
@@ -191,10 +192,45 @@ the card name without `alsa_card.`, a dot, and the output part of the profile: f
     ```
 - A default chosen elsewhere (pavucontrol, headphones that connect) shows on the strip if it is one of the choices.
 
+### Speakers and headphone jack
+
+A laptop usually has one output for its speakers and its headphone jack. The output has a *port* for each of them, and
+the sound comes out of one port at a time. Give two choices the same `device` and a `port` each, and Select switches
+between the speakers and the headphones, also while the headphones stay plugged in:
+
+```toml
+[[channel.out.choices]]
+label = "Speaker"
+device = "alsa_output.pci-0000_00_1f.3.analog-stereo"
+port = "analog-output-speaker"
+
+[[channel.out.choices]]
+label = "Phones"
+device = "alsa_output.pci-0000_00_1f.3.analog-stereo"   # the same output
+port = "analog-output-headphones"
+
+[[channel.out.choices]]
+label = "Buds"
+device = "bluez_output.*"
+```
+
+`xtouch-daemon list-devices` lists the ports under each output and input; `*` marks the active one.
+
+- **Plugging in:** when you plug in headphones, the sound server usually switches the port by itself, and the strip
+  shows the choice of the new port.
+- **An empty jack** is not there: Select skips the choice. Some sound cards can't tell whether something is plugged in;
+  then the choice is always there.
+- **`switch_on_connect = true`** on the choice of the jack makes the headphones take over when you plug them in, also
+  from Bluetooth headphones. When you pull them out, the strip switches back.
+- **The volume:** the sound server keeps a volume for each port. The strip shows that of the port that plays.
+- When one choice of an output has a `port`, every choice with the same `device` needs one. A choice with a `port` and a
+  wildcard in `device` takes the first output that has the port.
+- `next` skips the other port of an output: it shows a choice without switching to it, and only one port plays.
+
 ### Several devices of one pattern
 
 With two pairs of Bluetooth headphones connected, `device = "bluez_output.*"` matches both. A choice with a wildcard
-and no `card` gives each output it matches a choice of its own, so Select reaches both pairs. An output that another
+and no `card` or `port` gives each output it matches a choice of its own, so Select reaches both pairs. An output that another
 choice names already is left out, so you can name the pairs you own and let the pattern catch the rest:
 
 ```toml

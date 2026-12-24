@@ -300,8 +300,14 @@ def _device_labels(channel: ChannelConfig, observation: Observation) -> list[str
         names = (device.name, device.description)
         if not any(device_matches(value, pattern) for value in names for pattern in channel.devices):
             continue
+        # not one with a port: another choice may share its device, and what is observed doesn't tell the port
         choice = next(
-            (c for c in channel.choices if any(device_matches(value, str(c["device"])) for value in names)), None
+            (
+                c
+                for c in channel.choices
+                if not c.get("port") and any(device_matches(value, str(c["device"])) for value in names)
+            ),
+            None,
         )
         label = (
             str(choice["label"]) if choice is not None and choice.get("label") else device.description or device.name

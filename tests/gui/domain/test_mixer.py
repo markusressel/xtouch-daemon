@@ -258,6 +258,25 @@ def test_a_channel_with_choices_has_a_row_per_choice_the_active_one_with_its_out
     assert "h:outputs" not in shown  # Buds is a choice of Main: no Other outputs
 
 
+def test_two_choices_that_are_ports_of_one_output_show_the_volume_of_the_port_that_plays():
+    main = replace(
+        DAEMON.channels[0],
+        choices=("Phones", "Line"),
+        available=("Phones", "Line"),
+        name="Main",
+        choice_devices=(PHONES, PHONES),
+        choice_ports=("headphones", "lineout"),
+    )
+
+    shown = strips(replace(DAEMON, channels=(main,)))
+
+    phones, line = shown["x:main:Phones"], shown["x:main:Line"]
+    assert (phones["isDefault"], phones["volume"], phones["device"]) == (True, 64, f"o:{PHONES}")
+    # its check switches to it; its volume shows once it plays
+    assert (line["isDefault"], line["canChoose"], line["hasVolume"], line["device"]) == (False, True, False, "")
+    assert (line["subtitle"], line["look"]) == ("Not active · Phones", "inactive")
+
+
 def test_a_switch_of_a_channel_keeps_its_rows_in_place_through_every_step():
     digital = "alsa_output.pci.iec958-stereo"
     main = replace(

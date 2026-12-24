@@ -257,6 +257,8 @@ def _channel(value: dict[str, Any]) -> ChannelView:
         value.get("long_label", ""),
         value.get("channel_long_label", ""),
         tuple(value.get("choice_long_labels", ())),
+        # a daemon before choices with a port doesn't tell them
+        tuple(value.get("choice_ports", ())),
     )
 
 

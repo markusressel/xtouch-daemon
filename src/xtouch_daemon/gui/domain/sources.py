@@ -289,6 +289,23 @@ def card_profiles(state: AudioState, card: str | None) -> tuple[Suggestion, ...]
     )
 
 
+def device_ports(state: AudioState, direction: Direction, device: str) -> tuple[Suggestion, ...]:
+    """The ports of the devices of `device` (a name, a description or a wildcard), for `port` of `choices`."""
+    found: dict[str, Suggestion] = {}
+    for each in state.devices_matching(direction, (device,)) if device else ():
+        for port in each.ports:
+            found.setdefault(
+                port.name,
+                Suggestion(
+                    port.name,
+                    port.description,
+                    origin="active" if port.name == each.port else "unplugged" if port.available is False else "",
+                    names=(port.description,),
+                ),
+            )
+    return tuple(found.values())
+
+
 # -- matching ------------------------------------------------------------------------------------------------------
 
 
