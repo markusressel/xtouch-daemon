@@ -12,7 +12,7 @@ from tests.support.hardware import RecordingSurface
 from tests.support.strips import ID
 from tests.support.tasks import settle
 from xtouch_daemon.audio.meter import CaptureTarget
-from xtouch_daemon.audio.model import AudioState, Card, Direction, Profile
+from xtouch_daemon.audio.model import AudioState, Card, Direction, Port, Profile
 from xtouch_daemon.config.audio_strips import ChoiceConfig
 from xtouch_daemon.config.buttons import ButtonSetup
 from xtouch_daemon.hardware.protocol import Button, Color, Led
@@ -479,3 +479,116 @@ async def test_a_button_chooses_between_two_choices_and_its_led_shows_one(
     strip.on_button(Button.REC, True)
     await settle()
     assert len(backend.calls) == calls
+
+
+LAPTOP = "alsa_output.pci-0000_00_1f.3.analog-stereo"
+PORTS = (
+    ChoiceConfig(label="Speaker", device=LAPTOP, port="analog-output-speaker"),
+    # by its description
+    ChoiceConfig(label="Phones", device=LAPTOP, port="Headphones", max_volume=80, switch_on_connect=True),
+    ChoiceConfig(label="Buds", device="bluez_output.*"),
+)
+
+
+def laptop(port: str = "speaker", plugged: bool | None = True, default: str = LAPTOP, buds: bool = False) -> AudioState:
+    """A laptop: one output with the ports of its speakers and its headphone jack."""
+    device = dataclasses.replace(
+        output(LAPTOP, 50),
+        ports=(
+            Port("analog-output-speaker", "Speakers"),
+            Port("analog-output-headphones", "Headphones", plugged),
+        ),
+        port=f"analog-output-{port}",
+    )
+    return AudioState(outputs=(device, *((output(BUDS, 30),) if buds else ())), default_output=default)
+
+
+async def test_select_switches_between_the_ports_of_one_output(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env, PORTS)
+    s = surface.strips[0]
+    strip.update(laptop())
+    assert (s.text[0], strip.available, strip.choice_devices) == ("Speaker", (0, 1), (LAPTOP, LAPTOP))
+    assert strip.choice_ports == ("analog-output-speaker", "analog-output-headphones")
+
+    strip.on_button(Button.SELECT, True)
+    await settle()
+    # the output is the default already: until it reports the port, the switch is on its way
+    assert backend.calls == [
+        ("set_device_port", Direction.OUTPUT, LAPTOP, "analog-output-headphones"),
+        ("set_default", Direction.OUTPUT, LAPTOP),
+    ]
+    strip.update(laptop())
+    assert (s.text[0], strip.choosing) == ("Phones", True)
+    strip.update(laptop("headphones"))
+    assert (s.text[0], strip.choosing, strip.volume_range()) == ("Phones", False, (0, 80))
+    assert s.leds[Button.SELECT] == Led.ON
+    assert strip.recent == ["Speaker", "Phones"]
+
+    # and back by hand, with the headphones still plugged in
+    strip.on_button(Button.SELECT, True)
+    await settle()
+    assert backend.calls[2] == ("set_device_port", Direction.OUTPUT, LAPTOP, "analog-output-speaker")
+
+
+async def test_from_another_output_the_port_comes_before_the_default(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env, PORTS)
+    strip.update(laptop(default=BUDS, buds=True))
+    assert surface.strips[0].text[0] == "Buds"
+
+    strip.choose(1)
+    await settle()
+    assert [call[0] for call in backend.calls] == ["set_device_port", "set_default"]
+    # the port alone is not the choice yet
+    strip.update(laptop("headphones", default=BUDS, buds=True))
+    assert strip.choosing
+    strip.update(laptop("headphones", buds=True))
+    assert (strip.choosing, strip.choice) == (False, 1)
+
+
+async def test_the_strip_follows_a_port_the_sound_server_switches(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    choices = (PORTS[0], PORTS[1].model_copy(update={"switch_on_connect": False}))
+    strip = make_choices(surface, env, choices)
+    strip.update(laptop(plugged=False))
+    # nothing in the jack: not there
+    assert strip.available == (0,)
+    strip.update(laptop("headphones"))
+    assert surface.strips[0].text[0] == "Phones"
+    strip.update(laptop(plugged=False))
+    await settle()
+    assert surface.strips[0].text[0] == "Speaker"
+    assert backend.calls == []
+
+
+async def test_a_plug_takes_over_from_bluetooth_and_gives_back(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env, PORTS)
+    strip.update(laptop(plugged=False, default=BUDS, buds=True))
+
+    strip.update(laptop("headphones", default=BUDS, buds=True))
+    await settle()
+    # the sound server switched the port by itself
+    assert backend.calls == [("set_default", Direction.OUTPUT, LAPTOP)]
+    strip.update(laptop("headphones", buds=True))
+    assert surface.strips[0].text[0] == "Phones"
+    # pulled out, the port still the active one for a moment
+    strip.update(laptop("headphones", plugged=False, buds=True))
+    await settle()
+    assert backend.calls[-1] == ("set_default", Direction.OUTPUT, BUDS)
+
+
+async def test_next_shows_another_output_but_no_other_port(surface: RecordingSurface, env: StripEnv) -> None:
+    strip = make_choices(surface, env, PORTS)
+    strip.update(laptop(buds=True))
+
+    strip.show_next()
+    assert surface.strips[0].text[0] == "Buds"
+    strip.update(laptop())
+    strip.show_next()
+    assert surface.strips[0].text[0] == "Speaker"

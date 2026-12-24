@@ -106,7 +106,8 @@ Decisions taken while building it:
   volumes, and WirePlumber restores the sink's own volume when it comes, before the mixer sees it, so the one change
   after it doesn't fight either. One not connected has its bar off. The Default check of a choice that isn't active
   sends `choose` (the switch that keeps a browser playing), not a click on the row: the bar must stay draggable. Outside channels (Other outputs, without a daemon) a
-  row is an output, its ports and the profile of its card stay in its details: no rows per port.
+  row is an output, its ports and the profile of its card stay in its details: no rows per port. Two choices with a `port` of one device
+  are two rows: the volume belongs to the port that plays, so the other row has none until it is switched to.
 - **What the live view adds for it**: `ChannelView.name` (the channel's `label` in the configuration, else its id:
   `label` names the choice), `choice_devices` (the node name of each choice's device, empty while it isn't there,
   from `ChoiceStrip.choice_devices`) and `choice_patterns` (each choice's `device` in the configuration, to find it

@@ -1211,10 +1211,18 @@ def _choice_strip(
     A choice of a channel, as a whole row whatever it is. While its output or input is there, the row of that device
     (`device`: its key, which the changes of the row go to), live. While it isn't (another profile of the card, Buds
     that are off), the volume and Mute it had last, from the devices the daemon remembers: a change waits for the
-    device (`wanted`). Its Default check switches the channel to it (`choose`), as Select does.
+    device (`wanted`). A choice that shares its device with another one, on another port, has no volume to show until
+    the device is on its port. Its Default check switches the channel to it (`choose`), as Select does.
     """
     label = channel.choices[place]
-    active = device is not None and device[0][2:] in channel.devices
+    port = channel.choice_ports[place] if place < len(channel.choice_ports) else ""
+    if device is not None and port:
+        direction_of = Direction.INPUT if channel.kind == "input" else Direction.OUTPUT
+        shared = audio.device(direction_of, device[0][2:])
+        on_port = shared is not None and shared.port == port
+    else:
+        on_port = True
+    active = device is not None and device[0][2:] in channel.devices and on_port
     there = label in channel.available
     owner = channel.name or channel.id
     choose = {
@@ -1228,6 +1236,20 @@ def _choice_strip(
         if there
         else f"{label} isn't connected",
     }
+    if device is not None and not on_port:
+        # another port of a device plays: its volume and meter are those of that port, not of this choice
+        return _strip(
+            Section.INPUTS if channel.kind == "input" else Section.OUTPUTS,
+            label,
+            device[1]["icon"],
+            subtitle=f"Not active · {device[1]['title']}",
+            lit=False,
+            hasVolume=False,
+            note=f"Switch {owner} to {label} to set its volume",
+            tip=f"{label}: a choice of {owner}, another port of {device[1]['title']}",
+            **choose,
+            **_taken_by(channel),
+        )
     if device is not None:
         key, row = device
         # the chosen output is the active one, sound or not; the chosen input only while something records it

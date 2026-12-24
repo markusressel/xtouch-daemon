@@ -1,5 +1,5 @@
 from tests.support.audio import output, source, stream
-from xtouch_daemon.audio.model import AudioState, Card, Direction, Profile
+from xtouch_daemon.audio.model import AudioState, Card, Device, Direction, Port, Profile
 from xtouch_daemon.config.presets import PRESETS
 from xtouch_daemon.config.presets import Kind as PresetKind
 from xtouch_daemon.gui.domain.sources import (
@@ -8,6 +8,7 @@ from xtouch_daemon.gui.domain.sources import (
     card_profiles,
     cards,
     contents,
+    device_ports,
     devices,
     filtered,
     preset_suggestions,
@@ -221,3 +222,17 @@ def test_the_suggestions_for_what_is_typed_and_where_it_matches():
     assert spans("bluez_output.a", "blu*put.?") == [(0, 3), (9, 13)]
     assert spans("bluez_output.a", "x*") == []
     assert spans("anything", "") == []
+
+
+def test_the_ports_of_a_device_say_which_is_active_or_unplugged() -> None:
+    ports = (Port("speaker", "Speakers"), Port("headphones", "Headphones", False))
+    device = Device("laptop", "Laptop", Direction.OUTPUT, 50, False, False, ports=ports, port="speaker")
+    state = AudioState(outputs=(device,))
+
+    found = device_ports(state, Direction.OUTPUT, "Lap*")
+
+    assert [(each.value, each.detail, each.origin) for each in found] == [
+        ("speaker", "Speakers", "active"),
+        ("headphones", "Headphones", "unplugged"),
+    ]
+    assert device_ports(state, Direction.OUTPUT, "") == ()

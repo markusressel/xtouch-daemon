@@ -92,6 +92,7 @@ def _suggestions(context: FormContext, strip: str) -> tuple[dict[str, Suggest], 
             "device": devices,
             "card": lambda _line: sources.cards(context.audio()),
             "profile": lambda line: sources.card_profiles(context.audio(), str(line.get("card", ""))),
+            "port": lambda line: sources.device_ports(context.audio(), direction, str(line.get("device") or "")),
         }
     return suggest, table_suggest
 

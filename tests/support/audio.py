@@ -49,6 +49,9 @@ class FakeBackend:
     async def set_default(self, direction: Direction, name: str, *, raw: bool = False) -> None:
         await self._command("set_default", direction, name, *(("raw",) if raw else ()))
 
+    async def set_device_port(self, direction: Direction, name: str, port: str) -> None:
+        await self._command("set_device_port", direction, name, port)
+
     async def set_stream_balance(self, index: int, balance: float) -> None:
         await self._command("set_stream_balance", index, balance)
 

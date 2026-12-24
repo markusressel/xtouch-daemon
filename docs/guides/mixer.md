@@ -167,6 +167,9 @@ While the daemon runs, the mixer shows more:
       profile, a setting of the card, says which. So while the card plays Phones, the output of Speaker isn't there.
       Such a choice says "Not active", with the volume its output had last. A volume you set there goes to the output
       when the card switches to its profile.
+    - Speakers and a headphone jack can be two choices of one output (see [Speakers and headphone
+      jack](../configuration/channels/devices.md#speakers-and-headphone-jack)). Only the one that plays has a volume
+      bar; click the check of the other one to switch to it.
     - A choice whose output isn't connected (Buds that are switched off) says so; its volume bar is off.
 
     The check of a choice that isn't active switches the channel to it, as Select does on the control surface. A

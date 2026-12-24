@@ -51,9 +51,9 @@ def snippet(state: AudioState) -> str:
 @JSON_OPTION
 def list_devices(as_snippet: bool, as_json: bool) -> None:
     """
-    List the outputs and inputs, with the names to use as `device` (* marks the defaults), and the sound cards with
-    their profiles (* marks the active ones), for `card` and `profile` of `choices`. With `--snippet`: a channel for
-    each device instead.
+    List the outputs and inputs, with the names to use as `device` (* marks the defaults) and their ports, for `port`
+    of `choices`, and the sound cards with their profiles, for `card` and `profile` (* marks the active ones). With
+    `--snippet`: a channel for each device instead.
     """
     state = audio_state()
     if as_snippet:
@@ -83,6 +83,10 @@ def list_devices(as_snippet: bool, as_json: bool) -> None:
             )
             click.echo(f"  {marker} {device.name}")
             click.echo(f"      {device.description}, {device.volume}%{', ' + flags if flags else ''}")
+            for port in device.ports:
+                active = "*" if port.name == device.port else " "
+                unplugged = ", unplugged" if port.available is False else ""
+                click.echo(f"      {active} port {port.name} ({port.description}{unplugged})")
     for card in state.cards:
         devices = [device.name for device in (*state.outputs, *state.inputs) if device.card == card.name]
         description = f", {card.description}" if card.description else ""
@@ -103,6 +107,8 @@ def _device(state: AudioState, device: Device) -> dict[str, object]:
         "running": device.running,
         "card": device.card,
         "boost": device.boost,
+        "ports": device.ports,
+        "port": device.port,
     }
 
 

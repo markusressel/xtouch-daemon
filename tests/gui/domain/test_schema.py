@@ -176,6 +176,7 @@ def test_the_options_of_a_strip_take_their_kinds_bounds_and_columns_from_the_mod
         ("device", Kind.TEXT, True),
         ("card", Kind.TEXT, False),
         ("profile", Kind.TEXT, False),
+        ("port", Kind.TEXT, False),
         ("min_volume", Kind.INTEGER, False),
         ("max_volume", Kind.INTEGER, False),
         ("switch_on_connect", Kind.SWITCH, False),
