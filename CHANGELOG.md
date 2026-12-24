@@ -14,11 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **A clearer mixer without a configuration.** A channel that controls a single output or input is one row in the mixer
   instead of two with the same volume. Applications that no channel controls stand under "Playback" instead of "Other
   playback", and keep their color while a strip shows them. The strip numbers show only while a control surface is
-  connected. See [Channels from the daemon](docs/guides/mixer.md#channels-from-the-daemon).
+  connected. See [Channels from the daemon](docs/guides/mixer.md#channels-from-the-daemon). ([#190])
 - **Names of the default channels.** Without a configuration file, the channels `out` and `mic` are called "Main output"
-  and "Microphone" outside the LCDs, e.g. in the mixer.
+  and "Microphone" outside the LCDs, e.g. in the mixer. ([#190])
 - **Names of ALSA programs in the mixer.** A program that plays through ALSA shows its own name, e.g. "mpv" instead of
-  "PipeWire ALSA [mpv]".
+  "PipeWire ALSA [mpv]". ([#190])
 
 ### Added
 
@@ -1354,3 +1354,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#187]: https://github.com/markusressel/xtouch-daemon/pull/187
 [#188]: https://github.com/markusressel/xtouch-daemon/pull/188
 [#189]: https://github.com/markusressel/xtouch-daemon/pull/189
+[#190]: https://github.com/markusressel/xtouch-daemon/pull/190
