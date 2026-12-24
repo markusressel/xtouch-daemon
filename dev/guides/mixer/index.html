@@ -29,7 +29,7 @@
       
       
       <link rel="icon" href="../../images/icon.svg">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -40,7 +40,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -3491,8 +3491,9 @@ come with PipeWire; on Arch Linux, <code>pw-record</code> is in the package <cod
 of its rows:</p>
 <ul>
 <li><strong>Channels</strong>: the channels of your configuration (what the strips of the control surface control), only while the
-  daemon runs. The rows a channel controls stand under it, and the other sections become "Other playback", "Other
-  recording" and so on (see <a href="#channels-from-the-daemon">Channels from the daemon</a>).</li>
+  daemon runs. The rows a channel controls stand under it, and the other sections hold the rest: Playback keeps its
+  name, the others become "Other recording", "Other outputs" and "Other inputs" (see <a href="#channels-from-the-daemon">Channels from the
+  daemon</a>).</li>
 <li><strong>Playback</strong>: the applications that play sound. A notification sound doesn't get a row: it is gone in a moment.</li>
 <li><strong>Recording</strong>: the applications that record, e.g. a voice chat that hears your microphone.</li>
 <li><strong>Outputs</strong>: your headphones, speakers and other outputs.</li>
@@ -3603,7 +3604,8 @@ headphones, each by name.</p>
 <p>While the daemon runs, the mixer shows more:</p>
 <ul>
 <li><strong>The tag</strong> of each row that a strip of the control surface shows: its number, in the color of its LCD. The LCDs of
-  the control surface tell what the strips show; the tags find their rows in the mixer.</li>
+  the control surface tell what the strips show; the tags find their rows in the mixer. While no control surface is
+  connected, the rows have no tags.</li>
 <li>
 <p><strong>The section Channels</strong>: a row per channel of your configuration, with the volume of the channel. Under each channel
   stand the rows it controls, indented, with a thin line from the channel: first the applications that play, then
@@ -3623,12 +3625,16 @@ headphones, each by name.</p>
 recording stands under the channel of the same application's playback, e.g. Discord's microphone under your <code>apps</code>
 channel <code>voip</code>. It stands there so you see it next to its application, but the volume bar of the channel doesn't
 change it: the recording keeps its own volume bar. A row stands under one channel only.
-- <strong>Other playback, Other recording, Other outputs, Other inputs</strong>: the rows that no channel controls, with a grey
-  bar. They show at a glance which applications and sound devices no strip of the control surface handles yet.
+- <strong>A channel with a single output or input</strong> is one row, because the channel and the row under it would show the same
+  volume twice. For example, a channel <code>out</code> without a <code>device</code> controls the default output: its row has the name of
+  the channel, and under it the name of the output and "Default". Its details are those of the output.
+- <strong>Playback, Other recording, Other outputs, Other inputs</strong>: the rows that no channel controls. An application that
+  the control surface shows anyway, e.g. on an <a href="../../configuration/slots/"><code>auto</code></a> strip, has a cyan bar. A grey bar
+  says that no strip of the control surface handles the row yet.
 - <strong>The chevron</strong> of a channel folds the rows under it, or shows them again. The mixer remembers it per channel.
 - <strong>Rows that move</strong>: a row glides from one place to another when it changes hands. For example, an <code>input</code> channel
   <code>mic</code> without a <code>device</code> controls the default input: when you make another microphone the default, the old one
-  glides from under <code>mic</code> to Other inputs, and the new one glides under <code>mic</code>.
+  glides from Channels to Other inputs, and the new one glides to Channels and has the name <code>mic</code>.
 - <strong>The dropdown</strong> of a channel with choices, e.g. <code>main_output</code> with Phones, Speaker and Buds, lists them. Pick one to
   switch to it, as Select does on the control surface. The strip of the control surface shows the new label at once.
   If the new choice
@@ -3809,7 +3815,7 @@ flicker. Nothing dims while you drag a volume or a name.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.action.edit","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/entities.js"></script>

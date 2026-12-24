@@ -29,7 +29,7 @@
       
       
       <link rel="icon" href="../../../images/icon.svg">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -40,7 +40,7 @@
       
         
       
-      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -4012,11 +4012,18 @@ on the daemon's features in the first version. See <a href="../../../guides/mixe
   toned-down fill stayed: on a 4 px track it is the only one that stays sharp at every zoom.</li>
 <li><strong>The tree, while the daemon has channels</strong> (after five mockups: a tree, lanes of a graph, dots, chips, and focus
   on hover; the user picked the tree with the focus): <code>mixer_strips</code> puts the rows a channel holds under it (<code>tree</code>:
-  <code>parent</code>, <code>child</code>, <code>last</code>), playback, recording, output, input in that order, and the rest into "Other ..."
-  sections with a grey bar (the accent looked like the blue of a channel). The daemon tells a channel's playback
+  <code>parent</code>, <code>child</code>, <code>last</code>), playback, recording, output, input in that order, and the rest into Playback and the
+  "Other ..." sections, with a grey bar (the accent looked like the blue of a channel) unless a strip shows the row:
+  with the default configuration every application is on an <code>auto</code> strip, so neither "other" nor grey fits it. The daemon tells a channel's playback
   streams (<code>ChannelView.streams</code>) and devices (<code>devices</code>), not its recordings: a recording goes with the playback of
   its application. A device of two channels stands under the first only (<code>DaemonView.device_channel</code>: the channel
   that controls it now first).</li>
+<li><strong>A channel that is its one device is one row</strong> (<code>_merged</code>): <code>out</code> over the default output said the volume, meter
+  and strip twice, four rows for the two channels of the default configuration. The row is that of the device (its
+  key, so Default, port, boost and drops work, and changes go to the sound server) with the name, color and range of
+  the channel. A channel with choices, applications or even loudness stays a tree.</li>
+<li><strong>No strip numbers without a control surface</strong> (<code>DaemonView.connected</code>): the daemon tells what the strips would show
+  also while none is connected.</li>
 <li><strong>A row per choice</strong> (the user's decision): under a channel with choices, one full row per choice, whatever it is
   underneath (a device, a profile of a card; a wildcard choice is one choice per device it found, one without a match
   isn't there), keyed by the choice (<code>x:&lt;channel&gt;:&lt;choice&gt;</code>) so it stays in place when the channel switches: the row
@@ -5048,7 +5055,7 @@ dead; phase 3 is where it becomes better than pavucontrol.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.action.edit","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../../javascripts/entities.js"></script>
