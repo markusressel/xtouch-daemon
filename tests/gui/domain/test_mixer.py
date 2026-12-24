@@ -181,10 +181,8 @@ def test_with_channels_their_rows_stand_under_them_and_the_rest_under_other():
         "r:3",  # recordings go with the playback of their application, after it
         "h:playback",
         "s:8",
-        "h:recording",
-        "h:outputs",
+        "h:outputs",  # no other recording and no other input: no sections for them
         f"o:{BUDS}",
-        "h:inputs",
         "h:cards",  # the sound cards last, after the channels too
     ]
     assert [shown[key]["tree"] for key in ("c:browser", "s:7", "a:Brave", "r:3")] == [
@@ -196,7 +194,9 @@ def test_with_channels_their_rows_stand_under_them_and_the_rest_under_other():
     assert (shown["r:3"]["subtitle"], shown["r:3"]["color"]) == ("Recording · Call", "blue")
     # a stream named as its kind (Brave's "Playback") says it once
     assert shown["a:Brave"]["subtitle"] == "Playback"
-    assert (shown["h:playback"]["title"], shown["h:recording"]["empty"]) == ("Playback", "Nothing else records")
+    # Playback stays without rows, or the list would jump with each start and stop
+    silent = dict(mixer_strips(replace(audio, streams=audio.streams[:1]), DAEMON))
+    assert (silent["h:playback"]["title"], silent["h:playback"]["empty"]) == ("Playback", "Nothing else plays")
     assert shown["h:outputs"]["title"] == "Other outputs"
     # no channel holds them: Spotify, which a pool shows on a strip, in the color of its section; Buds grey
     assert (shown["s:8"]["color"], shown[f"o:{BUDS}"]["color"]) == ("cyan", "")
@@ -255,7 +255,7 @@ def test_a_channel_with_choices_has_a_row_per_choice_the_active_one_with_its_out
     # Liberty isn't connected: out of reach
     assert (liberty["look"], liberty["hasVolume"], liberty["canDefault"]) == ("unavailable", False, False)
     assert liberty["note"] == "Liberty isn't connected"
-    assert shown["h:outputs"]["count"] == 0  # Buds is a choice of Main: not under Other outputs
+    assert "h:outputs" not in shown  # Buds is a choice of Main: no Other outputs
 
 
 def test_a_switch_of_a_channel_keeps_its_rows_in_place_through_every_step():

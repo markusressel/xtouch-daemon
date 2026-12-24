@@ -178,7 +178,8 @@ While the daemon runs, the mixer shows more:
   the channel, and under it the name of the output and "Default". Its details are those of the output.
 - **Playback, Other recording, Other outputs, Other inputs**: the rows that no channel controls. An application that
   the control surface shows anyway, e.g. on an [`auto`](../configuration/slots.md) strip, has a cyan bar. A grey bar
-  says that no strip of the control surface handles the row yet.
+  says that no strip of the control surface handles the row yet. An "Other ..." section shows only while it has a row,
+  so "Other recording" appears when an application starts to record.
 - **The chevron** of a channel folds the rows under it, or shows them again. The mixer remembers it per channel.
 - **Rows that move**: a row glides from one place to another when it changes hands. For example, an `input` channel
   `mic` without a `device` controls the default input: when you make another microphone the default, the old one
