@@ -804,6 +804,7 @@ def _strips_key(view: DaemonView | None) -> object:
     return (
         view.channels,
         tuple(sorted(view.shown.items())),
+        view.connected,
         view.acts,
         view.mixes,
         tuple((s.text, s.color) for s in view.strips),

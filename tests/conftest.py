@@ -30,6 +30,9 @@ from xtouch_daemon.system import tasks as tasks_module
 
 # windows of the GUI tests are never shown on the display of the machine
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
+# the scaling of the desktop the tests run on: a grabbed window would have other pixels than its items have places
+for scaling in ("QT_SCALE_FACTOR", "QT_SCREEN_SCALE_FACTORS", "QT_AUTO_SCREEN_SET_FACTOR", "QT_ENABLE_HIGHDPI_SCALING"):
+    os.environ.pop(scaling, None)
 
 
 def pytest_collection_finish(session: pytest.Session) -> None:

@@ -8,6 +8,7 @@ from xtouch_daemon.gui.domain.mixer import (
     OLD_CUSTOM_NOTE,
     DaemonView,
     Section,
+    app_title,
     carry_expanded,
     channel_volumes,
     custom_text,
@@ -195,8 +196,10 @@ def test_with_channels_their_rows_stand_under_them_and_the_rest_under_other():
     assert (shown["r:3"]["subtitle"], shown["r:3"]["color"]) == ("Recording · Call", "blue")
     # a stream named as its kind (Brave's "Playback") says it once
     assert shown["a:Brave"]["subtitle"] == "Playback"
-    assert (shown["h:playback"]["title"], shown["h:recording"]["empty"]) == ("Other playback", "Nothing else records")
-    assert shown["s:8"]["color"] == ""  # no channel holds it: grey
+    assert (shown["h:playback"]["title"], shown["h:recording"]["empty"]) == ("Playback", "Nothing else records")
+    assert shown["h:outputs"]["title"] == "Other outputs"
+    # no channel holds them: Spotify, which a pool shows on a strip, in the color of its section; Buds grey
+    assert (shown["s:8"]["color"], shown[f"o:{BUDS}"]["color"]) == ("cyan", "")
 
     folded = dict(mixer_strips(audio, DAEMON, folded=frozenset({"browser"})))
     assert "s:7" not in folded
@@ -290,6 +293,40 @@ def test_a_switch_of_a_channel_keeps_its_rows_in_place_through_every_step():
     assert all(each == ["x:main:Phones", "x:main:Speaker"] for each in keys)
 
 
+def test_a_channel_of_one_device_is_a_single_row_with_what_the_device_can_do():
+    out = ChannelView(
+        "out", kind="output", volume=64, devices=(PHONES,), max_volume=120, channel_long_label="Main output"
+    )
+    daemon = replace(DAEMON, channels=(out, DAEMON.channels[1]), shown={"out": 8, "app:Spotify": 1})
+
+    shown = strips(daemon)
+
+    assert list(shown)[:4] == ["h:channels", f"o:{PHONES}", "c:browser", "s:7"]
+    row = shown[f"o:{PHONES}"]
+    assert (row["title"], row["subtitle"]) == ("Main output", "Phones · Default · Headphones")
+    assert (row["strip"], row["tree"], row["children"], row["color"]) == (8, "", 0, "white")
+    assert (row["isDefault"], row["drop"], len(row["ports"]), row["maxVolume"]) == (True, "stream", 2, 120)
+    assert shown["h:channels"]["count"] == 2
+    # the bars of the channel after it have a scale of their own
+    assert (row["scaleEnd"], shown["c:browser"]["scaleEnd"]) == (120, 150)
+    # without its device there is no row to merge with
+    gone = strips(replace(daemon, channels=(replace(out, volume=None, devices=()),)))
+    assert gone["c:out"]["note"] == IDLE_NOTE
+
+
+def test_without_a_control_surface_the_rows_have_no_numbers_and_keep_their_colors():
+    shown = strips(replace(DAEMON, connected=False))
+
+    assert {row["strip"] for row in shown.values()} == {0}
+    assert (shown["s:8"]["color"], shown[f"o:{BUDS}"]["color"]) == ("cyan", "")
+
+
+def test_a_program_that_plays_through_alsa_has_its_own_name():
+    assert app_title("PipeWire ALSA [voxtype-onnx]") == "voxtype-onnx"
+    assert app_title("ALSA plug-in [mpv]") == "mpv"
+    assert app_title("Firefox [beta]") == "Firefox [beta]"
+
+
 def test_a_channel_looks_active_while_it_is_in_use_not_while_it_is_there():
     mic = Device("alsa_input.mic", "Mic", Direction.INPUT, 100, False, False)
     channels = (
@@ -298,12 +335,13 @@ def test_a_channel_looks_active_while_it_is_in_use_not_while_it_is_there():
         ChannelView("voip", kind="apps", label="VoIP", volume=80),  # nothing plays
         ChannelView("mic", kind="input", label="Mic", volume=100, devices=(mic.name,)),
     )
+    keys = ("c:main", "c:browser", "c:voip", f"i:{mic.name}")  # the row of the microphone is its channel
     audio = replace(AUDIO, inputs=(mic,), default_input=mic.name)
     daemon = replace(DAEMON, channels=channels)
 
     def looks(audio: AudioState) -> list[str]:
         shown = dict(mixer_strips(audio, daemon))
-        return [shown[f"c:{id}"]["look"] for id in ("main", "browser", "voip", "mic")]
+        return [shown[key]["look"] for key in keys]
 
     # the default input that nothing records is inactive; Firefox plays through the browser channel
     assert looks(audio) == ["inactive", "active", "inactive", "inactive"]
