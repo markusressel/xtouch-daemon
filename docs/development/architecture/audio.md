@@ -74,6 +74,11 @@ the end (`_release()`), and the boost its handover of the volume.
   filter-chain module unloaded itself) gets SIGTERM and starts again at once, without the backoff of a failure. Its
   first nodes may take 30 s from its start (`FIRST_NODE_GRACE`): the plugins load slowly at login. A node whose process
   the snapshot doesn't tell counts as the filter's.
+- WirePlumber never suspends the nodes of a filter (`STAY_LOADED`, `session.suspend-timeout-seconds = 0`). A
+  filter-chain frees its plugins and loads them again when it plays after a suspend, and LSP Plugins can deadlock
+  while one is loaded or freed (see `TODO.md`): the filter hangs, no sound comes out, and an output it is linked to
+  stays silent too. The plugins are loaded once per start of the filter. An idle filter takes no CPU time, and
+  the outputs and microphones sleep as they do without the property.
 - A filter that ends while the sound server is lost (its scope unit stops with PipeWire, see below) is no failure: it
   starts again when the sound server is back.
 

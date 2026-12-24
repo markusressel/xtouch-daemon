@@ -70,6 +70,7 @@ def test_the_filter_of_an_output_and_of_an_input() -> None:
         "xtouch.boost": SPEAKER,
         "xtouch.boost.db": "10.0",
         "node.passive": True,
+        "session.suspend-timeout-seconds": 0,
     }
     # it waits for the output while its card is in another profile, and never plays to another one
     assert stream == {
@@ -79,6 +80,7 @@ def test_the_filter_of_an_output_and_of_an_input() -> None:
         "node.linger": True,
         "stream.dont-remix": True,
         "xtouch.boost": SPEAKER,
+        "session.suspend-timeout-seconds": 0,
     }
 
     # a mono microphone: the mono Compressor, the source is the playback side, the microphone sleeps meanwhile

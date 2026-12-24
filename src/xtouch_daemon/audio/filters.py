@@ -74,6 +74,14 @@ EXEC_TIMEOUT = 5.0
 """Seconds `systemd-run` may take to make the scope unit and become the filter's program."""
 EXEC_POLL = 0.005
 """Seconds between the looks whether `systemd-run` became the program."""
+STAY_LOADED: dict[str, Any] = {"session.suspend-timeout-seconds": 0}
+"""
+The properties of both nodes of every filter: WirePlumber never suspends them. A filter-chain frees its plugins and
+loads them again when it plays after a suspend (by default 5 s of silence), and LSP Plugins (1.2.37) can deadlock
+then: `SharedMutex::unlock()` clears its owner after it let go of the lock, so a thread that takes the lock in between
+never lets go of it. The main thread of the filter hangs, and with it every output the filter is linked to. An idle
+filter takes no CPU time, and the outputs and microphones sleep as before.
+"""
 UNIT_PREFIX = "xtouch-filter-"
 """The start of the names of the scope units of the filters (`SystemdLauncher`)."""
 

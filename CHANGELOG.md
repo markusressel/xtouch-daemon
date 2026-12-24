@@ -29,6 +29,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Silence from a hung filter.** The filter of [even loudness](docs/configuration/channels/applications.md#even-loudness)
+  could hang when sound started again after a pause: the browser and even your headphones then stayed silent until the
+  filter was killed. The filters, also those of `[boost]`, now keep their plugins loaded during a pause, which avoids
+  most chances for the hang. The bug itself is in LSP Plugins.
 - **A game no longer starts at 0 %.** When a game started, its strip could take the 0 % of a stream that had just
   begun and set it on the game, and WirePlumber then saved that 0 for the game. If that happened to you, move the
   game's fader up once. ([#185], [#186])

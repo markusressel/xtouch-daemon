@@ -57,6 +57,8 @@ async def test_a_filter_runs_switches_and_gives_its_streams_back(
     config = (bin / "run" / "loudness-browser.conf").read_text()
     assert PLUGIN in config
     assert f'"{PROPERTY}": "browser"' in config
+    # both nodes: a suspend would free the plugins and load them again, which can deadlock (see `STAY_LOADED`)
+    assert config.count('"session.suspend-timeout-seconds": 0') == 2
     assert '"level": -10.0' in config
     assert (bin / "pipewire.log").read_text().split() == ["-c", str(bin / "run" / "loudness-browser.conf")]
 
