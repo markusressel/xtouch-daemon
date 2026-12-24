@@ -92,12 +92,8 @@ OTHER_TIPS = {
     Section.OUTPUTS: "The outputs no channel controls",
     Section.INPUTS: "The inputs no channel controls",
 }
-OTHER_EMPTY = {
-    Section.PLAYBACK: "Nothing else plays",
-    Section.RECORDING: "Nothing else records",
-    Section.OUTPUTS: "No other output",
-    Section.INPUTS: "No other input",
-}
+OTHER_EMPTY = "Nothing else plays"
+"""What Playback says without rows while there are channels; the empty "Other ..." sections don't show."""
 KINDS = {"s": "Playback", "a": "Playback", "r": "Recording", "o": "Output", "i": "Input"}
 """What a row under a channel is, by the start of its key, in the order they stand under it."""
 OLD_DAEMON_NOTE = "Restart the daemon to set the volume here"
@@ -986,9 +982,10 @@ def mixer_strips(  # noqa: PLR0913  # the state of the mixer's view, one argumen
     `last`; a channel with rows under it `parent`), playback first, then recording, its output and input; a channel of
     `folded` hides them; a choice whose device isn't there shows the volume and Mute set on it meanwhile (`wanted`,
     by its key). A channel that is its one output or input is a single row, that of the device (see `_merged`). The rows
-    no channel holds go into the sections Playback and "Other ...", with a grey bar unless a strip shows them. Without
-    channels, the sections stand flat. Each row names the rows related to it (`links`): its channel and the rows of that
-    channel, the output a stream plays to, the streams that play to an output (the same for recordings and inputs).
+    no channel holds go into the sections Playback and "Other ...", with a grey bar unless a strip shows them; an empty
+    "Other ..." section doesn't show. Without channels, the sections stand flat, also the empty ones. Each row names the
+    rows related to it (`links`): its channel and the rows of that channel, the output a stream plays to, the streams
+    that play to an output (the same for recordings and inputs).
 
     The applications (`app:<name>`) and devices (`device:<node>`) of `unlocked` show a bar per channel in their
     details. Without volumes `above` 100 %, the bars of streams and devices end at 100 % (see `_finish`). The details
@@ -1028,7 +1025,7 @@ def mixer_strips(  # noqa: PLR0913  # the state of the mixer's view, one argumen
         # the channels count themselves, not the rows under them
         counted = [(key, strip) for key, strip in strips if section != Section.CHANNELS or _is_channel(strip)]
         header = _header(section, len(counted), folded_section, _summary(section, counted, audio))
-        if title != SECTION_TITLES[section]:
+        if empty != EMPTY[section]:  # the rest beside the channels
             header.update(title=title, empty="" if strips else empty, tip=OTHER_TIPS.get(section, header["tip"]))
         rows.append((f"h:{section.value}", header))
         if not folded_section:
@@ -1108,7 +1105,9 @@ def _tree(
             else:
                 # no channel and no strip has it: grey. One that a pool shows on a strip keeps the color of its section
                 rest.append((key, strip if strip["strip"] else {**strip, "color": ""}))
-        others.append((section, rest, OTHER_TITLES[section], OTHER_EMPTY[section]))
+        # an empty "Other ..." says nothing; Playback stays, or the list would jump with each start and stop
+        if rest or section == Section.PLAYBACK:
+            others.append((section, rest, OTHER_TITLES[section], OTHER_EMPTY))
     tree: list[tuple[str, dict[str, Any]]] = []
     for channel in channels:
         children = _children(audio, channel, under[channel.id], daemon, wanted)

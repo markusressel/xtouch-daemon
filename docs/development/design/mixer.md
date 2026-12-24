@@ -78,14 +78,16 @@ Decisions taken while building it:
   `Theme.wash.fillMuted` (30 %), a disabled one grey; the color bar at the left keeps the full hue and the cap is bright.
   Of four variants (toned down, translucent with a bright top edge, LED segments, a gradient to the cap) the plain
   toned-down fill stayed: on a 4 px track it is the only one that stays sharp at every zoom.
-- **The tree, while the daemon has channels** (after five mockups: a tree, lanes of a graph, dots, chips, and focus
-  on hover; the user picked the tree with the focus): `mixer_strips` puts the rows a channel holds under it (`tree`:
+- **The tree, while the daemon has channels** (after five mockups: a tree, lanes of a graph, dots, chips, and focus on
+  hover; the user picked the tree with the focus): `mixer_strips` puts the rows a channel holds under it (`tree`:
   `parent`, `child`, `last`), playback, recording, output, input in that order, and the rest into Playback and the
   "Other ..." sections, with a grey bar (the accent looked like the blue of a channel) unless a strip shows the row:
-  with the default configuration every application is on an `auto` strip, so neither "other" nor grey fits it. The daemon tells a channel's playback
-  streams (`ChannelView.streams`) and devices (`devices`), not its recordings: a recording goes with the playback of
-  its application. A device of two channels stands under the first only (`DaemonView.device_channel`: the channel
-  that controls it now first).
+  with the default configuration every application is on an `auto` strip, so neither "other" nor grey fits it. An empty
+  "Other ..." section doesn't show: it takes no drops and only says that nothing is missing. Playback stays when it is
+  empty, or the list would jump with each start and stop, and without channels every section stays ("No output" is a
+  problem to see). The daemon tells a channel's playback streams (`ChannelView.streams`) and devices (`devices`), not
+  its recordings: a recording goes with the playback of its application. A device of two channels stands under the first
+  only (`DaemonView.device_channel`: the channel that controls it now first).
 - **A channel that is its one device is one row** (`_merged`): `out` over the default output said the volume, meter
   and strip twice, four rows for the two channels of the default configuration. The row is that of the device (its
   key, so Default, port, boost and drops work, and changes go to the sound server) with the name, color and range of
