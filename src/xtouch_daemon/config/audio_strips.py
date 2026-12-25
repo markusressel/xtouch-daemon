@@ -138,6 +138,11 @@ class DeviceStripConfig(BaseStripConfig):
     The devices Select switches between, each maybe in a profile of its sound card. E.g. headphones on the analog
     output, speakers on the digital one, Bluetooth headphones. Instead of `device` and `profiles`.
     """
+    shared_mute: bool = False
+    """
+    Mute holds for all `choices`: a muted strip stays muted when it switches to another one, and an unmuted strip
+    stays unmuted. Off: each choice keeps a Mute of its own.
+    """
     profiles: tuple[ProfileConfig, ...] = ()
     """
     Profiles of the sound card that Rec switches between, e.g. analog and digital output. Its LED is lit for every
@@ -180,6 +185,8 @@ class DeviceStripConfig(BaseStripConfig):
     @model_validator(mode="after")
     def _choices_alone(self) -> DeviceStripConfig:
         if not self.choices:
+            if self.shared_mute:
+                raise ValueError("shared_mute needs choices")
             return self
         if self.device or self.profiles:
             raise ValueError("use either choices or device/profiles")

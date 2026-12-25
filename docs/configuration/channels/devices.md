@@ -175,6 +175,19 @@ the card name without `alsa_card.`, a dot, and the output part of the profile: f
   while the daemon runs. An output that is already there when the daemon starts doesn't switch. When the output goes
   away again, the strip switches back to the choice it showed before, even one in another profile of the card. If
   you chose another output by hand in the meantime, the strip stays on that one.
+- **One Mute for all choices:** each output has a Mute of its own, so when you mute the strip and switch, the next
+  output plays. With `shared_mute = true` on the channel, Mute belongs to the strip: muted, it stays muted on every
+  choice you switch to; unmuted, it unmutes the next choice. The volumes stay separate.
+
+  ```toml
+  [channel.out]
+  type = "output"
+  shared_mute = true   # with the choices as above
+  ```
+
+  The daemon mutes the next output before the sound goes there. Only when another program or the sound server switches
+  the output, the daemon mutes it right after, and you may hear it for a moment. An output that `next` only shows
+  keeps its own Mute until it becomes the default.
 - **Quick presses:** pressing Select several times while the card switches ends on the choice the strip shows
   last. Switches that a later press made obsolete are skipped.
 - **The LED** of Select is on while the output of the choice is the default. Rec keeps its

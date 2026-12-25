@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **One Mute for all outputs of a channel.** With `shared_mute = true`, a muted channel with `choices` stays muted when
+  you switch to another output, e.g. from the speakers to your headphones, and an unmuted one stays unmuted. See
+  [Choices](docs/configuration/channels/devices.md#choices).
+
 ## [0.13.0] - 2026-12-24
 
 One output can be two choices: Select switches a laptop between its speakers and its headphone jack. The mixer is

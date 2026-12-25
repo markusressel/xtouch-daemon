@@ -286,6 +286,9 @@
           "choices": {
             "$ref": "#/$defs/strip.choices"
           },
+          "shared_mute": {
+            "$ref": "#/$defs/strip.shared_mute"
+          },
           "profiles": {
             "$ref": "#/$defs/strip.profiles"
           },
@@ -397,6 +400,9 @@
             "choices": {
               "$ref": "#/$defs/strip.choices"
             },
+            "shared_mute": {
+              "$ref": "#/$defs/strip.shared_mute"
+            },
             "profiles": {
               "$ref": "#/$defs/strip.profiles"
             },
@@ -493,6 +499,9 @@
             },
             "choices": {
               "$ref": "#/$defs/strip.choices"
+            },
+            "shared_mute": {
+              "$ref": "#/$defs/strip.shared_mute"
             },
             "profiles": {
               "$ref": "#/$defs/strip.profiles"
@@ -618,6 +627,9 @@
             "choices": {
               "$ref": "#/$defs/strip.choices"
             },
+            "shared_mute": {
+              "$ref": "#/$defs/strip.shared_mute"
+            },
             "profiles": {
               "$ref": "#/$defs/strip.profiles"
             },
@@ -733,6 +745,9 @@
             },
             "choices": {
               "$ref": "#/$defs/strip.choices"
+            },
+            "shared_mute": {
+              "$ref": "#/$defs/strip.shared_mute"
             },
             "profiles": {
               "$ref": "#/$defs/strip.profiles"
@@ -866,6 +881,9 @@
               "choices": {
                 "$ref": "#/$defs/strip.choices"
               },
+              "shared_mute": {
+                "$ref": "#/$defs/strip.shared_mute"
+              },
               "profiles": {
                 "$ref": "#/$defs/strip.profiles"
               },
@@ -981,6 +999,9 @@
               },
               "choices": {
                 "$ref": "#/$defs/strip.choices"
+              },
+              "shared_mute": {
+                "$ref": "#/$defs/strip.shared_mute"
               },
               "profiles": {
                 "$ref": "#/$defs/strip.profiles"
@@ -1121,6 +1142,9 @@
               },
               "choices": {
                 "$ref": "#/$defs/strip.choices"
+              },
+              "shared_mute": {
+                "$ref": "#/$defs/strip.shared_mute"
               },
               "profiles": {
                 "$ref": "#/$defs/strip.profiles"
@@ -4353,6 +4377,11 @@
         "label": null
       },
       "description": "What Select does (`press`, `hold`) and what its LED shows (`led`). By default it makes the device the default\n(with `device` or `choices`) or starts `launch`, and its LED shows that. `true`/`false` stand for that or nothing."
+    },
+    "strip.shared_mute": {
+      "default": false,
+      "description": "Mute holds for all `choices`: a muted strip stays muted when it switches to another one, and an unmuted strip\nstays unmuted. Off: each choice keeps a Mute of its own.",
+      "type": "boolean"
     },
     "strip.solo": {
       "anyOf": [

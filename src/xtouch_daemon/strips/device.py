@@ -328,6 +328,10 @@ class ChoiceStrip(DeviceStrip):
     while its port isn't unplugged (or is the active one all the same), and it is the default only while its port is
     the active one, so the strip follows a port that the sound server switches, e.g. when headphones are plugged in.
 
+    With `shared_mute`, Mute belongs to the strip and not to the device: a switch mutes or unmutes the device it goes
+    to before that becomes the default, and a default that something else switched gets the Mute once the strip sees
+    it. A change of Mute on the default device itself (e.g. in pavucontrol) is a change of the strip's.
+
     With [mqtt], `select.<ns>_<id>_output` (or `_input`) in Home Assistant chooses too: one option per entry of
     `choices`, a pattern's for all of its devices.
     """
@@ -344,6 +348,7 @@ class ChoiceStrip(DeviceStrip):
         max_volume: int | None = None,
         encoder: EncoderMode = "volume",
         controls: HomeAssistantControls | None = None,
+        shared_mute: bool = False,
     ):
         """With a bridge, the choice is an entity in Home Assistant too."""
         super().__init__(
@@ -388,6 +393,16 @@ class ChoiceStrip(DeviceStrip):
         The choice to go back to when the device of a `switch_on_connect` choice leaves, by that choice; forgotten when
         another choice is chosen.
         """
+        self.shared_mute = shared_mute
+        """Whether Mute holds for all choices."""
+        self._mute: bool | None = None
+        """With `shared_mute`, the Mute of the strip; None until one of the choices was the default."""
+        self._mute_on: tuple[str | None, ...] | None = None
+        """What has the Mute of the strip: the device, its port (each has a Mute) and the node of its boost."""
+        self._mute_sent = False
+        """Whether the sound server has yet to report `_mute`: states from before it don't change `_mute`."""
+        self._mute_task: asyncio.Task[None] | None = None
+        """Gives a device that became the default the Mute of the strip (`_share_mute`)."""
         self._state = AudioState()
         self.recent: list[str] = []
         """
@@ -645,6 +660,7 @@ class ChoiceStrip(DeviceStrip):
         self.candidates = tuple(self._devices.values())
         self.card = None
         self._remember(state)
+        self._follow_mute(state)
         self._update_label()
         self._publish_choice()
         if self.device is None:
@@ -653,7 +669,11 @@ class ChoiceStrip(DeviceStrip):
                 # instead of going dark for that moment
                 return self.level, True
             return None, False
-        return Level(self.device.volume, self.device.muted, self.device.balance), True
+        muted = self.device.muted
+        if self._mute is not None and (self._choosing is not None or self._mute_task is not None):
+            # the device gets the Mute of the strip in a moment: the LED doesn't blink meanwhile
+            muted = self._mute
+        return Level(self.device.volume, muted, self.device.balance), True
 
     def accepts_input(self) -> bool:
         """Not while the output of a switch is on its way: there is nothing to set yet."""
@@ -736,8 +756,75 @@ class ChoiceStrip(DeviceStrip):
             self.recent.append(option)
 
     def carry(self, before: ChoiceStrip) -> None:
-        """The order the choices were the default in, from the strip of the same channel before a reload."""
+        """
+        From the strip of the same channel before a reload: the order the choices were the default in, and the Mute of
+        the strip.
+        """
         self.recent = list(before.recent)
+        if self.shared_mute:
+            self._mute = before._mute
+
+    # -- the Mute of all choices (`shared_mute`) --------------------------------------------------------------------
+
+    def _follow_mute(self, state: AudioState) -> None:
+        """
+        Another device (or port) as the default gets the Mute of the strip, unless a switch of the strip gave it
+        already; the one that has it changes the Mute of the strip.
+        """
+        device = self.device
+        if self._choosing is not None:
+            # whichever device is the default in the end, also the one before after a switch that fails
+            self._mute_on = None
+            return
+        if not self.shared_mute or device is None or not self.is_default(state):
+            return
+        on = (device.name, device.port, device.boost_node)
+        moved, self._mute_on = on != self._mute_on, on
+        if self._mute is None or device.muted == self._mute:
+            self._mute = device.muted
+            self._mute_sent = False
+            self._end_mute_task()
+        elif moved:
+            _LOGGER.info(f"{self.identity.name}: {device.name} {'muted' if self._mute else 'unmuted'} as the strip")
+            self._mute_sent = True
+            self._end_mute_task()
+            self._mute_task = self._tasks.spawn(
+                self._share_mute(device.name, self._mute), f"{self.identity.name}: shared mute"
+            )
+        elif not self._mute_sent:
+            self._mute = device.muted
+
+    async def _share_mute(self, name: str, muted: bool) -> None:
+        """The Mute of the strip to a device that is the default; if it doesn't, the strip takes the device's."""
+        try:
+            await self.env.backend.set_device_mute(self.direction, name, muted)
+            await asyncio.sleep(SWITCH_TIMEOUT)
+            _LOGGER.warning(f"{self.identity.name}: {name} did not take the mute in {SWITCH_TIMEOUT:g} s")
+        except AudioCommandError as e:
+            _LOGGER.warning(f"{self.identity.name}: shared mute: {e}")
+        self._mute_task = None
+        self._mute_sent = False
+        self.update(self._state)
+
+    def _end_mute_task(self) -> None:
+        if self._mute_task is not None:
+            self._mute_task.cancel()
+            self._mute_task = None
+
+    async def apply_mute(self, muted: bool) -> None:
+        # a device that `next` only shows has a Mute of its own
+        if not self.shared_mute or not (self._choosing is not None or self.is_default(self._state)):
+            await super().apply_mute(muted)
+            return
+        before, self._mute = self._mute, muted
+        self._mute_sent = True
+        self._end_mute_task()
+        try:
+            await super().apply_mute(muted)
+        except AudioCommandError:
+            self._mute = before
+            self._mute_sent = False
+            raise
 
     def _choice_config(self) -> ChoiceConfig | None:
         return self.choices[self.choice] if self.choice is not None else None
@@ -871,7 +958,7 @@ class ChoiceStrip(DeviceStrip):
 
     async def _set_choice_profile(self, choosing: _Choosing, card: str, profile: str) -> None:
         try:
-            await self.env.backend.set_card_profile(card, profile)
+            await self.env.backend.set_card_profile(card, profile, self._mute)
         except AudioCommandError:
             self._failed(choosing)
             raise
@@ -883,6 +970,9 @@ class ChoiceStrip(DeviceStrip):
             if port is not None and port.name != device.port:
                 # before the default: the sound comes from the right place at once
                 await self.env.backend.set_device_port(self.direction, device.name, port.name)
+            if self._mute is not None:
+                # after the port, which has a Mute of its own
+                await self.env.backend.set_device_mute(self.direction, device.name, self._mute)
             await self.env.backend.set_default(self.direction, device.name)
         except AudioCommandError:
             self._failed(choosing)

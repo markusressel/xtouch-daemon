@@ -744,5 +744,20 @@
       "src/xtouch_daemon/config/audio_strips.py",
       "src/xtouch_daemon/strips/device.py"
     ]
+  },
+  {
+    "id": "q44",
+    "topic": "configuration",
+    "question": "I mute my main output and press Select to go from the speakers to my headphones, and suddenly there is sound again. Can the mute stay when I switch?",
+    "answer": "Yes: `shared_mute = true` on the output channel with `choices`. Mute then belongs to the strip: muted, it stays muted on each choice you switch to, and unmuted it unmutes the next one. The daemon mutes the next output before it becomes the default. When another program or the sound server switches the output, the daemon mutes it right after, so there may be sound for a moment. Volumes stay separate per output. Off by default; it needs `choices`.",
+    "facts": [
+      "`shared_mute` is an option of the channel, not of a choice",
+      "it is off by default and needs `choices`",
+      "the volumes stay separate"
+    ],
+    "code": [
+      "src/xtouch_daemon/config/audio_strips.py",
+      "src/xtouch_daemon/strips/device.py"
+    ]
   }
 ]

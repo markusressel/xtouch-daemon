@@ -465,6 +465,7 @@ STRIP_OPTION_ORDER = (
     # what the strip controls
     "device",
     "choices",
+    "shared_mute",
     "match",
     "loudness",
     "loudness_profile",

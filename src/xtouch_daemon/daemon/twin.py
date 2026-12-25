@@ -120,7 +120,7 @@ class TwinBackend:
         else:
             self._set(dataclasses.replace(self.state, default_input=name))
 
-    async def set_card_profile(self, card: str, profile: str) -> None:
+    async def set_card_profile(self, card: str, profile: str, muted: bool | None = None) -> None:
         # a twin has no sound cards
         return None
 
