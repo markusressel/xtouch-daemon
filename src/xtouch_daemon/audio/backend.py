@@ -40,8 +40,11 @@ class AudioBackend(Protocol):
         """Switches the device to the port (by its name), e.g. from the speakers to the headphone jack."""
         ...
 
-    async def set_card_profile(self, card: str, profile: str) -> None:
-        """Switches the card to the profile (by its name): its devices change, e.g. from analog to digital output."""
+    async def set_card_profile(self, card: str, profile: str, muted: bool | None = None) -> None:
+        """
+        Switches the card to the profile (by its name): its devices change, e.g. from analog to digital output. When
+        the switch makes the new output the default, `muted` mutes or unmutes it first (None: as it is).
+        """
         ...
 
     async def set_stream_volume(self, index: int, percent: int) -> None: ...

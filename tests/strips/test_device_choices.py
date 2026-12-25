@@ -60,11 +60,15 @@ def sound(
 
 
 def make_choices(
-    surface: RecordingSurface, env: StripEnv, choices: tuple[ChoiceConfig, ...] = CHOICES, label: str | None = None
+    surface: RecordingSurface,
+    env: StripEnv,
+    choices: tuple[ChoiceConfig, ...] = CHOICES,
+    label: str | None = None,
+    shared_mute: bool = False,
 ) -> ChoiceStrip:
     # Select as the configuration has it: it makes the choice the default
     look = Look(label, "cyan", buttons={Button.SELECT: ButtonSetup("default", led="press")})
-    return ChoiceStrip(surface.strips[0], env, ID, Direction.OUTPUT, choices, look)
+    return ChoiceStrip(surface.strips[0], env, ID, Direction.OUTPUT, choices, look, shared_mute=shared_mute)
 
 
 async def test_the_choice_of_the_default_shows_with_its_label_and_range(
@@ -592,3 +596,118 @@ async def test_next_shows_another_output_but_no_other_port(surface: RecordingSur
     strip.update(laptop())
     strip.show_next()
     assert surface.strips[0].text[0] == "Speaker"
+
+
+def muted(state: AudioState, *names: str) -> AudioState:
+    """The state with these outputs muted, and only these."""
+    outputs = tuple(dataclasses.replace(device, muted=device.name in names) for device in state.outputs)
+    return dataclasses.replace(state, outputs=outputs)
+
+
+async def test_a_shared_mute_goes_to_the_next_output_before_it_is_the_default(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env, shared_mute=True)
+    strip.update(muted(sound(), PHONES))
+    strip.choose(2)
+    await settle()
+    assert backend.calls == [("set_device_mute", Direction.OUTPUT, BUDS, True), ("set_default", Direction.OUTPUT, BUDS)]
+    # shown muted all the way
+    assert surface.strips[0].leds[Button.MUTE] == Led.ON
+    strip.update(muted(sound(default=BUDS), PHONES, BUDS))
+
+    # unmuted there, and back: the phones are still muted from before
+    strip.on_button(Button.MUTE, True)
+    await settle()
+    # a state from before the press changes nothing
+    strip.update(muted(sound(default=BUDS), PHONES, BUDS))
+    strip.update(muted(sound(default=BUDS), PHONES))
+    backend.calls.clear()
+    strip.choose(0)
+    await settle()
+    assert backend.calls == [
+        ("set_device_mute", Direction.OUTPUT, PHONES, False),
+        ("set_default", Direction.OUTPUT, PHONES),
+    ]
+
+
+async def test_a_shared_mute_goes_with_a_switch_of_the_profile(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env, shared_mute=True)
+    strip.update(muted(sound(), PHONES))
+    strip.choose(1)
+    await settle()
+    # the switch of the profile makes the new output the default itself
+    assert backend.calls == [("set_card_profile", CARD, SPEAKER_PROFILE.name, True)]
+
+
+async def test_a_shared_mute_follows_what_others_switch_and_mute(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env, shared_mute=True)
+    strip.update(sound())
+    # muted in another program: the strip is muted
+    strip.update(muted(sound(), PHONES))
+    assert backend.calls == []
+    # the sound server switches: the strip mutes the new default, once
+    strip.update(muted(sound(default=BUDS), PHONES))
+    await settle()
+    strip.update(muted(sound(default=BUDS), PHONES))
+    await settle()
+    assert backend.calls == [("set_device_mute", Direction.OUTPUT, BUDS, True)]
+    assert surface.strips[0].leds[Button.MUTE] == Led.ON
+    strip.update(muted(sound(default=BUDS), BUDS))
+    # and unmuted in another program
+    strip.update(sound(default=BUDS))
+    await settle()
+    assert len(backend.calls) == 1
+    assert surface.strips[0].leds[Button.MUTE] == Led.OFF
+
+
+async def test_a_mute_the_output_does_not_take_is_given_up(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env, shared_mute=True)
+    strip.update(muted(sound(), PHONES))
+    strip.update(sound(default=BUDS))
+    await asyncio.sleep(SWITCH_TIMEOUT + 0.1)
+    assert backend.calls == [("set_device_mute", Direction.OUTPUT, BUDS, True)]
+    # it shows what is so
+    assert surface.strips[0].leds[Button.MUTE] == Led.OFF
+
+
+async def test_a_mute_during_a_switch_that_fails_goes_to_the_output_before(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env, shared_mute=True)
+    strip.update(sound())
+    strip.choose(2)
+    await settle()
+    strip.on_button(Button.MUTE, True)
+    await settle()
+    strip.update(muted(sound(), BUDS))
+    backend.calls.clear()
+    # the buds never become the default
+    await asyncio.sleep(SWITCH_TIMEOUT + 0.1)
+    assert backend.calls == [("set_device_mute", Direction.OUTPUT, PHONES, True)]
+
+
+async def test_a_reload_keeps_the_shared_mute(surface: RecordingSurface, env: StripEnv, backend: FakeBackend) -> None:
+    strip = make_choices(surface, env, shared_mute=True)
+    strip.update(muted(sound(), PHONES))
+    again = make_choices(RecordingSurface(), env, shared_mute=True)
+    again.carry(strip)
+    again.update(muted(sound(default=BUDS), PHONES))
+    await settle()
+    assert backend.calls == [("set_device_mute", Direction.OUTPUT, BUDS, True)]
+
+
+async def test_the_ports_of_an_output_share_the_mute_after_the_switch_of_the_port(
+    surface: RecordingSurface, env: StripEnv, backend: FakeBackend
+) -> None:
+    strip = make_choices(surface, env, PORTS, shared_mute=True)
+    strip.update(muted(laptop(), LAPTOP))
+    strip.choose(1)
+    await settle()
+    assert [call[0] for call in backend.calls] == ["set_device_port", "set_device_mute", "set_default"]

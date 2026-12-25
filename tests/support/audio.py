@@ -55,8 +55,8 @@ class FakeBackend:
     async def set_stream_balance(self, index: int, balance: float) -> None:
         await self._command("set_stream_balance", index, balance)
 
-    async def set_card_profile(self, card: str, profile: str) -> None:
-        await self._command("set_card_profile", card, profile)
+    async def set_card_profile(self, card: str, profile: str, muted: bool | None = None) -> None:
+        await self._command("set_card_profile", card, profile, *(() if muted is None else (muted,)))
 
     async def set_stream_volume(self, index: int, percent: int) -> None:
         await self._command("set_stream_volume", index, percent)

@@ -165,7 +165,8 @@ repairs:
 - a hold sink whose `xtouch.hold.pid` ended: it is unloaded. The hold sink of the daemon itself is the backend's,
   which clears it when it connects (a switch may run now).
 - a boosted device itself that is not at 100 %, is muted, or is the default, and streams that play to it past its
-  boost: back to 100 %, unmuted, the boost the default, the streams to the boost. Not before the boost took the
+  boost: back to 100 %, unmuted, the boost the default, the streams to the boost. While the boost is muted, the device
+  is unmuted only after the streams left it, so nothing plays for a moment. Not before the boost took the
   volume of its device (`Boosts._hand_over()`), and not while it ends.
 
 `Repairs` keeps the reconciler from fighting another program, e.g. pavucontrol that sets the device itself: the

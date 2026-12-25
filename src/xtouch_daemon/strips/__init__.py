@@ -167,6 +167,7 @@ def build_strip(  # noqa: PLR0913  # the parts a strip is built from
                 max_volume=config.max_volume,
                 encoder=encoder,
                 controls=controls,
+                shared_mute=config.shared_mute,
             )
         case DeviceStripConfig():
             controller = DeviceStrip(

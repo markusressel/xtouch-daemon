@@ -5,8 +5,8 @@ from PyQt6.QtQuick import QQuickItem
 from tests.gui.quick.test_channels import page
 from tests.support.quick import Ui
 
-# the form of `output` made 4,700 items when every detail and reset button was built at once; it makes about 1,000 now
-FORM_OUTPUT_ITEMS = 1500
+# the form of `output` made 4,700 items when every detail and reset button was built at once; it makes about 1,500 now
+FORM_OUTPUT_ITEMS = 1600
 
 
 def count(item: QQuickItem) -> int:

@@ -481,6 +481,7 @@ def _boosts(direction: Direction, nodes: list[Any], streams: list[Any], default:
                     and not _is_passive(each)
                 ),
                 boosted=tuple(each.index for each in streams if at(each) == node.index),
+                filters=tuple(each.index for each in streams if at(each) == raw.index and _is_filter(each)),
             )
         )
     return tuple(result)
@@ -873,7 +874,7 @@ class PulseBackend:
         volume = Volume(balanced_volume(info, balance))
         await self._call(f"setting the balance of stream #{index}", self._connected().volume_set(info, volume))
 
-    async def set_card_profile(self, card: str, profile: str) -> None:
+    async def set_card_profile(self, card: str, profile: str, muted: bool | None = None) -> None:
         self._profiles[card] = profile
         # every call has its deadline (`Deadlines`), so no switch holds the lock for long; an exception or a
         # cancellation anywhere releases it
@@ -904,7 +905,7 @@ class PulseBackend:
                 if hold is not None:
                     # a real output is the default before the hold sink goes, also after a failed switch
                     try:
-                        await self._leave_hold(pulse, info, before if switched else set())
+                        await self._leave_hold(pulse, info, before if switched else set(), muted if switched else None)
                         if not pulse.lost:
                             # a connection that hangs moved no stream
                             await asyncio.sleep(HOLD_SETTLE)
@@ -968,12 +969,13 @@ class PulseBackend:
             except PULSE_ERRORS as e:
                 _LOGGER.warning(f"stream #{stream.index} stays where it is: {describe(e)}")
 
-    async def _leave_hold(self, pulse: Any, card: Any, old: set[int]) -> None:
+    async def _leave_hold(self, pulse: Any, card: Any, old: set[int], muted: bool | None = None) -> None:
         """
         Makes a real output the default again, the new one of the card, else any, and moves the streams of the hold
         sink to it, before the hold sink goes. The sinks in `old` (of the profile before) don't count as new: right
         after a switch the sound server may still list them. An output with a boost is the sink of its boost: the
-        output itself would bypass it, and the moves would pin the streams there.
+        output itself would bypass it, and the moves would pin the streams there. It is muted or unmuted (`muted`)
+        before it gets them.
         """
         loop = asyncio.get_running_loop()
         deadline = loop.time() + HOLD_TIMEOUT
@@ -997,6 +999,11 @@ class PulseBackend:
             return
         target = boosts.get(target.name, target)
         _LOGGER.debug(f"leaving the hold for {target.name}")
+        if muted is not None:
+            try:
+                await pulse.mute(target, muted)
+            except PULSE_ERRORS as e:
+                _LOGGER.warning(f"{target.name} can't be {'muted' if muted else 'unmuted'}: {describe(e)}")
         try:
             await pulse.default_set(target)
         except PULSE_ERRORS as e:

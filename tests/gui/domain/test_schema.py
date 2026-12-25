@@ -85,7 +85,7 @@ def test_options_come_from_the_models_with_bounds_defaults_and_help():
 
 def test_the_options_of_a_strip_start_with_what_it_controls_and_go_down_the_device():
     names = [o.name for o in strip_options("output")]
-    assert names[:3] == ["device", "choices", "profiles"]
+    assert names[:4] == ["device", "choices", "shared_mute", "profiles"]
     assert names.index("encoder") < names.index("label") < names.index("rec") < names.index("fader")
     assert names[-3:] == ["fader", "min_volume", "max_volume"]
     assert [o.name for o in strip_options("apps")][:5] == [
@@ -102,6 +102,7 @@ def test_the_options_of_a_strip_take_their_kinds_bounds_and_columns_from_the_mod
     (
         device,
         choices,
+        _,
         profiles,
         encoder,
         label,

@@ -219,6 +219,17 @@ async def test_carries_out_the_commands_of_the_strips():
     task.cancel()
 
 
+async def test_a_profile_switch_mutes_the_new_output_before_it_is_the_default():
+    backend, fake, task = await connected_backend()
+    fake.replaces_sinks = True
+
+    await backend.set_card_profile("onboard", "digital", muted=True)
+
+    calls = [call for call in fake.calls if call[0] in ("mute", "default")]
+    assert calls == [("default", "xtouch_hold", None), ("mute", "digital_out", True), ("default", "digital_out", None)]
+    task.cancel()
+
+
 async def test_a_profile_switch_holds_the_default_on_a_null_sink_so_browsers_do_not_pause():
     backend, fake, task = await connected_backend()
     fake.replaces_sinks = True

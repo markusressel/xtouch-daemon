@@ -9,7 +9,7 @@ from dataclasses import replace
 
 import pytest
 
-from tests.support.audio import FakeBackend
+from tests.support.audio import FakeBackend, output
 from xtouch_daemon.audio import reconcile
 from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Boost, Direction, NodeKind, OwnNode
 from xtouch_daemon.audio.reconcile import (
@@ -77,6 +77,20 @@ def hold(pid: int | None, module: int | None = 7) -> OwnNode:
             OURS,
             [HoldFull(*OUT), Unmute(*OUT), BoostDefault(*OUT), ToBoost(*OUT, 5), ToBoost(*OUT, 6)],
             id="a boosted device drifted",
+        ),
+        *(
+            pytest.param(
+                AudioState(outputs=(replace(output(SPEAKER, 50), muted=True),), boosts=(replace(BOOST, **there),)),
+                OURS,
+                actions,
+                id=f"a muted boost: its device stays muted while something plays to it ({', '.join(there)})",
+            )
+            for there, actions in (
+                ({"muted": True, "default": True}, [BoostDefault(*OUT)]),
+                ({"muted": True, "streams": (5,)}, [ToBoost(*OUT, 5)]),
+                ({"muted": True, "filters": (5,)}, []),
+                ({"muted": True}, [Unmute(*OUT)]),
+            )
         ),
         pytest.param(
             AudioState(boosts=(replace(BOOST, streams=(5, 6)),)),
