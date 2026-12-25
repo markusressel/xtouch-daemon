@@ -10,12 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **One Mute for all outputs of a channel.** With `shared_mute = true`, a muted channel with `choices` stays muted when
   you switch to another output, e.g. from the speakers to your headphones, and an unmuted one stays unmuted. See
-  [Choices](docs/configuration/channels/devices.md#choices).
+  [Choices](docs/configuration/channels/devices.md#choices). ([#193])
 
 ### Fixed
 
 - **No sound from a muted output when its boost starts.** When you switched to a muted output with a
-  [boost](docs/configuration/behavior.md#boost) for the first time, it could play for a moment.
+  [boost](docs/configuration/behavior.md#boost) for the first time, it could play for a moment. ([#193])
 
 ## [0.13.0] - 2026-12-24
 
@@ -1380,3 +1380,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#190]: https://github.com/markusressel/xtouch-daemon/pull/190
 [#191]: https://github.com/markusressel/xtouch-daemon/pull/191
 [#192]: https://github.com/markusressel/xtouch-daemon/pull/192
+[#193]: https://github.com/markusressel/xtouch-daemon/pull/193
