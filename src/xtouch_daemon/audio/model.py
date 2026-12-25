@@ -152,6 +152,8 @@ class Boost:
     The streams that play to the sink of the boost (of applications and of loudness filters), or the recordings of
     its source.
     """
+    filters: tuple[int, ...] = ()
+    """The streams of loudness filters that play to the output itself: they follow the default output to the boost."""
 
 
 class NodeKind(StrEnum):

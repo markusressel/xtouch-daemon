@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 
 from xtouch_daemon.audio.backend import AudioBackend, AudioCommandError
 from xtouch_daemon.audio.boost import FULL, Key
-from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Direction, NodeKind, OwnNode
+from xtouch_daemon.audio.model import DISCONNECTED, AudioState, Boost, Direction, NodeKind, OwnNode
 from xtouch_daemon.system.processes import alive
 from xtouch_daemon.system.tasks import Backoff, Tasks, contained
 
@@ -237,6 +237,15 @@ def _evacuate(state: AudioState, orphan: OwnNode, ours: frozenset[int]) -> list[
     return [Evacuate(orphan.direction, index, orphan.name, target=target, raw=raw) for index in orphan.streams]
 
 
+def _hides_sound(state: AudioState, boost: Boost) -> bool:
+    """
+    Whether the Mute of the boosted device itself still silences what the user muted: the boost is muted, and streams
+    are not on it yet. Unmuted now, the device would play them until they are.
+    """
+    device = state.device(boost.direction, boost.device)
+    return device is not None and device.muted and bool(boost.default or boost.streams or boost.filters)
+
+
 def plan(state: AudioState, wanted: Wanted, ended: Collection[int], orphans: Collection[int] = ()) -> list[Action]:
     """
     What to change so that the sound server has the daemon's nodes as they should be (see the module). `ended` are
@@ -259,7 +268,7 @@ def plan(state: AudioState, wanted: Wanted, ended: Collection[int], orphans: Col
             continue
         if boost.volume != FULL:
             actions.append(HoldFull(boost.direction, boost.device))
-        if boost.muted:
+        if boost.muted and not _hides_sound(state, boost):
             actions.append(Unmute(boost.direction, boost.device))
         if boost.default:
             actions.append(BoostDefault(boost.direction, boost.device))

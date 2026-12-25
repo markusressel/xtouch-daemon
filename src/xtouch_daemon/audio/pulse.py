@@ -481,6 +481,7 @@ def _boosts(direction: Direction, nodes: list[Any], streams: list[Any], default:
                     and not _is_passive(each)
                 ),
                 boosted=tuple(each.index for each in streams if at(each) == node.index),
+                filters=tuple(each.index for each in streams if at(each) == raw.index and _is_filter(each)),
             )
         )
     return tuple(result)

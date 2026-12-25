@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   you switch to another output, e.g. from the speakers to your headphones, and an unmuted one stays unmuted. See
   [Choices](docs/configuration/channels/devices.md#choices).
 
+### Fixed
+
+- **No sound from a muted output when its boost starts.** When you switched to a muted output with a
+  [boost](docs/configuration/behavior.md#boost) for the first time, it could play for a moment.
+
 ## [0.13.0] - 2026-12-24
 
 One output can be two choices: Select switches a laptop between its speakers and its headphone jack. The mixer is
