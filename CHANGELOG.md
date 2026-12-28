@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+The mixer fits a computer without a control surface better, e.g. a laptop: no "Other" sections and no grey bars. The
+lists of dropdowns stay inside the window.
+
 ### Changed
 
 - **"Recording" instead of "Other recording".** The section of the mixer with the applications that record has the same
