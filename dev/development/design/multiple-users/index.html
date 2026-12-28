@@ -3431,9 +3431,7 @@ with their own configuration and their own PipeWire. There is one device. Which 
 <li><strong>Access.</strong> <code>/dev/snd/midiC*D0</code> belongs to <code>root:audio</code>, mode <code>rw-rw----</code>. logind (<code>uaccess</code>) adds an ACL for the
   user of the active session on the seat. A user whose session is in the background has no access, unless they are
   in the group <code>audio</code>.</li>
-<li><strong>One daemon gets the device.</strong> <code>hardware/midi.py</code> opens the raw MIDI device with <code>os.open(path, O_RDWR |
-  O_NONBLOCK)</code>, and a raw MIDI device opens once. The first daemon keeps it. A second one gets <code>EBUSY</code>, logs <code>Can't
-  open &lt;device&gt;: &lt;error&gt;</code> (<code>Surface.connect()</code> in <code>hardware/surface.py</code>) and tries again at every reconnect.</li>
+<li><strong>One daemon gets the device.</strong> <code>hardware/midi.py</code> opens the raw MIDI device with <code>os.open(path, O_RDWR | O_NONBLOCK)</code>, and a raw MIDI device opens once. The first daemon keeps it. A second one gets <code>EBUSY</code>, logs <code>Can't open &lt;device&gt;: &lt;error&gt;</code> (<code>Surface.connect()</code> in <code>hardware/surface.py</code>) and tries again at every reconnect.</li>
 <li><strong>A user switch changes nothing.</strong> logind moves the ACL to the new active user. As far as we know, it does not
   revoke a file descriptor that is already open. So the device goes on controlling the audio of the first user,
   while the second one sees their daemon wait for it.</li>

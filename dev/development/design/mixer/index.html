@@ -3971,8 +3971,7 @@ on the daemon's features in the first version. See <a href="../../../guides/mixe
 <li><strong>The meters are the mixer's own captures</strong>, not a <code>WatchLevels</code> of the daemon: the same passive <code>pw-record</code> as the
   strips of the device, only for the strips in view, 0.3 s after they change (a delay that a change doesn't start again:
   the daemon tells its state many times a second). With the daemon, a strip the device shows is captured twice. The
-  levels go to QML 20 times a second while any LED is lit, then stop. The captures say <code>application.name =
-  "xtouch-mixer"</code> (<code>mixer_levels.APPLICATION</code>), so pactl and pwvucontrol tell them from the daemon's; passive, they
+  levels go to QML 20 times a second while any LED is lit, then stop. The captures say <code>application.name = "xtouch-mixer"</code> (<code>mixer_levels.APPLICATION</code>), so pactl and pwvucontrol tell them from the daemon's; passive, they
   are no rows of the mixer, as the daemon's meters and pavucontrol's "Peak detect" aren't.</li>
 <li><strong>The toolbar is a footer</strong>: the rows come first, at the top. It is calm: the color of the window with a line over
   it, the status and icon buttons for the view; its popovers open upwards. A section folds by a click on its heading
@@ -4645,8 +4644,7 @@ same <code>Reply</code> codes:</p>
 </tbody>
 </table>
 <p>The first two matter for the "follows a default it did not set" problem: a mixer click is an explicit choice, so
-<code>_back</code> is forgotten and Home Assistant hears it at once. The CLI gets them for free (<code>xtouch-daemon output
-alsa_output.… default</code>), but they need no CLI group in this work.</p>
+<code>_back</code> is forgotten and Home Assistant hears it at once. The CLI gets them for free (<code>xtouch-daemon output alsa_output.… default</code>), but they need no CLI group in this work.</p>
 <h3 id="daemon-daemon">Daemon (<code>daemon/</code>)<a class="headerlink" href="#daemon-daemon" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

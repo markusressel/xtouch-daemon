@@ -3747,12 +3747,12 @@ the card name without <code>alsa_card.</code>, a dot, and the output part of the
 - <strong>A button for some of the choices:</strong> <code>choose:</code> switches to the choices it names, <code>choice:</code> lights an LED while
   the strip shows one of them. Solo switches between your headphones and your speakers and leaves out the Bluetooth
   headphones, and its LED is lit while the speakers play:</p>
-<div class="language-text highlight"><pre><span></span><code>```toml
-[channel.main.solo]
-press = "choose:Phones,Speaker"
-led = "choice:Speaker"
-```
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>```toml
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>[channel.main.solo]
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>press = "choose:Phones,Speaker"
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>led = "choice:Speaker"
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>```
+</span></code></pre></div>
 <ul>
 <li>A default chosen elsewhere (pavucontrol, headphones that connect) shows on the strip if it is one of the choices.</li>
 </ul>

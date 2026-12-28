@@ -3523,8 +3523,7 @@ one you meant, without an error at load time:</p>
 <li><strong>Don't name a property like one of <code>Item</code>'s.</strong> A property <code>states</code> on an item hides <code>Item.states</code>, and <code>data</code> or
   <code>children</code> break the item. Name it for what it holds: <code>stateNames</code>, <code>backend</code>.</li>
 <li><strong>Don't name an <code>id</code> like a property of a <code>Loader</code></strong> when content that a Loader builds uses it. The content of a
-  <code>Reveal</code> or a <code>KeptLoader</code> sees the Loader's <code>item</code>, <code>status</code>, <code>source</code>, <code>active</code> and <code>progress</code> first. An <code>id:
-  status</code> around a <code>Reveal</code> made the box under the inspector of the page Slots show nothing.</li>
+  <code>Reveal</code> or a <code>KeptLoader</code> sees the Loader's <code>item</code>, <code>status</code>, <code>source</code>, <code>active</code> and <code>progress</code> first. An <code>id: status</code> around a <code>Reveal</code> made the box under the inspector of the page Slots show nothing.</li>
 <li><strong>Inside a <code>Flow</code>, <code>flow</code> is its direction</strong>, not an <code>id: flow</code> outside it.</li>
 </ul>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
@@ -3557,8 +3556,7 @@ one you meant, without an error at load time:</p>
 <h2 id="popovers-and-their-buttons">Popovers and their buttons<a class="headerlink" href="#popovers-and-their-buttons" title="Permanent link">&para;</a></h2>
 <p>A popover that closes when the user clicks outside it would close and open again when the click lands on its own
 button: the press outside closes it, the click on the button opens it. A <code>Popover</code> therefore has its button as its
-parent (<code>anchor</code>), with <code>closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside |
-Popup.CloseOnPressOutsideParent</code>, and the button calls <code>toggle()</code>.</p>
+parent (<code>anchor</code>), with <code>closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside | Popup.CloseOnPressOutsideParent</code>, and the button calls <code>toggle()</code>.</p>
 <h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>A test fails on every error QML reports.</strong> A binding that reads a property of <code>undefined</code> is only a warning to

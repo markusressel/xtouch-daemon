@@ -3617,8 +3617,7 @@ prototype on the device, then the daemon natively. Each step kept the daemon wor
    The GUI, the docs and <code>init-config</code> move to the new format.</li>
 <li><strong><code>person</code> channels without a slot join the people</strong> as themselves (<code>in_pool</code> to opt out), like <code>apps</code> channels
    join <code>auto</code>.</li>
-<li><strong>Starting the voice chat</strong> is a control of the slot VoIP shows on: <code>7 = { select = { launch = [...] }, when =
-   "not call" }</code> in <code>[controls]</code>; the VoIP channel stays hidden outside a call, the strips of people have no launch.</li>
+<li><strong>Starting the voice chat</strong> is a control of the slot VoIP shows on: <code>7 = { select = { launch = [...] }, when = "not call" }</code> in <code>[controls]</code>; the VoIP channel stays hidden outside a call, the strips of people have no launch.</li>
 <li><strong><code>[people]</code></strong>, not <code>[pool.people]</code>: people are no pool any more (revised 2026-11-17: <code>[pool.people]</code>).</li>
 <li><strong><code>[controls]</code></strong>: actions that belong to a slot, whatever it shows (<a href="../../design/slots/slots/#controls">Controls</a>). Options of places
    only look, or act on applications without a channel.</li>

@@ -4109,8 +4109,7 @@ saves that. A game that you start for the first time can be loud.</p>
 </span></code></pre></div>
 <p>Only applications that never played before start at 50 %. Every application that played once has a saved volume
 and keeps it, even if you never changed it. So a new value applies to applications that are new from then on, not to
-the ones that played before. The daemon stores the value in WirePlumber's own settings, as <code>wpctl settings --save
-node.stream.default-playback-volume</code> does. So the value holds while the daemon is stopped too, and removing the
+the ones that played before. The daemon stores the value in WirePlumber's own settings, as <code>wpctl settings --save node.stream.default-playback-volume</code> does. So the value holds while the daemon is stopped too, and removing the
 option doesn't bring back 100 %: set <code>new_app_volume = 100</code> for that. The daemon applies a change when it loads the
 file again.</p>
 <h2 id="aliases"><code>[aliases]</code><a class="headerlink" href="#aliases" title="Permanent link">&para;</a></h2>

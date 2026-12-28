@@ -3752,8 +3752,7 @@ each part of the real path becomes:</p>
 <h2 id="the-world-of-a-situation">The world of a situation<a class="headerlink" href="#the-world-of-a-situation" title="Permanent link">&para;</a></h2>
 <p>A <code>Situation</code> (<code>slots.outcomes</code>: <code>mode</code>, <code>on</code>, <code>flipped</code>, <code>people</code>, <code>apps</code>, <code>devices</code>) is turned into an
 <code>Observation</code> for the real device by <code>Situation.observation()</code> (which stays, for "Try on the device"). The twin makes a
-whole world from it instead, and its engine goes through the normal path: <code>Observer.observe(audio, processes, voip,
-now)</code> is what a real step does.</p>
+whole world from it instead, and its engine goes through the normal path: <code>Observer.observe(audio, processes, voip, now)</code> is what a real step does.</p>
 <p><code>world(scene, situation, names) -&gt; World(audio: AudioState, voip: VoipState, processes: frozenset[str])</code>, with
 <code>names</code> the applications that play and the people in the voice chat right now, as plain strings (see
 <a href="#decision-2-the-twin-takes-the-real-names-and-nothing-else">Decision 2</a>):</p>
@@ -3829,9 +3828,7 @@ strips at another time. Tests give the names.</p>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># the steps, the meters; cancelled by close()</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </span></code></pre></div>
-<p>It owns a <code>Surface(port=NoPort())</code>, a <code>Desk(surface, chord, on_chord, capturer=pulse)</code>, a <code>SlotEngine(config,
-state_dir=None, logger=...)</code>, a <code>SlotMixer(surface, TwinBackend, config, engine, desk, DemoProvider, bridge=None, players=None,
-launcher=Launcher(spawn=...))</code>, and a task that steps the engine like the daemon does (wake on a change of the
+<p>It owns a <code>Surface(port=NoPort())</code>, a <code>Desk(surface, chord, on_chord, capturer=pulse)</code>, a <code>SlotEngine(config, state_dir=None, logger=...)</code>, a <code>SlotMixer(surface, TwinBackend, config, engine, desk, DemoProvider, bridge=None, players=None, launcher=Launcher(spawn=...))</code>, and a task that steps the engine like the daemon does (wake on a change of the
 world, the deadline of a delay or a dwell, every <code>PROCESS_INTERVAL</code>). As built, these parts, the loop and the step are
 one class that both are (<code>Rig</code>, <code>daemon/rig.py</code>); the daemon adds the real processes and Home Assistant to the step
 (<code>_processes()</code>, <code>_stepped()</code>), the twin its world.</p>

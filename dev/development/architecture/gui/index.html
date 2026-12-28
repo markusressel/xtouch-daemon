@@ -3591,7 +3591,9 @@ reach it.</p>
   <code>window/keys.py</code>).</li>
 <li><strong>Zoom needs a new application.</strong> Qt scales a whole application when it starts (<code>QT_SCALE_FACTOR</code>), so a new zoom
   ends the window and <code>run_quick</code> starts the next application, which goes on where this one was (<code>Session</code>: the
-  document with its history, the page, the place of the window, the daemon of "Try without a device").</li>
+  document with its history, the page, the place of the window, the daemon of "Try without a device"). Between the two,
+  <code>end_application</code> lets the event loop run for a moment: Qt's timer of the animations outlives an application, and
+  one that didn't stop in time keeps every animation of the next window from running.</li>
 </ul>
 <h2 id="forms">Forms<a class="headerlink" href="#forms" title="Permanent link">&para;</a></h2>
 <ul>

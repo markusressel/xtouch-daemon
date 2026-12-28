@@ -3430,8 +3430,7 @@ commands of the configuration would run as root. Run it as your user, without <c
 Only <code>schema</code>, <code>simulate</code>, <code>--help</code> and <code>--version</code> work as root. For several users on one machine, see
 <a href="../../development/design/multiple-users/">Several users on one machine</a>.</p>
 <p><strong><code>other users can change ..., so the daemon does not use it</code>.</strong> The group or others can change the configuration file
-or its directory, so they could put a command into it. Remove that right, e.g. <code>chmod go-w
-~/.config/xtouch-daemon/config.toml</code>. A file of another user is refused too. On a reload, the daemon logs the error and
+or its directory, so they could put a command into it. Remove that right, e.g. <code>chmod go-w ~/.config/xtouch-daemon/config.toml</code>. A file of another user is refused too. On a reload, the daemon logs the error and
 keeps the configuration it runs.</p>
 <p><strong><code>other users can read ...</code>.</strong> A warning: other users can read a file that holds a secret, e.g. <code>[mqtt] password_file</code>
 or <code>[homeassistant] token_file</code>. The daemon still uses it. Close it with <code>chmod go-rw</code> and the path from the message.</p>
@@ -3478,8 +3477,7 @@ switched off. The strip comes back by itself. <code>xtouch-daemon list-devices</
 <p><strong>Select does not start the application of <code>launch</code>.</strong> The log of the daemon says why. Usually the program is not in
 <code>PATH</code> (<code>can't launch ...</code>), no stream of it showed up within 15 s, or the strip already counts the application as
 running (on an <code>apps</code> channel, any process whose name contains a <code>match</code> entry). The output of the application is in
-<code>journalctl --user -u 'xtouch-launch-*'</code>. A graphical application needs <code>WAYLAND_DISPLAY</code> or <code>DISPLAY</code> in <code>systemctl
---user show-environment</code>; most desktops import them at login.</p>
+<code>journalctl --user -u 'xtouch-launch-*'</code>. A graphical application needs <code>WAYLAND_DISPLAY</code> or <code>DISPLAY</code> in <code>systemctl --user show-environment</code>; most desktops import them at login.</p>
 <p><strong>A boost or a loudness filter keeps playing after the daemon stopped.</strong> Each runs as a program of its own,
 <code>pipewire -c &lt;file&gt;</code>, so the sound doesn't drop out when the daemon crashes; the next daemon takes it over. A stop of
 the daemon (<code>systemctl --user stop xtouch-daemon</code>) ends them, a crash leaves them. With systemd each one is a unit:

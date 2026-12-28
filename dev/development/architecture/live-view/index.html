@@ -3629,8 +3629,7 @@ the device or on a twin of its own (<code>gui/quick/live_preview.py</code>; the 
   again. <code>KeepPreview</code> and <code>EndPreview</code> cover both.</li>
 <li><strong>A situation.</strong> <code>StartPreview</code> may carry a <code>situation</code> (<code>slots.outcomes.Situation</code>), with or without a <code>config</code>
   (None: the file's). The <code>SlotEngine</code> runs it in a second <code>Simulation</code> (<code>what_if</code>); see the design for the rest.</li>
-<li><strong>Replies an old GUI ignores.</strong> The daemon answers with lines without <code>version</code> (<code>{"reply": "preview", "ok": ...,
-  "message": ...}</code>), which an older GUI skips like lines of another version. A daemon from before tells no <code>features</code>
+<li><strong>Replies an old GUI ignores.</strong> The daemon answers with lines without <code>version</code> (<code>{"reply": "preview", "ok": ..., "message": ...}</code>), which an older GUI skips like lines of another version. A daemon from before tells no <code>features</code>
   and ignores requests, so the GUI keeps its preview off.</li>
 <li><strong>Always back to the file.</strong> The preview ends (on the device, and the twin) with <code>EndPreview</code>; when the connection of its client ends; after
   <code>PREVIEW_TIMEOUT</code> (10 s) without a request (the GUI sends <code>KeepPreview</code> every 3 s, so a window that hangs with its

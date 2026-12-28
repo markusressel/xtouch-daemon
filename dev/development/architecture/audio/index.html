@@ -3704,8 +3704,7 @@ fight. A repair that waits is planned again when it is due, with the snapshot th
 <li>audioconvert has monitor ports only on nodes with input ports (outputs, capture streams), not on playback streams or
   inputs, so there is no tap before the volume. <code>node.passive</code> changes only the scheduling.</li>
 <li>The monitor of an output is before its volume and Mute (<code>monitorVolumes</code> and <code>monitorMute</code> stay untouched unless
-  <code>monitor.channel-volumes</code> is on). Hardware outputs have it off; a null sink made with <code>pactl load-module
-  module-null-sink</code> has it on, so its monitor follows its volume.</li>
+  <code>monitor.channel-volumes</code> is on). Hardware outputs have it off; a null sink made with <code>pactl load-module module-null-sink</code> has it on, so its monitor follows its volume.</li>
 <li>pipewire-pulse turns a PulseAudio volume v into the linear channel volume v³ (50 % is 0.125).</li>
 </ul>
 <p>So the meters capture what they can and scale it with the volume the sound server tells (<code>meter.scale_of()</code>):</p>

@@ -4312,8 +4312,7 @@ entity part is where the compatibility cost is (ids, retained states, discovery)
 <li><code>run</code>, <code>launch</code> and <code>service</code> need care. They run programs and call services that the configuration names. Over the
   socket, a request must never carry a program: the action <code>press</code> of a button with <code>run = [...]</code> runs the program of
   the configuration, not one of the caller. So the registry has no <code>run</code> action with <code>args.argv</code>. The honest form
-  is <code>channel browser press solo</code>, which runs what the button is configured to do (<code>Controller.act(button,
-  setup.press)</code>), and which lets a user trigger their own <code>[controls]</code> programs from a hotkey. Phase 3, and only with
+  is <code>channel browser press solo</code>, which runs what the button is configured to do (<code>Controller.act(button, setup.press)</code>), and which lets a user trigger their own <code>[controls]</code> programs from a hotkey. Phase 3, and only with
   the buttons that exist, never a new command line.</li>
 <li><code>not_as_root</code> (<code>cli/__init__.py</code>): the new commands are added to the group that refuse root, as <code>mode</code> is.</li>
 <li>Input is bounded: <code>MAX_REQUEST</code> stays; <code>args</code> are validated by the schema of the action before anything runs;
