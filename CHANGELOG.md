@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   name with and without channels, like "Playback". ([#195])
 - **The mixer without a control surface.** While no control surface is connected, e.g. on a laptop, the sections are
   called "Outputs" and "Inputs" instead of "Other outputs" and "Other inputs", and all rows have the color of their
-  section. A grey bar says that no strip shows the row, which means nothing without strips.
+  section. A grey bar says that no strip shows the row, which means nothing without strips. ([#196])
 
 ### Fixed
 
@@ -1408,3 +1408,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#193]: https://github.com/markusressel/xtouch-daemon/pull/193
 [#194]: https://github.com/markusressel/xtouch-daemon/pull/194
 [#195]: https://github.com/markusressel/xtouch-daemon/pull/195
+[#196]: https://github.com/markusressel/xtouch-daemon/pull/196
