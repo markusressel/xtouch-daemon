@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - **Dropdown lists inside the window.** The list of a dropdown near the edge of the window, e.g. the profiles of a sound
-  card in the mixer, no longer reaches out of it.
+  card in the mixer, no longer reaches out of it. ([#195])
 
 ## [0.14.0] - 2026-12-28
 
@@ -1399,3 +1399,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#192]: https://github.com/markusressel/xtouch-daemon/pull/192
 [#193]: https://github.com/markusressel/xtouch-daemon/pull/193
 [#194]: https://github.com/markusressel/xtouch-daemon/pull/194
+[#195]: https://github.com/markusressel/xtouch-daemon/pull/195
