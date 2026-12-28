@@ -4011,10 +4011,12 @@ on the daemon's features in the first version. See <a href="../../../guides/mixe
   toned-down fill stayed: on a 4 px track it is the only one that stays sharp at every zoom.</li>
 <li><strong>The tree, while the daemon has channels</strong> (after five mockups: a tree, lanes of a graph, dots, chips, and focus on
   hover; the user picked the tree with the focus): <code>mixer_strips</code> puts the rows a channel holds under it (<code>tree</code>:
-  <code>parent</code>, <code>child</code>, <code>last</code>), playback, recording, output, input in that order, and the rest into Playback and the
-  "Other ..." sections, with a grey bar (the accent looked like the blue of a channel) unless a strip shows the row:
-  with the default configuration every application is on an <code>auto</code> strip, so neither "other" nor grey fits it. An empty
-  "Other ..." section doesn't show: it takes no drops and only says that nothing is missing. Playback stays when it is
+  <code>parent</code>, <code>child</code>, <code>last</code>), playback, recording, output, input in that order, and the rest into Playback, Recording
+  and the "Other ..." sections, with a grey bar (the accent looked like the blue of a channel) unless a strip shows the row:
+  with the default configuration every application is on an <code>auto</code> strip, so neither "other" nor grey fits it.
+  Recording isn't "other" either: a recording is under a channel only with the playback of its application, so mostly
+  there is none it could be "other" than. Without rows, Recording and the "Other ..." sections don't show: they take no
+  drops and only say that nothing is missing. Playback stays when it is
   empty, or the list would jump with each start and stop, and without channels every section stays ("No output" is a
   problem to see). The daemon tells a channel's playback streams (<code>ChannelView.streams</code>) and devices (<code>devices</code>), not
   its recordings: a recording goes with the playback of its application. A device of two channels stands under the first
