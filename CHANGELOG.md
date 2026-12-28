@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **"Recording" instead of "Other recording".** The section of the mixer with the applications that record has the same
   name with and without channels, like "Playback". ([#195])
+- **The mixer without a control surface.** While no control surface is connected, e.g. on a laptop, the sections are
+  called "Outputs" and "Inputs" instead of "Other outputs" and "Other inputs", and all rows have the color of their
+  section. A grey bar says that no strip shows the row, which means nothing without strips.
 
 ### Fixed
 

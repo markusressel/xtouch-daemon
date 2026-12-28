@@ -85,14 +85,17 @@ OTHER_TITLES = {
 """
 The sections of the rows no channel holds, while the channels hold the others (the tree). Playback isn't "other": `auto`
 and the other pools show its applications on strips without a channel. Neither is Recording: a recording stands under a
-channel only with the playback of its application, so mostly there is none it could be "other" than.
+channel only with the playback of its application, so mostly there is none it could be "other" than. Without a control
+surface nothing is: its strips are what makes the channels the main thing, and the sections have their usual titles.
 """
 OTHER_TIPS = {
-    Section.PLAYBACK: "The applications that play and that no channel controls: grey while no strip shows them",
+    Section.PLAYBACK: "The applications that play and that no channel controls",
     Section.RECORDING: "The applications that record and that no channel controls",
     Section.OUTPUTS: "The outputs no channel controls",
     Section.INPUTS: "The inputs no channel controls",
 }
+GREY_TIP = ": grey while no strip shows them"
+"""What the tip of Playback adds while a control surface is connected: without one, no row is grey."""
 OTHER_EMPTY = "Nothing else plays"
 """What Playback says without rows while there are channels; the other sections don't show without rows."""
 KINDS = {"s": "Playback", "a": "Playback", "r": "Recording", "o": "Output", "i": "Input"}
@@ -984,9 +987,10 @@ def mixer_strips(  # noqa: PLR0913  # the state of the mixer's view, one argumen
     `folded` hides them; a choice whose device isn't there shows the volume and Mute set on it meanwhile (`wanted`,
     by its key). A channel that is its one output or input is a single row, that of the device (see `_merged`). The rows
     no channel holds go into the sections Playback, Recording and "Other ...", with a grey bar unless a strip shows
-    them; without rows, only Playback shows. Without channels, the sections stand flat, also the empty ones. Each row
-    names the rows related to it (`links`): its channel and the rows of that channel, the output a stream plays to, the
-    streams that play to an output (the same for recordings and inputs).
+    them (without a control surface: no "Other", no grey); without rows, only Playback shows. Without channels,
+    the sections stand flat, also the empty ones. Each row names the rows related to it (`links`): its channel and the
+    rows of that channel, the output a stream plays to, the streams that play to an output (the same for recordings and
+    inputs).
 
     The applications (`app:<name>`) and devices (`device:<node>`) of `unlocked` show a bar per channel in their
     details. Without volumes `above` 100 %, the bars of streams and devices end at 100 % (see `_finish`). The details
@@ -1027,7 +1031,10 @@ def mixer_strips(  # noqa: PLR0913  # the state of the mixer's view, one argumen
         counted = [(key, strip) for key, strip in strips if section != Section.CHANNELS or _is_channel(strip)]
         header = _header(section, len(counted), folded_section, _summary(section, counted, audio))
         if empty != EMPTY[section]:  # the rest beside the channels
-            header.update(title=title, empty="" if strips else empty, tip=OTHER_TIPS.get(section, header["tip"]))
+            tip = OTHER_TIPS[section] if section in OTHER_TIPS else str(header["tip"])
+            if section == Section.PLAYBACK and daemon is not None and daemon.connected:
+                tip += GREY_TIP
+            header.update(title=title, empty="" if strips else empty, tip=tip)
         rows.append((f"h:{section.value}", header))
         if not folded_section:
             rows.extend(scale_groups([(key, _finish(strip, key in expanded, above)) for key, strip in strips]))
@@ -1098,17 +1105,19 @@ def _tree(
     ids = {channel.id for channel in channels}
     under: dict[str, list[tuple[str, dict[str, Any]]]] = {channel.id: [] for channel in channels}
     others: list[tuple[Section, list[tuple[str, dict[str, Any]]], str, str]] = []
+    titles = OTHER_TITLES if daemon.connected else SECTION_TITLES
     for section, strips in kinds:
         rest = []
         for key, strip in strips:
             if strip["channel"] in ids:
                 under[strip["channel"]].append((key, strip))
             else:
-                # no channel and no strip has it: grey. One that a pool shows on a strip keeps the color of its section
-                rest.append((key, strip if strip["strip"] else {**strip, "color": ""}))
+                # no channel and no strip has it: grey. One that a pool shows on a strip keeps the color of its section,
+                # as do all without a control surface
+                rest.append((key, {**strip, "color": ""} if daemon.connected and not strip["strip"] else strip))
         # an empty section of the rest says nothing; Playback stays, or the list would jump with each start and stop
         if rest or section == Section.PLAYBACK:
-            others.append((section, rest, OTHER_TITLES[section], OTHER_EMPTY))
+            others.append((section, rest, titles[section], OTHER_EMPTY))
     tree: list[tuple[str, dict[str, Any]]] = []
     for channel in channels:
         children = _children(audio, channel, under[channel.id], daemon, wanted)
