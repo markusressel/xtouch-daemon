@@ -69,11 +69,16 @@ T.ComboBox {
     popup: T.Popup {
         popupType: T.Popup.Item
         y: control.height + Theme.space.xxs
-        width: Math.max(control.width, contentItem.implicitWidth)
+        // as wide as its widest entry, but inside the window: with margins at its sides, Qt moves the list of a drop-down
+        // near the edge back in
+        width: Math.min(Math.max(control.width, contentItem.implicitWidth + leftPadding + rightPadding),
+                        control.Window.width - leftMargin - rightMargin)
         height: Math.min(contentItem.implicitHeight + topPadding + bottomPadding,
                          control.Window.height - topMargin - bottomMargin)
         topMargin: Theme.space.s
         bottomMargin: Theme.space.s
+        leftMargin: Theme.space.s
+        rightMargin: Theme.space.s
         padding: Theme.space.xs
         font: control.font
         transformOrigin: Item.Top

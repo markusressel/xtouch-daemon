@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **"Recording" instead of "Other recording".** The section of the mixer with the applications that record has the same
+  name with and without channels, like "Playback". ([#195])
+
+### Fixed
+
+- **Dropdown lists inside the window.** The list of a dropdown near the edge of the window, e.g. the profiles of a sound
+  card in the mixer, no longer reaches out of it. ([#195])
+
 ## [0.14.0] - 2026-12-28
 
 The mixer and the GUI stay complete when you change the zoom, and both use the zoom you set. One Mute can count for all
@@ -1394,3 +1404,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#192]: https://github.com/markusressel/xtouch-daemon/pull/192
 [#193]: https://github.com/markusressel/xtouch-daemon/pull/193
 [#194]: https://github.com/markusressel/xtouch-daemon/pull/194
+[#195]: https://github.com/markusressel/xtouch-daemon/pull/195

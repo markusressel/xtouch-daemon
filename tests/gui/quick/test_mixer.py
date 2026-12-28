@@ -441,6 +441,28 @@ def test_the_smallest_window_has_room_for_the_zoom_in_percent(make_mixer: MakeMi
     assert last.mapToScene(QPointF(last.width(), 0)).x() <= ui.window.width()
 
 
+@pytest.mark.parametrize("width", [620, 400])
+def test_the_list_of_a_dropdown_near_the_edge_opens_inside_the_window(make_mixer: MakeMixer, width: int):
+    longest = "Digital Surround 5.1 (HDMI 2) Output + Analog Stereo Input"
+    profiles = (Profile("analog", "Analog Stereo Duplex"), Profile("hdmi", longest))
+    sound = FakeSoundServer()
+    ui = make_mixer(sound)
+    ui.window.resize(width, 700)
+    ui.item("strip_k:onboard")
+    sound.push(replace(AUDIO, cards=(Card("onboard", "analog", profiles),)))
+    ui.wait_until(lambda: len(inside(ui.item("strip_k:onboard"), "profile").property("model")) == len(profiles))
+    ui.settle()
+
+    ui.click(inside(ui.item("strip_k:onboard"), "profile"))
+
+    entries = ui.item("combo_list")
+    left = entries.mapToScene(QPointF(0, 0)).x()
+    assert left >= 0
+    assert left + entries.width() <= ui.window.width()
+    # where the window has room for it, the longest entry shows as a whole
+    assert entries.width() >= min(entries.implicitWidth(), width - 40)
+
+
 def test_a_strip_in_view_is_metered_while_the_daemon_tells_its_state_again_and_again(
     make_mixer: MakeMixer, live_daemon: FakeLiveDaemon
 ):
