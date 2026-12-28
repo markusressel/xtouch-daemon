@@ -333,11 +333,14 @@ def test_a_channel_of_one_device_is_a_single_row_with_what_the_device_can_do():
     assert gone["c:out"]["note"] == IDLE_NOTE
 
 
-def test_without_a_control_surface_the_rows_have_no_numbers_and_keep_their_colors():
+def test_without_a_control_surface_the_rows_have_no_numbers_and_nothing_is_other_or_grey():
     shown = strips(replace(DAEMON, connected=False))
 
     assert {row["strip"] for row in shown.values()} == {0}
-    assert (shown["s:8"]["color"], shown[f"o:{BUDS}"]["color"]) == ("cyan", "")
+    assert (shown["s:8"]["color"], shown[f"o:{BUDS}"]["color"]) == ("cyan", "blue")
+    assert shown["h:outputs"]["title"] == "Outputs"
+    assert "grey" in strips(DAEMON)["h:playback"]["tip"]
+    assert "grey" not in shown["h:playback"]["tip"]
 
 
 def test_a_program_that_plays_through_alsa_has_its_own_name():

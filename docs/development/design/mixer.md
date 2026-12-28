@@ -95,7 +95,8 @@ Decisions taken while building it:
   key, so Default, port, boost and drops work, and changes go to the sound server) with the name, color and range of
   the channel. A channel with choices, applications or even loudness stays a tree.
 - **No strip numbers without a control surface** (`DaemonView.connected`): the daemon tells what the strips would show
-  also while none is connected.
+  also while none is connected. Nothing is "other" or grey then either: who has no strips mixes with the sections, and
+  the channels are the extra.
 - **A row per choice** (the user's decision): under a channel with choices, one full row per choice, whatever it is
   underneath (a device, a profile of a card; a wildcard choice is one choice per device it found, one without a match
   isn't there), keyed by the choice (`x:<channel>:<choice>`) so it stays in place when the channel switches: the row

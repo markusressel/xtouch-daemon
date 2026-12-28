@@ -32,8 +32,8 @@ of its rows:
 
 - **Channels**: the channels of your configuration (what the strips of the control surface control), only while the
   daemon runs. The rows a channel controls stand under it, and the other sections hold the rest: Playback and
-  Recording keep their names, the others become "Other outputs" and "Other inputs" (see [Channels from the
-  daemon](#channels-from-the-daemon)).
+  Recording keep their names. While a control surface is connected, the others become "Other outputs" and "Other
+  inputs" (see [Channels from the daemon](#channels-from-the-daemon)).
 - **Playback**: the applications that play sound. A notification sound doesn't get a row: it is gone in a moment.
 - **Recording**: the applications that record, e.g. a voice chat that hears your microphone.
 - **Outputs**: your headphones, speakers and other outputs.
@@ -182,7 +182,8 @@ While the daemon runs, the mixer shows more:
 - **Playback, Recording, Other outputs, Other inputs**: the rows that no channel controls. An application that
   the control surface shows anyway, e.g. on an [`auto`](../configuration/slots.md) strip, has a cyan bar. A grey bar
   says that no strip of the control surface handles the row yet. Except for Playback, these sections show only while
-  they have a row, so "Recording" appears when an application starts to record.
+  they have a row, so "Recording" appears when an application starts to record. While no control surface is
+  connected, e.g. on a laptop, the last two are called "Outputs" and "Inputs", and no bar is grey for want of a strip.
 - **The chevron** of a channel folds the rows under it, or shows them again. The mixer remembers it per channel.
 - **Rows that move**: a row glides from one place to another when it changes hands. For example, an `input` channel
   `mic` without a `device` controls the default input: when you make another microphone the default, the old one
