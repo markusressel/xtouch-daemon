@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   without its animations, until you opened it again.
 - **The zoom in a narrow mixer.** The toolbar of the mixer shows the zoom in percent at every width. Before, it
   disappeared in a narrow window, often because of the zoom itself.
+- **The zoom of a window opened from the other one.** The GUI opened from the mixer, or the mixer from the GUI, has the
+  zoom you set. Before, the zoom applied twice: 125 % looked like 156 %.
 
 ## [0.13.0] - 2026-12-24
 

@@ -101,6 +101,22 @@ def scale_for(zoom: float, own: str | None) -> str:
     return f"{base * zoom:g}"
 
 
+def start_application(zoom: float) -> QApplication:
+    """
+    Starts the application at a zoom. Only Qt gets the zoomed `QT_SCALE_FACTOR`, which it reads as it starts: the
+    programs the window starts later get the user's own. The mixer and the GUI start each other, and would zoom twice.
+    """
+    own = os.environ.get(SCALE_FACTOR)
+    os.environ[SCALE_FACTOR] = scale_for(zoom, own)
+    try:
+        return QApplication(sys.argv[:1])
+    finally:
+        if own is None:
+            del os.environ[SCALE_FACTOR]
+        else:
+            os.environ[SCALE_FACTOR] = own
+
+
 PAGES = (
     ("slots", "Slots", "tune-vertical", "What each slot shows when", Entity.SLOT),
     ("channels", "Channels", "format-list-bulleted", "What a strip can control", Entity.CHANNEL),
@@ -305,13 +321,11 @@ def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], N
     # before anything of Qt: Python's handler would raise KeyboardInterrupt in whatever runs
     signals = QuitWindows()
     document = SlotsDocument.open(path)
-    own = os.environ.get(SCALE_FACTOR)
     session: Session | None = None
     while True:
         name_application()
-        os.environ[SCALE_FACTOR] = scale_for(load_zoom(), own)
         with step("Starting Qt"):
-            qapp = QApplication(sys.argv[:1])
+            qapp = start_application(load_zoom())
         qapp.setApplicationDisplayName("X-Touch Extender")
         qapp.setDesktopFileName("xtouch-daemon-gui")
         qapp.setWindowIcon(app_icon())

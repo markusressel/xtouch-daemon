@@ -5,24 +5,20 @@ the GUI's (one setting); a new zoom starts the window again, as in the GUI (`app
 """
 
 import logging
-import os
-import sys
 from pathlib import Path
 
 from PyQt6 import sip
 from PyQt6.QtGui import QIcon
 from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtQuick import QQuickWindow
-from PyQt6.QtWidgets import QApplication
 
 from xtouch_daemon.gui.domain.mixer_levels import APPLICATION
 from xtouch_daemon.gui.quick.app import (
-    SCALE_FACTOR,
     QmlError,
     cache_qml_in_memory,
     end_application,
     name_application,
-    scale_for,
+    start_application,
 )
 from xtouch_daemon.gui.quick.engine import make_engine
 from xtouch_daemon.gui.quick.mixer.backend import Mixer, MixerDeps
@@ -88,12 +84,10 @@ def run_mixer() -> int:
     qtlog.install()
     cache_qml_in_memory()
     signals = QuitWindows()
-    own = os.environ.get(SCALE_FACTOR)
     while True:
         # the theme and zoom of the GUI: both windows look alike (`mixer/settings.py` has the mixer's own)
         name_application()
-        os.environ[SCALE_FACTOR] = scale_for(load_zoom(), own)
-        qapp = QApplication(sys.argv[:1])
+        qapp = start_application(load_zoom())
         qapp.setApplicationDisplayName("X-Touch Extender Mixer")
         qapp.setDesktopFileName(CLIENT_NAME)
         qapp.setWindowIcon(QIcon(str(MIXER_ICON)))

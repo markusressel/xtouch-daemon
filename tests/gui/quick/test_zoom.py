@@ -76,7 +76,6 @@ def test_run_quick_starts_again_for_a_new_zoom(
         sessions.append(deps.session)
 
     monkeypatch.setattr(App, "__init__", init)
-    monkeypatch.setattr(app_module, "QApplication", lambda args: qapp)
     monkeypatch.setattr(errors, "install", lambda: None)
     deleted: list[object] = []
     # the test's application stays
@@ -84,8 +83,13 @@ def test_run_quick_starts_again_for_a_new_zoom(
     monkeypatch.delenv(app_module.SCALE_FACTOR, raising=False)
     scales: list[str] = []
 
+    def application(args: list[str]) -> QApplication:
+        scales.append(os.environ[app_module.SCALE_FACTOR])
+        return qapp
+
+    monkeypatch.setattr(app_module, "QApplication", application)
+
     def exec_() -> int:
-        scales.append(app_module.os.environ[app_module.SCALE_FACTOR])
         if len(apps) == 1:
             shell = apps[0].shell
             shell.zoom_to(1.1)
@@ -108,6 +112,29 @@ def test_run_quick_starts_again_for_a_new_zoom(
         "QQmlApplicationEngine",
         "App",
     ]
+
+
+@pytest.mark.parametrize("own", [None, "1.25"])
+def test_a_program_the_window_starts_does_not_get_its_zoom(
+    monkeypatch: pytest.MonkeyPatch, qapp: QApplication, own: str | None
+):
+    if own is None:
+        monkeypatch.delenv(app_module.SCALE_FACTOR, raising=False)
+    else:
+        monkeypatch.setenv(app_module.SCALE_FACTOR, own)
+    scales: list[str] = []
+
+    def application(args: list[str]) -> QApplication:
+        scales.append(os.environ[app_module.SCALE_FACTOR])
+        return qapp
+
+    monkeypatch.setattr(app_module, "QApplication", application)
+
+    app_module.start_application(1.5)
+
+    # Qt gets the zoom on top of the user's own factor, what starts after it only the latter
+    assert scales == ["1.5" if own is None else "1.875"]
+    assert os.environ.get(app_module.SCALE_FACTOR) == own
 
 
 TWO_APPLICATIONS = """
