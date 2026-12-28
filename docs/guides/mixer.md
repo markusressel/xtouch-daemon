@@ -31,8 +31,8 @@ The rows stand one under the other in sections; the wheel scrolls them. Each sec
 of its rows:
 
 - **Channels**: the channels of your configuration (what the strips of the control surface control), only while the
-  daemon runs. The rows a channel controls stand under it, and the other sections hold the rest: Playback keeps its
-  name, the others become "Other recording", "Other outputs" and "Other inputs" (see [Channels from the
+  daemon runs. The rows a channel controls stand under it, and the other sections hold the rest: Playback and
+  Recording keep their names, the others become "Other outputs" and "Other inputs" (see [Channels from the
   daemon](#channels-from-the-daemon)).
 - **Playback**: the applications that play sound. A notification sound doesn't get a row: it is gone in a moment.
 - **Recording**: the applications that record, e.g. a voice chat that hears your microphone.
@@ -179,10 +179,10 @@ While the daemon runs, the mixer shows more:
 - **A channel with a single output or input** is one row, because the channel and the row under it would show the same
   volume twice. For example, a channel `out` without a `device` controls the default output: its row has the name of
   the channel, and under it the name of the output and "Default". Its details are those of the output.
-- **Playback, Other recording, Other outputs, Other inputs**: the rows that no channel controls. An application that
+- **Playback, Recording, Other outputs, Other inputs**: the rows that no channel controls. An application that
   the control surface shows anyway, e.g. on an [`auto`](../configuration/slots.md) strip, has a cyan bar. A grey bar
-  says that no strip of the control surface handles the row yet. An "Other ..." section shows only while it has a row,
-  so "Other recording" appears when an application starts to record.
+  says that no strip of the control surface handles the row yet. Except for Playback, these sections show only while
+  they have a row, so "Recording" appears when an application starts to record.
 - **The chevron** of a channel folds the rows under it, or shows them again. The mixer remembers it per channel.
 - **Rows that move**: a row glides from one place to another when it changes hands. For example, an `input` channel
   `mic` without a `device` controls the default input: when you make another microphone the default, the old one

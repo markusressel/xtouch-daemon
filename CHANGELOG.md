@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **"Recording" instead of "Other recording".** The section of the mixer with the applications that record has the same
+  name with and without channels, like "Playback". ([#195])
+
 ### Fixed
 
 - **Dropdown lists inside the window.** The list of a dropdown near the edge of the window, e.g. the profiles of a sound
