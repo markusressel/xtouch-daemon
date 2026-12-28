@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+The mixer and the GUI stay complete when you change the zoom, and both use the zoom you set. One Mute can count for all
+outputs of a channel, so your headphones stay muted when the speakers were.
+
 ### Added
 
 - **One Mute for all outputs of a channel.** With `shared_mute = true`, a muted channel with `choices` stays muted when
