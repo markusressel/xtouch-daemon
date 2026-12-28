@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dropdown lists inside the window.** The list of a dropdown near the edge of the window, e.g. the profiles of a sound
+  card in the mixer, no longer reaches out of it.
+
 ## [0.14.0] - 2026-12-28
 
 The mixer and the GUI stay complete when you change the zoom, and both use the zoom you set. One Mute can count for all
