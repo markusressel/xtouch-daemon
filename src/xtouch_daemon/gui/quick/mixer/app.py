@@ -4,7 +4,6 @@ until it closes. It builds nothing of the editor (no document, no forms, no page
 the GUI's (one setting); a new zoom starts the window again, as in the GUI (`app.run_quick`).
 """
 
-import gc
 import logging
 import os
 import sys
@@ -17,7 +16,14 @@ from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtWidgets import QApplication
 
 from xtouch_daemon.gui.domain.mixer_levels import APPLICATION
-from xtouch_daemon.gui.quick.app import SCALE_FACTOR, QmlError, cache_qml_in_memory, name_application, scale_for
+from xtouch_daemon.gui.quick.app import (
+    SCALE_FACTOR,
+    QmlError,
+    cache_qml_in_memory,
+    end_application,
+    name_application,
+    scale_for,
+)
 from xtouch_daemon.gui.quick.engine import make_engine
 from xtouch_daemon.gui.quick.mixer.backend import Mixer, MixerDeps
 from xtouch_daemon.system import instance
@@ -108,6 +114,4 @@ def run_mixer() -> int:
         close_mixer_window(engine, mixer)
         if rezoom is None:
             return code
-        # Qt allows one application at a time: this one goes before the next one starts
-        sip.delete(qapp)
-        gc.collect()
+        end_application(qapp)

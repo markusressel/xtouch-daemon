@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **No sound from a muted output when its boost starts.** When you switched to a muted output with a
   [boost](docs/configuration/behavior.md#boost) for the first time, it could play for a moment. ([#193])
+- **An empty window after zooming.** After you changed the zoom, the mixer could stay without its rows, and the GUI
+  without its animations, until you opened it again.
+- **The zoom in a narrow mixer.** The toolbar of the mixer shows the zoom in percent at every width. Before, it
+  disappeared in a narrow window, often because of the zoom itself.
 
 ## [0.13.0] - 2026-12-24
 

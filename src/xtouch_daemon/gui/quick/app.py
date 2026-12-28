@@ -22,7 +22,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING, get_args
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QObject, Qt, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
+from PyQt6.QtCore import (
+    QCoreApplication,
+    QEventLoop,
+    QObject,
+    Qt,
+    QTimer,
+    pyqtProperty,
+    pyqtSignal,
+    pyqtSlot,
+)  # pyright: ignore[reportUnknownVariableType]
 from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtWidgets import QApplication
@@ -58,6 +67,8 @@ queued (`--no-block`).
 """
 SCALE_FACTOR = "QT_SCALE_FACTOR"
 """Qt scales a whole application by it, when the application starts."""
+ANIMATIONS_END_MS = 50
+"""How long the event loop runs before an application ends for the next one: a few ticks of Qt's animations (16 ms)."""
 
 
 def name_application() -> None:
@@ -255,6 +266,20 @@ def close_window(engine: QQmlApplicationEngine, app: App) -> None:
         sip.delete(app)
 
 
+def end_application(qapp: QApplication) -> None:
+    """
+    Ends an application whose window is gone, for the next one: Qt allows one at a time. Qt's timer of the animations
+    belongs to the thread, not to the application. It stops only in the event loop, a tick after the last animation
+    went; without that, it waits for a tick of the application that is gone, and no animation of the next one runs:
+    rows that fade in stay invisible.
+    """
+    loop = QEventLoop()
+    QTimer.singleShot(ANIMATIONS_END_MS, loop.quit)
+    loop.exec()
+    sip.delete(qapp)
+    gc.collect()
+
+
 def hidden_streams(document: SlotsDocument) -> HideStreams:
     """The `behavior.hide_streams` of the file in the window; the default for a value it doesn't know."""
     value = document.get(("behavior", "hide_streams"), "filters")
@@ -318,9 +343,7 @@ def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], N
         close_window(engine, app)
         if rezoom is None:
             return code
-        # Qt allows one application at a time: this one goes before the next one starts
-        sip.delete(qapp)
-        gc.collect()
+        end_application(qapp)
 
 
 def _when_drawn(window: QQuickWindow, times: StartTimes | None, shown: Callable[[], None]) -> None:

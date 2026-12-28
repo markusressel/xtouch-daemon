@@ -1,5 +1,8 @@
 """Zooming the window in Qt Quick, which takes a new application that goes on where the old one was."""
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -105,6 +108,41 @@ def test_run_quick_starts_again_for_a_new_zoom(
         "QQmlApplicationEngine",
         "App",
     ]
+
+
+TWO_APPLICATIONS = """
+from PyQt6 import sip
+from PyQt6.QtCore import QTimer
+from PyQt6.QtQml import QQmlApplicationEngine
+from PyQt6.QtQuick import QQuickWindow
+from PyQt6.QtWidgets import QApplication
+from xtouch_daemon.gui.quick.app import end_application
+
+def opacity_after(duration, ms):
+    qapp = QApplication(["test"])
+    engine = QQmlApplicationEngine()
+    engine.loadData(b"import QtQuick; Window { visible: true; Rectangle { NumberAnimation on opacity"
+                    b" { from: 0; to: 1; duration: %d } } }" % duration)
+    QTimer.singleShot(ms, qapp.quit)
+    qapp.exec()
+    window = engine.rootObjects()[0]
+    opacity = window.contentItem().childItems()[0].opacity()
+    window.close()
+    sip.delete(engine)
+    end_application(qapp)
+    return opacity
+
+assert opacity_after(10000, 100) < 1  # its animation still runs when the window closes
+print(opacity_after(50, 400))
+"""
+
+
+def test_the_window_of_a_new_zoom_animates_when_the_last_one_closed_in_an_animation() -> None:
+    # applications of their own, as `run_quick` and `run_mixer` start them; Qt's basic render loop shows the problem
+    # each time, the threaded one only now and then
+    env = os.environ | {"QT_QPA_PLATFORM": "offscreen", "QSG_RENDER_LOOP": "basic"}
+    run = subprocess.run([sys.executable, "-c", TWO_APPLICATIONS], env=env, capture_output=True, text=True, timeout=30)
+    assert run.stdout.strip() == "1.0", run.stderr
 
 
 def test_the_trial_goes_to_the_window_of_the_new_zoom(make_ui: MakeUi, ui: Ui):
