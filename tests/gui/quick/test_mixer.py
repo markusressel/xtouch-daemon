@@ -430,6 +430,17 @@ def test_a_new_zoom_is_the_guis_and_starts_the_window_again(make_mixer: MakeMixe
     ui.wait_until(lambda: not ui.window.isVisible())
 
 
+def test_the_smallest_window_has_room_for_the_zoom_in_percent(make_mixer: MakeMixer):
+    ui = make_mixer(FakeSoundServer())
+    ui.window.resize(ui.window.minimumWidth(), 700)
+    ui.settle()
+
+    assert ui.shows("zoom")
+    assert ui.text("zoom") == "100 %"
+    last = ui.item("editor")
+    assert last.mapToScene(QPointF(last.width(), 0)).x() <= ui.window.width()
+
+
 def test_a_strip_in_view_is_metered_while_the_daemon_tells_its_state_again_and_again(
     make_mixer: MakeMixer, live_daemon: FakeLiveDaemon
 ):

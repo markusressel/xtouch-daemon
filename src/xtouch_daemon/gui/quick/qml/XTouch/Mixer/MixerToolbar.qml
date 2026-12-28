@@ -11,8 +11,6 @@ Rectangle {
     required property QtObject mixer
     color: Theme.colors.surface
     implicitHeight: row.implicitHeight + 2 * Theme.space.s
-    // no room for the zoom in percent
-    readonly property bool narrow: width < Theme.size.mixerNarrow
 
     // F1: the settings with the list of keys
     function openSettings() { settings.open() }
@@ -49,7 +47,6 @@ Rectangle {
         }
         ToolButton {
             objectName: "zoom"
-            visible: !toolbar.narrow
             text: toolbar.mixer.zoomText
             ToolTip.visible: hovered
             ToolTip.text: "The zoom of the mixer and the GUI: click for 100 % (Ctrl+0)"

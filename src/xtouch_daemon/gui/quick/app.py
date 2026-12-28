@@ -22,7 +22,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING, get_args
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QObject, Qt, pyqtProperty, pyqtSignal, pyqtSlot  # pyright: ignore[reportUnknownVariableType]
+from PyQt6.QtCore import (
+    QCoreApplication,
+    QEventLoop,
+    QObject,
+    Qt,
+    QTimer,
+    pyqtProperty,
+    pyqtSignal,
+    pyqtSlot,
+)  # pyright: ignore[reportUnknownVariableType]
 from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtWidgets import QApplication
@@ -58,6 +67,8 @@ queued (`--no-block`).
 """
 SCALE_FACTOR = "QT_SCALE_FACTOR"
 """Qt scales a whole application by it, when the application starts."""
+ANIMATIONS_END_MS = 50
+"""How long the event loop runs before an application ends for the next one: a few ticks of Qt's animations (16 ms)."""
 
 
 def name_application() -> None:
@@ -88,6 +99,22 @@ def scale_for(zoom: float, own: str | None) -> str:
     except ValueError:
         base = 1.0
     return f"{base * zoom:g}"
+
+
+def start_application(zoom: float) -> QApplication:
+    """
+    Starts the application at a zoom. Only Qt gets the zoomed `QT_SCALE_FACTOR`, which it reads as it starts: the
+    programs the window starts later get the user's own. The mixer and the GUI start each other, and would zoom twice.
+    """
+    own = os.environ.get(SCALE_FACTOR)
+    os.environ[SCALE_FACTOR] = scale_for(zoom, own)
+    try:
+        return QApplication(sys.argv[:1])
+    finally:
+        if own is None:
+            del os.environ[SCALE_FACTOR]
+        else:
+            os.environ[SCALE_FACTOR] = own
 
 
 PAGES = (
@@ -255,6 +282,20 @@ def close_window(engine: QQmlApplicationEngine, app: App) -> None:
         sip.delete(app)
 
 
+def end_application(qapp: QApplication) -> None:
+    """
+    Ends an application whose window is gone, for the next one: Qt allows one at a time. Qt's timer of the animations
+    belongs to the thread, not to the application. It stops only in the event loop, a tick after the last animation
+    went; without that, it waits for a tick of the application that is gone, and no animation of the next one runs:
+    rows that fade in stay invisible.
+    """
+    loop = QEventLoop()
+    QTimer.singleShot(ANIMATIONS_END_MS, loop.quit)
+    loop.exec()
+    sip.delete(qapp)
+    gc.collect()
+
+
 def hidden_streams(document: SlotsDocument) -> HideStreams:
     """The `behavior.hide_streams` of the file in the window; the default for a value it doesn't know."""
     value = document.get(("behavior", "hide_streams"), "filters")
@@ -280,13 +321,11 @@ def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], N
     # before anything of Qt: Python's handler would raise KeyboardInterrupt in whatever runs
     signals = QuitWindows()
     document = SlotsDocument.open(path)
-    own = os.environ.get(SCALE_FACTOR)
     session: Session | None = None
     while True:
         name_application()
-        os.environ[SCALE_FACTOR] = scale_for(load_zoom(), own)
         with step("Starting Qt"):
-            qapp = QApplication(sys.argv[:1])
+            qapp = start_application(load_zoom())
         qapp.setApplicationDisplayName("X-Touch Extender")
         qapp.setDesktopFileName("xtouch-daemon-gui")
         qapp.setWindowIcon(app_icon())
@@ -318,9 +357,7 @@ def run_quick(path: Path, times: StartTimes | None = None, shown: Callable[[], N
         close_window(engine, app)
         if rezoom is None:
             return code
-        # Qt allows one application at a time: this one goes before the next one starts
-        sip.delete(qapp)
-        gc.collect()
+        end_application(qapp)
 
 
 def _when_drawn(window: QQuickWindow, times: StartTimes | None, shown: Callable[[], None]) -> None:
