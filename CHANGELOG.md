@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-28
+
 The mixer fits a computer without a control surface better, e.g. a laptop: no "Other" sections and no grey bars. The
 lists of dropdowns stay inside the window.
 
@@ -1241,7 +1243,8 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 - **Balance near the center.** A balance a hair off the center no longer lights only the center LED of the ring.
 - **Volumes above 153 %.** Volumes up to `max_volume` 200 no longer end at 153 %.
 
-[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.14.0...HEAD
+[Unreleased]: https://github.com/markusressel/xtouch-daemon/compare/0.14.1...HEAD
+[0.14.1]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.14.1
 [0.14.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.14.0
 [0.13.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.13.0
 [0.12.0]: https://github.com/markusressel/xtouch-daemon/releases/tag/0.12.0
