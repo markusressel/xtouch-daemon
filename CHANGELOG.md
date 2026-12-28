@@ -17,11 +17,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **No sound from a muted output when its boost starts.** When you switched to a muted output with a
   [boost](docs/configuration/behavior.md#boost) for the first time, it could play for a moment. ([#193])
 - **An empty window after zooming.** After you changed the zoom, the mixer could stay without its rows, and the GUI
-  without its animations, until you opened it again.
+  without its animations, until you opened it again. ([#194])
 - **The zoom in a narrow mixer.** The toolbar of the mixer shows the zoom in percent at every width. Before, it
-  disappeared in a narrow window, often because of the zoom itself.
+  disappeared in a narrow window, often because of the zoom itself. ([#194])
 - **The zoom of a window opened from the other one.** The GUI opened from the mixer, or the mixer from the GUI, has the
-  zoom you set. Before, the zoom applied twice: 125 % looked like 156 %.
+  zoom you set. Before, the zoom applied twice: 125 % looked like 156 %. ([#194])
 
 ## [0.13.0] - 2026-12-24
 
@@ -1387,3 +1387,4 @@ control surface replaces the physical one, and Home Assistant and Mumble connect
 [#191]: https://github.com/markusressel/xtouch-daemon/pull/191
 [#192]: https://github.com/markusressel/xtouch-daemon/pull/192
 [#193]: https://github.com/markusressel/xtouch-daemon/pull/193
+[#194]: https://github.com/markusressel/xtouch-daemon/pull/194
